@@ -16,6 +16,26 @@ export interface Listing {
   sigma: number; // 분야별 변동성
   synopsis: string;
   history: number[]; // 초기 주가 이력(스파크라인·차트용)
+  // 라이브 모드(실데이터)에서만 채워짐
+  rank?: number;
+  source?: "KOBIS" | "KOPIS";
+  bias?: number; // 틱당 방향성
+}
+
+export const SIGMA: Record<Category, number> = {
+  영화: 0.012,
+  뮤지컬: 0.014,
+  연극: 0.022,
+};
+
+// 문자열 → 안정적 id (제목이 차트에 있는 동안 동일 유지 → 보유내역 보존)
+export function hashId(s: string): string {
+  let h = 2166136261;
+  for (let i = 0; i < s.length; i++) {
+    h ^= s.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return "lv_" + (h >>> 0).toString(36);
 }
 
 // 분야별 액센트 색(라이트/다크 공통으로 무난한 톤)
@@ -38,7 +58,7 @@ function mulberry32(seed: number): () => number {
 }
 
 // 시드 고정 이력 생성: 마지막 값이 base가 되도록 뒤에서 앞으로 랜덤워크.
-function genHistory(seed: number, base: number, sigma: number, n = 60): number[] {
+export function genHistory(seed: number, base: number, sigma: number, n = 60): number[] {
   const rng = mulberry32(seed);
   const raw: number[] = [];
   let p = base;
@@ -59,12 +79,6 @@ interface SeedInput {
   sharesTotal: number;
   synopsis: string;
 }
-
-const SIGMA: Record<Category, number> = {
-  영화: 0.012,
-  뮤지컬: 0.014,
-  연극: 0.022,
-};
 
 const RAW: SeedInput[] = [
   { id: "pht", ticker: "PHT", title: "오페라의 유령", category: "뮤지컬", basePrice: 120000, prevCloseDelta: -0.02, sharesTotal: 100000, synopsis: "오페라 하우스 지하의 유령과 크리스틴의 이야기" },

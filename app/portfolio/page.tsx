@@ -2,17 +2,18 @@
 
 import Link from "next/link";
 import { useMarket, usePortfolioTotals } from "@/app/lib/market";
-import { getListing } from "@/app/lib/data";
 import { won, pct, signed } from "@/app/lib/format";
 import { ChangeBadge } from "@/app/components/ChangeBadge";
 
 export default function PortfolioPage() {
-  const { lives, holdings, reset } = useMarket();
+  const { listings, lives, holdings, reset } = useMarket();
   const { cash, stockValue, total, totalReturn, evalPL } = usePortfolioTotals();
+
+  const byId = new Map(listings.map((l) => [l.id, l]));
 
   const rows = Object.entries(holdings)
     .map(([id, h]) => {
-      const listing = getListing(id);
+      const listing = byId.get(id);
       const live = lives[id];
       if (!listing || !live) return null;
       const value = live.price * h.qty;

@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import { CATEGORIES, CATEGORY_COLOR, LISTINGS, type Category } from "@/app/lib/data";
+import { CATEGORIES, CATEGORY_COLOR, type Category } from "@/app/lib/data";
 import { useMarket } from "@/app/lib/market";
 import { won } from "@/app/lib/format";
 import { Sparkline } from "./Sparkline";
@@ -12,34 +12,37 @@ type Filter = "전체" | Category;
 type Sort = "change" | "price" | "name";
 
 export function MarketBoard() {
-  const { lives, ready, fundamentals } = useMarket();
+  const { listings, lives, ready, live, fundamentals } = useMarket();
   const [filter, setFilter] = useState<Filter>("전체");
   const [sort, setSort] = useState<Sort>("change");
   const matched = Object.keys(fundamentals).length;
 
   const rows = useMemo(() => {
-    const list = LISTINGS.filter(
-      (l) => filter === "전체" || l.category === filter
-    ).map((l) => {
-      const live = lives[l.id];
-      const rate = ((live.price - live.prevClose) / live.prevClose) * 100;
-      return { l, live, rate };
-    });
+    const list = listings
+      .filter((l) => filter === "전체" || l.category === filter)
+      .map((l) => {
+        const lv = lives[l.id];
+        if (!lv) return null;
+        const rate = ((lv.price - lv.prevClose) / lv.prevClose) * 100;
+        return { l, live: lv, rate };
+      })
+      .filter((r): r is NonNullable<typeof r> => r !== null);
     list.sort((a, b) => {
       if (sort === "change") return b.rate - a.rate;
       if (sort === "price") return b.live.price - a.live.price;
       return a.l.title.localeCompare(b.l.title, "ko");
     });
     return list;
-  }, [lives, filter, sort]);
+  }, [listings, lives, filter, sort]);
 
   // 시장 요약(전체 평균 등락률)
   const avg = useMemo(() => {
-    const all = LISTINGS.map(
-      (l) => ((lives[l.id].price - lives[l.id].prevClose) / lives[l.id].prevClose) * 100
-    );
-    return all.reduce((s, v) => s + v, 0) / all.length;
-  }, [lives]);
+    const all = listings
+      .map((l) => lives[l.id])
+      .filter(Boolean)
+      .map((lv) => ((lv.price - lv.prevClose) / lv.prevClose) * 100);
+    return all.length ? all.reduce((s, v) => s + v, 0) / all.length : 0;
+  }, [listings, lives]);
 
   return (
     <div className="flex flex-col gap-4">
@@ -64,15 +67,15 @@ export function MarketBoard() {
             {avg.toFixed(2)}%
           </span>
         </span>
-        <span className="text-muted">상장 종목 {LISTINGS.length}개</span>
+        <span className="text-muted">상장 종목 {listings.length}개</span>
         <span className="text-muted">
-          {matched > 0 ? (
+          {live ? (
             <>
-              실데이터 연동{" "}
-              <span className="font-semibold text-foreground">{matched}종목</span>
+              <span className="font-semibold text-green-600">실데이터 라이브</span>{" "}
+              · 오늘 박스오피스 {matched}종목
             </>
           ) : (
-            "실데이터 미연동 (시뮬레이션)"
+            "시드 모드 (실데이터 미연동)"
           )}
         </span>
       </div>
