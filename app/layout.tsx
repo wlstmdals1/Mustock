@@ -1,9 +1,8 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
-import { ThemePicker } from "./theme-picker";
-import { DEFAULT_THEME, themeInitScript } from "./themes";
 import { MarketProvider } from "./lib/market";
 import { Header } from "./components/Header";
+import { themeInitScript } from "./theme-toggle";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -25,7 +24,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="en"
-      data-theme={DEFAULT_THEME}
+      data-theme="dark"
       suppressHydrationWarning
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
@@ -34,7 +33,6 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       </head>
       <body className="min-h-full flex flex-col">
         <MarketProvider>
-          <ThemePicker />
           <Header />
           {children}
         </MarketProvider>

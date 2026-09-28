@@ -1,15 +1,7 @@
 @import "tailwindcss";
 
-@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
-
+/* 기본 = 다크 모드 */
 :root,
-[data-theme="light"] {
-  --background: #ffffff;
-  --foreground: #171717;
-  --muted: #52525b;
-  --accent: #171717;
-}
-
 [data-theme="dark"] {
   --background: #0a0a0a;
   --foreground: #ededed;
@@ -18,32 +10,13 @@
   color-scheme: dark;
 }
 
-[data-theme="ocean"] {
-  --background: #eff6ff;
-  --foreground: #0c1e3a;
-  --muted: #3b5b85;
-  --accent: #2563eb;
-}
-
-[data-theme="forest"] {
-  --background: #f0fdf4;
-  --foreground: #0f2e1c;
-  --muted: #3f6b52;
-  --accent: #15803d;
-}
-
-[data-theme="sunset"] {
-  --background: #fff7ed;
-  --foreground: #3b1a08;
-  --muted: #8a4b2a;
-  --accent: #c2410c;
-}
-
-[data-theme="lavender"] {
-  --background: #faf5ff;
-  --foreground: #2e1065;
-  --muted: #6b4f96;
-  --accent: #9333ea;
+/* 화이트 모드 */
+[data-theme="light"] {
+  --background: #ffffff;
+  --foreground: #171717;
+  --muted: #52525b;
+  --accent: #171717;
+  color-scheme: light;
 }
 
 @theme inline {
