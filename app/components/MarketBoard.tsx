@@ -12,9 +12,10 @@ type Filter = "전체" | Category;
 type Sort = "change" | "price" | "name";
 
 export function MarketBoard() {
-  const { lives, ready } = useMarket();
+  const { lives, ready, fundamentals } = useMarket();
   const [filter, setFilter] = useState<Filter>("전체");
   const [sort, setSort] = useState<Sort>("change");
+  const matched = Object.keys(fundamentals).length;
 
   const rows = useMemo(() => {
     const list = LISTINGS.filter(
@@ -64,6 +65,16 @@ export function MarketBoard() {
           </span>
         </span>
         <span className="text-muted">상장 종목 {LISTINGS.length}개</span>
+        <span className="text-muted">
+          {matched > 0 ? (
+            <>
+              실데이터 연동{" "}
+              <span className="font-semibold text-foreground">{matched}종목</span>
+            </>
+          ) : (
+            "실데이터 미연동 (시뮬레이션)"
+          )}
+        </span>
       </div>
 
       {/* 필터 바 */}
@@ -127,6 +138,14 @@ export function MarketBoard() {
                     <span className="text-xs text-muted">
                       {l.ticker} · {l.category}
                     </span>
+                    {fundamentals[l.id] && (
+                      <span
+                        className="rounded-full border border-green-600/40 px-1.5 py-0.5 text-[10px] font-medium text-green-600"
+                        title="실제 흥행 데이터로 방향이 정해진 종목"
+                      >
+                        실데이터 {fundamentals[l.id].source} #{fundamentals[l.id].rank}
+                      </span>
+                    )}
                   </Link>
                 </td>
                 <td className="px-4 py-3 text-right tabular-nums">{won(live.price)}</td>

@@ -22,6 +22,12 @@ export interface Holding {
   avg: number;
 }
 
+export interface Fundamental {
+  rank: number;
+  source: "KOBIS" | "KOPIS";
+  bias: number;
+}
+
 export interface TradeResult {
   ok: boolean;
   error?: string;
@@ -32,6 +38,7 @@ interface MarketState {
   cash: number;
   holdings: Record<string, Holding>;
   ready: boolean; // localStorage 로드 완료 여부
+  fundamentals: Record<string, Fundamental>; // 실데이터로 방향이 정해진 종목
   buy: (id: string, qty: number) => TradeResult;
   sell: (id: string, qty: number) => TradeResult;
   reset: () => void;
@@ -60,14 +67,15 @@ function gauss(): number {
   return (Math.random() + Math.random() + Math.random() + Math.random() - 2) / 2;
 }
 
-function nextPrice(l: Listing, price: number): number {
+function nextPrice(l: Listing, price: number, bias: number): number {
   const drift = gauss() * l.sigma;
   // 낮은 확률의 이벤트 스파이크
   let event = 0;
   if (Math.random() < 0.03) {
     event = (Math.random() - 0.45) * 0.14;
   }
-  let np = price * (1 + drift + event);
+  // bias = 실제 흥행 순위가 만든 일일 방향성(있을 때만)
+  let np = price * (1 + drift + event + bias);
   const floor = l.basePrice * 0.2;
   if (np < floor) np = floor;
   return Math.round(np);
@@ -78,10 +86,16 @@ export function MarketProvider({ children }: { children: ReactNode }) {
   const [cash, setCash] = useState<number>(SEED_CASH);
   const [holdings, setHoldings] = useState<Record<string, Holding>>({});
   const [ready, setReady] = useState(false);
+  const [fundamentals, setFundamentals] = useState<Record<string, Fundamental>>(
+    {}
+  );
 
   // 현재가를 즉시 읽기 위한 ref (매수/매도 시)
   const livesRef = useRef(lives);
   livesRef.current = lives;
+
+  // 틱 루프에서 즉시 읽기 위한 실데이터 방향성 ref
+  const biasRef = useRef<Record<string, number>>({});
 
   // localStorage 에서 포트폴리오 복원 (마운트 후 → 하이드레이션 안전)
   useEffect(() => {
@@ -108,6 +122,32 @@ export function MarketProvider({ children }: { children: ReactNode }) {
     } catch {}
   }, [cash, holdings, ready]);
 
+  // 실제 흥행 데이터(KOBIS/KOPIS) 로드 → 방향성(bias) 반영
+  useEffect(() => {
+    let alive = true;
+    async function load() {
+      try {
+        const res = await fetch("/api/fundamentals");
+        if (!res.ok) return;
+        const json = (await res.json()) as {
+          fundamentals: Record<string, Fundamental>;
+        };
+        if (!alive) return;
+        const f = json.fundamentals ?? {};
+        setFundamentals(f);
+        const biases: Record<string, number> = {};
+        for (const [id, v] of Object.entries(f)) biases[id] = v.bias;
+        biasRef.current = biases;
+      } catch {}
+    }
+    load();
+    const t = setInterval(load, 30 * 60 * 1000); // 30분마다 재확인
+    return () => {
+      alive = false;
+      clearInterval(t);
+    };
+  }, []);
+
   // 라이브 시세 시뮬레이션
   useEffect(() => {
     const timer = setInterval(() => {
@@ -115,7 +155,8 @@ export function MarketProvider({ children }: { children: ReactNode }) {
         const next: Record<string, Live> = {};
         for (const l of LISTINGS) {
           const cur = prev[l.id];
-          const price = nextPrice(l, cur.price);
+          const bias = biasRef.current[l.id] ?? 0;
+          const price = nextPrice(l, cur.price, bias);
           const history = cur.history.concat(price);
           if (history.length > MAX_HISTORY) history.shift();
           next[l.id] = { price, prevClose: cur.prevClose, history };
@@ -184,7 +225,7 @@ export function MarketProvider({ children }: { children: ReactNode }) {
 
   return (
     <MarketContext.Provider
-      value={{ lives, cash, holdings, ready, buy, sell, reset }}
+      value={{ lives, cash, holdings, ready, fundamentals, buy, sell, reset }}
     >
       {children}
     </MarketContext.Provider>
