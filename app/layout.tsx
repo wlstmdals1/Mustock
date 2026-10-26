@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import { MarketProvider } from "./lib/market";
+import { AuthProvider } from "./lib/auth-context";
 import { Header } from "./components/Header";
 import { themeInitScript } from "./theme-toggle";
 import "./globals.css";
@@ -23,7 +24,7 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
-      lang="en"
+      lang="ko"
       data-theme="dark"
       suppressHydrationWarning
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
@@ -32,10 +33,12 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
       </head>
       <body className="min-h-full flex flex-col">
-        <MarketProvider>
-          <Header />
-          {children}
-        </MarketProvider>
+        <AuthProvider>
+          <MarketProvider>
+            <Header />
+            {children}
+          </MarketProvider>
+        </AuthProvider>
       </body>
     </html>
   );

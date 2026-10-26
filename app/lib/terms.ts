@@ -1,0 +1,120 @@
+// 주식 용어 → 컬쳐 용어 사전. 화면 문구는 여기서 가져와 한곳에서 관리한다.
+// 처음 투자하는 사람도 이해할 수 있도록 대중적인 문화 용어를 쓰고,
+// 주식에 익숙한 사람을 위해 원래 용어(stock)를 툴팁으로 함께 보여준다.
+
+export interface TermDef {
+  label: string; // 화면에 쓰는 컬쳐 용어
+  stock: string; // 대응하는 주식 용어
+  desc: string; // 한 줄 설명
+}
+
+export const TERMS = {
+  listing: {
+    label: "작품",
+    stock: "종목",
+    desc: "투자할 수 있는 뮤지컬·연극·영화 한 편이에요.",
+  },
+  market: {
+    label: "작품 시장",
+    stock: "시세판",
+    desc: "모든 작품의 지금 가치와 흥행 등락을 한눈에 보는 곳이에요.",
+  },
+  opening: {
+    label: "개봉·개막",
+    stock: "상장",
+    desc: "작품이 거래를 시작하는 것. 영화는 개봉, 공연은 개막이라고 불러요.",
+  },
+  closing: {
+    label: "종영",
+    stock: "상장폐지",
+    desc: "작품이 상영·공연을 마쳐 더 이상 거래할 수 없게 되는 것이에요.",
+  },
+  buy: {
+    label: "투자하기",
+    stock: "매수",
+    desc: "작품의 지분을 사서 흥행에 함께 올라타는 것이에요.",
+  },
+  sell: {
+    label: "투자금 회수",
+    stock: "매도",
+    desc: "가지고 있던 지분을 팔아 현금으로 돌려받는 것이에요.",
+  },
+  filled: {
+    label: "투자 완료",
+    stock: "체결",
+    desc: "주문이 실제로 처리되어 거래가 끝난 상태예요.",
+  },
+  price: {
+    label: "현재 가치",
+    stock: "현재가",
+    desc: "작품 지분 1주를 지금 사고팔 수 있는 가격이에요.",
+  },
+  prevClose: {
+    label: "어제 마감 가치",
+    stock: "전일 종가",
+    desc: "어제 거래가 끝났을 때의 가치. 오늘의 흥행 등락은 이 값과 비교해요.",
+  },
+  change: {
+    label: "흥행 등락",
+    stock: "등락률",
+    desc: "어제 마감 가치와 비교해 얼마나 오르거나 내렸는지 보여줘요.",
+  },
+  volume: {
+    label: "거래 규모",
+    stock: "거래대금",
+    desc: "오늘 이 작품에 오간 투자금의 합계예요. 클수록 관심이 뜨거워요.",
+  },
+  index: {
+    label: "MUSTOCK 지수",
+    stock: "종합 지수",
+    desc: "전체 작품의 흥행 등락을 평균 낸 값이에요. 시장 분위기를 보여줘요.",
+  },
+  shares: {
+    label: "총 발행 지분",
+    stock: "상장 주식 수",
+    desc: "이 작품에 투자할 수 있도록 나눠 놓은 지분의 전체 수예요.",
+  },
+  ticker: {
+    label: "작품 코드",
+    stock: "티커(종목 코드)",
+    desc: "작품을 짧게 부르는 고유 코드예요.",
+  },
+  cash: {
+    label: "투자 가능 금액",
+    stock: "예수금",
+    desc: "지금 바로 작품에 투자할 수 있는 가상 현금이에요.",
+  },
+  holdings: {
+    label: "투자한 작품",
+    stock: "보유 종목",
+    desc: "내가 지분을 가지고 있는 작품 목록이에요.",
+  },
+  avg: {
+    label: "평균 투자가",
+    stock: "평균 단가(평단)",
+    desc: "여러 번 나눠 투자했을 때 1주당 평균으로 낸 금액이에요.",
+  },
+  evalValue: {
+    label: "작품 투자 가치",
+    stock: "주식 평가액",
+    desc: "가지고 있는 지분을 지금 가치로 계산한 금액이에요.",
+  },
+  pl: {
+    label: "예상 수익",
+    stock: "평가손익",
+    desc: "지금 회수하면 얻거나 잃게 될 금액이에요.",
+  },
+  portfolio: {
+    label: "내 계좌",
+    stock: "포트폴리오",
+    desc: "내 전체 자산과 투자한 작품을 모아 보는 곳이에요.",
+  },
+  dividend: {
+    label: "관객 수익 쉐어",
+    stock: "배당금",
+    desc: "작품이 거둔 관객 수익 일부를 투자자에게 나눠주는 것이에요. (준비 중)",
+  },
+} satisfies Record<string, TermDef>;
+
+export type TermKey = keyof typeof TERMS;
+

@@ -30,3 +30,15 @@ export function direction(current: number, base: number): 1 | -1 | 0 {
   if (current < base) return -1;
   return 0;
 }
+
+// 큰 금액을 짧게: 12.3억 / 4,560만 / 9,800원
+export function compactWon(n: number): string {
+  if (n >= 1e8) return `${(n / 1e8).toFixed(n >= 1e10 ? 0 : 1)}억`;
+  if (n >= 1e4) return `${groupDigits(n / 1e4)}만`;
+  return won(n);
+}
+
+// 관객 수: 1,191만 명 / 4,900명
+export function people(n: number): string {
+  return n >= 1e4 ? `${groupDigits(n / 1e4)}만 명` : `${groupDigits(n)}명`;
+}

@@ -1,0 +1,193 @@
+// 뉴스·공시와 관객 토론 피드 (모의 데이터).
+// 뉴스는 작품 정보의 소식을 키워드로 분류하고, 공시는 시세·일정에서 자동 생성한다.
+// 토론은 다른 투자자 글을 템플릿으로 시뮬레이션하고, 내 글은 이 브라우저에 저장한다.
+
+import { mulberry32, type Listing } from "./data";
+import type { Live } from "./market";
+
+// ── 뉴스·공시 ──────────────────────────────────────────
+
+export type NewsKind = "캐스팅" | "시사회·반응" | "일정" | "흥행" | "관람평" | "공시";
+export type Impact = "호재" | "악재" | "중립";
+
+export interface NewsItem {
+  id: string;
+  kind: NewsKind;
+  title: string;
+  body?: string;
+  impact: Impact;
+  hoursAgo: number;
+}
+
+function classify(text: string): NewsKind {
+  if (/캐스팅|캐스트|라인업|출연/.test(text)) return "캐스팅";
+  if (/시사회|반응|관람평|평점|GV|관객과의 대화/.test(text)) return "시사회·반응";
+  if (/개봉|개막|공개|일정|연기|투어|종료|마지막|편성|확정|오픈/.test(text)) return "일정";
+  return "흥행";
+}
+
+function impactOf(text: string): Impact {
+  if (/감소|종료|하락|연기|마지막|취소|엇갈/.test(text)) return "악재";
+  if (/매진|돌파|1위|추가|확대|확정|신기록|탈환|재개봉|재상영|앵콜|상위권|오픈/.test(text)) return "호재";
+  return "중립";
+}
+
+export function newsFor(l: Listing, live: Live): NewsItem[] {
+  const items: NewsItem[] = l.info.news.map((title, i) => ({
+    id: `n${i}`,
+    kind: classify(title),
+    title,
+    impact: impactOf(title),
+    hoursAgo: 2 + i * 7,
+  }));
+
+  if (l.info.insight) {
+    items.push({
+      id: "review",
+      kind: "관람평",
+      title: "관람평 요약: 최근 가치에 영향을 준 반응",
+      body: l.info.insight,
+      impact: l.basePrice >= l.prevClose ? "호재" : "악재",
+      hoursAgo: 1,
+    });
+  }
+
+  // ── 자동 공시 ──
+  const rate = ((live.price - live.prevClose) / live.prevClose) * 100;
+  if (Math.abs(rate) >= 3) {
+    items.push({
+      id: "d-vol",
+      kind: "공시",
+      title: `[공시] 흥행 등락 ${rate > 0 ? "+" : ""}${rate.toFixed(1)}% · 변동성 확대 안내`,
+      body: "오늘 가치가 크게 움직이고 있어요. 투자 전 관람평과 일정을 함께 확인하세요.",
+      impact: rate > 0 ? "호재" : "악재",
+      hoursAgo: 0,
+    });
+  }
+  const d = l.info.openDay;
+  if (d !== undefined && d > 0) {
+    items.push({
+      id: "d-open",
+      kind: "공시",
+      title: `[공시] ${l.category === "영화" ? "개봉" : "개막"} 예정일 안내 (D-${d})`,
+      body: "개봉·개막 전 작품은 기대감만으로 가치가 움직여요. 일정이 미뤄지면 크게 하락할 수 있어요.",
+      impact: "중립",
+      hoursAgo: 30,
+    });
+  }
+  if (l.info.budget) {
+    items.push({
+      id: "d-budget",
+      kind: "공시",
+      title: `[공시] 제작비 추정치 ${l.info.budget.toLocaleString("ko-KR")}억 원 반영`,
+      body: "투자 지표 탭의 손익분기·수익률 예상에 쓰이는 값이에요.",
+      impact: "중립",
+      hoursAgo: 72,
+    });
+  }
+  return items.sort((a, b) => a.hoursAgo - b.hoursAgo);
+}
+
+export function agoText(hours: number): string {
+  if (hours < 1) return "방금";
+  if (hours < 24) return `${hours}시간 전`;
+  return `${Math.floor(hours / 24)}일 전`;
+}
+
+// ── 관객 토론 ──────────────────────────────────────────
+
+export type Stance = "up" | "down" | null;
+
+export interface Post {
+  id: string;
+  author: string;
+  mine?: boolean;
+  holding: number; // 글쓴이 보유 수량 (0 = 미보유)
+  stance: Stance;
+  text: string;
+  likes: number;
+  at: number; // 작성 시각(ms)
+}
+
+const NICKS = [
+  "팝콘개미", "커튼콜수집가", "N차관람러", "대학로지박령", "엔딩크레딧",
+  "1열중앙", "스포금지", "자막파", "더빙파", "티켓팅장인", "인터미션", "앵콜요정",
+];
+
+const UP_LINES = [
+  "예매창 열리자마자 주말 좌석이 다 나갔어요. 더 갈 듯합니다",
+  "{title} 관람평 보니까 입소문 제대로 탔네요",
+  "주말 지나면 한 번 더 오를 것 같아요",
+  "N차 관람 굿즈 풀리면 또 뛸 것 같네요",
+  "{genre} 좋아하면 무조건 보는 작품이라 길게 들고 갑니다",
+  "어제 보고 왔는데 {cast} 연기가 정말 좋았어요. 추가 매수합니다",
+];
+const DOWN_LINES = [
+  "경쟁작 개봉하면 좌석이 빠질 것 같아요",
+  "이 가격은 좀 과열 같아서 절반 회수했어요",
+  "평일 회차는 생각보다 자리가 많이 남아 있더라고요",
+  "기대보단 무난했다는 평이 많아서 관망 중입니다",
+  "상영관이 줄기 시작하면 내려갈 것 같아요",
+];
+const FLAT_LINES = [
+  "다들 평균 투자가 얼마에 들어오셨어요?",
+  "공시 보고 들어왔습니다. 오늘 거래가 활발하네요",
+  "{title} 처음 투자해 봐요. 잘 부탁드립니다",
+  "관람 후기 기다리는 중이에요",
+];
+
+function fill(t: string, l: Listing): string {
+  return t
+    .replace("{title}", l.title)
+    .replace("{genre}", l.info.genres[0] ?? l.category)
+    .replace("{cast}", l.info.cast[0] ?? "배우들");
+}
+
+// 다른 투자자 글 하나 생성 (rnd 를 주면 결정적)
+export function botPost(l: Listing, at: number, rnd: () => number = Math.random): Post {
+  const r = rnd();
+  const stance: Stance = r < 0.45 ? "up" : r < 0.8 ? "down" : null;
+  const pool = stance === "up" ? UP_LINES : stance === "down" ? DOWN_LINES : FLAT_LINES;
+  const holding = rnd() < 0.65 ? 1 + Math.floor(rnd() * 80) : 0;
+  return {
+    id: `b${at}-${Math.floor(rnd() * 1e6)}`,
+    author: `${NICKS[Math.floor(rnd() * NICKS.length)]}${Math.floor(rnd() * 900 + 100)}`,
+    holding,
+    stance,
+    text: fill(pool[Math.floor(rnd() * pool.length)], l),
+    likes: Math.floor(rnd() * 40),
+    at,
+  };
+}
+
+// 처음 보여줄 지난 글들: 작품마다 고정
+export function seedPosts(l: Listing, now: number, n = 8): Post[] {
+  const rnd = mulberry32([...l.id].reduce((a, c) => (a * 31 + c.charCodeAt(0)) | 0, 11));
+  return Array.from({ length: n }, (_, i) => botPost(l, now - (i + 1) * (6 + Math.floor(rnd() * 20)) * 60000, rnd));
+}
+
+const talkKey = (id: string) => `mustock.talk.${id}`;
+
+export function loadMyPosts(id: string): Post[] {
+  try {
+    const raw = localStorage.getItem(talkKey(id));
+    return raw ? (JSON.parse(raw) as Post[]) : [];
+  } catch {
+    return [];
+  }
+}
+
+export function saveMyPosts(id: string, posts: Post[]) {
+  try {
+    localStorage.setItem(talkKey(id), JSON.stringify(posts.slice(0, 50)));
+  } catch {}
+}
+
+export function timeAgo(at: number, now: number): string {
+  const s = Math.max(0, Math.floor((now - at) / 1000));
+  if (s < 10) return "방금";
+  if (s < 60) return `${s}초 전`;
+  if (s < 3600) return `${Math.floor(s / 60)}분 전`;
+  if (s < 86400) return `${Math.floor(s / 3600)}시간 전`;
+  return `${Math.floor(s / 86400)}일 전`;
+}

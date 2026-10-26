@@ -1,11 +1,18 @@
 "use client";
 
 import { useState } from "react";
+import { usePathname, useRouter } from "next/navigation";
 import { useMarket } from "@/app/lib/market";
+import { useAuth } from "@/app/lib/auth-context";
 import { won } from "@/app/lib/format";
+import { TERMS } from "@/app/lib/terms";
+import { Term } from "./Term";
 
 export function TradePanel({ id }: { id: string }) {
+  const router = useRouter();
+  const pathname = usePathname();
   const { lives, cash, holdings, buy, sell } = useMarket();
+  const { user, requestUnlock } = useAuth();
   const [qty, setQty] = useState(1);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
 
@@ -20,28 +27,41 @@ export function TradePanel({ id }: { id: string }) {
     return Math.floor(v);
   }
 
-  function onBuy() {
+  // 둘러보기는 자유롭게, 투자 순간에만 로그인 → 간편 인증
+  async function guard(): Promise<boolean> {
+    if (!user) {
+      router.push(`/login?next=${encodeURIComponent(pathname)}`);
+      return false;
+    }
+    return requestUnlock();
+  }
+
+  async function onBuy() {
+    if (!(await guard())) return;
     const r = buy(id, qty);
     setMsg(
       r.ok
-        ? { ok: true, text: `${qty}주 매수 체결` }
-        : { ok: false, text: r.error ?? "매수 실패" }
+        ? { ok: true, text: `${qty}주 ${TERMS.filled.label}` }
+        : { ok: false, text: r.error ?? "투자하지 못했어요" }
     );
   }
 
-  function onSell() {
+  async function onSell() {
+    if (!(await guard())) return;
     const r = sell(id, qty);
     setMsg(
       r.ok
-        ? { ok: true, text: `${qty}주 매도 체결` }
-        : { ok: false, text: r.error ?? "매도 실패" }
+        ? { ok: true, text: `${qty}주 ${TERMS.sell.label} 완료` }
+        : { ok: false, text: r.error ?? "회수하지 못했어요" }
     );
   }
 
   return (
     <div className="flex flex-col gap-3 rounded-xl border border-foreground/10 p-4">
       <div className="flex items-center justify-between text-sm">
-        <span className="text-muted">현재가</span>
+        <Term k="price" align="left">
+          <span className="text-muted">{TERMS.price.label}</span>
+        </Term>
         <span className="font-semibold tabular-nums">{won(price)}</span>
       </div>
 
@@ -75,13 +95,14 @@ export function TradePanel({ id }: { id: string }) {
         <button
           type="button"
           onClick={() => setQty(Math.max(1, maxBuy))}
-          className="rounded-lg border border-foreground/10 px-3 py-1.5 text-sm text-muted hover:text-foreground"
+          className="whitespace-nowrap rounded-lg border border-foreground/10 px-3 py-1.5 text-sm text-muted hover:text-foreground"
         >
           최대
         </button>
-        <span className="ml-auto text-sm text-muted tabular-nums">
-          예상 {won(cost)}
-        </span>
+      </div>
+      <div className="flex items-center justify-between text-sm text-muted">
+        <span>예상 투자금</span>
+        <span className="tabular-nums text-foreground">{won(cost)}</span>
       </div>
 
       <div className="grid grid-cols-2 gap-2">
@@ -90,15 +111,15 @@ export function TradePanel({ id }: { id: string }) {
           onClick={onBuy}
           className="rounded-lg bg-red-600 py-2.5 font-semibold text-white transition-opacity hover:opacity-90"
         >
-          매수
+          {TERMS.buy.label}
         </button>
         <button
           type="button"
           onClick={onSell}
-          disabled={!holding}
+          disabled={Boolean(user) && !holding}
           className="rounded-lg bg-blue-600 py-2.5 font-semibold text-white transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40"
         >
-          매도
+          {TERMS.sell.label}
         </button>
       </div>
 
@@ -111,16 +132,28 @@ export function TradePanel({ id }: { id: string }) {
         </p>
       )}
 
-      <div className="flex items-center justify-between border-t border-foreground/10 pt-3 text-sm text-muted">
-        <span>내 보유</span>
-        <span className="tabular-nums text-foreground">
-          {holding ? `${holding.qty}주 · 평단 ${won(holding.avg)}` : "없음"}
-        </span>
-      </div>
-      <div className="flex items-center justify-between text-sm text-muted">
-        <span>주문가능 잔고</span>
-        <span className="tabular-nums text-foreground">{won(cash)}</span>
-      </div>
+      {user ? (
+        <>
+          <div className="flex items-center justify-between border-t border-foreground/10 pt-3 text-sm text-muted">
+            <span>내 지분</span>
+            <span className="tabular-nums text-foreground">
+              {holding
+                ? `${holding.qty}주 · ${TERMS.avg.label} ${won(holding.avg)}`
+                : "없음"}
+            </span>
+          </div>
+          <div className="flex items-center justify-between text-sm text-muted">
+            <Term k="cash" align="left" />
+            <span className="tabular-nums text-foreground">{won(cash)}</span>
+          </div>
+        </>
+      ) : (
+        <p className="border-t border-foreground/10 pt-3 text-center text-sm text-muted">
+          로그인하면 가상 투자금{" "}
+          <span className="font-semibold text-foreground">1,000만 원</span>으로 바로
+          투자할 수 있어요.
+        </p>
+      )}
     </div>
   );
 }

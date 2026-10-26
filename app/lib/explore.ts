@@ -1,0 +1,189 @@
+// 작품 탐색 규칙: 테마 큐레이션, 상세 필터, 검색. 화면과 분리된 순수 함수 모음.
+
+import type { Listing, Rating } from "./data";
+import type { Live } from "./market";
+
+// ── 상태·표시 ──────────────────────────────────────────
+
+export function isUpcoming(l: Listing): boolean {
+  return (l.info.openDay ?? 0) > 0;
+}
+
+// "D-9" / "개봉 41일째" / "개막 6일째"
+export function openLabel(l: Listing): string {
+  const d = l.info.openDay;
+  if (d === undefined) return "-";
+  if (d > 0) return `D-${d}`;
+  return `${l.category === "영화" ? "개봉" : "개막"} ${1 - d}일째`;
+}
+
+export const RATING_LABEL: Record<Rating, string> = {
+  전체: "전체관람가",
+  "12세": "12세 이상",
+  "15세": "15세 이상",
+  "19세": "청소년 관람불가",
+};
+
+export const RATING_COLOR: Record<Rating, string> = {
+  전체: "#16a34a",
+  "12세": "#2563eb",
+  "15세": "#d97706",
+  "19세": "#dc2626",
+};
+
+export function changeRate(live: Live): number {
+  return ((live.price - live.prevClose) / live.prevClose) * 100;
+}
+
+// ── 테마 큐레이션 ──────────────────────────────────────
+
+export const TEN_MILLION = 10_000_000;
+
+export type ThemeKey = "all" | "now" | "upcoming" | "hot-musical" | "ten-million" | "mania";
+
+export interface Theme {
+  key: ThemeKey;
+  label: string;
+  desc: string;
+  match: (l: Listing) => boolean;
+}
+
+export const THEMES: Theme[] = [
+  { key: "all", label: "전체 작품", desc: "지금 거래할 수 있는 모든 작품", match: () => true },
+  {
+    key: "now",
+    label: "현재 상영작",
+    desc: "극장에서 지금 만날 수 있는 영화",
+    match: (l) => l.category === "영화" && !isUpcoming(l),
+  },
+  {
+    key: "upcoming",
+    label: "개봉 예정작",
+    desc: "개봉·개막 전에 미리 투자하는 기대작",
+    match: isUpcoming,
+  },
+  {
+    key: "hot-musical",
+    label: "화제의 뮤지컬",
+    desc: "에디터가 고른 요즘 가장 뜨거운 무대",
+    match: (l) => l.category === "뮤지컬" && l.info.tags.includes("화제"),
+  },
+  {
+    key: "ten-million",
+    label: "천만 관객 도전작",
+    desc: "누적 300만 관객을 넘어 천만을 향해 가는 영화",
+    match: (l) =>
+      l.category === "영화" &&
+      !isUpcoming(l) &&
+      (l.info.audience ?? 0) >= 3_000_000 &&
+      (l.info.audience ?? 0) < TEN_MILLION,
+  },
+  {
+    key: "mania",
+    label: "마니아 연극",
+    desc: "재관람 관객이 지키는 대학로 스테디셀러",
+    match: (l) => l.category === "연극" && l.info.tags.includes("마니아"),
+  },
+];
+
+export function getTheme(key: string | null | undefined): Theme {
+  return THEMES.find((t) => t.key === key) ?? THEMES[0];
+}
+
+// ── 상세 필터 ──────────────────────────────────────────
+
+export type OpenBucket = "upcoming" | "1m" | "6m" | "old";
+
+export const OPEN_BUCKETS: { key: OpenBucket; label: string }[] = [
+  { key: "upcoming", label: "개봉·개막 예정" },
+  { key: "1m", label: "최근 1개월" },
+  { key: "6m", label: "1~6개월 전" },
+  { key: "old", label: "6개월 이상" },
+];
+
+function openBucket(l: Listing): OpenBucket | undefined {
+  const d = l.info.openDay;
+  if (d === undefined) return undefined;
+  if (d > 0) return "upcoming";
+  if (d >= -30) return "1m";
+  if (d >= -180) return "6m";
+  return "old";
+}
+
+export interface Filters {
+  genres: string[];
+  cast: string[];
+  directors: string[];
+  producers: string[];
+  open: OpenBucket[];
+  ratings: Rating[];
+}
+
+export const EMPTY_FILTERS: Filters = {
+  genres: [],
+  cast: [],
+  directors: [],
+  producers: [],
+  open: [],
+  ratings: [],
+};
+
+export function activeFilterCount(f: Filters): number {
+  return Object.values(f).reduce((n, v: unknown[]) => n + v.length, 0);
+}
+
+// 같은 항목 안은 OR(하나라도 해당), 항목끼리는 AND
+export function matchFilters(l: Listing, f: Filters): boolean {
+  const i = l.info;
+  const any = <T,>(sel: T[], has: (v: T) => boolean) => sel.length === 0 || sel.some(has);
+  return (
+    any(f.genres, (g) => i.genres.includes(g)) &&
+    any(f.cast, (c) => i.cast.includes(c)) &&
+    any(f.directors, (d) => i.director === d) &&
+    any(f.producers, (p) => i.producer === p) &&
+    any(f.open, (b) => openBucket(l) === b) &&
+    any(f.ratings, (r) => i.rating === r)
+  );
+}
+
+// 필터 선택지: 현재 작품들에 실제로 있는 값만, 많이 등장하는 순
+export function filterOptions(listings: Listing[]) {
+  const count = (values: (string | undefined)[]) => {
+    const m = new Map<string, number>();
+    for (const v of values) if (v && v !== "미정") m.set(v, (m.get(v) ?? 0) + 1);
+    return [...m.entries()]
+      .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], "ko"))
+      .map(([value, n]) => ({ value, n }));
+  };
+  return {
+    genres: count(listings.flatMap((l) => l.info.genres)),
+    cast: count(listings.flatMap((l) => l.info.cast)),
+    directors: count(listings.map((l) => l.info.director)),
+    producers: count(listings.map((l) => l.info.producer)),
+  };
+}
+
+// ── 검색 ───────────────────────────────────────────────
+
+const norm = (s: string) => s.toLowerCase().replace(/\s+/g, "");
+
+// 작품명·코드·배우·감독·제작사·장르 중 하나라도 포함하면 일치
+export function matchQuery(l: Listing, q: string): boolean {
+  const k = norm(q);
+  if (!k) return true;
+  const i = l.info;
+  return [l.title, l.ticker, i.director, i.producer, ...i.cast, ...i.genres].some(
+    (s) => s !== undefined && norm(s).includes(k)
+  );
+}
+
+// 검색 결과 옆에 "왜 걸렸는지" 보여줄 문구 (배우·감독으로 찾았을 때)
+export function matchReason(l: Listing, q: string): string | null {
+  const k = norm(q);
+  if (!k || norm(l.title).includes(k)) return null;
+  const actor = l.info.cast.find((c) => norm(c).includes(k));
+  if (actor) return `출연 ${actor}`;
+  if (l.info.director && norm(l.info.director).includes(k)) return `감독·연출 ${l.info.director}`;
+  if (l.info.producer && norm(l.info.producer).includes(k)) return `제작 ${l.info.producer}`;
+  return null;
+}

@@ -9,6 +9,7 @@ import {
   SIGMA,
   type Category,
   type Listing,
+  type Origin,
 } from "./data";
 
 // 어제 날짜 (KST, 박스오피스는 전일 집계)
@@ -19,6 +20,16 @@ function targetDate(): string {
   const m = String(now.getUTCMonth() + 1).padStart(2, "0");
   const d = String(now.getUTCDate()).padStart(2, "0");
   return `${y}${m}${d}`;
+}
+
+// "2024-02-22" / "2024.02.22" → 오늘(KST) 기준 일수 차이 (음수 = 지난 날짜)
+function daysFromToday(date: string): number | undefined {
+  const m = date.match(/(\d{4})[.-](\d{2})[.-](\d{2})/);
+  if (!m) return undefined;
+  const now = new Date(Date.now() + 9 * 3600 * 1000);
+  const today = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate());
+  const target = Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+  return Math.round((target - today) / 86400000);
 }
 
 // 순위 → 초기가 (상위일수록 높게), 하한 20,000
@@ -44,20 +55,37 @@ interface RealEntry {
   category: Category;
   source: "KOBIS" | "KOPIS";
   info: string;
+  origin?: Origin;
+  openDay?: number;
+  audience?: number;
+  revenue?: number; // 억 원
 }
 
 async function fetchKobis(dt: string): Promise<RealEntry[]> {
   const key = process.env.KOBIS_API_KEY;
   if (!key) return [];
   try {
-    const url = `https://www.kobis.or.kr/kobisopenapi/webservice/rest/boxoffice/searchDailyBoxOfficeList.json?key=${key}&targetDt=${dt}`;
-    const res = await fetch(url, { next: { revalidate: 3600 } });
-    if (!res.ok) return [];
-    const json = await res.json();
-    const list: Array<{ rank: string; movieNm: string; audiAcc: string }> =
-      json?.boxOfficeResult?.dailyBoxOfficeList ?? [];
-    return list.map((m) => {
+    const base = `https://www.kobis.or.kr/kobisopenapi/webservice/rest/boxoffice/searchDailyBoxOfficeList.json?key=${key}&targetDt=${dt}`;
+    // 전체 순위 + 한국 영화만 따로 받아 국내/해외를 구분한다
+    const [all, korean] = await Promise.all(
+      [base, `${base}&repNationCd=K`].map(async (url) => {
+        const res = await fetch(url, { next: { revalidate: 3600 } });
+        if (!res.ok) return [];
+        const json = await res.json();
+        return (json?.boxOfficeResult?.dailyBoxOfficeList ?? []) as Array<{
+          rank: string;
+          movieCd: string;
+          movieNm: string;
+          openDt: string;
+          audiAcc: string;
+          salesAcc: string;
+        }>;
+      })
+    );
+    const koreanCds = new Set(korean.map((m) => m.movieCd));
+    return all.map((m) => {
       const acc = Number(m.audiAcc || 0);
+      const sales = Number(m.salesAcc || 0);
       return {
         title: m.movieNm,
         rank: Number(m.rank),
@@ -66,6 +94,10 @@ async function fetchKobis(dt: string): Promise<RealEntry[]> {
         info: acc
           ? `박스오피스 ${m.rank}위 · 누적 ${Math.round(acc / 10000)}만 관객`
           : `박스오피스 ${m.rank}위`,
+        origin: koreanCds.has(m.movieCd) ? "국내" : "해외",
+        openDay: m.openDt ? daysFromToday(m.openDt) : undefined,
+        audience: acc || undefined,
+        revenue: sales ? Math.round(sales / 1e8) : undefined,
       };
     });
   } catch {
@@ -94,6 +126,7 @@ async function fetchKopis(dt: string): Promise<RealEntry[]> {
       const rnum = pick(b, "rnum");
       const cate = pick(b, "cate") ?? "";
       const area = pick(b, "area") ?? "";
+      const period = pick(b, "prfpd") ?? ""; // "2024.01.01~2024.03.31"
       const category = kopisCategory(cate);
       if (title && rnum && category) {
         out.push({
@@ -102,6 +135,7 @@ async function fetchKopis(dt: string): Promise<RealEntry[]> {
           category,
           source: "KOPIS",
           info: `${cate} 박스오피스 ${rnum}위${area ? ` · ${area}` : ""}`,
+          openDay: daysFromToday(period),
         });
       }
     }
@@ -131,6 +165,18 @@ function toListing(e: RealEntry): Listing {
     sigma,
     synopsis: e.info,
     history: genHistory(seed, base, sigma),
+    info: {
+      origin: e.origin,
+      genres: [],
+      cast: [],
+      openDay: e.openDay,
+      audience: e.audience,
+      revenue: e.revenue,
+      // 예매율 대신 순위로 인기도를 근사 (1위 ≈ 12%)
+      booking: Math.max(0.5, 13 - e.rank * 1.2),
+      tags: e.rank <= 3 ? ["화제"] : [],
+      news: [e.info],
+    },
     rank: e.rank,
     source: e.source,
     bias: rankToBias(e.rank),

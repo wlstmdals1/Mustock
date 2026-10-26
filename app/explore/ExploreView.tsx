@@ -1,0 +1,526 @@
+"use client";
+
+import { useMemo, useState, type ComponentType } from "react";
+import Link from "next/link";
+import { useRouter, useSearchParams } from "next/navigation";
+import {
+  CalendarClock,
+  Columns2,
+  Drama,
+  Film,
+  LayoutGrid,
+  RotateCcw,
+  Search,
+  Sparkles,
+  Trophy,
+  X,
+} from "lucide-react";
+import { CATEGORIES, CATEGORY_COLOR, RATINGS, type Category, type Listing } from "@/app/lib/data";
+import { useMarket, type Live } from "@/app/lib/market";
+import {
+  activeFilterCount,
+  changeRate,
+  EMPTY_FILTERS,
+  filterOptions,
+  getTheme,
+  matchFilters,
+  matchQuery,
+  matchReason,
+  OPEN_BUCKETS,
+  openLabel,
+  RATING_COLOR,
+  RATING_LABEL,
+  TEN_MILLION,
+  THEMES,
+  type Filters,
+  type ThemeKey,
+} from "@/app/lib/explore";
+import { compactWon, people, pct, won } from "@/app/lib/format";
+import { TERMS } from "@/app/lib/terms";
+import { ChangeBadge } from "@/app/components/ChangeBadge";
+import { FilterMenu } from "@/app/components/FilterMenu";
+import { Sparkline } from "@/app/components/Sparkline";
+import { Term } from "@/app/components/Term";
+import { TopTraded } from "@/app/components/TopTraded";
+
+const THEME_ICON: Record<ThemeKey, ComponentType<{ className?: string }>> = {
+  all: LayoutGrid,
+  now: Film,
+  upcoming: CalendarClock,
+  "hot-musical": Sparkles,
+  "ten-million": Trophy,
+  mania: Drama,
+};
+
+type CategoryFilter = "전체" | Category;
+type SortKey = "volume" | "change" | "price" | "open" | "audience" | "name";
+
+const SORTS: { key: SortKey; label: string }[] = [
+  { key: "volume", label: `${TERMS.volume.label}순` },
+  { key: "change", label: `${TERMS.change.label}순` },
+  { key: "price", label: `${TERMS.price.label}순` },
+  { key: "open", label: "개봉·개막 최신순" },
+  { key: "audience", label: "누적 관객순" },
+  { key: "name", label: "이름순" },
+];
+
+export function ExploreView() {
+  const router = useRouter();
+  const params = useSearchParams();
+  const { listings, lives, ready, live, fundamentals } = useMarket();
+
+  const theme = getTheme(params.get("theme"));
+  const [q, setQ] = useState(params.get("q") ?? "");
+  const [category, setCategory] = useState<CategoryFilter>("전체");
+  const [filters, setFilters] = useState<Filters>(EMPTY_FILTERS);
+  const [sortChoice, setSortChoice] = useState<SortKey | null>(null);
+  // 천만 관객 테마는 누적 관객순이 기본
+  const sort: SortKey = sortChoice ?? (theme.key === "ten-million" ? "audience" : "volume");
+
+  const tradable = useMemo(() => listings.filter((l) => lives[l.id]), [listings, lives]);
+  const options = useMemo(() => filterOptions(tradable), [tradable]);
+
+  const rows = useMemo(() => {
+    const list = tradable.filter(
+      (l) =>
+        theme.match(l) &&
+        (category === "전체" || l.category === category) &&
+        matchQuery(l, q) &&
+        matchFilters(l, filters)
+    );
+    const by = (f: (l: Listing) => number) => (a: Listing, b: Listing) => f(b) - f(a);
+    const cmp: Record<SortKey, (a: Listing, b: Listing) => number> = {
+      volume: by((l) => lives[l.id].volume),
+      change: by((l) => changeRate(lives[l.id])),
+      price: by((l) => lives[l.id].price),
+      open: by((l) => l.info.openDay ?? -9999), // 예정작 → 최근 개봉 → 오래된 순
+      audience: by((l) => l.info.audience ?? -1),
+      name: (a, b) => a.title.localeCompare(b.title, "ko"),
+    };
+    return list.sort(cmp[sort]);
+  }, [tradable, theme, category, q, filters, sort, lives]);
+
+  function setTheme(key: ThemeKey) {
+    const sp = new URLSearchParams(params.toString());
+    if (key === "all") sp.delete("theme");
+    else sp.set("theme", key);
+    setSortChoice(null);
+    const qs = sp.toString();
+    router.replace(`/explore${qs ? `?${qs}` : ""}`, { scroll: false });
+  }
+
+  function setFilter<K extends keyof Filters>(key: K, value: Filters[K]) {
+    setFilters((f) => ({ ...f, [key]: value }));
+  }
+
+  function resetAll() {
+    setQ("");
+    setCategory("전체");
+    setFilters(EMPTY_FILTERS);
+  }
+
+  const filterCount = activeFilterCount(filters) + (category !== "전체" ? 1 : 0) + (q ? 1 : 0);
+  const avg = useMemo(() => {
+    const rates = tradable.map((l) => changeRate(lives[l.id]));
+    return rates.length ? rates.reduce((s, v) => s + v, 0) / rates.length : 0;
+  }, [tradable, lives]);
+
+  return (
+    <div className="mx-auto w-full max-w-[1600px] px-8 py-8">
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h1 className="flex items-center gap-3 text-2xl font-bold tracking-tight">
+            작품 둘러보기
+            <Link
+              href="/compare"
+              className="flex items-center gap-1 rounded-full border border-foreground/15 px-3 py-1 text-sm font-medium hover:bg-accent/[0.06]"
+            >
+              <Columns2 className="h-4 w-4" />
+              멀티 차트
+            </Link>
+          </h1>
+          <p className="mt-1 text-sm text-muted">
+            테마로 고르고, 장르·배우·감독으로 좁혀 보세요. 실제 작품의 흥행과 무관한 모의투자예요.
+          </p>
+        </div>
+        <div className="flex flex-wrap items-center gap-x-5 gap-y-1 text-sm text-muted">
+          <span className="flex items-center gap-1.5 text-foreground">
+            <span className={`h-2 w-2 rounded-full ${ready ? "animate-pulse bg-red-500" : "bg-muted"}`} />
+            {ready ? "LIVE" : "연결 중"}
+          </span>
+          <span>
+            <Term k="index" />{" "}
+            <span className={`font-semibold tabular-nums ${avg >= 0 ? "text-red-600" : "text-blue-600"}`}>
+              {pct(avg)}
+            </span>
+          </span>
+          <span>
+            <Term k="opening">개봉·개막 작품</Term> {tradable.length}편
+          </span>
+          <span>
+            {live ? (
+              <span className="font-semibold text-green-600">
+                실데이터 라이브 · 박스오피스 {Object.keys(fundamentals).length}편
+              </span>
+            ) : (
+              "시드 모드"
+            )}
+          </span>
+        </div>
+      </div>
+
+      {/* 테마 큐레이션 */}
+      <section className="mt-6 grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
+        {THEMES.map((t) => {
+          const Icon = THEME_ICON[t.key];
+          const members = tradable.filter(t.match);
+          const rate = members.length
+            ? members.reduce((s, l) => s + changeRate(lives[l.id]), 0) / members.length
+            : 0;
+          const on = t.key === theme.key;
+          return (
+            <button
+              key={t.key}
+              type="button"
+              onClick={() => setTheme(t.key)}
+              aria-pressed={on}
+              className={`flex flex-col items-start rounded-2xl border p-4 text-left transition-colors ${
+                on
+                  ? "border-foreground bg-foreground text-background"
+                  : "border-foreground/10 bg-foreground/[0.03] hover:bg-foreground/[0.06]"
+              }`}
+            >
+              <Icon className={`h-5 w-5 ${on ? "" : "text-muted"}`} />
+              <span className="mt-3 font-bold">{t.label}</span>
+              <span className={`mt-0.5 text-xs ${on ? "opacity-70" : "text-muted"}`}>
+                {members.length}편
+                {members.length > 0 && (
+                  <>
+                    {" · "}
+                    <span className={on ? "" : rate >= 0 ? "text-red-600" : "text-blue-600"}>
+                      평균 {pct(rate)}
+                    </span>
+                  </>
+                )}
+              </span>
+            </button>
+          );
+        })}
+      </section>
+      <p className="mt-3 text-sm text-muted">
+        <span className="font-semibold text-foreground">{theme.label}</span> · {theme.desc}
+      </p>
+
+      <div className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
+        <section className="min-w-0">
+          {/* 검색 + 상세 필터 */}
+          <div className="flex flex-wrap items-center gap-2">
+            <label className="flex h-9 w-48 items-center gap-2 rounded-full bg-foreground/[0.06] px-3.5 text-sm">
+              <Search className="h-4 w-4 shrink-0 text-muted" />
+              <input
+                value={q}
+                onChange={(e) => setQ(e.target.value)}
+                placeholder="작품·배우·감독·제작사"
+                aria-label="결과 안에서 검색"
+                className="w-full bg-transparent outline-none placeholder:text-muted"
+              />
+              {q && (
+                <button type="button" onClick={() => setQ("")} aria-label="검색어 지우기">
+                  <X className="h-3.5 w-3.5 text-muted" />
+                </button>
+              )}
+            </label>
+
+            <div className="flex rounded-full border border-foreground/15 p-0.5 text-sm">
+              {(["전체", ...CATEGORIES] as CategoryFilter[]).map((c) => (
+                <button
+                  key={c}
+                  type="button"
+                  onClick={() => setCategory(c)}
+                  className={`rounded-full px-3 py-1 transition-colors ${
+                    category === c ? "bg-foreground text-background" : "text-muted hover:text-foreground"
+                  }`}
+                >
+                  {c}
+                </button>
+              ))}
+            </div>
+
+            <FilterMenu
+              label="장르"
+              options={options.genres}
+              selected={filters.genres}
+              onChange={(v) => setFilter("genres", v)}
+            />
+            <FilterMenu
+              label="출연 배우"
+              options={options.cast}
+              selected={filters.cast}
+              onChange={(v) => setFilter("cast", v)}
+            />
+            <FilterMenu
+              label="감독·연출"
+              options={options.directors}
+              selected={filters.directors}
+              onChange={(v) => setFilter("directors", v)}
+            />
+            <FilterMenu
+              label="제작사"
+              options={options.producers}
+              selected={filters.producers}
+              onChange={(v) => setFilter("producers", v)}
+            />
+            <FilterMenu
+              label="개봉일"
+              options={OPEN_BUCKETS.map((b) => ({ value: b.key, label: b.label }))}
+              selected={filters.open}
+              onChange={(v) => setFilter("open", v as Filters["open"])}
+            />
+            <FilterMenu
+              label="관람 등급"
+              options={RATINGS.map((r) => ({ value: r, label: RATING_LABEL[r] }))}
+              selected={filters.ratings}
+              onChange={(v) => setFilter("ratings", v as Filters["ratings"])}
+            />
+            {filterCount > 0 && (
+              <button
+                type="button"
+                onClick={resetAll}
+                className="flex h-9 items-center gap-1 px-2 text-sm text-muted hover:text-foreground"
+              >
+                <RotateCcw className="h-3.5 w-3.5" />
+                초기화
+              </button>
+            )}
+          </div>
+
+          <ActiveChips filters={filters} onRemove={setFilter} />
+
+          <div className="mt-4 flex items-center justify-between text-sm">
+            <span className="text-muted">
+              <span className="font-semibold text-foreground">{rows.length}</span>편
+            </span>
+            <select
+              value={sort}
+              onChange={(e) => setSortChoice(e.target.value as SortKey)}
+              aria-label="정렬"
+              className="rounded-md border border-foreground/10 bg-background px-2 py-1"
+            >
+              {SORTS.map((s) => (
+                <option key={s.key} value={s.key}>
+                  {s.label}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          {rows.length === 0 ? (
+            <div className="mt-3 rounded-2xl border border-dashed border-foreground/15 py-16 text-center text-sm text-muted">
+              조건에 맞는 작품이 없어요.
+              {filterCount > 0 && (
+                <button
+                  type="button"
+                  onClick={resetAll}
+                  className="ml-2 font-medium text-foreground underline underline-offset-4"
+                >
+                  필터 초기화
+                </button>
+              )}
+            </div>
+          ) : (
+            <div className="mt-3 overflow-x-auto rounded-2xl border border-foreground/10 xl:overflow-visible">
+              <table className="w-full min-w-[760px] text-sm xl:min-w-0">
+                <thead className="border-b border-foreground/10 bg-foreground/[0.02] text-muted">
+                  <tr>
+                    <th className="px-4 py-2.5 text-left font-medium">
+                      <Term k="listing" align="left" />
+                    </th>
+                    <th className="px-4 py-2.5 text-right font-medium">
+                      <Term k="price" align="right" />
+                    </th>
+                    <th className="px-4 py-2.5 text-right font-medium">
+                      <Term k="change" align="right" />
+                    </th>
+                    <th className="px-4 py-2.5 text-right font-medium">
+                      <Term k="volume" align="right" />
+                    </th>
+                    {theme.key === "ten-million" ? (
+                      <th className="px-4 py-2.5 text-left font-medium">누적 관객</th>
+                    ) : (
+                      <th className="px-4 py-2.5 text-right font-medium">개봉·개막</th>
+                    )}
+                    <th className="px-4 py-2.5 text-center font-medium">등급</th>
+                    <th className="px-4 py-2.5 text-right font-medium">흐름</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {rows.map((l) => (
+                    <Row
+                      key={l.id}
+                      l={l}
+                      live={lives[l.id]}
+                      q={q}
+                      audienceMode={theme.key === "ten-million"}
+                      onOpen={() => router.push(`/listing/${l.id}`)}
+                    />
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </section>
+
+        <aside className="self-start lg:sticky lg:top-20">
+          <TopTraded />
+        </aside>
+      </div>
+    </div>
+  );
+}
+
+function Row({
+  l,
+  live,
+  q,
+  audienceMode,
+  onOpen,
+}: {
+  l: Listing;
+  live: Live;
+  q: string;
+  audienceMode: boolean;
+  onOpen: () => void;
+}) {
+  const i = l.info;
+  const reason = matchReason(l, q);
+  const meta = [
+    i.origin ? `${i.origin} ${l.category}` : l.category,
+    i.genres.slice(0, 2).join("·"),
+    i.director,
+  ].filter(Boolean);
+
+  return (
+    <tr
+      onClick={onOpen}
+      className="cursor-pointer border-b border-foreground/5 transition-colors last:border-0 hover:bg-accent/[0.05]"
+    >
+      <td className="px-4 py-3">
+        <div className="flex items-center gap-2.5">
+          <span
+            className="h-2.5 w-2.5 shrink-0 rounded-full"
+            style={{ backgroundColor: CATEGORY_COLOR[l.category] }}
+          />
+          <div className="min-w-0">
+            <Link
+              href={`/listing/${l.id}`}
+              onClick={(e) => e.stopPropagation()}
+              className="font-semibold hover:underline"
+            >
+              {l.title}
+            </Link>
+            <div className="truncate text-xs text-muted">
+              {reason ? <span className="font-medium text-foreground">{reason}</span> : meta.join(" · ")}
+            </div>
+          </div>
+        </div>
+      </td>
+      <td className="px-4 py-3 text-right font-medium tabular-nums">{won(live.price)}</td>
+      <td className="px-4 py-3 text-right">
+        <ChangeBadge current={live.price} base={live.prevClose} />
+      </td>
+      <td className="px-4 py-3 text-right tabular-nums text-muted">{compactWon(live.volume)}</td>
+      {audienceMode ? (
+        <td className="px-4 py-3">
+          <AudienceBar audience={i.audience ?? 0} />
+        </td>
+      ) : (
+        <td
+          className={`px-4 py-3 text-right tabular-nums ${
+            (i.openDay ?? 0) > 0 ? "font-semibold text-amber-600" : "text-muted"
+          }`}
+        >
+          {openLabel(l)}
+        </td>
+      )}
+      <td className="px-4 py-3 text-center">
+        {i.rating ? (
+          <span
+            className="inline-flex h-6 min-w-6 items-center justify-center rounded-full px-1.5 text-[11px] font-bold text-white"
+            style={{ backgroundColor: RATING_COLOR[i.rating] }}
+            title={RATING_LABEL[i.rating]}
+          >
+            {i.rating === "전체" ? "ALL" : i.rating.replace("세", "")}
+          </span>
+        ) : (
+          <span className="text-muted">-</span>
+        )}
+      </td>
+      <td className="px-4 py-3">
+        <div className="flex justify-end">
+          <Sparkline data={live.history} base={live.prevClose} />
+        </div>
+      </td>
+    </tr>
+  );
+}
+
+function AudienceBar({ audience }: { audience: number }) {
+  const ratio = Math.min(1, audience / TEN_MILLION);
+  return (
+    <div className="w-40">
+      <div className="flex justify-between text-xs tabular-nums">
+        <span className="font-medium">{people(audience)}</span>
+        <span className="text-muted">{Math.round(ratio * 100)}%</span>
+      </div>
+      <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-foreground/10">
+        <div className="h-full rounded-full bg-amber-500" style={{ width: `${ratio * 100}%` }} />
+      </div>
+    </div>
+  );
+}
+
+const FILTER_LABEL: Record<keyof Filters, string> = {
+  genres: "장르",
+  cast: "출연",
+  directors: "감독·연출",
+  producers: "제작",
+  open: "개봉",
+  ratings: "등급",
+};
+
+function ActiveChips({
+  filters,
+  onRemove,
+}: {
+  filters: Filters;
+  onRemove: <K extends keyof Filters>(key: K, value: Filters[K]) => void;
+}) {
+  const chips = (Object.keys(filters) as (keyof Filters)[]).flatMap((key) =>
+    (filters[key] as string[]).map((value) => ({ key, value }))
+  );
+  if (chips.length === 0) return null;
+  const display = (key: keyof Filters, v: string) =>
+    key === "open"
+      ? OPEN_BUCKETS.find((b) => b.key === v)?.label ?? v
+      : key === "ratings"
+      ? RATING_LABEL[v as keyof typeof RATING_LABEL]
+      : v;
+  return (
+    <div className="mt-3 flex flex-wrap gap-1.5">
+      {chips.map(({ key, value }) => (
+        <button
+          key={`${key}-${value}`}
+          type="button"
+          onClick={() =>
+            onRemove(key, (filters[key] as string[]).filter((x) => x !== value) as Filters[typeof key])
+          }
+          className="flex items-center gap-1 rounded-full bg-foreground/[0.06] px-2.5 py-1 text-xs hover:bg-foreground/10"
+        >
+          <span className="text-muted">{FILTER_LABEL[key]}</span>
+          {display(key, value)}
+          <X className="h-3 w-3 text-muted" />
+        </button>
+      ))}
+    </div>
+  );
+}

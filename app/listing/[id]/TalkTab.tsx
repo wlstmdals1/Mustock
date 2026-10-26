@@ -1,0 +1,277 @@
+"use client";
+
+import { useEffect, useMemo, useState } from "react";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { Heart, Trash2 } from "lucide-react";
+import type { Listing } from "@/app/lib/data";
+import { useMarket } from "@/app/lib/market";
+import { useAuth } from "@/app/lib/auth-context";
+import {
+  botPost,
+  loadMyPosts,
+  saveMyPosts,
+  seedPosts,
+  timeAgo,
+  type Post,
+  type Stance,
+} from "@/app/lib/feed";
+
+const MAX_LEN = 300;
+
+// 토스증권 커뮤니티처럼: 같은 작품 투자자들의 실시간 의견 교환.
+// 이 탭은 클릭해야 열리므로 항상 클라이언트에서 처음 렌더된다(localStorage·시각 사용 가능).
+export function TalkTab({ listing }: { listing: Listing }) {
+  const pathname = usePathname();
+  const { holdings } = useMarket();
+  const { user } = useAuth();
+  const [now, setNow] = useState(() => Date.now());
+  const [mine, setMine] = useState<Post[]>(() => loadMyPosts(listing.id));
+  const [others, setOthers] = useState<Post[]>(() => seedPosts(listing, Date.now()));
+  const [liked, setLiked] = useState<Set<string>>(() => new Set());
+  const [onlyHolders, setOnlyHolders] = useState(false);
+  const [order, setOrder] = useState<"new" | "top">("new");
+  const [text, setText] = useState("");
+  const [stance, setStance] = useState<Stance>(null);
+
+  // 다른 투자자 글이 15~25초마다 올라온다 + 상대 시각 갱신
+  useEffect(() => {
+    let timer: ReturnType<typeof setTimeout>;
+    const schedule = () => {
+      timer = setTimeout(() => {
+        setOthers((p) => [botPost(listing, Date.now()), ...p].slice(0, 60));
+        schedule();
+      }, 15000 + Math.random() * 10000);
+    };
+    schedule();
+    const clock = setInterval(() => setNow(Date.now()), 10000);
+    return () => {
+      clearTimeout(timer);
+      clearInterval(clock);
+    };
+  }, [listing]);
+
+  const all = useMemo(() => {
+    const list = [...mine, ...others].filter((p) => !onlyHolders || p.holding > 0);
+    return list.sort((a, b) =>
+      order === "top" ? b.likes + (liked.has(b.id) ? 1 : 0) - (a.likes + (liked.has(a.id) ? 1 : 0)) : b.at - a.at
+    );
+  }, [mine, others, onlyHolders, order, liked]);
+
+  const ups = [...mine, ...others].filter((p) => p.stance === "up").length;
+  const downs = [...mine, ...others].filter((p) => p.stance === "down").length;
+  const upPct = ups + downs ? Math.round((ups / (ups + downs)) * 100) : 50;
+  const myQty = holdings[listing.id]?.qty ?? 0;
+
+  function submit() {
+    const body = text.trim();
+    if (!user || !body) return;
+    const post: Post = {
+      id: `m${Date.now()}`,
+      author: user.name,
+      mine: true,
+      holding: myQty,
+      stance,
+      text: body.slice(0, MAX_LEN),
+      likes: 0,
+      at: Date.now(),
+    };
+    const next = [post, ...mine];
+    setMine(next);
+    saveMyPosts(listing.id, next);
+    setText("");
+    setStance(null);
+    setNow(Date.now());
+  }
+
+  function remove(id: string) {
+    const next = mine.filter((p) => p.id !== id);
+    setMine(next);
+    saveMyPosts(listing.id, next);
+  }
+
+  function toggleLike(id: string) {
+    setLiked((s) => {
+      const n = new Set(s);
+      if (n.has(id)) n.delete(id);
+      else n.add(id);
+      return n;
+    });
+  }
+
+  return (
+    <div className="flex flex-col gap-4">
+      {/* 의견 게이지 */}
+      <div>
+        <div className="flex justify-between text-sm font-semibold">
+          <span className="text-red-600">오를 것 같아요 {upPct}%</span>
+          <span className="text-blue-600">{100 - upPct}% 내릴 것 같아요</span>
+        </div>
+        <div className="mt-1.5 flex h-2 overflow-hidden rounded-full bg-blue-600/80">
+          <div className="h-full bg-red-600/80 transition-all" style={{ width: `${upPct}%` }} />
+        </div>
+        <p className="mt-1 text-xs text-muted">의견을 남긴 투자자 {ups + downs}명 기준</p>
+      </div>
+
+      {/* 글쓰기 */}
+      {user ? (
+        <div className="rounded-xl border border-foreground/10 p-3">
+          <textarea
+            value={text}
+            onChange={(e) => setText(e.target.value.slice(0, MAX_LEN))}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) submit();
+            }}
+            rows={3}
+            placeholder={`${listing.title}에 대한 생각을 나눠 주세요`}
+            aria-label="토론 글 입력"
+            className="w-full resize-none bg-transparent text-sm outline-none placeholder:text-muted"
+          />
+          <div className="mt-2 flex items-center gap-1.5">
+            <StanceButton on={stance === "up"} tone="up" onClick={() => setStance(stance === "up" ? null : "up")}>
+              오를 것 같아요
+            </StanceButton>
+            <StanceButton on={stance === "down"} tone="down" onClick={() => setStance(stance === "down" ? null : "down")}>
+              내릴 것 같아요
+            </StanceButton>
+            <span className="ml-auto text-xs tabular-nums text-muted">
+              {text.length}/{MAX_LEN}
+            </span>
+            <button
+              type="button"
+              onClick={submit}
+              disabled={!text.trim()}
+              className="rounded-lg bg-foreground px-3.5 py-1.5 text-sm font-semibold text-background disabled:opacity-30"
+            >
+              등록
+            </button>
+          </div>
+          <p className="mt-1.5 text-[11px] text-muted">
+            {myQty > 0 ? `내 글에 ‘보유 ${myQty}주’ 뱃지가 붙어요.` : "보유하지 않은 작품이라 ‘미보유’로 표시돼요."}{" "}
+            투자 권유·비방 글은 삼가 주세요.
+          </p>
+        </div>
+      ) : (
+        <div className="rounded-xl bg-foreground/[0.04] p-4 text-center text-sm">
+          <p className="text-muted">로그인하면 토론에 참여할 수 있어요.</p>
+          <Link
+            href={`/login?next=${encodeURIComponent(pathname)}`}
+            className="mt-2 inline-block rounded-lg bg-foreground px-4 py-1.5 font-semibold text-background"
+          >
+            로그인하기
+          </Link>
+        </div>
+      )}
+
+      {/* 보기 옵션 */}
+      <div className="flex items-center justify-between text-sm">
+        <label className="flex cursor-pointer items-center gap-1.5 text-muted">
+          <input
+            type="checkbox"
+            checked={onlyHolders}
+            onChange={(e) => setOnlyHolders(e.target.checked)}
+            className="accent-current"
+          />
+          보유자 글만
+        </label>
+        <div className="flex gap-2">
+          {(["new", "top"] as const).map((o) => (
+            <button
+              key={o}
+              type="button"
+              onClick={() => setOrder(o)}
+              className={order === o ? "font-semibold" : "text-muted hover:text-foreground"}
+            >
+              {o === "new" ? "최신순" : "인기순"}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {/* 글 목록 */}
+      <ul className="flex flex-col">
+        {all.map((p) => {
+          const isLiked = liked.has(p.id);
+          return (
+            <li key={p.id} className="border-b border-foreground/5 py-3 last:border-0">
+              <div className="flex items-center gap-2 text-xs">
+                <span className="flex h-6 w-6 items-center justify-center rounded-full bg-foreground/10 font-bold">
+                  {p.author.slice(0, 1)}
+                </span>
+                <span className="font-semibold">{p.author}</span>
+                <span
+                  className={`rounded px-1.5 py-0.5 ${
+                    p.holding > 0 ? "bg-amber-500/15 text-amber-600" : "bg-foreground/[0.06] text-muted"
+                  }`}
+                >
+                  {p.holding > 0 ? `보유 ${p.holding}주` : "미보유"}
+                </span>
+                {p.stance && (
+                  <span className={p.stance === "up" ? "text-red-600" : "text-blue-600"}>
+                    {p.stance === "up" ? "▲ 상승 예상" : "▼ 하락 예상"}
+                  </span>
+                )}
+                <span className="ml-auto text-muted">{timeAgo(p.at, now)}</span>
+              </div>
+              <p className="mt-1.5 whitespace-pre-wrap break-words pl-8 text-sm leading-relaxed">{p.text}</p>
+              <div className="mt-1.5 flex items-center gap-3 pl-8 text-xs text-muted">
+                <button
+                  type="button"
+                  onClick={() => toggleLike(p.id)}
+                  aria-pressed={isLiked}
+                  className={`flex items-center gap-1 hover:text-foreground ${isLiked ? "text-red-500" : ""}`}
+                >
+                  <Heart className="h-3.5 w-3.5" fill={isLiked ? "currentColor" : "none"} />
+                  {p.likes + (isLiked ? 1 : 0)}
+                </button>
+                {p.mine && (
+                  <button
+                    type="button"
+                    onClick={() => remove(p.id)}
+                    className="flex items-center gap-1 hover:text-foreground"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                    삭제
+                  </button>
+                )}
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+      <p className="text-[11px] text-muted">
+        다른 투자자 글은 모의로 생성돼요. 내 글은 이 브라우저에만 저장돼요.
+      </p>
+    </div>
+  );
+}
+
+function StanceButton({
+  on,
+  tone,
+  onClick,
+  children,
+}: {
+  on: boolean;
+  tone: "up" | "down";
+  onClick: () => void;
+  children: React.ReactNode;
+}) {
+  const color = tone === "up" ? "red" : "blue";
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-pressed={on}
+      className={`rounded-full border px-2.5 py-1 text-xs font-medium transition-colors ${
+        on
+          ? color === "red"
+            ? "border-red-600 bg-red-600 text-white"
+            : "border-blue-600 bg-blue-600 text-white"
+          : "border-foreground/15 text-muted hover:text-foreground"
+      }`}
+    >
+      {children}
+    </button>
+  );
+}

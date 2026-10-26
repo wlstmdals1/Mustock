@@ -10,12 +10,14 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { LISTINGS, SEED_CASH, type Listing } from "./data";
+import { LISTINGS, mulberry32, SEED_CASH, type Listing } from "./data";
 
 export interface Live {
   price: number;
   prevClose: number;
   history: number[];
+  volume: number; // 오늘 거래대금(원)
+  heat: number; // 최근 거래 열기: 틱당 거래대금의 지수이동평균(원)
 }
 
 export interface Holding {
@@ -54,6 +56,18 @@ const STORAGE_KEY = "stage.portfolio.v1";
 const TICK_MS = 4000;
 const MAX_HISTORY = 90;
 
+// 인기도: 예매율(%)이 높을수록 거래가 많다
+function popularity(l: Listing): number {
+  return (l.info.booking ?? 1) + 1;
+}
+
+// 장 시작 후 이미 쌓인 거래대금 (서버/클라이언트 동일하도록 id 기반 시드)
+function seedVolume(l: Listing): number {
+  const seed = [...l.id].reduce((a, c) => (a * 31 + c.charCodeAt(0)) | 0, 7);
+  const r = mulberry32(seed)();
+  return Math.round(l.basePrice * popularity(l) * 300 * (0.6 + r * 0.8));
+}
+
 function buildLives(listings: Listing[]): Record<string, Live> {
   const out: Record<string, Live> = {};
   for (const l of listings) {
@@ -61,10 +75,21 @@ function buildLives(listings: Listing[]): Record<string, Live> {
       price: l.basePrice,
       prevClose: l.prevClose,
       history: l.history.slice(),
+      volume: seedVolume(l),
+      heat: seedVolume(l) / 300,
     };
   }
   return out;
 }
+
+// 한 틱 동안 시장 참여자들의 거래 수량: 인기 작품일수록, 가격이 크게 움직일수록 많다.
+// 가끔(4%) 캐스팅·SNS 화제 같은 이벤트로 거래가 몰린다.
+function tickQty(l: Listing, ret: number): number {
+  const buzz = Math.random() < 0.04 ? 5 + Math.random() * 10 : 1;
+  return Math.round(popularity(l) * 3 * (0.4 + Math.random()) * (1 + Math.abs(ret) * 40) * buzz);
+}
+
+const HEAT_ALPHA = 0.2; // 최근 약 5틱(20초)에 무게
 
 // 근사 정규분포 (합산법)
 function gauss(): number {
@@ -181,7 +206,14 @@ export function MarketProvider({ children }: { children: ReactNode }) {
           const price = nextPrice(l, cur.price, bias);
           const history = cur.history.concat(price);
           if (history.length > MAX_HISTORY) history.shift();
-          next[l.id] = { price, prevClose: cur.prevClose, history };
+          const turnover = price * tickQty(l, price / cur.price - 1);
+          next[l.id] = {
+            price,
+            prevClose: cur.prevClose,
+            history,
+            volume: cur.volume + turnover,
+            heat: cur.heat * (1 - HEAT_ALPHA) + turnover * HEAT_ALPHA,
+          };
         }
         return next;
       });
@@ -189,21 +221,37 @@ export function MarketProvider({ children }: { children: ReactNode }) {
     return () => clearInterval(timer);
   }, []);
 
+  const addVolume = useCallback((id: string, amount: number) => {
+    setLives((prev) =>
+      prev[id]
+        ? {
+            ...prev,
+            [id]: {
+              ...prev[id],
+              volume: prev[id].volume + amount,
+              heat: prev[id].heat + amount * HEAT_ALPHA,
+            },
+          }
+        : prev
+    );
+  }, []);
+
   const buy = useCallback((id: string, qty: number): TradeResult => {
     if (!Number.isInteger(qty) || qty < 1)
-      return { ok: false, error: "수량은 1주 이상의 정수여야 합니다." };
+      return { ok: false, error: "수량은 1주 이상의 정수여야 해요." };
     const live = livesRef.current[id];
-    if (!live) return { ok: false, error: "존재하지 않는 종목입니다." };
+    if (!live) return { ok: false, error: "존재하지 않는 작품이에요." };
     const cost = live.price * qty;
     let result: TradeResult = { ok: true };
     setCash((c) => {
       if (c < cost) {
-        result = { ok: false, error: "잔고가 부족합니다." };
+        result = { ok: false, error: "투자 가능 금액이 부족해요." };
         return c;
       }
       return c - cost;
     });
     if (!result.ok) return result;
+    addVolume(id, cost);
     setHoldings((h) => {
       const cur = h[id];
       if (!cur) return { ...h, [id]: { qty, avg: live.price } };
@@ -212,18 +260,18 @@ export function MarketProvider({ children }: { children: ReactNode }) {
       return { ...h, [id]: { qty: newQty, avg: newAvg } };
     });
     return { ok: true };
-  }, []);
+  }, [addVolume]);
 
   const sell = useCallback((id: string, qty: number): TradeResult => {
     if (!Number.isInteger(qty) || qty < 1)
-      return { ok: false, error: "수량은 1주 이상의 정수여야 합니다." };
+      return { ok: false, error: "수량은 1주 이상의 정수여야 해요." };
     const live = livesRef.current[id];
-    if (!live) return { ok: false, error: "존재하지 않는 종목입니다." };
+    if (!live) return { ok: false, error: "존재하지 않는 작품이에요." };
     let result: TradeResult = { ok: true };
     setHoldings((h) => {
       const cur = h[id];
       if (!cur || cur.qty < qty) {
-        result = { ok: false, error: "보유 수량이 부족합니다." };
+        result = { ok: false, error: "가지고 있는 지분이 부족해요." };
         return h;
       }
       const remain = cur.qty - qty;
@@ -234,8 +282,9 @@ export function MarketProvider({ children }: { children: ReactNode }) {
     });
     if (!result.ok) return result;
     setCash((c) => c + live.price * qty);
+    addVolume(id, live.price * qty);
     return { ok: true };
-  }, []);
+  }, [addVolume]);
 
   const reset = useCallback(() => {
     setCash(SEED_CASH);

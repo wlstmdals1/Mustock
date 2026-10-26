@@ -4,8 +4,21 @@ import Link from "next/link";
 import { useMarket, usePortfolioTotals } from "@/app/lib/market";
 import { won, pct, signed } from "@/app/lib/format";
 import { ChangeBadge } from "@/app/components/ChangeBadge";
+import { AuthGate } from "@/app/components/AuthGate";
+import { Term } from "@/app/components/Term";
+import { TERMS } from "@/app/lib/terms";
 
 export default function PortfolioPage() {
+  return (
+    <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-8">
+      <AuthGate>
+        <Portfolio />
+      </AuthGate>
+    </main>
+  );
+}
+
+function Portfolio() {
   const { listings, lives, holdings, reset } = useMarket();
   const { cash, stockValue, total, totalReturn, evalPL } = usePortfolioTotals();
 
@@ -24,13 +37,13 @@ export default function PortfolioPage() {
     .sort((a, b) => b.value - a.value);
 
   return (
-    <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-8">
+    <>
       <div className="mb-6 flex items-center justify-between">
-        <h1 className="text-2xl font-bold tracking-tight">내 포트폴리오</h1>
+        <h1 className="text-2xl font-bold tracking-tight">{TERMS.portfolio.label}</h1>
         <button
           type="button"
           onClick={() => {
-            if (confirm("잔고와 보유 종목을 초기화할까요?")) reset();
+            if (confirm("투자 가능 금액과 투자한 작품을 처음으로 되돌릴까요?")) reset();
           }}
           className="rounded-lg border border-foreground/10 px-3 py-1.5 text-sm text-muted hover:text-foreground"
         >
@@ -54,33 +67,37 @@ export default function PortfolioPage() {
           </div>
         </div>
         <div>
-          <div className="text-sm text-muted">현금</div>
+          <div className="text-sm text-muted">
+            <Term k="cash" />
+          </div>
           <div className="mt-1 tabular-nums">{won(cash)}</div>
         </div>
         <div>
-          <div className="text-sm text-muted">주식 평가액</div>
+          <div className="text-sm text-muted">
+            <Term k="evalValue" />
+          </div>
           <div className="mt-1 tabular-nums">{won(stockValue)}</div>
           <div
             className={`text-xs tabular-nums ${
               evalPL >= 0 ? "text-red-600" : "text-blue-600"
             }`}
           >
-            평가손익 {signed(evalPL)}원
+            {TERMS.pl.label} {signed(evalPL)}원
           </div>
         </div>
       </div>
 
       {/* 보유 종목 */}
-      <h2 className="mb-3 mt-8 font-semibold">보유 종목</h2>
+      <h2 className="mb-3 mt-8 font-semibold">{TERMS.holdings.label}</h2>
       {rows.length === 0 ? (
         <div className="rounded-xl border border-dashed border-foreground/15 p-10 text-center text-sm text-muted">
-          아직 보유한 종목이 없어요.
+          아직 투자한 작품이 없어요.
           <div className="mt-3">
             <Link
-              href="/"
+              href="/explore"
               className="rounded-lg bg-accent px-4 py-2 text-background hover:opacity-90"
             >
-              시세판 보러가기
+              {TERMS.market.label} 둘러보기
             </Link>
           </div>
         </div>
@@ -89,11 +106,19 @@ export default function PortfolioPage() {
           <table className="w-full text-sm">
             <thead className="border-b border-foreground/10 bg-foreground/[0.02] text-muted">
               <tr>
-                <th className="px-4 py-2.5 text-left font-medium">종목</th>
-                <th className="px-4 py-2.5 text-right font-medium">수량</th>
-                <th className="px-4 py-2.5 text-right font-medium">평단</th>
-                <th className="px-4 py-2.5 text-right font-medium">현재가</th>
-                <th className="px-4 py-2.5 text-right font-medium">평가손익</th>
+                <th className="px-4 py-2.5 text-left font-medium">
+                  <Term k="listing" align="left" />
+                </th>
+                <th className="px-4 py-2.5 text-right font-medium">지분</th>
+                <th className="px-4 py-2.5 text-right font-medium">
+                  <Term k="avg" align="right" />
+                </th>
+                <th className="px-4 py-2.5 text-right font-medium">
+                  <Term k="price" align="right" />
+                </th>
+                <th className="px-4 py-2.5 text-right font-medium">
+                  <Term k="pl" align="right" />
+                </th>
               </tr>
             </thead>
             <tbody>
@@ -126,6 +151,6 @@ export default function PortfolioPage() {
           </table>
         </div>
       )}
-    </main>
+    </>
   );
 }
