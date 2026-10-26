@@ -6,6 +6,7 @@
 import {
   genHistory,
   hashId,
+  LISTINGS,
   SIGMA,
   type Category,
   type Listing,
@@ -198,4 +199,10 @@ export async function getLiveListings(): Promise<Listing[]> {
     out.push(l);
   }
   return out;
+}
+
+// 지금 사이트에 보이는 작품: 실데이터가 있으면 실데이터, 없으면 시드 작품
+export async function currentListings(): Promise<{ live: boolean; listings: Listing[] }> {
+  const live = await getLiveListings();
+  return live.length > 0 ? { live: true, listings: live } : { live: false, listings: LISTINGS };
 }

@@ -38,6 +38,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     >
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
+        {/* RSS 리더·브라우저가 피드를 자동으로 찾도록 */}
+        <link rel="alternate" type="application/rss+xml" title="MUSTOCK 작품 소식" href="/rss.xml" />
       </head>
       <body className="min-h-full flex flex-col">
         <AuthProvider>
