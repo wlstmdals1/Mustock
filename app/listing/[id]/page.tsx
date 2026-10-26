@@ -49,7 +49,7 @@ export default function ListingPage() {
   }
 
   return (
-    <main className="mx-auto w-full max-w-[1600px] flex-1 px-4 pb-32 pt-6 sm:px-8 lg:pb-6">
+    <main className="mx-auto w-full max-w-[1600px] flex-1 px-4 pb-6 pt-6 sm:px-8">
       <BackLink />
 
       {/* 작품 헤더 */}

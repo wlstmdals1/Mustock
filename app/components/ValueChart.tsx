@@ -119,52 +119,66 @@ function OhlcBar(props: BarShapeProps) {
 
 const SHAPE = { candle: Candle, heikin: Candle, hollow: HollowCandle, ohlc: OhlcBar } as const;
 
-function ChartTooltip({
-  active,
-  payload,
+const AXIS_W = 60; // 오른쪽 가격 축 너비 (그림 영역 계산·현재가 꼬리표)
+
+// 차트 위 정보 줄 (토스증권처럼): 떠 있는 상자로 봉을 가리지 않도록 차트 밖에 표시한다.
+// 마우스가 가리키는 봉, 없으면 가장 최근 봉의 값을 보여준다.
+function InfoBar({
+  p,
+  prev,
   bars,
   ind,
+  hovering,
 }: {
-  active?: boolean;
-  payload?: ReadonlyArray<{ payload?: Row }>;
+  p: Row;
+  prev?: Row;
   bars: boolean;
   ind: Indicators;
+  hovering: boolean;
 }) {
-  const p = payload?.[0]?.payload;
-  if (!active || !p) return null;
-  const rows: [string, string, string?][] = bars
-    ? [
-        ["시가", groupDigits(p.open)],
-        ["고가", groupDigits(p.high)],
-        ["저가", groupDigits(p.low)],
-        ["종가", groupDigits(p.close)],
-      ]
-    : [["가치", `${groupDigits(p.close)}원`]];
+  const change = prev ? ((p.close - prev.close) / prev.close) * 100 : undefined;
+  const tone = change === undefined || change === 0 ? "text-muted" : change > 0 ? "text-red-600" : "text-blue-600";
+  const item = (k: string, v: string, color?: string) => (
+    <span key={k} className="flex items-center gap-1 whitespace-nowrap">
+      {color && <span className="h-0.5 w-2.5 rounded-full" style={{ backgroundColor: color }} />}
+      <span className="text-muted">{k}</span>
+      <span className="font-medium tabular-nums">{v}</span>
+    </span>
+  );
+  const extras: React.ReactNode[] = [];
   if (ind.ma)
     for (const n of MA_PERIODS) {
       const v = p[`ma${n}`];
-      if (v !== undefined) rows.push([`이동평균 ${n}`, groupDigits(v), MA_COLORS[n]]);
+      if (v !== undefined) extras.push(item(`${n}`, groupDigits(v), MA_COLORS[n]));
     }
-  if (ind.st && (p.stUp ?? p.stDown) !== undefined)
-    rows.push([
-      p.stUp !== undefined ? "슈퍼트렌드 ▲상승" : "슈퍼트렌드 ▼하락",
-      groupDigits((p.stUp ?? p.stDown)!),
-      p.stUp !== undefined ? UP : DOWN,
-    ]);
-  if (ind.bb && p.bbUp !== undefined) rows.push(["볼린저 상·하단", `${groupDigits(p.bbUp)} / ${groupDigits(p.bbLow!)}`]);
-  if (p.volume) rows.push(["거래", compactWon(p.volume)]);
+  const st = p.stUp ?? p.stDown;
+  if (ind.st && st !== undefined)
+    extras.push(item(p.stUp !== undefined ? "ST▲" : "ST▼", groupDigits(st), p.stUp !== undefined ? UP : DOWN));
+  if (ind.bb && p.bbUp !== undefined) extras.push(item("BB", `${groupDigits(p.bbLow!)}~${groupDigits(p.bbUp)}`));
+  if (p.volume) extras.push(item("거래", compactWon(p.volume)));
+
   return (
-    <div className="rounded-lg border border-foreground/10 bg-background px-3 py-2 text-xs shadow-lg">
-      <div className="mb-1 font-semibold">{p.label}</div>
-      {rows.map(([k, v, color]) => (
-        <div key={k} className="flex justify-between gap-4 tabular-nums">
-          <span className="flex items-center gap-1 text-muted">
-            {color && <span className="h-0.5 w-2.5 rounded-full" style={{ backgroundColor: color }} />}
-            {k}
-          </span>
-          {v}
-        </div>
-      ))}
+    <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-0.5 text-xs" aria-live="off">
+      <span className={`whitespace-nowrap font-semibold ${hovering ? "" : "text-muted"}`}>
+        {hovering ? p.label : `${p.label} · 최근`}
+      </span>
+      {bars ? (
+        <>
+          {item("시", groupDigits(p.open))}
+          {item("고", groupDigits(p.high))}
+          {item("저", groupDigits(p.low))}
+          {item("종", groupDigits(p.close))}
+        </>
+      ) : (
+        item("가치", `${groupDigits(p.close)}원`)
+      )}
+      {change !== undefined && (
+        <span className={`whitespace-nowrap font-medium tabular-nums ${tone}`}>
+          {change > 0 ? "+" : ""}
+          {change.toFixed(2)}%
+        </span>
+      )}
+      {extras}
     </div>
   );
 }
@@ -197,22 +211,21 @@ function HiLoLabel({
   );
 }
 
-// 현재가 꼬리표 (오른쪽 축 안쪽)
+// 현재가 꼬리표: 봉을 가리지 않도록 그림 영역 밖, 오른쪽 가격 축 위에 붙인다
 function PriceTag({ viewBox, text, color }: { viewBox?: { x?: number; y?: number; width?: number }; text: string; color: string }) {
   const right = (viewBox?.x ?? 0) + (viewBox?.width ?? 0);
   const y = viewBox?.y ?? 0;
-  const w = text.length * 6.6 + 10;
+  const w = AXIS_W - 4;
   return (
     <g>
-      <rect x={right - w} y={y - 9} width={w} height={18} rx={4} fill={color} />
-      <text x={right - w / 2} y={y + 4} textAnchor="middle" fontSize={11} fontWeight={700} fill="#fff">
+      <rect x={right + 2} y={y - 9} width={w} height={18} rx={4} fill={color} />
+      <text x={right + 2 + w / 2} y={y + 4} textAnchor="middle" fontSize={11} fontWeight={700} fill="#fff">
         {text}
       </text>
     </g>
   );
 }
 
-const AXIS_W = 60; // 오른쪽 가격 축 너비 (그림 영역 계산용)
 const MIN_SPAN = 8; // 최대로 확대했을 때 보이는 봉 수
 const ZOOM_STEP = 0.85; // 휠 한 칸에 보이는 봉 수 15% 증감
 
@@ -284,6 +297,7 @@ export function ValueChart({
   // ── 확대·축소 ──
   const viewKey = `${listing.id}|${range}|${u}`;
   const [view, setView] = useState<View | null>(null);
+  const [hoverIdx, setHoverIdx] = useState<number | null>(null);
   const total = all.length;
   const minSpan = Math.min(total, MIN_SPAN);
   const cur = view?.key === viewKey ? view : { key: viewKey, span: initialSpan, offset: 0 };
@@ -375,6 +389,9 @@ export function ValueChart({
   const hi = Math.max(...rows.map(hiOf), ...extra);
   const ticks = niceTicks(lo, hi);
   const domain: [number, number] = [ticks[0], ticks[ticks.length - 1]];
+  // 현재가 꼬리표(축 위)와 14px 안쪽으로 겹치는 축 숫자는 숨긴다
+  const tagGap = ((domain[1] - domain[0]) * 14) / Math.max(1, height - 50);
+  const axisTicks = compact ? ticks : ticks.filter((t) => Math.abs(t - live.price) > tagGap);
   const maxVol = Math.max(1, ...rows.map((d) => d.volume));
   // 베이스라인: 기준가 위치(0~1)에서 색이 바뀌는 그라데이션
   const split = Math.min(1, Math.max(0, (domain[1] - base) / (domain[1] - domain[0] || 1)));
@@ -382,6 +399,9 @@ export function ValueChart({
   const hiIdx = rows.reduce((m, r, i) => (hiOf(r) > hiOf(rows[m]) ? i : m), 0);
   const loIdx = rows.reduce((m, r, i) => (loOf(r) < loOf(rows[m]) ? i : m), 0);
   const anchorOf = (i: number) => (i > rows.length * 0.65 ? "end" : "start");
+
+  const shown = hoverIdx !== null && rows[hoverIdx] ? hoverIdx : rows.length - 1;
+  const showInfo = !compact && rows.length > 0;
 
   return (
     <div
@@ -394,26 +414,35 @@ export function ValueChart({
       onPointerCancel={onPointerUp}
       onDoubleClick={() => zoomable && setView(null)}
     >
-      {zoomable && rows.length > 0 && (
+      {(showInfo || zoomable) && (
         <div
-          className="absolute left-1 top-0 z-10 flex items-center gap-1 text-xs"
+          className="mb-1 flex min-h-6 items-start justify-between gap-3"
           onPointerDown={(e) => e.stopPropagation()}
           onDoubleClick={(e) => e.stopPropagation()}
         >
-          <ZoomButton label="축소" onClick={() => zoomStep(1, 1)} disabled={span >= total}>
-            <Minus className="h-3.5 w-3.5" />
-          </ZoomButton>
-          <ZoomButton label="확대" onClick={() => zoomStep(-1, 1)} disabled={span <= minSpan}>
-            <Plus className="h-3.5 w-3.5" />
-          </ZoomButton>
-          {zoomed && (
-            <ZoomButton label="원래대로" onClick={() => setView(null)}>
-              <RotateCcw className="h-3.5 w-3.5" />
-            </ZoomButton>
+          {showInfo ? (
+            <InfoBar p={rows[shown]} prev={rows[shown - 1]} bars={bars} ind={ind} hovering={hoverIdx !== null} />
+          ) : (
+            <span />
           )}
-          <span className="ml-1 rounded bg-background/70 px-1 tabular-nums text-muted">
-            {span}/{total}봉
-          </span>
+          {zoomable && rows.length > 0 && (
+            <div className="flex shrink-0 items-center gap-1 text-xs">
+              <span className="mr-1 tabular-nums text-muted">
+                {span}/{total}봉
+              </span>
+              <ZoomButton label="축소" onClick={() => zoomStep(1, 1)} disabled={span >= total}>
+                <Minus className="h-3.5 w-3.5" />
+              </ZoomButton>
+              <ZoomButton label="확대" onClick={() => zoomStep(-1, 1)} disabled={span <= minSpan}>
+                <Plus className="h-3.5 w-3.5" />
+              </ZoomButton>
+              {zoomed && (
+                <ZoomButton label="원래대로" onClick={() => setView(null)}>
+                  <RotateCcw className="h-3.5 w-3.5" />
+                </ZoomButton>
+              )}
+            </div>
+          )}
         </div>
       )}
       <ComposedChart
@@ -421,6 +450,12 @@ export function ValueChart({
       style={{ width: "100%", height }}
       data={rows}
       margin={{ top: 18, right: 0, bottom: 0, left: 0 }}
+      onMouseMove={(state) => {
+        const i = state.activeTooltipIndex;
+        const n = i === undefined || i === null ? null : Number(i);
+        setHoverIdx((cur) => (cur === n || (n !== null && Number.isNaN(n)) ? cur : n));
+      }}
+      onMouseLeave={() => setHoverIdx(null)}
     >
       <defs>
         <linearGradient id={`fill-${gid}`} x1="0" y1="0" x2="0" y2="1">
@@ -450,7 +485,7 @@ export function ValueChart({
         yAxisId="price"
         orientation="right"
         domain={domain}
-        ticks={ticks}
+        ticks={axisTicks}
         hide={compact}
         tick={{ fontSize: 11, fill: "var(--muted)" }}
         tickFormatter={(v: number) => groupDigits(v)}
@@ -461,10 +496,8 @@ export function ValueChart({
       {/* 거래량은 아래쪽 1/4 만 쓰도록 축 범위를 4배로 */}
       <YAxis yAxisId="vol" hide domain={[0, maxVol * 4]} />
       {!compact && (
-        <Tooltip
-          content={<ChartTooltip bars={bars} ind={ind} />}
-          cursor={{ stroke: "var(--muted)", strokeDasharray: "3 3" }}
-        />
+        // 값은 위 정보 줄에 보여주므로 차트 위에는 세로 십자선만
+        <Tooltip content={() => null} cursor={{ stroke: "var(--muted)", strokeDasharray: "3 3" }} isAnimationActive={false} />
       )}
 
       {(intraday || kind === "baseline") && (

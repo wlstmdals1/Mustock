@@ -4,6 +4,7 @@ import { MarketProvider } from "./lib/market";
 import { AuthProvider } from "./lib/auth-context";
 import { Header } from "./components/Header";
 import { FillToast } from "./components/FillToast";
+import { Footer } from "./components/Footer";
 import { themeInitScript } from "./theme-toggle";
 import "./globals.css";
 
@@ -46,6 +47,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           <MarketProvider>
             <Header />
             {children}
+            <Footer />
             <FillToast />
           </MarketProvider>
         </AuthProvider>

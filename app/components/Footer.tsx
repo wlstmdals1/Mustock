@@ -1,0 +1,96 @@
+import Link from "next/link";
+import { Clapperboard, Rss } from "lucide-react";
+import { FooterSpacer } from "./FooterSpacer";
+
+const COLUMNS: { title: string; links: { href: string; label: string; external?: boolean }[] }[] = [
+  {
+    title: "서비스",
+    links: [
+      { href: "/", label: "홈" },
+      { href: "/explore", label: "작품 둘러보기" },
+      { href: "/compare", label: "멀티 차트" },
+      { href: "/news", label: "작품 소식" },
+    ],
+  },
+  {
+    title: "내 투자",
+    links: [
+      { href: "/portfolio", label: "내 계좌" },
+      { href: "/account", label: "내 계정·간편 인증" },
+      { href: "/login", label: "로그인" },
+    ],
+  },
+  {
+    title: "도움말",
+    links: [
+      { href: "/guide", label: "용어 사전" },
+      { href: "/rss.xml", label: "RSS 피드", external: true },
+      { href: "/sitemap.xml", label: "사이트맵", external: true },
+    ],
+  },
+];
+
+// 사이트 공통 하단: 서비스 링크 · 데이터 출처 · 모의투자 안내
+// (서버에서 그려 링크가 검색 엔진에도 그대로 보인다)
+export function Footer() {
+  return (
+    <footer className="mt-12 border-t border-foreground/10 bg-foreground/[0.02]">
+      <div className="mx-auto w-full max-w-[1600px] px-4 py-10 sm:px-8">
+        <div className="grid grid-cols-2 gap-x-6 gap-y-8 sm:grid-cols-3 md:grid-cols-[minmax(0,1.4fr)_repeat(3,minmax(0,1fr))]">
+          <div className="col-span-2 sm:col-span-3 md:col-span-1">
+            <Link href="/" className="flex items-center gap-1.5 text-lg font-extrabold tracking-tight">
+              <Clapperboard className="h-5 w-5" />
+              MUSTOCK
+            </Link>
+            <p className="mt-2 max-w-xs text-sm leading-relaxed text-muted">
+              뮤지컬·연극·영화에 가상 투자금으로 투자해 보는 문화 콘텐츠 모의투자 플랫폼
+            </p>
+            <a
+              href="/rss.xml"
+              className="mt-4 inline-flex items-center gap-1.5 rounded-full border border-foreground/15 px-3 py-1.5 text-xs text-muted hover:text-foreground"
+            >
+              <Rss className="h-3.5 w-3.5 text-orange-500" />
+              작품 소식 구독
+            </a>
+          </div>
+
+          {COLUMNS.map((col) => (
+            <nav key={col.title} aria-label={col.title}>
+              <h2 className="text-sm font-semibold">{col.title}</h2>
+              <ul className="mt-3 flex flex-col gap-2 text-sm text-muted">
+                {col.links.map((l) => (
+                  <li key={l.href}>
+                    {l.external ? (
+                      // 파일(XML)은 페이지 이동이 아니라 그대로 열리도록 일반 링크
+                      <a href={l.href} className="hover:text-foreground">
+                        {l.label}
+                      </a>
+                    ) : (
+                      <Link href={l.href} className="hover:text-foreground">
+                        {l.label}
+                      </Link>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            </nav>
+          ))}
+        </div>
+
+        <div className="mt-10 space-y-2 border-t border-foreground/10 pt-6 text-xs leading-relaxed text-muted">
+          <p>
+            MUSTOCK 은 가상 투자금으로 하는 <span className="font-semibold text-foreground">모의투자 서비스</span>로,
+            실제 돈이 오가거나 실제 지분이 거래되지 않아요. 화면의 가치·수익률·소식은 학습용 모의 데이터이며
+            실제 작품의 흥행·가치와 무관하고, 투자 권유가 아니에요.
+          </p>
+          <p>
+            실데이터 모드에서는 영화진흥위원회 영화관입장권통합전산망(KOBIS)과 예술경영지원센터
+            공연예술통합전산망(KOPIS)의 박스오피스 순위를 참고해 작품 목록과 가치 방향을 정해요.
+          </p>
+          <p>© {new Date().getFullYear()} MUSTOCK. All rights reserved.</p>
+        </div>
+      </div>
+      <FooterSpacer />
+    </footer>
+  );
+}
