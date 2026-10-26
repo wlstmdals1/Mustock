@@ -9,9 +9,10 @@ import type { Listing } from "@/app/lib/data";
 import { useMarket, type Live } from "@/app/lib/market";
 import { changeRate, matchQuery, THEMES } from "@/app/lib/explore";
 import { compactWon, pct, won } from "@/app/lib/format";
-import { RANGES, seriesFor, type Range } from "@/app/lib/series";
+import { seriesFor, type Range } from "@/app/lib/series";
 import { compareHref, loadCompare, MAX_COMPARE, saveCompare, withAdded } from "@/app/lib/compare";
 import { ValueChart, type ChartKind } from "@/app/components/ValueChart";
+import { ChartToolbar } from "@/app/components/ChartToolbar";
 
 // 슬롯 색: 빨강·파랑은 등락 색이라 피한다
 const SLOT_COLORS = ["#8b5cf6", "#f59e0b", "#14b8a6", "#ec4899"];
@@ -114,45 +115,23 @@ export function CompareView() {
         )}
       </div>
 
-      {/* 보기 옵션 */}
+      {/* 보기 옵션: 기간·차트 모양(분할 보기) + 보기 방식 */}
       <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex gap-1">
-          {RANGES.map((r) => (
-            <button
-              key={r.key}
-              type="button"
-              onClick={() => setRange(r.key)}
-              className={`rounded-lg px-3 py-1.5 text-sm font-semibold transition-colors ${
-                range === r.key ? "bg-foreground/[0.08] text-foreground" : "text-muted hover:text-foreground"
-              }`}
-            >
-              {r.label}
-            </button>
-          ))}
+        <div className="min-w-0 flex-1">
+          <ChartToolbar
+            range={range}
+            onRange={setRange}
+            kind={view === "split" ? kind : undefined}
+            onKind={view === "split" ? setKind : undefined}
+          />
         </div>
-        <div className="flex items-center gap-2">
-          {view === "split" && range !== "live" && (
-            <div className="flex rounded-lg border border-foreground/10 p-0.5 text-xs">
-              {(["line", "candle"] as ChartKind[]).map((k) => (
-                <button
-                  key={k}
-                  type="button"
-                  onClick={() => setKind(k)}
-                  className={`rounded-md px-2.5 py-1 ${kind === k ? "bg-foreground text-background" : "text-muted"}`}
-                >
-                  {k === "line" ? "라인" : "캔들"}
-                </button>
-              ))}
-            </div>
-          )}
-          <div className="flex rounded-lg border border-foreground/10 p-0.5 text-sm">
-            <ViewButton on={view === "split"} onClick={() => setView("split")} icon={<Columns2 className="h-4 w-4" />}>
-              분할 보기
-            </ViewButton>
-            <ViewButton on={view === "overlay"} onClick={() => setView("overlay")} icon={<Layers className="h-4 w-4" />}>
-              겹쳐 보기
-            </ViewButton>
-          </div>
+        <div className="flex rounded-lg border border-foreground/10 p-0.5 text-sm">
+          <ViewButton on={view === "split"} onClick={() => setView("split")} icon={<Columns2 className="h-4 w-4" />}>
+            분할 보기
+          </ViewButton>
+          <ViewButton on={view === "overlay"} onClick={() => setView("overlay")} icon={<Layers className="h-4 w-4" />}>
+            겹쳐 보기
+          </ViewButton>
         </div>
       </div>
 
@@ -305,7 +284,14 @@ function SplitPanel({
         <span className="text-xs text-muted">{range === "live" ? "어제 대비" : "기간 수익률"}</span>
       </div>
       <div className="mt-3">
-        <ValueChart listing={l} live={live} range={range} kind={kind} height={240} />
+        <ValueChart
+          listing={l}
+          live={live}
+          range={range}
+          kind={kind}
+          indicators={{ ma: false, bb: false, volume: true, hilo: true, st: false }}
+          height={240}
+        />
       </div>
     </section>
   );

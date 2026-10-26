@@ -8,13 +8,16 @@ import { useMarket } from "@/app/lib/market";
 import { CATEGORY_COLOR, type Listing } from "@/app/lib/data";
 import { compactWon } from "@/app/lib/format";
 import { openLabel } from "@/app/lib/explore";
-import { RANGES, type Range } from "@/app/lib/series";
+import type { Range } from "@/app/lib/series";
+import { defaultUnit, MA_COLORS, SUPERTREND, UNIT_LABEL, unitsFor, type Unit } from "@/app/lib/chart";
+import { useChartPrefs } from "@/app/lib/chart-prefs";
 import { compareHref, loadCompare, saveCompare, withAdded } from "@/app/lib/compare";
 import { Term } from "@/app/components/Term";
 import { PriceHeadline } from "@/app/components/PriceHeadline";
 import { TradePanel } from "@/app/components/TradePanel";
 import { OrderBar } from "@/app/components/OrderBar";
-import { ValueChart, type ChartKind } from "@/app/components/ValueChart";
+import { ValueChart } from "@/app/components/ValueChart";
+import { ChartToolbar } from "@/app/components/ChartToolbar";
 import { WorkTabs } from "./WorkTabs";
 
 export default function ListingPage() {
@@ -114,50 +117,65 @@ function BackLink() {
 function ChartCard({ listing }: { listing: Listing }) {
   const { lives } = useMarket();
   const live = lives[listing.id];
-  const [range, setRange] = useState<Range>("live");
-  const [kind, setKind] = useState<ChartKind>("candle");
+  const [range, setRangeState] = useState<Range>("live");
+  const [unit, setUnit] = useState<Unit>("tick");
+  const [prefs, setPrefs] = useChartPrefs();
+  const { kind, indicators } = prefs;
+
+  // 기간을 바꾸면 그 기간에 맞는 봉 단위로 (예: 1년 → 주봉)
+  function setRange(r: Range) {
+    setRangeState(r);
+    if (!unitsFor(r).includes(unit)) setUnit(defaultUnit(r));
+  }
 
   return (
     <section className="rounded-2xl border border-foreground/10 p-5">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex gap-1">
-          {RANGES.map((r) => (
-            <button
-              key={r.key}
-              type="button"
-              onClick={() => setRange(r.key)}
-              className={`rounded-lg px-3 py-1.5 text-sm font-semibold transition-colors ${
-                range === r.key ? "bg-foreground/[0.08] text-foreground" : "text-muted hover:text-foreground"
-              }`}
-            >
-              {r.label}
-            </button>
-          ))}
-        </div>
-        {range !== "live" && (
-          <div className="flex rounded-lg border border-foreground/10 p-0.5 text-xs">
-            {(["line", "candle"] as ChartKind[]).map((k) => (
-              <button
-                key={k}
-                type="button"
-                onClick={() => setKind(k)}
-                className={`rounded-md px-2.5 py-1 ${
-                  kind === k ? "bg-foreground text-background" : "text-muted hover:text-foreground"
-                }`}
-              >
-                {k === "line" ? "라인" : "캔들"}
-              </button>
+      <ChartToolbar
+        range={range}
+        onRange={setRange}
+        unit={unit}
+        onUnit={setUnit}
+        kind={kind}
+        onKind={(k) => setPrefs({ kind: k })}
+        indicators={indicators}
+        onIndicators={(patch) => setPrefs({ indicators: { ...indicators, ...patch } })}
+      />
+      {(indicators.ma || indicators.bb || indicators.st) && (
+        <div className="mt-3 flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted">
+          {indicators.ma &&
+            (Object.entries(MA_COLORS) as [string, string][]).map(([n, c]) => (
+              <span key={n} className="flex items-center gap-1">
+                <span className="h-0.5 w-3 rounded-full" style={{ backgroundColor: c }} />
+                이동평균 {n}
+              </span>
             ))}
-          </div>
-        )}
-      </div>
-      <div className="mt-4">
-        <ValueChart listing={listing} live={live} range={range} kind={kind} height={420} />
+          {indicators.bb && <span>볼린저 밴드(회색 영역)</span>}
+          {indicators.st && (
+            <span className="flex items-center gap-1">
+              <span className="h-0.5 w-3 rounded-full bg-red-500" />
+              <span className="h-0.5 w-3 rounded-full bg-blue-500" />
+              슈퍼트렌드 {SUPERTREND.period}·{SUPERTREND.multiplier} (▲매수 ▼매도 신호)
+            </span>
+          )}
+        </div>
+      )}
+      <div className="mt-2">
+        <ValueChart
+          listing={listing}
+          live={live}
+          range={range}
+          unit={unit}
+          kind={kind}
+          indicators={indicators}
+          height={420}
+        />
       </div>
       <p className="mt-2 text-xs text-muted">
         {range === "live"
-          ? "오늘 실시간 가치예요. 점선은 어제 마감 가치, 4초마다 갱신돼요."
-          : "일별 가치와 거래 규모(아래 막대)예요. 마지막 칸은 오늘 실시간 값이에요."}
+          ? `오늘 실시간 가치예요. 점선은 어제 마감 가치, 봉 하나는 12초(${UNIT_LABEL.tick})예요.`
+          : `${UNIT_LABEL[unit]} 차트예요. 마지막 봉은 오늘 실시간 값을 반영해요. 차트 모양과 지표는 다른 작품에서도 그대로 유지돼요.`}
+        <br />
+        마우스 휠로 확대·축소, 확대한 뒤에는 좌우로 끌어서 이동, 더블클릭하면 원래대로 돌아와요.
       </p>
     </section>
   );

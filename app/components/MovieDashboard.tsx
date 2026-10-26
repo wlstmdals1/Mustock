@@ -295,16 +295,21 @@ export default function MovieDashboard() {
                     </td>
                     <td className="py-3 font-semibold tabular-nums text-muted">{i + 1}</td>
                     <td className="py-3">
-                      <div className="flex items-center gap-3">
+                      {/* 작품명을 누르면 작품 상세(주문) 화면으로, 행의 나머지는 오른쪽 요약 패널 */}
+                      <Link
+                        href={`/listing/${l.id}`}
+                        onClick={(e) => e.stopPropagation()}
+                        className="group/title flex w-fit max-w-full items-center gap-3"
+                      >
                         <Thumb l={l} />
                         <div className="min-w-0">
-                          <div className="truncate font-semibold">{l.title}</div>
+                          <div className="truncate font-semibold group-hover/title:underline">{l.title}</div>
                           <div className="truncate text-xs text-muted">
                             {l.info.origin ? `${l.info.origin} ${l.category}` : l.category}
                             {l.info.director && ` · ${l.info.director}`}
                           </div>
                         </div>
-                      </div>
+                      </Link>
                     </td>
                     <td className="py-3 text-right font-semibold tabular-nums">
                       {groupDigits(live.price)}원

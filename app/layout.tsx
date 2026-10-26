@@ -20,6 +20,12 @@ const geistMono = Geist_Mono({
 export const metadata: Metadata = {
   title: "MUSTOCK",
   description: "뮤지컬·연극·영화를 주식처럼 거래하는 가상 모의투자 플랫폼",
+  // 검색 엔진 사이트 소유 확인 (네이버 서치어드바이저)
+  verification: {
+    other: {
+      "naver-site-verification": "5e881ff2a158671e193361a471aae65e3e55b63e",
+    },
+  },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

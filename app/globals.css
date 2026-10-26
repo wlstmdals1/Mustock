@@ -76,3 +76,9 @@ body {
 .animate-pulse-red {
   animation: pulse-red 2.2s ease-out infinite;
 }
+
+/* 차트를 마우스로 누르거나 끌 때 생기는 포커스 테두리 숨김 (키보드 포커스는 유지) */
+.recharts-wrapper:focus:not(:focus-visible),
+.recharts-surface:focus:not(:focus-visible) {
+  outline: none;
+}

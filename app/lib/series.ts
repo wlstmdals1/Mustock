@@ -4,13 +4,14 @@
 import { mulberry32, type Listing } from "./data";
 import type { Live } from "./market";
 
-export type Range = "live" | "1w" | "1m" | "3m";
+export type Range = "live" | "1w" | "1m" | "3m" | "1y";
 
 export const RANGES: { key: Range; label: string; days: number }[] = [
   { key: "live", label: "실시간", days: 0 },
   { key: "1w", label: "1주", days: 7 },
   { key: "1m", label: "1개월", days: 30 },
   { key: "3m", label: "3개월", days: 90 },
+  { key: "1y", label: "1년", days: 365 },
 ];
 
 export interface Point {
@@ -20,6 +21,7 @@ export interface Point {
   low: number;
   close: number;
   volume: number; // 거래대금(원)
+  t?: number; // 일별 시세의 날짜(ms) — 주봉·월봉 묶기에 쓴다
 }
 
 function seedOf(s: string): number {
@@ -30,17 +32,24 @@ function gauss(rnd: () => number): number {
   return (rnd() + rnd() + rnd() + rnd() - 2) / 2;
 }
 
-// 거래를 시작한 뒤 지난 일수 (개봉 2주 전부터 거래, 최대 90일)
+// 거래를 시작한 뒤 지난 일수 (개봉 2주 전부터 거래, 최대 1년)
 export function tradingDays(l: Listing): number {
   const d = l.info.openDay;
-  if (d === undefined) return 90;
-  return Math.max(5, Math.min(90, 14 - d));
+  if (d === undefined) return 365;
+  return Math.max(5, Math.min(365, 14 - d));
 }
 
 const DAY = 86400000;
 
+// 오늘 0시 기준 n일 전 (같은 날 안에서는 값이 바뀌지 않도록)
+function dayStart(daysAgo: number): number {
+  const d = new Date();
+  d.setHours(0, 0, 0, 0);
+  return d.getTime() - daysAgo * DAY;
+}
+
 function dayLabel(daysAgo: number): string {
-  const d = new Date(Date.now() - daysAgo * DAY);
+  const d = new Date(dayStart(daysAgo));
   return `${d.getMonth() + 1}/${d.getDate()}`;
 }
 
@@ -77,7 +86,11 @@ export function dailySeries(l: Listing, live: Live, days: number): Point[] {
   };
   const all = [...past, today];
   const shown = all.slice(-Math.min(days, all.length));
-  return shown.map((p, i) => ({ ...p, label: dayLabel(shown.length - 1 - i) }));
+  return shown.map((p, i) => ({
+    ...p,
+    label: dayLabel(shown.length - 1 - i),
+    t: dayStart(shown.length - 1 - i),
+  }));
 }
 
 // 오늘 실시간 틱 (4초 간격): 라인 차트용
