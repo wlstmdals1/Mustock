@@ -7,17 +7,36 @@ import { TERMS } from "@/app/lib/terms";
 import type { Side } from "@/app/lib/orders";
 import { ChangeBadge } from "./ChangeBadge";
 import { TradePanel } from "./TradePanel";
+import { PICK_PRICE_EVENT, type PickPriceDetail } from "./OrderBook";
 
 // 좁은 화면용: 화면 하단에 항상 떠 있는 투자하기/투자금 회수 버튼 → 주문 시트
 // (넓은 화면에서는 오른쪽에 주문 패널이 고정되어 있으므로 숨긴다)
 export function OrderBar({ id }: { id: string }) {
   const { lives } = useMarket();
   const [open, setOpen] = useState<Side | null>(null);
+  const [pickedLimit, setPickedLimit] = useState<number | undefined>(undefined);
   const live = lives[id];
+
+  // 좁은 화면에서 호가를 누르면 주문 시트를 그 가격(가격 지정)으로 연다
+  useEffect(() => {
+    function onPick(e: Event) {
+      const d = (e as CustomEvent<PickPriceDetail>).detail;
+      if (d.id !== id || window.matchMedia("(min-width: 1024px)").matches) return;
+      setPickedLimit(d.price);
+      setOpen((cur) => cur ?? "buy");
+    }
+    window.addEventListener(PICK_PRICE_EVENT, onPick);
+    return () => window.removeEventListener(PICK_PRICE_EVENT, onPick);
+  }, [id]);
+
+  function close() {
+    setOpen(null);
+    setPickedLimit(undefined);
+  }
 
   useEffect(() => {
     if (!open) return;
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(null);
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && close();
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [open]);
@@ -58,7 +77,7 @@ export function OrderBar({ id }: { id: string }) {
       </div>
 
       {open && (
-        <div className="fixed inset-0 z-40 flex items-end justify-center bg-black/50 lg:hidden" onClick={() => setOpen(null)}>
+        <div className="fixed inset-0 z-40 flex items-end justify-center bg-black/50 lg:hidden" onClick={close}>
           <div
             role="dialog"
             aria-modal="true"
@@ -67,7 +86,7 @@ export function OrderBar({ id }: { id: string }) {
             className="max-h-[90vh] w-full max-w-md overflow-y-auto rounded-t-2xl"
             style={{ paddingBottom: "env(safe-area-inset-bottom, 0px)" }}
           >
-            <TradePanel id={id} initialSide={open} onClose={() => setOpen(null)} />
+            <TradePanel id={id} initialSide={open} initialLimit={pickedLimit} onClose={close} />
           </div>
         </div>
       )}

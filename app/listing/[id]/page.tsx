@@ -16,6 +16,7 @@ import { Term } from "@/app/components/Term";
 import { PriceHeadline } from "@/app/components/PriceHeadline";
 import { TradePanel } from "@/app/components/TradePanel";
 import { OrderBar } from "@/app/components/OrderBar";
+import { OrderBook } from "@/app/components/OrderBook";
 import { ValueChart } from "@/app/components/ValueChart";
 import { ChartToolbar } from "@/app/components/ChartToolbar";
 import { WorkTabs } from "./WorkTabs";
@@ -87,12 +88,13 @@ export default function ListingPage() {
         </button>
       </div>
 
-      {/* lg: [차트+탭 | 주문]  xl: [차트(고정) | 탭 | 주문] */}
+      {/* lg: [차트+호가+탭 | 주문]  xl: [차트(고정) | 호가+탭 | 주문] */}
       <div className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px] xl:grid-cols-[minmax(0,1fr)_420px_320px]">
         <div className="min-w-0 xl:sticky xl:top-20 xl:self-start">
           <ChartCard listing={listing} />
         </div>
-        <div className="min-w-0 lg:col-start-1 xl:col-start-2 xl:row-start-1">
+        <div className="flex min-w-0 flex-col gap-6 lg:col-start-1 xl:col-start-2 xl:row-start-1">
+          <OrderBook listing={listing} />
           <WorkTabs listing={listing} />
         </div>
         {/* 넓은 화면: 오른쪽 고정 주문 패널 / 좁은 화면: 하단 고정 주문 바 */}

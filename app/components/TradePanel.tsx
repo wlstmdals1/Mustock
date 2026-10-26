@@ -1,8 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { X } from "lucide-react";
+import { PICK_PRICE_EVENT, type PickPriceDetail } from "./OrderBook";
 import { useMarket, type Order } from "@/app/lib/market";
 import { useAuth } from "@/app/lib/auth-context";
 import { groupDigits, signed, won } from "@/app/lib/format";
@@ -19,14 +20,16 @@ const SIDE_STYLE: Record<Side, { text: string; bg: string; accent: string; label
 
 const parseNum = (s: string) => Number(s.replace(/[^\d]/g, "")) || 0;
 
-// 토스식 간편 주문: 호가창 없이 '얼마에'와 '몇 주'만 정하면 된다.
+// 토스식 간편 주문: '얼마에'와 '몇 주'만 정하면 된다. 호가창에서 가격을 누르면 지정가로 받는다.
 export function TradePanel({
   id,
   initialSide = "buy",
+  initialLimit,
   onClose,
 }: {
   id: string;
   initialSide?: Side;
+  initialLimit?: number; // 호가창에서 고른 가격으로 열 때
   onClose?: () => void; // 하단 시트로 열렸을 때 닫기
 }) {
   const router = useRouter();
@@ -35,13 +38,27 @@ export function TradePanel({
   const { user, requestUnlock } = useAuth();
 
   const [side, setSide] = useState<Side>(initialSide);
-  const [type, setType] = useState<OrderType>("market");
-  const [limitText, setLimitText] = useState("");
+  const [type, setType] = useState<OrderType>(initialLimit ? "limit" : "market");
+  const [limitText, setLimitText] = useState(initialLimit ? groupDigits(initialLimit) : "");
   const [unit, setUnit] = useState<Unit>("qty");
   const [qty, setQty] = useState(1);
   const [amountText, setAmountText] = useState("");
   const [confirming, setConfirming] = useState(false);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+
+  // 호가창에서 가격을 누르면 '가격 지정'으로 바꾸고 그 가격을 넣는다
+  useEffect(() => {
+    function onPick(e: Event) {
+      const d = (e as CustomEvent<PickPriceDetail>).detail;
+      if (d.id !== id) return;
+      setType("limit");
+      setLimitText(groupDigits(d.price));
+      setConfirming(false);
+      setMsg(null);
+    }
+    window.addEventListener(PICK_PRICE_EVENT, onPick);
+    return () => window.removeEventListener(PICK_PRICE_EVENT, onPick);
+  }, [id]);
 
   const listing = listings.find((l) => l.id === id);
   const live = lives[id];
