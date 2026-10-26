@@ -26,7 +26,8 @@ export function Term({
       {children ?? t.label}
       <span
         role="tooltip"
-        className={`pointer-events-none absolute top-full z-30 mt-1.5 w-56 rounded-lg border border-foreground/10 bg-background p-2.5 text-left text-xs font-normal leading-relaxed text-foreground opacity-0 shadow-lg transition-opacity group-hover:opacity-100 group-focus:opacity-100 ${ALIGN[align]}`}
+        // 평소에는 그리지 않아야(display:none) 화면 끝에서 페이지 폭을 넓히지 않는다
+        className={`pointer-events-none absolute top-full z-30 mt-1.5 hidden w-56 max-w-[calc(100vw-2rem)] rounded-lg border border-foreground/10 bg-background p-2.5 text-left text-xs font-normal leading-relaxed text-foreground shadow-lg group-hover:block group-focus:block ${ALIGN[align]}`}
       >
         <span className="font-semibold">{t.label}</span>
         <span className="text-muted"> = 주식의 ‘{t.stock}’</span>

@@ -13,7 +13,7 @@ import { ThemeToggle } from "@/app/theme-toggle";
 
 const NAV = [
   { href: "/", label: "홈" },
-  { href: "/explore", label: "작품 둘러보기" },
+  { href: "/explore", label: "작품 둘러보기", short: "둘러보기" },
   { href: "/portfolio", label: "내 계좌" },
 ];
 
@@ -24,35 +24,52 @@ export function Header() {
 
   return (
     <header className="sticky top-0 z-20 border-b border-foreground/10 bg-background/80 backdrop-blur">
-      <div className="mx-auto flex h-16 w-full max-w-[1600px] items-center gap-8 px-8">
-        <Link href="/" className="flex items-center gap-1.5 text-lg font-extrabold tracking-tight">
+      <div className="mx-auto flex h-16 w-full max-w-[1600px] items-center gap-4 px-4 sm:gap-8 sm:px-8">
+        <Link href="/" className="flex shrink-0 items-center gap-1.5 text-lg font-extrabold tracking-tight">
           <Clapperboard className="h-5 w-5" />
           MUSTOCK
         </Link>
-        <nav className="flex items-center gap-6 text-[15px]">
+        <nav className="flex items-center gap-3 whitespace-nowrap text-sm sm:gap-6 sm:text-[15px]">
           {NAV.map((n) => {
             const active = n.href === "/" ? pathname === "/" : pathname.startsWith(n.href);
             return (
               <Link
                 key={n.href}
                 href={n.href}
-                className={
+                className={`${
                   active ? "font-bold text-foreground" : "text-muted hover:text-foreground"
-                }
+                } ${n.href === "/" ? "hidden sm:inline" : ""}`}
               >
-                {n.label}
+                {"short" in n ? (
+                  <>
+                    <span className="sm:hidden">{n.short}</span>
+                    <span className="hidden sm:inline">{n.label}</span>
+                  </>
+                ) : (
+                  n.label
+                )}
               </Link>
             );
           })}
         </nav>
 
-        <div className="ml-auto flex items-center gap-2">
-          <HeaderSearch />
+        <div className="ml-auto flex items-center gap-1.5 sm:gap-2">
+          <div className="hidden md:block">
+            <HeaderSearch />
+          </div>
+          {/* 좁은 화면: 검색은 작품 둘러보기의 검색으로 */}
+          <Link
+            href="/explore"
+            aria-label="작품 검색"
+            className="flex h-8 w-8 items-center justify-center rounded-full border border-foreground/10 text-muted hover:bg-accent/10 hover:text-foreground md:hidden"
+          >
+            <Search className="h-4 w-4" />
+          </Link>
           <Link
             href="/guide"
             title="용어 사전"
             aria-label="용어 사전"
-            className="flex h-8 w-8 items-center justify-center rounded-full border border-foreground/10 text-muted hover:bg-accent/10 hover:text-foreground"
+            className="hidden h-8 w-8 items-center justify-center rounded-full border border-foreground/10 text-muted hover:bg-accent/10 hover:text-foreground sm:flex"
           >
             <BookOpen className="h-4 w-4" />
           </Link>
@@ -60,19 +77,19 @@ export function Header() {
           {ready && user && (
             <Link
               href="/account"
-              className="flex h-9 items-center gap-1.5 rounded-full border border-foreground/10 pl-1 pr-3 text-sm hover:bg-accent/10"
+              className="flex h-9 items-center gap-1.5 rounded-full border border-foreground/10 p-1 text-sm hover:bg-accent/10 sm:pr-3"
               title="내 계정"
             >
               <span className="flex h-7 w-7 items-center justify-center rounded-full bg-accent/15 text-xs font-bold">
                 {user.name.slice(0, 1)}
               </span>
-              <span className="max-w-24 truncate">{user.name}</span>
+              <span className="hidden max-w-24 truncate sm:inline">{user.name}</span>
             </Link>
           )}
           {ready && !user && !onLogin && (
             <Link
               href={`/login?next=${encodeURIComponent(pathname)}`}
-              className="rounded-full bg-accent px-4 py-2 text-sm font-semibold text-background hover:opacity-90"
+              className="shrink-0 rounded-full bg-accent px-3 py-2 text-sm font-semibold text-background hover:opacity-90 sm:px-4"
             >
               로그인
             </Link>

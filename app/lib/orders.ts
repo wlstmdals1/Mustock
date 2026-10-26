@@ -1,0 +1,201 @@
+// 모의투자 주문 원장: 현금·보유 지분·주문 내역을 다루는 순수 함수 모음.
+// 모든 함수는 원장을 직접 바꾸지 않고 새 원장을 돌려준다.
+//
+// - 시장가: 지금 가치로 즉시 체결
+// - 지정가 매수: 지정가 × 수량만큼 현금을 묶어 두고, 가치가 지정가 이하로 내려오면 체결
+//   (더 싸게 체결되면 차액은 돌려준다)
+// - 지정가 매도: 지분을 묶어 두고, 가치가 지정가 이상으로 오르면 체결
+
+export type Side = "buy" | "sell";
+export type OrderType = "market" | "limit";
+export type OrderStatus = "open" | "filled" | "cancelled";
+
+export interface Holding {
+  qty: number;
+  avg: number;
+}
+
+export interface Order {
+  id: string;
+  listingId: string;
+  side: Side;
+  type: OrderType;
+  qty: number;
+  limit?: number; // 지정가
+  status: OrderStatus;
+  createdAt: number;
+  filledAt?: number;
+  fillPrice?: number;
+}
+
+export interface Ledger {
+  cash: number; // 투자 가능 금액 (지정가 매수로 묶인 돈 제외)
+  holdings: Record<string, Holding>;
+  orders: Order[]; // 최신순
+}
+
+export interface OrderRequest {
+  listingId: string;
+  side: Side;
+  type: OrderType;
+  qty: number;
+  limit?: number;
+}
+
+export type OrderOutcome =
+  | { ok: true; ledger: Ledger; order: Order }
+  | { ok: false; error: string };
+
+export const LIMIT_BAND = 0.3; // 지정가는 현재 가치의 ±30% 안에서
+const KEEP_CLOSED = 100; // 끝난 주문은 최근 100건만 보관
+
+// 호가 단위: 가격대별로 지정가를 맞추는 간격 (국내 주식 호가 단위를 단순화)
+export function priceStep(price: number): number {
+  if (price < 2000) return 1;
+  if (price < 5000) return 5;
+  if (price < 20000) return 10;
+  if (price < 50000) return 50;
+  if (price < 200000) return 100;
+  return 500;
+}
+
+export function roundToStep(price: number): number {
+  const s = priceStep(price);
+  return Math.max(s, Math.round(price / s) * s);
+}
+
+// 지정가 매수로 묶여 있는 돈
+export function reservedCash(l: Ledger): number {
+  return l.orders
+    .filter((o) => o.status === "open" && o.side === "buy")
+    .reduce((s, o) => s + (o.limit ?? 0) * o.qty, 0);
+}
+
+// 지정가 매도로 묶이지 않은, 지금 팔 수 있는 지분
+export function sellableQty(l: Ledger, listingId: string): number {
+  const held = l.holdings[listingId]?.qty ?? 0;
+  const locked = l.orders
+    .filter((o) => o.status === "open" && o.side === "sell" && o.listingId === listingId)
+    .reduce((s, o) => s + o.qty, 0);
+  return Math.max(0, held - locked);
+}
+
+function trimOrders(orders: Order[]): Order[] {
+  const open = orders.filter((o) => o.status === "open");
+  const closed = orders.filter((o) => o.status !== "open").slice(0, KEEP_CLOSED);
+  return [...open, ...closed].sort((a, b) => b.createdAt - a.createdAt);
+}
+
+// 체결 처리: 지분·현금 반영 (지정가 매수는 묶어 둔 돈에서 정산)
+function settle(l: Ledger, o: Order, price: number, now: number): Ledger {
+  const holdings = { ...l.holdings };
+  let cash = l.cash;
+  const cur = holdings[o.listingId];
+  if (o.side === "buy") {
+    const qty = (cur?.qty ?? 0) + o.qty;
+    const avg = Math.round(((cur?.qty ?? 0) * (cur?.avg ?? 0) + o.qty * price) / qty);
+    holdings[o.listingId] = { qty, avg };
+    cash -= o.type === "limit" ? (price - (o.limit ?? price)) * o.qty : price * o.qty;
+  } else {
+    const remain = (cur?.qty ?? 0) - o.qty;
+    if (remain > 0) holdings[o.listingId] = { qty: remain, avg: cur!.avg };
+    else delete holdings[o.listingId];
+    cash += price * o.qty;
+  }
+  const filled: Order = { ...o, status: "filled", filledAt: now, fillPrice: price };
+  const orders = l.orders.some((x) => x.id === o.id)
+    ? l.orders.map((x) => (x.id === o.id ? filled : x))
+    : [filled, ...l.orders];
+  return { cash, holdings, orders: trimOrders(orders) };
+}
+
+let seq = 0;
+function newId(now: number): string {
+  seq = (seq + 1) % 1000;
+  return `o${now.toString(36)}${seq}`;
+}
+
+export function placeOrder(l: Ledger, req: OrderRequest, price: number, now = Date.now()): OrderOutcome {
+  const { listingId, side, type, qty } = req;
+  if (!Number.isInteger(qty) || qty < 1) return { ok: false, error: "수량은 1주 이상의 정수여야 해요." };
+  if (!(price > 0)) return { ok: false, error: "존재하지 않는 작품이에요." };
+
+  const base: Order = { id: newId(now), listingId, side, type, qty, status: "open", createdAt: now };
+
+  if (type === "market") {
+    if (side === "buy" && price * qty > l.cash) return { ok: false, error: "투자 가능 금액이 부족해요." };
+    if (side === "sell" && qty > sellableQty(l, listingId))
+      return { ok: false, error: "회수할 수 있는 지분이 부족해요." };
+    const ledger = settle(l, base, price, now);
+    return { ok: true, ledger, order: ledger.orders[0] };
+  }
+
+  const limit = req.limit ?? 0;
+  if (!Number.isInteger(limit) || limit < 1) return { ok: false, error: "지정 가격을 입력해 주세요." };
+  if (limit < price * (1 - LIMIT_BAND) || limit > price * (1 + LIMIT_BAND))
+    return { ok: false, error: `지정 가격은 현재 가치의 ±${LIMIT_BAND * 100}% 안에서 정해 주세요.` };
+
+  const order: Order = { ...base, limit };
+  if (side === "buy") {
+    if (limit * qty > l.cash) return { ok: false, error: "투자 가능 금액이 부족해요." };
+    const reserved: Ledger = { ...l, cash: l.cash - limit * qty, orders: trimOrders([order, ...l.orders]) };
+    // 이미 지정가보다 싸면 바로 체결
+    if (price <= limit) {
+      const ledger = settle(reserved, order, price, now);
+      return { ok: true, ledger, order: ledger.orders.find((o) => o.id === order.id)! };
+    }
+    return { ok: true, ledger: reserved, order };
+  }
+
+  if (qty > sellableQty(l, listingId)) return { ok: false, error: "회수할 수 있는 지분이 부족해요." };
+  const pending: Ledger = { ...l, orders: trimOrders([order, ...l.orders]) };
+  if (price >= limit) {
+    const ledger = settle(pending, order, price, now);
+    return { ok: true, ledger, order: ledger.orders.find((o) => o.id === order.id)! };
+  }
+  return { ok: true, ledger: pending, order };
+}
+
+export function cancelOrder(l: Ledger, orderId: string): Ledger {
+  const o = l.orders.find((x) => x.id === orderId);
+  if (!o || o.status !== "open") return l;
+  return {
+    ...l,
+    cash: o.side === "buy" ? l.cash + (o.limit ?? 0) * o.qty : l.cash,
+    orders: l.orders.map((x) => (x.id === orderId ? { ...x, status: "cancelled" as const } : x)),
+  };
+}
+
+// 시세가 움직일 때마다: 조건에 닿은 지정가 주문을 체결
+export function matchOrders(
+  l: Ledger,
+  priceOf: (listingId: string) => number | undefined,
+  now = Date.now()
+): { ledger: Ledger; fills: Order[] } {
+  let ledger = l;
+  const fills: Order[] = [];
+  for (const o of l.orders) {
+    if (o.status !== "open" || o.type !== "limit") continue;
+    const price = priceOf(o.listingId);
+    if (price === undefined) continue;
+    const hit = o.side === "buy" ? price <= o.limit! : price >= o.limit!;
+    if (!hit) continue;
+    if (o.side === "sell" && (ledger.holdings[o.listingId]?.qty ?? 0) < o.qty) {
+      ledger = cancelOrder(ledger, o.id); // 지분이 사라졌으면 취소
+      continue;
+    }
+    ledger = settle(ledger, o, price, now);
+    fills.push(ledger.orders.find((x) => x.id === o.id)!);
+  }
+  return { ledger, fills };
+}
+
+// 저장된 원장 검증 (이전 버전 { cash, holdings } 도 받아들인다)
+export function parseLedger(raw: unknown, fallbackCash: number): Ledger {
+  const v = (raw && typeof raw === "object" ? raw : {}) as Partial<Ledger>;
+  return {
+    cash: typeof v.cash === "number" && Number.isFinite(v.cash) ? v.cash : fallbackCash,
+    holdings: v.holdings && typeof v.holdings === "object" ? v.holdings : {},
+    orders: Array.isArray(v.orders) ? v.orders : [],
+  };
+}

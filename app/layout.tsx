@@ -3,6 +3,7 @@ import { Geist, Geist_Mono } from "next/font/google";
 import { MarketProvider } from "./lib/market";
 import { AuthProvider } from "./lib/auth-context";
 import { Header } from "./components/Header";
+import { FillToast } from "./components/FillToast";
 import { themeInitScript } from "./theme-toggle";
 import "./globals.css";
 
@@ -37,6 +38,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           <MarketProvider>
             <Header />
             {children}
+            <FillToast />
           </MarketProvider>
         </AuthProvider>
       </body>

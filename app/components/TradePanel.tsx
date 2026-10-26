@@ -2,158 +2,462 @@
 
 import { useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
-import { useMarket } from "@/app/lib/market";
+import { X } from "lucide-react";
+import { useMarket, type Order } from "@/app/lib/market";
 import { useAuth } from "@/app/lib/auth-context";
-import { won } from "@/app/lib/format";
+import { groupDigits, signed, won } from "@/app/lib/format";
+import { LIMIT_BAND, priceStep, roundToStep, type OrderType, type Side } from "@/app/lib/orders";
 import { TERMS } from "@/app/lib/terms";
 import { Term } from "./Term";
 
-export function TradePanel({ id }: { id: string }) {
+type Unit = "qty" | "amount";
+
+const SIDE_STYLE: Record<Side, { text: string; bg: string; accent: string; label: string; verb: string }> = {
+  buy: { text: "text-red-600", bg: "bg-red-600", accent: "accent-red-600", label: TERMS.buy.label, verb: "투자" },
+  sell: { text: "text-blue-600", bg: "bg-blue-600", accent: "accent-blue-600", label: TERMS.sell.label, verb: "회수" },
+};
+
+const parseNum = (s: string) => Number(s.replace(/[^\d]/g, "")) || 0;
+
+// 토스식 간편 주문: 호가창 없이 '얼마에'와 '몇 주'만 정하면 된다.
+export function TradePanel({
+  id,
+  initialSide = "buy",
+  onClose,
+}: {
+  id: string;
+  initialSide?: Side;
+  onClose?: () => void; // 하단 시트로 열렸을 때 닫기
+}) {
   const router = useRouter();
   const pathname = usePathname();
-  const { lives, cash, holdings, buy, sell } = useMarket();
+  const { listings, lives, cash, holdings, orders, sellable, placeOrder, cancelOrder } = useMarket();
   const { user, requestUnlock } = useAuth();
+
+  const [side, setSide] = useState<Side>(initialSide);
+  const [type, setType] = useState<OrderType>("market");
+  const [limitText, setLimitText] = useState("");
+  const [unit, setUnit] = useState<Unit>("qty");
   const [qty, setQty] = useState(1);
+  const [amountText, setAmountText] = useState("");
+  const [confirming, setConfirming] = useState(false);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
 
+  const listing = listings.find((l) => l.id === id);
   const live = lives[id];
-  const holding = holdings[id];
-  const price = live.price;
-  const cost = price * qty;
-  const maxBuy = Math.floor(cash / price);
+  if (!listing || !live) return null;
 
-  function clampQty(v: number) {
-    if (!Number.isFinite(v) || v < 1) return 1;
-    return Math.floor(v);
+  const price = live.price;
+  const holding = holdings[id];
+  const st = SIDE_STYLE[side];
+  const limit = parseNum(limitText);
+  const execPrice = type === "market" ? price : limit;
+  const maxQty = !user
+    ? 0
+    : side === "buy"
+    ? execPrice > 0
+      ? Math.floor(cash / execPrice)
+      : 0
+    : sellable(id);
+  const total = execPrice * qty;
+  const band = [Math.ceil(price * (1 - LIMIT_BAND)), Math.floor(price * (1 + LIMIT_BAND))];
+
+  const problem = !user
+    ? null
+    : type === "limit" && (limit < band[0] || limit > band[1])
+    ? `지정 가격은 ${won(band[0])} ~ ${won(band[1])} 사이로 정해 주세요`
+    : qty < 1
+    ? "수량을 정해 주세요"
+    : qty > maxQty
+    ? side === "buy"
+      ? "투자 가능 금액이 부족해요"
+      : "회수할 수 있는 지분이 부족해요"
+    : null;
+
+  const myOrders = orders.filter((o) => o.listingId === id);
+  const openOrders = myOrders.filter((o) => o.status === "open");
+  const recentFills = myOrders.filter((o) => o.status === "filled").slice(0, 3);
+
+  function changeQty(n: number) {
+    const q = Math.max(0, Math.floor(n));
+    setQty(q);
+    if (unit === "amount") setAmountText(q ? groupDigits(q * execPrice) : "");
+    setMsg(null);
   }
 
-  // 둘러보기는 자유롭게, 투자 순간에만 로그인 → 간편 인증
-  async function guard(): Promise<boolean> {
+  function changeSide(s: Side) {
+    setSide(s);
+    setConfirming(false);
+    setMsg(null);
+    setQty(1);
+    setAmountText("");
+  }
+
+  function changeType(t: OrderType) {
+    setType(t);
+    if (t === "limit" && !limitText) setLimitText(groupDigits(roundToStep(price)));
+    setConfirming(false);
+  }
+
+  function nudgeLimit(dir: 1 | -1) {
+    const base = limit || roundToStep(price);
+    setLimitText(groupDigits(Math.max(priceStep(base), base + dir * priceStep(base))));
+  }
+
+  function presetLimit(pctOff: number) {
+    setLimitText(groupDigits(roundToStep(price * (1 + pctOff / 100))));
+  }
+
+  // 1단계: 로그인 확인 → 확인 시트
+  function review() {
     if (!user) {
       router.push(`/login?next=${encodeURIComponent(pathname)}`);
-      return false;
+      return;
     }
-    return requestUnlock();
+    if (problem) return;
+    setConfirming(true);
   }
 
-  async function onBuy() {
-    if (!(await guard())) return;
-    const r = buy(id, qty);
-    setMsg(
-      r.ok
-        ? { ok: true, text: `${qty}주 ${TERMS.filled.label}` }
-        : { ok: false, text: r.error ?? "투자하지 못했어요" }
-    );
-  }
-
-  async function onSell() {
-    if (!(await guard())) return;
-    const r = sell(id, qty);
-    setMsg(
-      r.ok
-        ? { ok: true, text: `${qty}주 ${TERMS.sell.label} 완료` }
-        : { ok: false, text: r.error ?? "회수하지 못했어요" }
-    );
+  // 2단계: 간편 인증 → 주문
+  async function submit() {
+    if (!(await requestUnlock())) return;
+    const r = placeOrder({ listingId: id, side, type, qty, limit: type === "limit" ? limit : undefined });
+    setConfirming(false);
+    if (!r.ok || !r.order) {
+      setMsg({ ok: false, text: r.error ?? "주문하지 못했어요" });
+      return;
+    }
+    const o = r.order;
+    setMsg({
+      ok: true,
+      text:
+        o.status === "filled"
+          ? `${o.qty}주 ${st.verb} 완료 · 1주 ${won(o.fillPrice!)}`
+          : `가격 지정 주문 접수 · ${won(o.limit!)}에 닿으면 ${st.verb}돼요`,
+    });
+    // 다음 주문을 위해 수량만 되돌린다 (방금 띄운 결과 메시지는 유지)
+    setQty(1);
+    setAmountText("");
   }
 
   return (
-    <div className="flex flex-col gap-3 rounded-xl border border-foreground/10 p-4">
-      <div className="flex items-center justify-between text-sm">
-        <Term k="price" align="left">
-          <span className="text-muted">{TERMS.price.label}</span>
-        </Term>
-        <span className="font-semibold tabular-nums">{won(price)}</span>
-      </div>
-
-      <div className="flex items-center gap-2">
-        <div className="flex items-center rounded-lg border border-foreground/10">
+    <div className="relative flex flex-col rounded-2xl border border-foreground/10 bg-background">
+      {/* 투자하기 / 투자금 회수 */}
+      <div className="flex border-b border-foreground/10">
+        {(["buy", "sell"] as Side[]).map((s) => (
           <button
+            key={s}
             type="button"
-            onClick={() => setQty((q) => Math.max(1, q - 1))}
-            className="px-3 py-1.5 text-muted hover:text-foreground"
-            aria-label="수량 감소"
+            onClick={() => changeSide(s)}
+            aria-pressed={side === s}
+            className={`relative flex-1 py-3.5 font-bold transition-colors ${
+              side === s ? SIDE_STYLE[s].text : "text-muted hover:text-foreground"
+            }`}
           >
-            −
+            {SIDE_STYLE[s].label}
+            {side === s && <span className={`absolute inset-x-6 -bottom-px h-0.5 rounded-full ${SIDE_STYLE[s].bg}`} />}
           </button>
-          <input
-            type="number"
-            min={1}
-            value={qty}
-            onChange={(e) => setQty(clampQty(Number(e.target.value)))}
-            className="w-16 bg-transparent py-1.5 text-center tabular-nums outline-none"
-            aria-label="수량"
-          />
-          <button
-            type="button"
-            onClick={() => setQty((q) => q + 1)}
-            className="px-3 py-1.5 text-muted hover:text-foreground"
-            aria-label="수량 증가"
-          >
-            +
+        ))}
+        {onClose && (
+          <button type="button" onClick={onClose} aria-label="주문 닫기" className="px-4 text-muted hover:text-foreground">
+            <X className="h-5 w-5" />
           </button>
-        </div>
-        <button
-          type="button"
-          onClick={() => setQty(Math.max(1, maxBuy))}
-          className="whitespace-nowrap rounded-lg border border-foreground/10 px-3 py-1.5 text-sm text-muted hover:text-foreground"
-        >
-          최대
-        </button>
-      </div>
-      <div className="flex items-center justify-between text-sm text-muted">
-        <span>예상 투자금</span>
-        <span className="tabular-nums text-foreground">{won(cost)}</span>
+        )}
       </div>
 
-      <div className="grid grid-cols-2 gap-2">
-        <button
-          type="button"
-          onClick={onBuy}
-          className="rounded-lg bg-red-600 py-2.5 font-semibold text-white transition-opacity hover:opacity-90"
-        >
-          {TERMS.buy.label}
-        </button>
-        <button
-          type="button"
-          onClick={onSell}
-          disabled={Boolean(user) && !holding}
-          className="rounded-lg bg-blue-600 py-2.5 font-semibold text-white transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40"
-        >
-          {TERMS.sell.label}
-        </button>
-      </div>
-
-      {msg && (
-        <p
-          className={`text-sm ${msg.ok ? "text-red-600" : "text-muted"}`}
-          role="status"
-        >
-          {msg.text}
-        </p>
-      )}
-
-      {user ? (
-        <>
-          <div className="flex items-center justify-between border-t border-foreground/10 pt-3 text-sm text-muted">
-            <span>내 지분</span>
-            <span className="tabular-nums text-foreground">
-              {holding
-                ? `${holding.qty}주 · ${TERMS.avg.label} ${won(holding.avg)}`
-                : "없음"}
+      <div className="flex flex-col gap-4 p-4">
+        {/* 얼마에 */}
+        <div>
+          <div className="mb-1.5 flex items-center justify-between text-sm">
+            <span className="font-semibold">얼마에</span>
+            <span className="text-xs text-muted">
+              <Term k="price" align="right" /> <span className="tabular-nums text-foreground">{won(price)}</span>
             </span>
           </div>
-          <div className="flex items-center justify-between text-sm text-muted">
-            <Term k="cash" align="left" />
-            <span className="tabular-nums text-foreground">{won(cash)}</span>
+          <div className="grid grid-cols-2 gap-1 rounded-xl bg-foreground/[0.05] p-1 text-sm">
+            {(["market", "limit"] as OrderType[]).map((t) => (
+              <button
+                key={t}
+                type="button"
+                onClick={() => changeType(t)}
+                aria-pressed={type === t}
+                className={`rounded-lg py-1.5 font-medium transition-colors ${
+                  type === t ? "bg-background shadow-sm" : "text-muted hover:text-foreground"
+                }`}
+              >
+                {t === "market" ? "바로 체결" : "가격 지정"}
+              </button>
+            ))}
           </div>
-        </>
-      ) : (
-        <p className="border-t border-foreground/10 pt-3 text-center text-sm text-muted">
-          로그인하면 가상 투자금{" "}
-          <span className="font-semibold text-foreground">1,000만 원</span>으로 바로
-          투자할 수 있어요.
-        </p>
+          {type === "market" ? (
+            <p className="mt-2 text-xs text-muted">지금 가치로 바로 {st.verb}돼요. (시장가)</p>
+          ) : (
+            <>
+              <div className="mt-2 flex items-center rounded-xl border border-foreground/15">
+                <button type="button" onClick={() => nudgeLimit(-1)} aria-label="지정 가격 내리기" className="px-3 py-2 text-muted hover:text-foreground">
+                  −
+                </button>
+                <input
+                  inputMode="numeric"
+                  value={limitText}
+                  onChange={(e) => setLimitText(e.target.value ? groupDigits(parseNum(e.target.value)) : "")}
+                  onBlur={() => limit && setLimitText(groupDigits(roundToStep(limit)))}
+                  aria-label="지정 가격"
+                  className="w-full bg-transparent py-2 text-center font-semibold tabular-nums outline-none"
+                />
+                <span className="pr-1 text-sm text-muted">원</span>
+                <button type="button" onClick={() => nudgeLimit(1)} aria-label="지정 가격 올리기" className="px-3 py-2 text-muted hover:text-foreground">
+                  +
+                </button>
+              </div>
+              <div className="mt-1.5 grid grid-cols-4 gap-1 text-xs">
+                {(side === "buy" ? [0, -1, -3, -5] : [0, 1, 3, 5]).map((p) => (
+                  <button
+                    key={p}
+                    type="button"
+                    onClick={() => presetLimit(p)}
+                    className="rounded-lg bg-foreground/[0.05] py-1 text-muted hover:text-foreground"
+                  >
+                    {p === 0 ? "현재가" : `${p > 0 ? "+" : ""}${p}%`}
+                  </button>
+                ))}
+              </div>
+              <p className="mt-1.5 text-xs text-muted">
+                {side === "buy" ? "가치가 이 가격 이하로 내려오면" : "가치가 이 가격 이상으로 오르면"} 자동으로 {st.verb}돼요. (지정가)
+              </p>
+            </>
+          )}
+        </div>
+
+        {/* 몇 주 */}
+        <div>
+          <div className="mb-1.5 flex items-center justify-between text-sm">
+            <span className="font-semibold">몇 주</span>
+            <div className="flex rounded-lg bg-foreground/[0.05] p-0.5 text-xs">
+              {(["qty", "amount"] as Unit[]).map((u) => (
+                <button
+                  key={u}
+                  type="button"
+                  onClick={() => {
+                    setUnit(u);
+                    setAmountText(qty ? groupDigits(qty * execPrice) : "");
+                  }}
+                  className={`rounded-md px-2 py-0.5 ${unit === u ? "bg-background font-medium shadow-sm" : "text-muted"}`}
+                >
+                  {u === "qty" ? "수량" : "금액"}
+                </button>
+              ))}
+            </div>
+          </div>
+          {unit === "qty" ? (
+            <div className="flex items-center rounded-xl border border-foreground/15">
+              <button type="button" onClick={() => changeQty(qty - 1)} aria-label="수량 감소" className="px-3 py-2 text-muted hover:text-foreground">
+                −
+              </button>
+              <input
+                inputMode="numeric"
+                value={qty || ""}
+                placeholder="0"
+                onChange={(e) => changeQty(parseNum(e.target.value))}
+                aria-label="수량"
+                className="w-full bg-transparent py-2 text-center font-semibold tabular-nums outline-none"
+              />
+              <span className="pr-1 text-sm text-muted">주</span>
+              <button type="button" onClick={() => changeQty(qty + 1)} aria-label="수량 증가" className="px-3 py-2 text-muted hover:text-foreground">
+                +
+              </button>
+            </div>
+          ) : (
+            <div className="flex items-center rounded-xl border border-foreground/15 px-3">
+              <input
+                inputMode="numeric"
+                value={amountText}
+                placeholder="0"
+                onChange={(e) => {
+                  const a = parseNum(e.target.value);
+                  setAmountText(a ? groupDigits(a) : "");
+                  setQty(execPrice > 0 ? Math.floor(a / execPrice) : 0);
+                  setMsg(null);
+                }}
+                aria-label="투자 금액"
+                className="w-full bg-transparent py-2 text-right font-semibold tabular-nums outline-none"
+              />
+              <span className="pl-1 text-sm text-muted">원</span>
+              <span className="ml-2 shrink-0 text-sm tabular-nums text-muted">→ {qty}주</span>
+            </div>
+          )}
+
+          {/* 슬라이더 */}
+          <input
+            type="range"
+            min={0}
+            max={Math.max(1, maxQty)}
+            step={1}
+            value={Math.min(qty, Math.max(1, maxQty))}
+            onChange={(e) => changeQty(Number(e.target.value))}
+            disabled={maxQty < 1}
+            aria-label="수량 슬라이더"
+            className={`mt-3 w-full ${st.accent} disabled:opacity-40`}
+          />
+          <div className="mt-1 grid grid-cols-4 gap-1 text-xs">
+            {[10, 25, 50, 100].map((p) => (
+              <button
+                key={p}
+                type="button"
+                onClick={() => changeQty(Math.max(maxQty > 0 ? 1 : 0, Math.floor((maxQty * p) / 100)))}
+                disabled={maxQty < 1}
+                className="rounded-lg bg-foreground/[0.05] py-1 text-muted hover:text-foreground disabled:opacity-40"
+              >
+                {p === 100 ? "최대" : `${p}%`}
+              </button>
+            ))}
+          </div>
+          {user && (
+            <p className="mt-1.5 text-xs text-muted">
+              {side === "buy" ? "최대" : "회수 가능"} <span className="tabular-nums text-foreground">{groupDigits(maxQty)}주</span>
+            </p>
+          )}
+        </div>
+
+        {/* 요약 */}
+        <dl className="flex flex-col gap-1.5 border-t border-foreground/10 pt-3 text-sm">
+          <Row label={side === "buy" ? "예상 투자금" : "예상 회수금"}>
+            <span className="font-bold">{won(total)}</span>
+          </Row>
+          {side === "sell" && holding && qty > 0 && (
+            <Row label={TERMS.pl.label}>
+              <span className={(execPrice - holding.avg) * qty >= 0 ? "text-red-600" : "text-blue-600"}>
+                {signed((execPrice - holding.avg) * qty)}원
+              </span>
+            </Row>
+          )}
+          <Row label="수수료">0원 · 모의투자</Row>
+          {user && (
+            <Row label={`${st.verb} 후 투자 가능 금액`}>
+              {won(side === "buy" ? cash - total : cash + total)}
+            </Row>
+          )}
+        </dl>
+
+        {problem && qty > 0 && <p className="-mt-1 text-sm text-muted">{problem}</p>}
+
+        <button
+          type="button"
+          onClick={review}
+          disabled={Boolean(user) && Boolean(problem)}
+          className={`rounded-xl py-3.5 font-bold text-white transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40 ${st.bg}`}
+        >
+          {user ? `${qty}주 ${st.verb}하기` : `로그인하고 ${st.verb}하기`}
+        </button>
+
+        {msg && (
+          <p role="status" className={`text-center text-sm ${msg.ok ? st.text : "text-muted"}`}>
+            {msg.text}
+          </p>
+        )}
+
+        {/* 내 지분 */}
+        {user ? (
+          <dl className="flex flex-col gap-1.5 border-t border-foreground/10 pt-3 text-sm">
+            <Row label="내 지분">
+              {holding ? `${holding.qty}주 · ${TERMS.avg.label} ${won(holding.avg)}` : "없음"}
+            </Row>
+            {holding && (
+              <Row label={TERMS.pl.label}>
+                <span className={price >= holding.avg ? "text-red-600" : "text-blue-600"}>
+                  {signed((price - holding.avg) * holding.qty)}원
+                </span>
+              </Row>
+            )}
+            <Row label={<Term k="cash" align="left" />}>{won(cash)}</Row>
+          </dl>
+        ) : (
+          <p className="border-t border-foreground/10 pt-3 text-center text-sm text-muted">
+            로그인하면 가상 투자금 <span className="font-semibold text-foreground">1,000만 원</span>으로 바로 투자할 수 있어요.
+          </p>
+        )}
+
+        {/* 미체결 · 최근 체결 */}
+        {openOrders.length > 0 && (
+          <OrderList title={`대기 중인 주문 ${openOrders.length}`}>
+            {openOrders.map((o) => (
+              <OrderRow key={o.id} o={o} action={<button type="button" onClick={() => cancelOrder(o.id)} className="text-xs text-muted underline-offset-2 hover:text-foreground hover:underline">취소</button>} />
+            ))}
+          </OrderList>
+        )}
+        {recentFills.length > 0 && (
+          <OrderList title="최근 체결">
+            {recentFills.map((o) => (
+              <OrderRow key={o.id} o={o} />
+            ))}
+          </OrderList>
+        )}
+      </div>
+
+      {/* 확인 시트 */}
+      {confirming && (
+        <div className="absolute inset-0 z-10 flex flex-col justify-end rounded-2xl bg-background/70 backdrop-blur-sm">
+          <div className="rounded-2xl border border-foreground/10 bg-background p-5 shadow-2xl">
+            <p className="text-sm text-muted">{listing.title}</p>
+            <h3 className="mt-0.5 text-xl font-bold">
+              {qty}주 {st.verb}할까요?
+            </h3>
+            <dl className="mt-4 flex flex-col gap-2 text-sm">
+              <Row label="주문 방식">{type === "market" ? "바로 체결 (시장가)" : "가격 지정 (지정가)"}</Row>
+              <Row label="1주 가격">{type === "market" ? `약 ${won(price)}` : won(limit)}</Row>
+              <Row label={side === "buy" ? "총 투자금" : "총 회수금"}>
+                <span className="font-bold">{won(total)}</span>
+              </Row>
+            </dl>
+            {type === "market" && (
+              <p className="mt-2 text-xs text-muted">가치가 계속 움직여서 실제 체결 가격은 조금 다를 수 있어요.</p>
+            )}
+            <div className="mt-5 grid grid-cols-2 gap-2">
+              <button type="button" onClick={() => setConfirming(false)} className="rounded-xl bg-foreground/[0.06] py-3 font-semibold">
+                취소
+              </button>
+              <button type="button" onClick={submit} className={`rounded-xl py-3 font-bold text-white ${st.bg}`}>
+                {st.verb}하기
+              </button>
+            </div>
+          </div>
+        </div>
       )}
     </div>
+  );
+}
+
+function Row({ label, children }: { label: React.ReactNode; children: React.ReactNode }) {
+  return (
+    <div className="flex items-center justify-between gap-3">
+      <dt className="text-muted">{label}</dt>
+      <dd className="text-right tabular-nums">{children}</dd>
+    </div>
+  );
+}
+
+function OrderList({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <div className="border-t border-foreground/10 pt-3">
+      <h4 className="mb-1.5 text-xs font-semibold text-muted">{title}</h4>
+      <ul className="flex flex-col gap-1.5">{children}</ul>
+    </div>
+  );
+}
+
+function OrderRow({ o, action }: { o: Order; action?: React.ReactNode }) {
+  const buy = o.side === "buy";
+  const p = o.status === "filled" ? o.fillPrice! : o.limit!;
+  return (
+    <li className="flex items-center gap-2 text-sm">
+      <span className={`rounded px-1.5 py-0.5 text-[11px] font-bold ${buy ? "bg-red-600/10 text-red-600" : "bg-blue-600/10 text-blue-600"}`}>
+        {buy ? "투자" : "회수"}
+      </span>
+      <span className="tabular-nums">
+        {o.qty}주 · {won(p)}
+      </span>
+      <span className="text-xs text-muted">{o.type === "limit" ? "지정가" : "시장가"}</span>
+      <span className="ml-auto">{action}</span>
+    </li>
   );
 }

@@ -89,7 +89,7 @@ export function genHistory(seed: number, base: number, sigma: number, n = 60): n
   let p = base;
   for (let i = 0; i < n; i++) {
     raw.push(Math.round(p));
-    p = p * (1 + (rng() - 0.5) * sigma * 3.2);
+    p = p * (1 + (rng() - 0.5) * sigma * 1.2);
   }
   return raw.reverse(); // 마지막 원소 = base
 }

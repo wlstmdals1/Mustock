@@ -13,6 +13,7 @@ import { compareHref, loadCompare, saveCompare, withAdded } from "@/app/lib/comp
 import { Term } from "@/app/components/Term";
 import { PriceHeadline } from "@/app/components/PriceHeadline";
 import { TradePanel } from "@/app/components/TradePanel";
+import { OrderBar } from "@/app/components/OrderBar";
 import { ValueChart, type ChartKind } from "@/app/components/ValueChart";
 import { WorkTabs } from "./WorkTabs";
 
@@ -45,7 +46,7 @@ export default function ListingPage() {
   }
 
   return (
-    <main className="mx-auto w-full max-w-[1600px] flex-1 px-4 py-6 sm:px-8">
+    <main className="mx-auto w-full max-w-[1600px] flex-1 px-4 pb-32 pt-6 sm:px-8 lg:pb-6">
       <BackLink />
 
       {/* 작품 헤더 */}
@@ -91,10 +92,12 @@ export default function ListingPage() {
         <div className="min-w-0 lg:col-start-1 xl:col-start-2 xl:row-start-1">
           <WorkTabs listing={listing} />
         </div>
-        <div className="lg:sticky lg:top-20 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:self-start xl:col-start-3 xl:row-span-1">
+        {/* 넓은 화면: 오른쪽 고정 주문 패널 / 좁은 화면: 하단 고정 주문 바 */}
+        <div className="hidden lg:sticky lg:top-20 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:block lg:self-start xl:col-start-3 xl:row-span-1">
           <TradePanel id={id} />
         </div>
       </div>
+      <OrderBar id={id} />
     </main>
   );
 }

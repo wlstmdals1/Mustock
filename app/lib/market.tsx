@@ -11,6 +11,20 @@ import {
   type ReactNode,
 } from "react";
 import { LISTINGS, mulberry32, SEED_CASH, type Listing } from "./data";
+import {
+  cancelOrder as cancelInLedger,
+  matchOrders,
+  parseLedger,
+  placeOrder as placeInLedger,
+  reservedCash,
+  sellableQty,
+  type Holding,
+  type Ledger,
+  type Order,
+  type OrderRequest,
+} from "./orders";
+
+export type { Holding, Order, OrderRequest } from "./orders";
 
 export interface Live {
   price: number;
@@ -18,11 +32,6 @@ export interface Live {
   history: number[];
   volume: number; // 오늘 거래대금(원)
   heat: number; // 최근 거래 열기: 틱당 거래대금의 지수이동평균(원)
-}
-
-export interface Holding {
-  qty: number;
-  avg: number;
 }
 
 export interface Fundamental {
@@ -34,19 +43,24 @@ export interface Fundamental {
 export interface TradeResult {
   ok: boolean;
   error?: string;
+  order?: Order;
 }
 
 interface MarketState {
   listings: Listing[];
   lives: Record<string, Live>;
-  cash: number;
+  cash: number; // 투자 가능 금액
+  reserved: number; // 지정가 매수로 묶인 금액
   holdings: Record<string, Holding>;
+  orders: Order[]; // 최신순
+  lastFill: Order | null; // 마지막으로 자동 체결된 지정가 주문
   ready: boolean; // localStorage 로드 완료 여부
   live: boolean; // 실데이터 라이브 모드 여부
   listingsLoaded: boolean; // 종목 로드 시도 완료 여부
   fundamentals: Record<string, Fundamental>;
-  buy: (id: string, qty: number) => TradeResult;
-  sell: (id: string, qty: number) => TradeResult;
+  sellable: (id: string) => number;
+  placeOrder: (req: OrderRequest) => TradeResult;
+  cancelOrder: (orderId: string) => void;
   reset: () => void;
 }
 
@@ -55,6 +69,7 @@ const MarketContext = createContext<MarketState | null>(null);
 const STORAGE_KEY = "stage.portfolio.v1";
 const TICK_MS = 4000;
 const MAX_HISTORY = 90;
+const EMPTY_LEDGER: Ledger = { cash: SEED_CASH, holdings: {}, orders: [] };
 
 // 인기도: 예매율(%)이 높을수록 거래가 많다
 function popularity(l: Listing): number {
@@ -86,7 +101,7 @@ function buildLives(listings: Listing[]): Record<string, Live> {
 // 가끔(4%) 캐스팅·SNS 화제 같은 이벤트로 거래가 몰린다.
 function tickQty(l: Listing, ret: number): number {
   const buzz = Math.random() < 0.04 ? 5 + Math.random() * 10 : 1;
-  return Math.round(popularity(l) * 3 * (0.4 + Math.random()) * (1 + Math.abs(ret) * 40) * buzz);
+  return Math.round(popularity(l) * 3 * (0.4 + Math.random()) * (1 + Math.abs(ret) * 120) * buzz);
 }
 
 const HEAT_ALPHA = 0.2; // 최근 약 5틱(20초)에 무게
@@ -97,10 +112,10 @@ function gauss(): number {
 }
 
 function nextPrice(l: Listing, price: number, bias: number): number {
-  const drift = gauss() * l.sigma;
+  const drift = gauss() * l.sigma * 0.6;
   let event = 0;
-  if (Math.random() < 0.03) {
-    event = (Math.random() - 0.45) * 0.14;
+  if (Math.random() < 0.02) {
+    event = (Math.random() - 0.45) * 0.04; // 가끔 캐스팅·관람평 이슈로 ±2% 안팎 점프
   }
   // bias = 실제 흥행 순위가 만든 일일 방향성(라이브 모드에서만)
   let np = price * (1 + drift + event + bias);
@@ -109,23 +124,36 @@ function nextPrice(l: Listing, price: number, bias: number): number {
   return Math.round(np);
 }
 
+function withVolume(lives: Record<string, Live>, id: string, amount: number): Record<string, Live> {
+  const cur = lives[id];
+  if (!cur) return lives;
+  return { ...lives, [id]: { ...cur, volume: cur.volume + amount, heat: cur.heat + amount * HEAT_ALPHA } };
+}
+
 export function MarketProvider({ children }: { children: ReactNode }) {
   const [listings, setListings] = useState<Listing[]>(LISTINGS);
-  const [lives, setLives] = useState<Record<string, Live>>(() =>
-    buildLives(LISTINGS)
-  );
-  const [cash, setCash] = useState<number>(SEED_CASH);
-  const [holdings, setHoldings] = useState<Record<string, Holding>>({});
+  const [lives, setLives] = useState<Record<string, Live>>(() => buildLives(LISTINGS));
+  const [ledger, setLedger] = useState<Ledger>(EMPTY_LEDGER);
+  const [lastFill, setLastFill] = useState<Order | null>(null);
   const [ready, setReady] = useState(false);
   const [live, setLive] = useState(false);
   const [listingsLoaded, setListingsLoaded] = useState(false);
 
-  // 틱 루프에서 즉시 읽기 위한 ref
+  // 주문 검증·틱 루프가 즉시 최신 값을 읽도록 ref 를 진실의 원천으로 두고,
+  // 바꿀 때는 ref 를 먼저 갱신한 뒤 상태로 반영한다 (연속 클릭에도 잔고 초과 불가).
   const livesRef = useRef(lives);
-  livesRef.current = lives;
+  const ledgerRef = useRef(ledger);
   const listingsRef = useRef(listings);
-  listingsRef.current = listings;
   const biasRef = useRef<Record<string, number>>({});
+
+  const commitLives = useCallback((next: Record<string, Live>) => {
+    livesRef.current = next;
+    setLives(next);
+  }, []);
+  const commitLedger = useCallback((next: Ledger) => {
+    ledgerRef.current = next;
+    setLedger(next);
+  }, []);
 
   // 실데이터로 방향이 정해진 종목 맵
   const fundamentals = useMemo(() => {
@@ -150,9 +178,10 @@ export function MarketProvider({ children }: { children: ReactNode }) {
           listings: Listing[];
         };
         if (!alive || !json.listings?.length) return;
+        listingsRef.current = json.listings;
         setListings(json.listings);
         setLive(Boolean(json.live));
-        setLives(buildLives(json.listings));
+        commitLives(buildLives(json.listings));
         const biases: Record<string, number> = {};
         for (const l of json.listings) if (l.bias) biases[l.id] = l.bias;
         biasRef.current = biases;
@@ -167,143 +196,103 @@ export function MarketProvider({ children }: { children: ReactNode }) {
       alive = false;
       clearInterval(t);
     };
-  }, []);
+  }, [commitLives]);
 
-  // localStorage 에서 포트폴리오 복원
+  // localStorage 에서 포트폴리오 복원 (서버 렌더와 맞추기 위해 마운트 후에 읽는다)
   useEffect(() => {
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
-      if (raw) {
-        const saved = JSON.parse(raw) as {
-          cash: number;
-          holdings: Record<string, Holding>;
-        };
-        if (typeof saved.cash === "number") setCash(saved.cash);
-        if (saved.holdings && typeof saved.holdings === "object")
-          setHoldings(saved.holdings);
-      }
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- 브라우저 저장소는 마운트 후에만 읽을 수 있다
+      if (raw) commitLedger(parseLedger(JSON.parse(raw), SEED_CASH));
     } catch {}
     setReady(true);
-  }, []);
+  }, [commitLedger]);
 
   // 포트폴리오 저장
   useEffect(() => {
     if (!ready) return;
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify({ cash, holdings }));
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(ledger));
     } catch {}
-  }, [cash, holdings, ready]);
+  }, [ledger, ready]);
 
-  // 라이브 시세 시뮬레이션
+  // 라이브 시세 시뮬레이션 + 지정가 주문 자동 체결
   useEffect(() => {
     const timer = setInterval(() => {
-      setLives((prev) => {
-        const next: Record<string, Live> = {};
-        for (const l of listingsRef.current) {
-          const cur = prev[l.id];
-          if (!cur) continue;
-          const bias = biasRef.current[l.id] ?? 0;
-          const price = nextPrice(l, cur.price, bias);
-          const history = cur.history.concat(price);
-          if (history.length > MAX_HISTORY) history.shift();
-          const turnover = price * tickQty(l, price / cur.price - 1);
-          next[l.id] = {
-            price,
-            prevClose: cur.prevClose,
-            history,
-            volume: cur.volume + turnover,
-            heat: cur.heat * (1 - HEAT_ALPHA) + turnover * HEAT_ALPHA,
-          };
-        }
-        return next;
-      });
+      const prev = livesRef.current;
+      let next: Record<string, Live> = {};
+      for (const l of listingsRef.current) {
+        const cur = prev[l.id];
+        if (!cur) continue;
+        const bias = biasRef.current[l.id] ?? 0;
+        const price = nextPrice(l, cur.price, bias);
+        const history = cur.history.concat(price);
+        if (history.length > MAX_HISTORY) history.shift();
+        const turnover = price * tickQty(l, price / cur.price - 1);
+        next[l.id] = {
+          price,
+          prevClose: cur.prevClose,
+          history,
+          volume: cur.volume + turnover,
+          heat: cur.heat * (1 - HEAT_ALPHA) + turnover * HEAT_ALPHA,
+        };
+      }
+      const { ledger: matched, fills } = matchOrders(ledgerRef.current, (id) => next[id]?.price);
+      if (fills.length) {
+        for (const f of fills) next = withVolume(next, f.listingId, f.fillPrice! * f.qty);
+        commitLedger(matched);
+        setLastFill(fills[fills.length - 1]);
+      } else if (matched !== ledgerRef.current) {
+        commitLedger(matched); // 지분이 사라져 취소된 매도 주문
+      }
+      commitLives(next);
     }, TICK_MS);
     return () => clearInterval(timer);
-  }, []);
+  }, [commitLedger, commitLives]);
 
-  const addVolume = useCallback((id: string, amount: number) => {
-    setLives((prev) =>
-      prev[id]
-        ? {
-            ...prev,
-            [id]: {
-              ...prev[id],
-              volume: prev[id].volume + amount,
-              heat: prev[id].heat + amount * HEAT_ALPHA,
-            },
-          }
-        : prev
-    );
-  }, []);
-
-  const buy = useCallback((id: string, qty: number): TradeResult => {
-    if (!Number.isInteger(qty) || qty < 1)
-      return { ok: false, error: "수량은 1주 이상의 정수여야 해요." };
-    const live = livesRef.current[id];
-    if (!live) return { ok: false, error: "존재하지 않는 작품이에요." };
-    const cost = live.price * qty;
-    let result: TradeResult = { ok: true };
-    setCash((c) => {
-      if (c < cost) {
-        result = { ok: false, error: "투자 가능 금액이 부족해요." };
-        return c;
+  const placeOrder = useCallback(
+    (req: OrderRequest): TradeResult => {
+      const price = livesRef.current[req.listingId]?.price ?? 0;
+      const r = placeInLedger(ledgerRef.current, req, price);
+      if (!r.ok) return { ok: false, error: r.error };
+      commitLedger(r.ledger);
+      if (r.order.status === "filled") {
+        commitLives(withVolume(livesRef.current, req.listingId, r.order.fillPrice! * r.order.qty));
       }
-      return c - cost;
-    });
-    if (!result.ok) return result;
-    addVolume(id, cost);
-    setHoldings((h) => {
-      const cur = h[id];
-      if (!cur) return { ...h, [id]: { qty, avg: live.price } };
-      const newQty = cur.qty + qty;
-      const newAvg = Math.round((cur.qty * cur.avg + qty * live.price) / newQty);
-      return { ...h, [id]: { qty: newQty, avg: newAvg } };
-    });
-    return { ok: true };
-  }, [addVolume]);
+      return { ok: true, order: r.order };
+    },
+    [commitLedger, commitLives]
+  );
 
-  const sell = useCallback((id: string, qty: number): TradeResult => {
-    if (!Number.isInteger(qty) || qty < 1)
-      return { ok: false, error: "수량은 1주 이상의 정수여야 해요." };
-    const live = livesRef.current[id];
-    if (!live) return { ok: false, error: "존재하지 않는 작품이에요." };
-    let result: TradeResult = { ok: true };
-    setHoldings((h) => {
-      const cur = h[id];
-      if (!cur || cur.qty < qty) {
-        result = { ok: false, error: "가지고 있는 지분이 부족해요." };
-        return h;
-      }
-      const remain = cur.qty - qty;
-      const nextH = { ...h };
-      if (remain === 0) delete nextH[id];
-      else nextH[id] = { qty: remain, avg: cur.avg };
-      return nextH;
-    });
-    if (!result.ok) return result;
-    setCash((c) => c + live.price * qty);
-    addVolume(id, live.price * qty);
-    return { ok: true };
-  }, [addVolume]);
+  const cancelOrder = useCallback(
+    (orderId: string) => commitLedger(cancelInLedger(ledgerRef.current, orderId)),
+    [commitLedger]
+  );
+
+  const sellable = useCallback((id: string) => sellableQty(ledger, id), [ledger]);
 
   const reset = useCallback(() => {
-    setCash(SEED_CASH);
-    setHoldings({});
-  }, []);
+    commitLedger(EMPTY_LEDGER);
+    setLastFill(null);
+  }, [commitLedger]);
 
   return (
     <MarketContext.Provider
       value={{
         listings,
         lives,
-        cash,
-        holdings,
+        cash: ledger.cash,
+        reserved: reservedCash(ledger),
+        holdings: ledger.holdings,
+        orders: ledger.orders,
+        lastFill,
         ready,
         live,
         listingsLoaded,
         fundamentals,
-        buy,
-        sell,
+        sellable,
+        placeOrder,
+        cancelOrder,
         reset,
       }}
     >
@@ -318,9 +307,9 @@ export function useMarket(): MarketState {
   return ctx;
 }
 
-// 총자산 계산 헬퍼
+// 총자산 계산 헬퍼 (지정가 매수로 묶인 돈도 내 자산)
 export function usePortfolioTotals() {
-  const { lives, cash, holdings } = useMarket();
+  const { lives, cash, reserved, holdings } = useMarket();
   let stockValue = 0;
   let costBasis = 0;
   for (const [id, h] of Object.entries(holdings)) {
@@ -329,8 +318,8 @@ export function usePortfolioTotals() {
     stockValue += live.price * h.qty;
     costBasis += h.avg * h.qty;
   }
-  const total = cash + stockValue;
+  const total = cash + reserved + stockValue;
   const totalReturn = ((total - SEED_CASH) / SEED_CASH) * 100;
   const evalPL = stockValue - costBasis;
-  return { cash, stockValue, total, totalReturn, evalPL };
+  return { cash, reserved, stockValue, total, totalReturn, evalPL };
 }
