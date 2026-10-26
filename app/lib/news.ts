@@ -55,7 +55,15 @@ export function articlesFor(listings: Listing[]): Article[] {
   return listings
     .flatMap((l) => {
       // 기사 내용은 시세와 무관하게 고정되도록 기준가로 만든다
-      const live: Live = { price: l.basePrice, prevClose: l.prevClose, history: l.history, volume: 0, heat: 0 };
+      const live: Live = {
+        price: l.basePrice,
+        prevClose: l.prevClose,
+        history: l.history,
+        volume: 0,
+        volumeQty: 0,
+        heat: 0,
+        trades: [],
+      };
       const anchor = (l.source ? liveAnchor : SEED_PUBLISHED) - staggerHours(l.id) * 3600_000;
       return newsFor(l, live)
         .filter((n) => !EXCLUDE.has(n.id))

@@ -1,0 +1,166 @@
+"use client";
+
+import { useState } from "react";
+import type { Listing } from "@/app/lib/data";
+import type { Live } from "@/app/lib/market";
+import { groupDigits } from "@/app/lib/format";
+import { dateText, dayRows, tickRows, timeText } from "@/app/lib/quotes";
+
+type Mode = "tick" | "day";
+
+const tone = (v: number) => (v > 0 ? "text-red-600" : v < 0 ? "text-blue-600" : "");
+const signedNum = (v: number) => `${v > 0 ? "▲" : v < 0 ? "▼" : ""}${groupDigits(Math.abs(v))}`;
+const pctText = (v: number) => `${v > 0 ? "+" : ""}${v.toFixed(2)}%`;
+
+// 시세 탭: 실시간(체결별)·일별 — 체결가·체결량·등락률·거래량·시간
+// 이 탭은 클릭해야 열리므로 항상 브라우저에서 처음 렌더된다(현재 시각 사용 가능).
+export function QuotesTab({ listing, live }: { listing: Listing; live: Live }) {
+  const [mode, setMode] = useState<Mode>("tick");
+  return (
+    <div>
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex rounded-lg bg-foreground/[0.05] p-0.5 text-sm">
+          {(["tick", "day"] as Mode[]).map((m) => (
+            <button
+              key={m}
+              type="button"
+              onClick={() => setMode(m)}
+              aria-pressed={mode === m}
+              className={`rounded-md px-3 py-1 font-medium ${mode === m ? "bg-background shadow-sm" : "text-muted hover:text-foreground"}`}
+            >
+              {m === "tick" ? "실시간" : "일별"}
+            </button>
+          ))}
+        </div>
+        <span className="text-xs text-muted">
+          오늘 거래량 <span className="font-semibold tabular-nums text-foreground">{groupDigits(live.volumeQty)}주</span>
+        </span>
+      </div>
+      {/* 작품이 바뀌면 key 로 새로 그려 처음 20일부터 보여준다 */}
+      {mode === "tick" ? <TickTable live={live} /> : <DayTable key={listing.id} listing={listing} live={live} />}
+    </div>
+  );
+}
+
+function TickTable({ live }: { live: Live }) {
+  // 시각 계산용 '지금' — 새 체결이 들어올 때마다 다시 그려지므로 렌더 시점 값으로 충분
+  const [now] = useState(() => Date.now());
+  const rows = tickRows(live, now);
+  const newest = live.trades[live.trades.length - 1];
+
+  return (
+    <>
+      <div className="mt-3 max-h-[480px] overflow-y-auto rounded-xl border border-foreground/10">
+        <table className="w-full text-xs tabular-nums">
+          <thead className="sticky top-0 bg-background text-muted">
+            <tr className="border-b border-foreground/10">
+              <th className="px-2 py-2 text-left font-medium">시간</th>
+              <th className="px-2 py-2 text-right font-medium">체결가</th>
+              <th className="px-2 py-2 text-right font-medium">전일비</th>
+              <th className="px-2 py-2 text-right font-medium">등락률</th>
+              <th className="px-2 py-2 text-right font-medium">체결량</th>
+              <th className="px-2 py-2 text-right font-medium">거래량</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((r, i) => (
+              <tr
+                // 새 체결 행은 키가 바뀌어 잠깐 강조 애니메이션이 다시 돈다
+                key={i === 0 ? `new-${newest?.at ?? "seed"}-${live.volumeQty}` : `${r.at}-${i}`}
+                className={`border-b border-foreground/5 last:border-0 ${i === 0 ? "animate-flash" : ""} ${r.mine ? "bg-amber-500/[0.08]" : ""}`}
+              >
+                <td className="px-2 py-1.5 text-muted">
+                  {timeText(r.at)}
+                  {r.mine && <span className="ml-1 rounded bg-amber-500/20 px-1 text-[10px] font-semibold text-amber-600">내 체결</span>}
+                </td>
+                <td className={`px-2 py-1.5 text-right font-semibold ${tone(r.diff)}`}>{groupDigits(r.price)}</td>
+                <td className={`px-2 py-1.5 text-right ${tone(r.diff)}`}>{signedNum(r.diff)}</td>
+                <td className={`px-2 py-1.5 text-right ${tone(r.rate)}`}>{pctText(r.rate)}</td>
+                <td className={`px-2 py-1.5 text-right ${r.dir > 0 ? "text-red-600" : r.dir < 0 ? "text-blue-600" : ""}`}>
+                  {groupDigits(r.qty)}
+                </td>
+                <td className="px-2 py-1.5 text-right text-muted">{groupDigits(r.volume)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p className="mt-2 text-[11px] text-muted">
+        4초마다 체결이 생기는 모의 시세예요. 전일비·등락률은 어제 마감 가치 기준이고, 체결량 색은 직전 체결보다 오르면 빨강·내리면 파랑이에요.
+        거래량은 그 시각까지의 오늘 누적이에요.
+      </p>
+    </>
+  );
+}
+
+const PAGE = 20;
+
+function DayTable({ listing, live }: { listing: Listing; live: Live }) {
+  const [shown, setShown] = useState(PAGE);
+  const [wide, setWide] = useState(false);
+  const rows = dayRows(listing, live);
+
+  return (
+    <>
+      <div className="mt-3 flex justify-end">
+        <label className="flex cursor-pointer items-center gap-1.5 text-xs text-muted">
+          <input type="checkbox" checked={wide} onChange={(e) => setWide(e.target.checked)} className="accent-current" />
+          시가·고가·저가 함께 보기
+        </label>
+      </div>
+      <div className="mt-2 overflow-x-auto rounded-xl border border-foreground/10">
+        <table className="w-full text-xs tabular-nums">
+          <thead className="bg-foreground/[0.02] text-muted">
+            <tr className="border-b border-foreground/10">
+              <th className="whitespace-nowrap px-2 py-2 text-left font-medium">날짜</th>
+              <th className="px-2 py-2 text-right font-medium">종가</th>
+              <th className="px-2 py-2 text-right font-medium">전일비</th>
+              <th className="px-2 py-2 text-right font-medium">등락률</th>
+              {wide && (
+                <>
+                  <th className="px-2 py-2 text-right font-medium">시가</th>
+                  <th className="px-2 py-2 text-right font-medium">고가</th>
+                  <th className="px-2 py-2 text-right font-medium">저가</th>
+                </>
+              )}
+              <th className="px-2 py-2 text-right font-medium">거래량</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.slice(0, shown).map((r) => (
+              <tr key={r.t} className={`border-b border-foreground/5 last:border-0 ${r.today ? "bg-accent/[0.04]" : ""}`}>
+                <td className="whitespace-nowrap px-2 py-1.5 text-muted">
+                  {dateText(r.t)}
+                  {r.today && <span className="ml-1 rounded bg-foreground/10 px-1 text-[10px] font-semibold text-foreground">오늘</span>}
+                </td>
+                <td className={`px-2 py-1.5 text-right font-semibold ${tone(r.diff)}`}>{groupDigits(r.close)}</td>
+                <td className={`px-2 py-1.5 text-right ${tone(r.diff)}`}>{signedNum(r.diff)}</td>
+                <td className={`px-2 py-1.5 text-right ${tone(r.rate)}`}>{pctText(r.rate)}</td>
+                {wide && (
+                  <>
+                    <td className="px-2 py-1.5 text-right">{groupDigits(r.open)}</td>
+                    <td className="px-2 py-1.5 text-right text-red-600">{groupDigits(r.high)}</td>
+                    <td className="px-2 py-1.5 text-right text-blue-600">{groupDigits(r.low)}</td>
+                  </>
+                )}
+                <td className="px-2 py-1.5 text-right">{groupDigits(r.volume)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      {shown < rows.length && (
+        <button
+          type="button"
+          onClick={() => setShown((n) => n + PAGE)}
+          className="mt-2 w-full rounded-xl bg-foreground/[0.05] py-2 text-sm text-muted hover:text-foreground"
+        >
+          {PAGE}일 더 보기 ({shown}/{rows.length})
+        </button>
+      )}
+      <p className="mt-2 text-[11px] text-muted">
+        오늘 행은 실시간 값이에요. 과거 시세는 거래를 시작한 날부터의 모의 데이터예요.
+      </p>
+    </>
+  );
+}

@@ -82,3 +82,13 @@ body {
 .recharts-surface:focus:not(:focus-visible) {
   outline: none;
 }
+
+/* 실시간 시세: 새 체결 행 잠깐 강조 */
+@keyframes flash {
+  from { background-color: color-mix(in srgb, var(--foreground) 12%, transparent); }
+  to { background-color: transparent; }
+}
+
+.animate-flash {
+  animation: flash 1.2s ease-out;
+}

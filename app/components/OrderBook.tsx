@@ -6,6 +6,7 @@ import { mulberry32 } from "@/app/lib/data";
 import { useMarket, type Live } from "@/app/lib/market";
 import { groupDigits } from "@/app/lib/format";
 import { priceStep } from "@/app/lib/orders";
+import { tickRows, timeText } from "@/app/lib/quotes";
 
 const LEVELS = 10; // 매도·매수 각 10호가
 export const PICK_PRICE_EVENT = "mustock:pick-price";
@@ -149,7 +150,7 @@ export function OrderBook({ listing }: { listing: Listing }) {
           </p>
         </>
       ) : (
-        <Trades listing={listing} live={live} />
+        <Trades live={live} />
       )}
     </section>
   );
@@ -225,44 +226,35 @@ function Mine() {
   return <span className="mx-1 rounded bg-amber-500/20 px-1 text-[10px] font-semibold text-amber-600">내 주문</span>;
 }
 
-// 최근 체결: 시세 틱마다 체결된 가격과 (모의) 수량
-function Trades({ listing, live }: { listing: Listing; live: Live }) {
-  const h = live.history;
-  const pop = (listing.info.booking ?? 1) + 1;
-  const rows = h
-    .slice(-21)
-    .map((p, i, arr) => ({ p, prev: arr[i - 1], ago: (arr.length - 1 - i) * 4 }))
-    .slice(1)
-    .reverse()
-    .map((r) => ({
-      ...r,
-      qty: Math.max(1, Math.round(pop * 3 * (0.4 + noise(`${listing.id}|t|${r.p}|${r.ago}`)))),
-    }));
+// 최근 체결: 시세 엔진이 기록한 체결 내역 (시세 탭의 실시간 시세와 같은 데이터)
+function Trades({ live }: { live: Live }) {
+  const [now] = useState(() => Date.now());
+  const rows = tickRows(live, now).slice(0, 20);
   return (
     <div className="px-3 pb-3">
       <div className="grid grid-cols-3 py-2 text-[11px] text-muted">
         <span>시간</span>
         <span className="text-right">체결가</span>
-        <span className="text-right">수량</span>
+        <span className="text-right">체결량</span>
       </div>
       <ul className="text-sm tabular-nums">
         {rows.map((r, i) => {
-          const up = r.p > r.prev;
-          const down = r.p < r.prev;
+          const color = r.dir > 0 ? "text-red-600" : r.dir < 0 ? "text-blue-600" : "";
           return (
-            <li key={i} className="grid grid-cols-3 py-1">
-              <span className="text-xs text-muted">{r.ago === 0 ? "방금" : r.ago < 60 ? `${r.ago}초 전` : `${Math.floor(r.ago / 60)}분 전`}</span>
-              <span className={`text-right font-medium ${up ? "text-red-600" : down ? "text-blue-600" : ""}`}>
-                {groupDigits(r.p)}
+            <li key={`${r.at}-${i}`} className="grid grid-cols-3 py-1">
+              <span className="text-xs text-muted">
+                {timeText(r.at)}
+                {r.mine && <Mine />}
               </span>
-              <span className={`text-right ${up ? "text-red-600" : down ? "text-blue-600" : "text-muted"}`}>
-                {groupDigits(r.qty)}
-              </span>
+              <span className={`text-right font-medium ${color}`}>{groupDigits(r.price)}</span>
+              <span className={`text-right ${color || "text-muted"}`}>{groupDigits(r.qty)}</span>
             </li>
           );
         })}
       </ul>
-      <p className="mt-2 text-[11px] text-muted">4초마다 체결되는 모의 시세예요. 빨강은 오른 체결, 파랑은 내린 체결이에요.</p>
+      <p className="mt-2 text-[11px] text-muted">
+        4초마다 체결되는 모의 시세예요. 빨강은 오른 체결, 파랑은 내린 체결이에요. 더 많은 내역은 아래 ‘시세’ 탭에서 볼 수 있어요.
+      </p>
     </div>
   );
 }

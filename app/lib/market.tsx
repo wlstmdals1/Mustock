@@ -26,12 +26,22 @@ import {
 
 export type { Holding, Order, OrderRequest } from "./orders";
 
+// 체결 한 건: 4초 틱마다 시장 참여자들의 체결 + 내 주문 체결
+export interface Trade {
+  price: number; // 체결가
+  qty: number; // 체결량(주)
+  at: number | null; // 체결 시각(ms). 처음 화면의 시드 체결은 시각 없이 4초 간격으로 본다
+  mine?: boolean; // 내 주문 체결
+}
+
 export interface Live {
   price: number;
   prevClose: number;
   history: number[];
   volume: number; // 오늘 거래대금(원)
+  volumeQty: number; // 오늘 거래량(주)
   heat: number; // 최근 거래 열기: 틱당 거래대금의 지수이동평균(원)
+  trades: Trade[]; // 최근 체결 (오래된 것 → 최신)
 }
 
 export interface Fundamental {
@@ -69,6 +79,7 @@ const MarketContext = createContext<MarketState | null>(null);
 const STORAGE_KEY = "stage.portfolio.v1";
 const TICK_MS = 4000;
 const MAX_HISTORY = 90;
+const MAX_TRADES = 60; // 실시간 시세에 보여줄 최근 체결 수
 const EMPTY_LEDGER: Ledger = { cash: SEED_CASH, holdings: {}, orders: [] };
 
 // 인기도: 예매율(%)이 높을수록 거래가 많다
@@ -83,18 +94,36 @@ function seedVolume(l: Listing): number {
   return Math.round(l.basePrice * popularity(l) * 300 * (0.6 + r * 0.8));
 }
 
+// 처음 화면의 체결 내역: 시드 가격 이력의 마지막 틱들 (수량도 id 기반 시드라 서버와 같다)
+function seedTrades(l: Listing): Trade[] {
+  const rnd = mulberry32([...l.id].reduce((a, c) => (a * 31 + c.charCodeAt(0)) | 0, 13));
+  return l.history.slice(-MAX_TRADES).map((price) => ({
+    price,
+    qty: Math.max(1, Math.round(popularity(l) * 3 * (0.4 + rnd()))),
+    at: null,
+  }));
+}
+
 function buildLives(listings: Listing[]): Record<string, Live> {
   const out: Record<string, Live> = {};
   for (const l of listings) {
+    const volume = seedVolume(l);
     out[l.id] = {
       price: l.basePrice,
       prevClose: l.prevClose,
       history: l.history.slice(),
-      volume: seedVolume(l),
-      heat: seedVolume(l) / 300,
+      volume,
+      volumeQty: Math.round(volume / l.basePrice),
+      heat: volume / 300,
+      trades: seedTrades(l),
     };
   }
   return out;
+}
+
+function pushTrade(trades: Trade[], t: Trade): Trade[] {
+  const next = trades.concat(t);
+  return next.length > MAX_TRADES ? next.slice(-MAX_TRADES) : next;
 }
 
 // 한 틱 동안 시장 참여자들의 거래 수량: 인기 작품일수록, 가격이 크게 움직일수록 많다.
@@ -124,10 +153,21 @@ function nextPrice(l: Listing, price: number, bias: number): number {
   return Math.round(np);
 }
 
-function withVolume(lives: Record<string, Live>, id: string, amount: number): Record<string, Live> {
+// 내 주문 체결을 거래대금·거래량·체결 내역에 반영
+function withMyFill(lives: Record<string, Live>, id: string, price: number, qty: number): Record<string, Live> {
   const cur = lives[id];
   if (!cur) return lives;
-  return { ...lives, [id]: { ...cur, volume: cur.volume + amount, heat: cur.heat + amount * HEAT_ALPHA } };
+  const amount = price * qty;
+  return {
+    ...lives,
+    [id]: {
+      ...cur,
+      volume: cur.volume + amount,
+      volumeQty: cur.volumeQty + qty,
+      heat: cur.heat + amount * HEAT_ALPHA,
+      trades: pushTrade(cur.trades, { price, qty, at: Date.now(), mine: true }),
+    },
+  };
 }
 
 export function MarketProvider({ children }: { children: ReactNode }) {
@@ -228,18 +268,21 @@ export function MarketProvider({ children }: { children: ReactNode }) {
         const price = nextPrice(l, cur.price, bias);
         const history = cur.history.concat(price);
         if (history.length > MAX_HISTORY) history.shift();
-        const turnover = price * tickQty(l, price / cur.price - 1);
+        const qty = tickQty(l, price / cur.price - 1);
+        const turnover = price * qty;
         next[l.id] = {
           price,
           prevClose: cur.prevClose,
           history,
           volume: cur.volume + turnover,
+          volumeQty: cur.volumeQty + qty,
           heat: cur.heat * (1 - HEAT_ALPHA) + turnover * HEAT_ALPHA,
+          trades: pushTrade(cur.trades, { price, qty, at: Date.now() }),
         };
       }
       const { ledger: matched, fills } = matchOrders(ledgerRef.current, (id) => next[id]?.price);
       if (fills.length) {
-        for (const f of fills) next = withVolume(next, f.listingId, f.fillPrice! * f.qty);
+        for (const f of fills) next = withMyFill(next, f.listingId, f.fillPrice!, f.qty);
         commitLedger(matched);
         setLastFill(fills[fills.length - 1]);
       } else if (matched !== ledgerRef.current) {
@@ -257,7 +300,7 @@ export function MarketProvider({ children }: { children: ReactNode }) {
       if (!r.ok) return { ok: false, error: r.error };
       commitLedger(r.ledger);
       if (r.order.status === "filled") {
-        commitLives(withVolume(livesRef.current, req.listingId, r.order.fillPrice! * r.order.qty));
+        commitLives(withMyFill(livesRef.current, req.listingId, r.order.fillPrice!, r.order.qty));
       }
       return { ok: true, order: r.order };
     },
