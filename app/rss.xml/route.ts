@@ -1,11 +1,11 @@
-import { currentListings } from "@/app/lib/live";
-import { newsFor } from "@/app/lib/feed";
+import { getArticles } from "@/app/lib/news";
 import { SITE_DESCRIPTION, SITE_NAME, siteUrl } from "@/app/lib/site";
-import type { Live } from "@/app/lib/market";
 
-// RSS 2.0 피드: 작품별 소식(캐스팅·일정·흥행)과 개봉 예정 공시. 관람평 요약은 각 소식 설명에 붙인다.
-// (제작비·변동성 공시는 반복되거나 매 시각 바뀌는 내용이라 뺀다)
-// 요청 주소로 절대 URL 을 만들기 때문에 매 요청 생성되고, CDN 캐시는 응답 헤더로 1시간
+// RSS 2.0 피드 (네이버 서치어드바이저 RSS 제출용)
+// - 항목마다 고유한 기사 주소(/news/{id})를 링크·guid 로 쓴다 (링크 중복 없음)
+// - 링크한 페이지는 서버에서 완성된 HTML 이라 수집 로봇이 본문을 그대로 읽는다
+// - 발행일은 고정이라 같은 글이 날마다 새 글로 보이지 않는다
+// - 모든 링크는 사이트 주소(SITE_URL 또는 요청 주소) 기준 절대 URL
 
 const MAX_ITEMS = 50;
 
@@ -20,56 +20,34 @@ function esc(s: string): string {
 
 export async function GET() {
   const base = await siteUrl();
-  const { listings } = await currentListings();
+  const articles = (await getArticles()).slice(0, MAX_ITEMS);
+  const lastBuild = articles[0]?.publishedAt ?? new Date();
 
-  // 같은 날 안에서는 발행 시각이 바뀌지 않도록 오늘 0시를 기준으로 '몇 시간 전'을 계산
-  const day = new Date();
-  day.setHours(0, 0, 0, 0);
-
-  const items = listings
-    .flatMap((l) => {
-      const live: Live = {
-        price: l.basePrice,
-        prevClose: l.prevClose,
-        history: l.history,
-        volume: 0,
-        heat: 0,
-      };
-      return newsFor(l, live)
-        .filter((n) => (n.kind !== "공시" && n.kind !== "관람평") || n.id === "d-open")
-        .map((n) => ({
-          guid: `${l.id}-${n.id}`,
-          title: `[${l.title}] ${n.title}`,
-          link: `${base}/listing/${l.id}`,
-          description: [`${n.kind} · ${n.impact}`, n.body ?? l.info.insight ?? l.synopsis].join(" — "),
-          category: l.category,
-          date: new Date(day.getTime() - n.hoursAgo * 3600_000),
-        }));
+  const items = articles
+    .map((a) => {
+      const url = `${base}/news/${a.id}`;
+      return `    <item>
+      <title>${esc(`[${a.listing.title}] ${a.title}`)}</title>
+      <link>${esc(url)}</link>
+      <guid isPermaLink="true">${esc(url)}</guid>
+      <description>${esc(a.body)}</description>
+      <category>${esc(a.listing.category)}</category>
+      <category>${esc(a.kind)}</category>
+      <pubDate>${a.publishedAt.toUTCString()}</pubDate>
+    </item>`;
     })
-    .sort((a, b) => b.date.getTime() - a.date.getTime())
-    .slice(0, MAX_ITEMS);
+    .join("\n");
 
   const xml = `<?xml version="1.0" encoding="UTF-8"?>
 <rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
   <channel>
     <title>${esc(`${SITE_NAME} 작품 소식`)}</title>
-    <link>${esc(`${base}/`)}</link>
-    <description>${esc(`${SITE_DESCRIPTION} · 캐스팅·일정·흥행 소식과 관람평 요약 (모의 데이터)`)}</description>
+    <link>${esc(`${base}/news`)}</link>
+    <description>${esc(`${SITE_DESCRIPTION}. 뮤지컬·연극·영화의 캐스팅·일정·흥행 소식과 관람평 요약 (모의 데이터)`)}</description>
     <language>ko</language>
-    <lastBuildDate>${new Date().toUTCString()}</lastBuildDate>
+    <lastBuildDate>${lastBuild.toUTCString()}</lastBuildDate>
     <atom:link href="${esc(`${base}/rss.xml`)}" rel="self" type="application/rss+xml" />
-${items
-  .map(
-    (it) => `    <item>
-      <title>${esc(it.title)}</title>
-      <link>${esc(it.link)}</link>
-      <guid isPermaLink="false">${esc(it.guid)}</guid>
-      <description>${esc(it.description)}</description>
-      <category>${esc(it.category)}</category>
-      <pubDate>${it.date.toUTCString()}</pubDate>
-    </item>`
-  )
-  .join("\n")}
+${items}
   </channel>
 </rss>
 `;

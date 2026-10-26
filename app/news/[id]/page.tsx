@@ -1,0 +1,85 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { ArrowRight, ChevronLeft } from "lucide-react";
+import { articleDate, getArticle, IMPACT_CLASS } from "@/app/lib/news";
+import { CATEGORY_COLOR } from "@/app/lib/data";
+import { openLabel, RATING_LABEL } from "@/app/lib/explore";
+
+export async function generateMetadata({ params }: PageProps<"/news/[id]">): Promise<Metadata> {
+  const { id } = await params;
+  const a = await getArticle(id);
+  if (!a) return { title: "소식을 찾을 수 없어요 · MUSTOCK" };
+  return {
+    title: `${a.title} · ${a.listing.title} · MUSTOCK`,
+    description: a.body,
+    alternates: { canonical: `/news/${a.id}` },
+    openGraph: { title: a.title, description: a.body, type: "article", publishedTime: a.publishedAt.toISOString() },
+  };
+}
+
+// 작품 소식 기사: RSS 항목 하나가 이 페이지 하나와 1:1 로 연결된다
+export default async function NewsArticlePage({ params }: PageProps<"/news/[id]">) {
+  const { id } = await params;
+  const a = await getArticle(id);
+  if (!a) notFound();
+  const l = a.listing;
+  const facts: [string, string | undefined][] = [
+    ["분야", [l.info.origin, l.category].filter(Boolean).join(" ")],
+    ["장르", l.info.genres.join(", ") || undefined],
+    ["감독·연출", l.info.director],
+    ["출연", l.info.cast.join(", ") || undefined],
+    ["제작·배급", l.info.producer !== "미정" ? l.info.producer : undefined],
+    ["관람 등급", l.info.rating && RATING_LABEL[l.info.rating]],
+    ["개봉·개막", openLabel(l) !== "-" ? openLabel(l) : undefined],
+  ];
+
+  return (
+    <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-8">
+      <Link href="/news" className="inline-flex items-center text-sm text-muted hover:text-foreground">
+        <ChevronLeft className="h-4 w-4" />
+        작품 소식
+      </Link>
+
+      <article className="mt-4">
+        <div className="flex flex-wrap items-center gap-1.5 text-xs">
+          <span className="h-2 w-2 rounded-full" style={{ backgroundColor: CATEGORY_COLOR[l.category] }} />
+          <span className="font-medium">{l.title}</span>
+          <span className="rounded bg-foreground/[0.06] px-1.5 py-0.5">{a.kind}</span>
+          <span className={`rounded px-1.5 py-0.5 font-semibold ${IMPACT_CLASS[a.impact]}`}>{a.impact}</span>
+        </div>
+        <h1 className="mt-2 text-2xl font-bold leading-snug tracking-tight">{a.title}</h1>
+        <time className="mt-1 block text-sm text-muted" dateTime={a.publishedAt.toISOString()}>
+          {articleDate(a.publishedAt)}
+        </time>
+        <p className="mt-6 text-[17px] leading-relaxed">{a.body}</p>
+
+        <section className="mt-8 rounded-2xl border border-foreground/10 p-5">
+          <h2 className="font-bold">{l.title}</h2>
+          <p className="mt-1 text-sm text-muted">{l.synopsis}</p>
+          <dl className="mt-4 grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
+            {facts
+              .filter(([, v]) => v)
+              .map(([k, v]) => (
+                <div key={k}>
+                  <dt className="text-muted">{k}</dt>
+                  <dd>{v}</dd>
+                </div>
+              ))}
+          </dl>
+          <Link
+            href={`/listing/${l.id}`}
+            className="mt-5 flex items-center justify-center gap-1 rounded-xl bg-red-600 py-3 font-semibold text-white hover:opacity-90"
+          >
+            {l.title} 가치 차트 보고 투자하기
+            <ArrowRight className="h-4 w-4" />
+          </Link>
+        </section>
+
+        <p className="mt-6 text-xs text-muted">
+          MUSTOCK 의 소식은 모의투자용으로 만든 데이터예요. 실제 작품의 흥행·일정과 다를 수 있어요.
+        </p>
+      </article>
+    </main>
+  );
+}

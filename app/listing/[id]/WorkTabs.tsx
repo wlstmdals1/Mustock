@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import Link from "next/link";
 import { Line, LineChart, Tooltip, XAxis, YAxis } from "recharts";
 import { Star } from "lucide-react";
 import type { Listing } from "@/app/lib/data";
@@ -315,9 +316,12 @@ function NewsTab({ l, live }: { l: Listing; live: Live }) {
           ))}
         </ul>
       )}
-      <p className="mt-2 text-[11px] text-muted">
-        모의 뉴스예요. 호재·악재는 제목 키워드로 자동 분류해요.
-      </p>
+      <div className="mt-2 flex items-center justify-between gap-2">
+        <p className="text-[11px] text-muted">모의 뉴스예요. 호재·악재는 제목 키워드로 자동 분류해요.</p>
+        <Link href="/news" className="shrink-0 text-xs font-medium text-muted hover:text-foreground hover:underline">
+          전체 작품 소식 →
+        </Link>
+      </div>
     </div>
   );
 }

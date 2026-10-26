@@ -1,13 +1,15 @@
 import type { MetadataRoute } from "next";
 import { currentListings } from "./lib/live";
+import { articlesFor } from "./lib/news";
 import { THEMES } from "./lib/explore";
 import { siteUrl } from "./lib/site";
 
-// 검색 엔진용 사이트맵: 공개 화면 + 테마 + 모든 작품 상세
+// 검색 엔진용 사이트맵: 공개 화면 + 테마 + 모든 작품 상세 + 작품 소식 기사
 // (로그인·내 계정·내 계좌는 개인 화면이라 넣지 않는다)
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const base = await siteUrl();
   const { listings } = await currentListings();
+  const articles = articlesFor(listings);
   const now = new Date();
 
   return [
@@ -24,6 +26,13 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       lastModified: now,
       changeFrequency: "hourly" as const,
       priority: 0.8,
+    })),
+    { url: `${base}/news`, lastModified: articles[0]?.publishedAt ?? now, changeFrequency: "daily", priority: 0.7 },
+    ...articles.map((a) => ({
+      url: `${base}/news/${a.id}`,
+      lastModified: a.publishedAt,
+      changeFrequency: "monthly" as const,
+      priority: 0.6,
     })),
     { url: `${base}/compare`, changeFrequency: "weekly", priority: 0.5 },
     { url: `${base}/guide`, changeFrequency: "monthly", priority: 0.5 },
