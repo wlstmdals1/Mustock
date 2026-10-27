@@ -92,13 +92,14 @@ function ListingHeader({ listing, live, segment }: { listing: Listing; live: Liv
   return (
     <div className="flex flex-col gap-2">
       <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
-        {/* ← 버튼은 왼쪽 따로 한 칸: 제목 첫 글자와 가격 첫 숫자가 같은 세로줄에서 시작하도록 */}
-        <div className="flex min-w-0 items-center gap-1.5">
+        {/* ← 버튼은 제목 줄 높이에 맞춰 제목 바로 옆에 두되, 왼쪽 따로 한 칸이라
+            제목 첫 글자와 가격 첫 숫자는 같은 세로줄에서 시작한다 */}
+        <div className="flex min-w-0 items-start gap-0.5">
           <Link
             href="/explore"
             aria-label="작품 둘러보기"
             title="작품 둘러보기"
-            className="-ml-1.5 shrink-0 rounded-lg p-0.5 text-muted hover:bg-foreground/[0.06] hover:text-foreground"
+            className="-ml-1.5 -mt-px shrink-0 rounded-lg p-0.5 text-muted hover:bg-foreground/[0.06] hover:text-foreground"
           >
             <ChevronLeft className="h-5 w-5" />
           </Link>
