@@ -14,7 +14,8 @@ import { useChartPrefs } from "@/app/lib/chart-prefs";
 import { compareHref, loadCompare, saveCompare, withAdded } from "@/app/lib/compare";
 import { Term } from "@/app/components/Term";
 import { PriceHeadline } from "@/app/components/PriceHeadline";
-import { TradePanel } from "@/app/components/TradePanel";
+import { OrderPanel } from "@/app/components/OrderPanel";
+import { MyPanel } from "@/app/components/MyPanel";
 import { OrderBar } from "@/app/components/OrderBar";
 import { OrderBook } from "@/app/components/OrderBook";
 import { ValueChart } from "@/app/components/ValueChart";
@@ -102,9 +103,18 @@ export default function ListingPage() {
           <WorkTabs listing={listing} />
           <QuotesPanel listing={listing} />
         </div>
-        {/* 넓은 화면: 오른쪽 고정 주문 패널 / 좁은 화면: 하단 고정 주문 바 */}
-        <div className="hidden lg:sticky lg:top-20 lg:col-start-2 lg:row-span-3 lg:row-start-1 lg:block lg:self-start xl:static xl:col-start-3 xl:row-span-2 xl:min-h-0 xl:self-stretch xl:overflow-y-auto xl:rounded-2xl xl:[scrollbar-width:thin]">
-          <TradePanel id={id} />
+        {/* 넓은 화면: 오른쪽에 주문 + 보유 주식·주문 내역 / 좁은 화면: 하단 고정 주문 바 */}
+        <div className="hidden min-w-0 [scrollbar-width:thin] lg:sticky lg:top-20 lg:col-start-2 lg:row-span-3 lg:row-start-1 lg:flex lg:max-h-[calc(100dvh-6rem)] lg:flex-col lg:gap-4 lg:self-start lg:overflow-y-auto xl:static xl:col-start-3 xl:row-span-2 xl:max-h-none xl:min-h-0 xl:gap-3 xl:self-stretch xl:overflow-visible">
+          {/* 주문은 내용만큼, 넘치면 안에서 스크롤 · 남는 높이는 보유 주식·주문 내역이 차지 */}
+          <div className="xl:min-h-0 xl:overflow-y-auto xl:rounded-2xl xl:[scrollbar-width:thin]">
+            <OrderPanel id={id} />
+          </div>
+          <div className="xl:flex xl:min-h-[240px] xl:flex-1 xl:flex-col">
+            <MyPanel id={id} />
+          </div>
+        </div>
+        <div className="min-w-0 lg:hidden">
+          <MyPanel id={id} />
         </div>
       </div>
       <OrderBar id={id} />

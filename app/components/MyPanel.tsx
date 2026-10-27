@@ -1,0 +1,258 @@
+"use client";
+
+import { useState } from "react";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { useMarket, type Order } from "@/app/lib/market";
+import { useAuth } from "@/app/lib/auth-context";
+import { groupDigits, pct, signed, won } from "@/app/lib/format";
+import { dateText, timeText } from "@/app/lib/quotes";
+import { TERMS } from "@/app/lib/terms";
+import { Row } from "./TradePanel";
+
+type Tab = "holding" | "orders";
+type OrderTab = "open" | "done" | "stop";
+
+const ORDER_TABS: { key: OrderTab; label: string }[] = [
+  { key: "open", label: "대기" },
+  { key: "done", label: "완료" },
+  { key: "stop", label: "조건주문" },
+];
+
+const toneOf = (v: number) => (v > 0 ? "text-red-600" : v < 0 ? "text-blue-600" : "");
+
+// 주문 패널 아래: 내 보유 주식 · 주문 내역
+export function MyPanel({ id }: { id: string }) {
+  const { user } = useAuth();
+  const pathname = usePathname();
+  const [tab, setTab] = useState<Tab>("holding");
+
+  return (
+    <section className="flex flex-col rounded-2xl border border-foreground/10 bg-background xl:min-h-0 xl:flex-1">
+      <div role="tablist" className="flex shrink-0 gap-1 border-b border-foreground/10 px-2">
+        {(["holding", "orders"] as Tab[]).map((t) => (
+          <button
+            key={t}
+            role="tab"
+            type="button"
+            aria-selected={tab === t}
+            onClick={() => setTab(t)}
+            className={`relative px-2.5 py-3 text-sm font-semibold transition-colors ${
+              tab === t ? "text-foreground" : "text-muted hover:text-foreground"
+            }`}
+          >
+            {t === "holding" ? "보유 주식" : "주문 내역"}
+            {tab === t && <span className="absolute inset-x-2 -bottom-px h-0.5 rounded-full bg-foreground" />}
+          </button>
+        ))}
+      </div>
+      <div className="p-4 [scrollbar-width:thin] xl:min-h-0 xl:flex-1 xl:overflow-y-auto">
+        {!user ? (
+          <p className="py-6 text-center text-sm text-muted">
+            <Link href={`/login?next=${encodeURIComponent(pathname)}`} className="font-semibold text-foreground underline-offset-2 hover:underline">
+              로그인
+            </Link>
+            하면 {tab === "holding" ? "보유 주식" : "주문 내역"}을 볼 수 있어요.
+          </p>
+        ) : tab === "holding" ? (
+          <Holdings id={id} />
+        ) : (
+          <OrderHistory id={id} />
+        )}
+      </div>
+    </section>
+  );
+}
+
+// ── 보유 주식 ─────────────────────────────────────────
+
+function Holdings({ id }: { id: string }) {
+  const { listings, lives, holdings, sellable } = useMarket();
+  const listing = listings.find((l) => l.id === id);
+  const mine = holdings[id];
+  const price = lives[id]?.price ?? 0;
+
+  // 내 보유 작품 전체 (평가금액 큰 순)
+  const all = Object.entries(holdings)
+    .map(([lid, h]) => {
+      const p = lives[lid]?.price ?? h.avg;
+      return {
+        id: lid,
+        title: listings.find((l) => l.id === lid)?.title ?? lid,
+        qty: h.qty,
+        value: p * h.qty,
+        pl: (p - h.avg) * h.qty,
+        rate: ((p - h.avg) / h.avg) * 100,
+      };
+    })
+    .sort((a, b) => b.value - a.value);
+  const totalValue = all.reduce((s, h) => s + h.value, 0);
+  const totalPl = all.reduce((s, h) => s + h.pl, 0);
+  const totalCost = totalValue - totalPl;
+
+  return (
+    <div className="flex flex-col gap-4">
+      {/* 이 작품 */}
+      {mine ? (
+        <div className="rounded-xl bg-foreground/[0.04] p-3">
+          <div className="flex items-baseline justify-between gap-2">
+            <span className="truncate font-semibold">{listing?.title}</span>
+            <span className={`text-sm font-semibold tabular-nums ${toneOf(price - mine.avg)}`}>
+              {pct(((price - mine.avg) / mine.avg) * 100)}
+            </span>
+          </div>
+          <div className="mt-0.5 text-xl font-bold tabular-nums">{won(price * mine.qty)}</div>
+          <dl className="mt-2 flex flex-col gap-1 text-sm">
+            <Row label={TERMS.pl.label}>
+              <span className={toneOf(price - mine.avg)}>{signed((price - mine.avg) * mine.qty)}원</span>
+            </Row>
+            <Row label="보유 수량">
+              {groupDigits(mine.qty)}주
+              {sellable(id) < mine.qty && (
+                <span className="ml-1 text-xs text-muted">(회수 가능 {groupDigits(sellable(id))}주)</span>
+              )}
+            </Row>
+            <Row label={TERMS.avg.label}>{won(mine.avg)}</Row>
+            <Row label="현재 가치">{won(price)}</Row>
+          </dl>
+        </div>
+      ) : (
+        <p className="py-4 text-center text-sm text-muted">{listing?.title ?? "이 작품"} 지분을 보유하지 않았어요.</p>
+      )}
+
+      {/* 보유 작품 전체 */}
+      {all.length > 0 && (
+        <div>
+          <div className="mb-1.5 flex items-baseline justify-between text-xs">
+            <span className="font-semibold text-muted">내 보유 작품 {all.length}</span>
+            <span className="tabular-nums text-muted">
+              총 {won(totalValue)}{" "}
+              <span className={toneOf(totalPl)}>
+                {signed(totalPl)}원 ({pct(totalCost > 0 ? (totalPl / totalCost) * 100 : 0)})
+              </span>
+            </span>
+          </div>
+          <ul className="flex flex-col">
+            {all.map((h) => (
+              <li key={h.id}>
+                <Link
+                  href={`/listing/${h.id}`}
+                  aria-current={h.id === id ? "page" : undefined}
+                  className={`flex items-center gap-2 rounded-lg px-2 py-1.5 text-sm hover:bg-accent/[0.06] ${
+                    h.id === id ? "bg-foreground/[0.05]" : ""
+                  }`}
+                >
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate font-medium">{h.title}</span>
+                    <span className="text-xs text-muted tabular-nums">{groupDigits(h.qty)}주</span>
+                  </span>
+                  <span className="text-right tabular-nums">
+                    <span className="block">{won(h.value)}</span>
+                    <span className={`text-xs ${toneOf(h.pl)}`}>{pct(h.rate)}</span>
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ── 주문 내역 ─────────────────────────────────────────
+
+function OrderHistory({ id }: { id: string }) {
+  const { listings, orders, cancelOrder } = useMarket();
+  const [tab, setTab] = useState<OrderTab>("open");
+  const [everyWork, setEveryWork] = useState(false);
+  const [today] = useState(() => dateText(Date.now())); // 오늘 주문은 시각만, 지난 주문은 날짜로
+
+  const scoped = everyWork ? orders : orders.filter((o) => o.listingId === id);
+  const groups: Record<OrderTab, Order[]> = {
+    open: scoped.filter((o) => o.status === "open" && o.type === "limit"),
+    done: scoped.filter((o) => o.status !== "open"),
+    stop: scoped.filter((o) => o.status === "open" && o.type === "stop"),
+  };
+  const rows = groups[tab];
+  const titleOf = (lid: string) => listings.find((l) => l.id === lid)?.title ?? lid;
+
+  return (
+    <div className="flex flex-col gap-3">
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex rounded-lg bg-foreground/[0.05] p-0.5 text-xs">
+          {ORDER_TABS.map((t) => (
+            <button
+              key={t.key}
+              type="button"
+              onClick={() => setTab(t.key)}
+              aria-pressed={tab === t.key}
+              className={`rounded-md px-2.5 py-1 font-medium ${tab === t.key ? "bg-background shadow-sm" : "text-muted hover:text-foreground"}`}
+            >
+              {t.label}
+              {t.key !== "done" && groups[t.key].length > 0 && <span className="ml-1 tabular-nums">{groups[t.key].length}</span>}
+            </button>
+          ))}
+        </div>
+        <label className="flex cursor-pointer items-center gap-1 text-xs text-muted">
+          <input type="checkbox" checked={everyWork} onChange={(e) => setEveryWork(e.target.checked)} className="accent-current" />
+          모든 작품
+        </label>
+      </div>
+
+      {rows.length === 0 ? (
+        <p className="py-6 text-center text-sm text-muted">
+          {tab === "open" ? "대기 중인 주문이 없어요." : tab === "done" ? "완료된 주문이 없어요." : "대기 중인 조건 주문이 없어요."}
+        </p>
+      ) : (
+        <ul className="flex flex-col divide-y divide-foreground/5">
+          {rows.map((o) => (
+            <HistoryRow
+              key={o.id}
+              o={o}
+              title={everyWork ? titleOf(o.listingId) : undefined}
+              today={today}
+              onCancel={o.status === "open" ? () => cancelOrder(o.id) : undefined}
+            />
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+function HistoryRow({ o, title, today, onCancel }: { o: Order; title?: string; today: string; onCancel?: () => void }) {
+  const buy = o.side === "buy";
+  const at = o.filledAt ?? o.createdAt;
+  const isToday = dateText(at) === today;
+  const price = o.status === "filled" ? o.fillPrice! : o.type === "stop" ? o.trigger! : o.limit!;
+  const kind =
+    o.type === "limit" ? "지정가" : o.type === "stop" ? `조건 ${o.when === "above" ? "이상" : "이하"}` : "시장가";
+  const status = o.status === "filled" ? "체결" : o.status === "cancelled" ? "취소" : "대기";
+
+  return (
+    <li className="flex items-center gap-2 py-2 text-sm">
+      <span
+        className={`shrink-0 rounded px-1.5 py-0.5 text-[11px] font-bold ${buy ? "bg-red-600/10 text-red-600" : "bg-blue-600/10 text-blue-600"}`}
+      >
+        {buy ? "투자" : "회수"}
+      </span>
+      <span className="min-w-0 flex-1">
+        {title && <span className="block truncate text-xs font-medium">{title}</span>}
+        <span className="tabular-nums">
+          {groupDigits(o.qty)}주 · {won(price)}
+        </span>
+        <span className="block text-[11px] text-muted">
+          {kind} · {isToday ? timeText(at) : dateText(at)}
+        </span>
+      </span>
+      {onCancel ? (
+        <button type="button" onClick={onCancel} className="shrink-0 text-xs text-muted underline-offset-2 hover:text-foreground hover:underline">
+          취소
+        </button>
+      ) : (
+        <span className={`shrink-0 text-xs ${o.status === "filled" ? "font-semibold" : "text-muted"}`}>{status}</span>
+      )}
+    </li>
+  );
+}

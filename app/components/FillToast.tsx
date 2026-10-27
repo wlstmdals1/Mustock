@@ -8,7 +8,7 @@ import { won } from "@/app/lib/format";
 
 const SHOW_MS = 5000;
 
-// 가격 지정(지정가) 주문이 시세에 닿아 자동 체결되면 어느 화면에서든 알려준다
+// 가격 지정(지정가)·조건 주문이 시세에 닿아 자동 체결되면 어느 화면에서든 알려준다
 export function FillToast() {
   const { lastFill, listings } = useMarket();
   const [dismissed, setDismissed] = useState<string | null>(null);
@@ -32,7 +32,7 @@ export function FillToast() {
       <div className="flex items-start gap-3">
         <CheckCircle2 className={`mt-0.5 h-5 w-5 shrink-0 ${buy ? "text-red-600" : "text-blue-600"}`} />
         <div className="min-w-0 flex-1 text-sm">
-          <p className="font-semibold">가격 지정 주문이 체결됐어요</p>
+          <p className="font-semibold">{lastFill.type === "stop" ? "조건" : "가격 지정"} 주문이 체결됐어요</p>
           <p className="mt-0.5 text-muted">
             <Link href={`/listing/${lastFill.listingId}`} className="font-medium text-foreground hover:underline">
               {title}

@@ -13,12 +13,12 @@ import { Term } from "./Term";
 
 type Unit = "qty" | "amount";
 
-const SIDE_STYLE: Record<Side, { text: string; bg: string; accent: string; label: string; verb: string }> = {
+export const SIDE_STYLE: Record<Side, { text: string; bg: string; accent: string; label: string; verb: string }> = {
   buy: { text: "text-red-600", bg: "bg-red-600", accent: "accent-red-600", label: TERMS.buy.label, verb: "투자" },
   sell: { text: "text-blue-600", bg: "bg-blue-600", accent: "accent-blue-600", label: TERMS.sell.label, verb: "회수" },
 };
 
-const parseNum = (s: string) => Number(s.replace(/[^\d]/g, "")) || 0;
+export const parseNum = (s: string) => Number(s.replace(/[^\d]/g, "")) || 0;
 
 // 토스식 간편 주문: '얼마에'와 '몇 주'만 정하면 된다. 호가창에서 가격을 누르면 지정가로 받는다.
 export function TradePanel({
@@ -26,11 +26,13 @@ export function TradePanel({
   initialSide = "buy",
   initialLimit,
   onClose,
+  embedded = false,
 }: {
   id: string;
   initialSide?: Side;
   initialLimit?: number; // 호가창에서 고른 가격으로 열 때
   onClose?: () => void; // 하단 시트로 열렸을 때 닫기
+  embedded?: boolean; // 주문 방식 탭 안에 들어갈 때는 테두리 없이
 }) {
   const router = useRouter();
   const pathname = usePathname();
@@ -158,7 +160,7 @@ export function TradePanel({
   }
 
   return (
-    <div className="relative flex flex-col rounded-2xl border border-foreground/10 bg-background">
+    <div className={`relative flex flex-col bg-background ${embedded ? "" : "rounded-2xl border border-foreground/10"}`}>
       {/* 투자하기 / 투자금 회수 */}
       <div className="flex border-b border-foreground/10">
         {(["buy", "sell"] as Side[]).map((s) => (
@@ -373,8 +375,8 @@ export function TradePanel({
           </p>
         )}
 
-        {/* 내 지분 */}
-        {user ? (
+        {/* 내 지분 (탭 안에서는 아래 ‘보유 주식’ 창이 대신 보여 준다) */}
+        {embedded ? null : user ? (
           <dl className="flex flex-col gap-1.5 border-t border-foreground/10 pt-3 text-sm">
             <Row label="내 지분">
               {holding ? `${holding.qty}주 · ${TERMS.avg.label} ${won(holding.avg)}` : "없음"}
@@ -394,15 +396,15 @@ export function TradePanel({
           </p>
         )}
 
-        {/* 미체결 · 최근 체결 */}
-        {openOrders.length > 0 && (
+        {/* 미체결 · 최근 체결 (탭 안에서는 아래 '주문 내역' 창이 대신 보여 준다) */}
+        {!embedded && openOrders.length > 0 && (
           <OrderList title={`대기 중인 주문 ${openOrders.length}`}>
             {openOrders.map((o) => (
               <OrderRow key={o.id} o={o} action={<button type="button" onClick={() => cancelOrder(o.id)} className="text-xs text-muted underline-offset-2 hover:text-foreground hover:underline">취소</button>} />
             ))}
           </OrderList>
         )}
-        {recentFills.length > 0 && (
+        {!embedded && recentFills.length > 0 && (
           <OrderList title="최근 체결">
             {recentFills.map((o) => (
               <OrderRow key={o.id} o={o} />
@@ -444,7 +446,7 @@ export function TradePanel({
   );
 }
 
-function Row({ label, children }: { label: React.ReactNode; children: React.ReactNode }) {
+export function Row({ label, children }: { label: React.ReactNode; children: React.ReactNode }) {
   return (
     <div className="flex items-center justify-between gap-3">
       <dt className="text-muted">{label}</dt>
@@ -453,7 +455,7 @@ function Row({ label, children }: { label: React.ReactNode; children: React.Reac
   );
 }
 
-function OrderList({ title, children }: { title: string; children: React.ReactNode }) {
+export function OrderList({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <div className="border-t border-foreground/10 pt-3">
       <h4 className="mb-1.5 text-xs font-semibold text-muted">{title}</h4>
@@ -462,9 +464,11 @@ function OrderList({ title, children }: { title: string; children: React.ReactNo
   );
 }
 
-function OrderRow({ o, action }: { o: Order; action?: React.ReactNode }) {
+export function OrderRow({ o, action }: { o: Order; action?: React.ReactNode }) {
   const buy = o.side === "buy";
-  const p = o.status === "filled" ? o.fillPrice! : o.limit!;
+  const p = o.status === "filled" ? o.fillPrice! : o.type === "stop" ? o.trigger! : o.limit!;
+  const kind =
+    o.type === "limit" ? "지정가" : o.type === "stop" ? `조건 · ${o.when === "above" ? "이상" : "이하"}` : "시장가";
   return (
     <li className="flex items-center gap-2 text-sm">
       <span className={`rounded px-1.5 py-0.5 text-[11px] font-bold ${buy ? "bg-red-600/10 text-red-600" : "bg-blue-600/10 text-blue-600"}`}>
@@ -473,7 +477,7 @@ function OrderRow({ o, action }: { o: Order; action?: React.ReactNode }) {
       <span className="tabular-nums">
         {o.qty}주 · {won(p)}
       </span>
-      <span className="text-xs text-muted">{o.type === "limit" ? "지정가" : "시장가"}</span>
+      <span className="text-xs text-muted">{kind}</span>
       <span className="ml-auto">{action}</span>
     </li>
   );
