@@ -1,20 +1,24 @@
 "use client";
 
+import { useMemo } from "react";
 import Link from "next/link";
 import { useParams, useRouter, useSelectedLayoutSegment } from "next/navigation";
 import { ChevronLeft, Columns2 } from "lucide-react";
-import { useMarket } from "@/app/lib/market";
+import { useMarket, type Live } from "@/app/lib/market";
 import { CATEGORY_COLOR, type Listing } from "@/app/lib/data";
-import { compactWon } from "@/app/lib/format";
-import { openLabel } from "@/app/lib/explore";
+import { groupDigits, won } from "@/app/lib/format";
+import { dailySeries } from "@/app/lib/series";
 import { compareHref, loadCompare, saveCompare, withAdded } from "@/app/lib/compare";
+import { useCurrency, useMoney, usd, USD_KRW, type Currency, type Money } from "@/app/lib/currency";
 import { Term } from "@/app/components/Term";
-import { PriceHeadline } from "@/app/components/PriceHeadline";
+import { changeClass } from "@/app/components/ChangeBadge";
+import { buyPressure } from "@/app/components/OrderBook";
 import { OrderPanel } from "@/app/components/OrderPanel";
 import { HoldingsPanel, OrdersPanel } from "@/app/components/MyPanel";
 import { OrderBar } from "@/app/components/OrderBar";
 import { SECTIONS } from "./sections";
 import { PanelEditor } from "./PanelEditor";
+import { MemoButton } from "./MemoButton";
 
 // 작품 페이지 공통 틀: 머리글(제목·가격·메뉴) + 본문 + 주문.
 // 차트·호가(기본 페이지)는 한 화면에 다 들어오게 높이를 창에 맞추고(창이 아주 낮아도 560px 까지는 창에 맞춘다 — 각 창은 안에서 스크롤),
@@ -44,7 +48,7 @@ export function ListingShell({ children }: { children: React.ReactNode }) {
         chart ? "xl:flex xl:h-[max(calc(100dvh-4rem),560px)] xl:flex-none xl:flex-col xl:pb-3" : ""
       }`}
     >
-      <ListingHeader listing={listing} volume={live.volume} segment={segment} />
+      <ListingHeader listing={listing} live={live} segment={segment} />
 
       {chart ? (
         children
@@ -63,14 +67,21 @@ export function ListingShell({ children }: { children: React.ReactNode }) {
   );
 }
 
-function ListingHeader({ listing, volume, segment }: { listing: Listing; volume: number; segment: string | null }) {
+// 머리글 (토스증권 배치)
+//  1행: [← ● 제목 · 메모]                              [1일·52주 범위 | 거래 규모·체결강도] [비교] [$|원]
+//       [가격  다른 통화 가격 · 어제보다 ±차이 (등락률)]
+//  2행: [차트·호가 기본 정보 투자 지표 뉴스·공시 관객 토론]                                        [패널 편집]
+function ListingHeader({ listing, live, segment }: { listing: Listing; live: Live; segment: string | null }) {
   const router = useRouter();
   const { fundamentals } = useMarket();
+  const m = useMoney();
   const fund = fundamentals[listing.id];
   const base = `/listing/${listing.id}`;
   const menu = [{ href: base, label: "차트·호가", active: segment === null }].concat(
     SECTIONS.map((s) => ({ href: `${base}/${s.key}`, label: s.label, active: segment === s.key }))
   );
+  const diff = live.price - live.prevClose;
+  const rate = live.prevClose ? (diff / live.prevClose) * 100 : 0;
 
   function addToCompare() {
     const ids = withAdded(loadCompare(), listing.id);
@@ -79,63 +90,153 @@ function ListingHeader({ listing, volume, segment }: { listing: Listing; volume:
   }
 
   return (
-    // 한 줄 머리글: [← 제목 · 정보 · 가격 · 거래 규모] [메뉴] [비교 차트에 담기] — 화면이 좁으면 줄바꿈
-    <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
-      <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
-        <div className="flex flex-wrap items-center gap-2">
+    <div className="flex flex-col gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
+        {/* ← 버튼은 왼쪽 따로 한 칸: 제목 첫 글자와 가격 첫 숫자가 같은 세로줄에서 시작하도록 */}
+        <div className="flex min-w-0 items-center gap-1.5">
           <Link
             href="/explore"
             aria-label="작품 둘러보기"
             title="작품 둘러보기"
-            className="-ml-1.5 rounded-lg p-1 text-muted hover:bg-foreground/[0.06] hover:text-foreground"
+            className="-ml-1.5 shrink-0 rounded-lg p-0.5 text-muted hover:bg-foreground/[0.06] hover:text-foreground"
           >
             <ChevronLeft className="h-5 w-5" />
           </Link>
-          <span className="inline-block h-2.5 w-2.5 rounded-full" style={{ backgroundColor: CATEGORY_COLOR[listing.category] }} />
-          <h1 className="text-base font-bold tracking-tight">{listing.title}</h1>
-          <span className="rounded-full border border-foreground/10 px-2 py-0.5 text-xs text-muted">
-            {[listing.ticker, `${listing.info.origin ?? ""} ${listing.category}`.trim(), openLabel(listing)].join(" · ")}
-          </span>
-          {fund && (
-            <span className="rounded-full border border-green-600/40 px-2 py-0.5 text-xs font-medium text-green-600">
-              실데이터 {fund.source} #{fund.rank}
-            </span>
-          )}
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+              <h1 className="text-[15px] font-bold tracking-tight">{listing.title}</h1>
+              <span
+                aria-hidden
+                title={listing.category}
+                className="inline-block h-2 w-2 rounded-full"
+                style={{ backgroundColor: CATEGORY_COLOR[listing.category] }}
+              />
+              {fund && (
+                <span className="rounded-full border border-green-600/40 px-2 py-0.5 text-xs font-medium text-green-600">
+                  실데이터 {fund.source} #{fund.rank}
+                </span>
+              )}
+              <MemoButton listingId={listing.id} title={listing.title} />
+            </div>
+            <div className="mt-0.5 flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+              <span className="text-2xl font-bold tabular-nums tracking-tight">{m.amount(live.price)}</span>
+              <span className="text-sm font-medium tabular-nums text-muted">
+                {m.cur === "USD" ? won(live.price) : usd(live.price)}
+              </span>
+              <span className="text-sm text-muted">· 어제보다</span>
+              <span className={`text-sm font-medium tabular-nums ${changeClass(live.price, live.prevClose)}`}>
+                {m.signed(diff)} ({Math.abs(rate).toFixed(2)}%)
+              </span>
+            </div>
+          </div>
         </div>
-        <PriceHeadline id={listing.id} />
-        <span className="text-sm text-muted">
-          <Term k="volume" /> <span className="tabular-nums text-foreground">{compactWon(volume)}원</span>
-        </span>
+
+        <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+          <HeaderStats listing={listing} live={live} m={m} />
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={addToCompare}
+              aria-label="비교 차트에 담기"
+              title="비교 차트에 담기"
+              className="flex h-9 w-9 items-center justify-center rounded-xl bg-foreground/[0.06] text-muted hover:bg-foreground/[0.1] hover:text-foreground"
+            >
+              <Columns2 className="h-4 w-4" />
+            </button>
+            <CurrencyToggle />
+          </div>
+        </div>
       </div>
 
-      {/* 제목 옆 메뉴: 누르면 각 페이지로 */}
-      <nav aria-label="작품 메뉴" className="-mx-1 flex max-w-full gap-1 overflow-x-auto px-1 [scrollbar-width:none]">
-        {menu.map((m) => (
-          <Link
-            key={m.href}
-            href={m.href}
-            aria-current={m.active ? "page" : undefined}
-            className={`shrink-0 whitespace-nowrap rounded-xl px-3 py-1.5 text-sm font-semibold transition-colors ${
-              m.active ? "bg-foreground/[0.08] text-foreground" : "text-muted hover:bg-foreground/[0.04] hover:text-foreground"
-            }`}
-          >
-            {m.label}
-          </Link>
-        ))}
-      </nav>
-
-      <div className="ml-auto flex shrink-0 items-center gap-2">
+      <div className="flex items-center justify-between gap-2">
+        {/* 메뉴: 누르면 각 페이지로 */}
+        <nav aria-label="작품 메뉴" className="-mx-1 flex min-w-0 gap-1 overflow-x-auto px-1 [scrollbar-width:none]">
+          {menu.map((x) => (
+            <Link
+              key={x.href}
+              href={x.href}
+              aria-current={x.active ? "page" : undefined}
+              className={`shrink-0 whitespace-nowrap rounded-xl px-3 py-1.5 text-sm font-semibold transition-colors ${
+                x.active ? "bg-foreground/[0.08] text-foreground" : "text-muted hover:bg-foreground/[0.04] hover:text-foreground"
+              }`}
+            >
+              {x.label}
+            </Link>
+          ))}
+        </nav>
         {/* 창 켜고 끄기는 차트·호가 화면에서만 */}
         {segment === null && <PanelEditor />}
-        <button
-          type="button"
-          onClick={addToCompare}
-          className="flex items-center gap-1.5 rounded-full border border-foreground/15 px-3.5 py-1.5 text-sm font-medium hover:bg-accent/[0.06]"
-        >
-          <Columns2 className="h-4 w-4" />
-          비교 차트에 담기
-        </button>
       </div>
+    </div>
+  );
+}
+
+// 머리글 오른쪽 요약: 1일·52주 범위, 거래 규모·체결강도 (넓은 화면에서만)
+function HeaderStats({ listing, live, m }: { listing: Listing; live: Live; m: Money }) {
+  const dayLo = Math.min(live.price, ...live.history);
+  const dayHi = Math.max(live.price, ...live.history);
+  const year = useMemo(() => dailySeries(listing, live, 365), [listing, live]);
+  const yearLo = Math.min(...year.map((p) => p.low));
+  const yearHi = Math.max(...year.map((p) => p.high));
+  const pressure = buyPressure(live.history);
+
+  return (
+    <div className="hidden items-center gap-x-4 text-xs lg:flex">
+      <div className="grid grid-cols-[auto_auto_64px_auto] items-center gap-x-2 gap-y-1 tabular-nums">
+        <span className="text-muted">1일 범위</span>
+        <span className="text-right">{m.amount(dayLo)}</span>
+        <RangeBar lo={dayLo} hi={dayHi} value={live.price} />
+        <span>{m.amount(dayHi)}</span>
+        <span className="text-muted">52주 범위</span>
+        <span className="text-right">{m.amount(yearLo)}</span>
+        <RangeBar lo={yearLo} hi={yearHi} value={live.price} />
+        <span>{m.amount(yearHi)}</span>
+      </div>
+      <span aria-hidden className="h-8 w-px bg-foreground/10" />
+      <div className="grid grid-cols-[auto_auto] gap-x-3 gap-y-1 tabular-nums">
+        <span className="text-muted">
+          <Term k="volume" />
+        </span>
+        <span className="text-right">{m.compact(live.volume)}</span>
+        <span className="text-muted">체결강도</span>
+        <span className={`text-right ${pressure >= 100 ? "text-red-600" : "text-blue-600"}`}>{pressure.toFixed(2)}%</span>
+      </div>
+    </div>
+  );
+}
+
+// 범위 막대: 최저~최고 사이에서 지금 가치의 위치를 점으로
+function RangeBar({ lo, hi, value }: { lo: number; hi: number; value: number }) {
+  const pos = hi > lo ? Math.min(1, Math.max(0, (value - lo) / (hi - lo))) : 0.5;
+  return (
+    <span className="relative h-1 rounded-full bg-foreground/15" aria-hidden>
+      <span
+        className="absolute top-1/2 h-2 w-2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-green-500"
+        style={{ left: `${pos * 100}%` }}
+      />
+    </span>
+  );
+}
+
+// [$ | 원] 가격 표시 통화 (주문은 언제나 원으로 처리)
+function CurrencyToggle() {
+  const [cur, setCur] = useCurrency();
+  return (
+    <div role="group" aria-label="가격 표시 통화" className="flex rounded-xl bg-foreground/[0.06] p-0.5 text-sm font-semibold">
+      {(["USD", "KRW"] as Currency[]).map((c) => (
+        <button
+          key={c}
+          type="button"
+          onClick={() => setCur(c)}
+          aria-pressed={cur === c}
+          title={c === "USD" ? `달러로 보기 (1달러 = ${groupDigits(USD_KRW)}원 모의 환율)` : "원으로 보기"}
+          className={`h-8 w-8 rounded-lg transition-colors ${
+            cur === c ? "bg-background text-foreground shadow-sm" : "text-muted hover:text-foreground"
+          }`}
+        >
+          {c === "USD" ? "$" : "원"}
+        </button>
+      ))}
     </div>
   );
 }

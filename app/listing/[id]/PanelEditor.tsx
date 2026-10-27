@@ -29,10 +29,13 @@ export function PanelEditor() {
         type="button"
         onClick={() => setOpen((o) => !o)}
         aria-expanded={open}
-        className="flex items-center gap-1.5 rounded-full border border-foreground/15 px-3.5 py-1.5 text-sm font-medium hover:bg-accent/[0.06]"
+        aria-label="패널 편집"
+        title="패널 편집"
+        className="flex items-center gap-1.5 rounded-full border border-foreground/15 px-3 py-1.5 text-sm font-medium hover:bg-accent/[0.06]"
       >
         <LayoutGrid className="h-4 w-4" />
-        패널 편집
+        {/* 머리글이 한 줄에 들어오도록 아주 넓은 화면에서만 글자까지 */}
+        <span className="hidden min-[1800px]:inline">패널 편집</span>
         <ChevronDown className={`h-3.5 w-3.5 transition-transform ${open ? "rotate-180" : ""}`} />
       </button>
       {open && (

@@ -4,12 +4,13 @@ import { useState, useSyncExternalStore } from "react";
 import type { Listing } from "@/app/lib/data";
 import { useMarket, type Live } from "@/app/lib/market";
 import { groupDigits } from "@/app/lib/format";
+import { useMoney } from "@/app/lib/currency";
 import { dateText, dayRows, tickRows, timeText } from "@/app/lib/quotes";
 
 type Mode = "tick" | "day";
 
 const tone = (v: number) => (v > 0 ? "text-red-600" : v < 0 ? "text-blue-600" : "");
-const signedNum = (v: number) => `${v > 0 ? "▲" : v < 0 ? "▼" : ""}${groupDigits(Math.abs(v))}`;
+const signedNum = (v: number, num: (n: number) => string) => `${v > 0 ? "▲" : v < 0 ? "▼" : ""}${num(Math.abs(v))}`;
 const pctText = (v: number) => `${v > 0 ? "+" : ""}${v.toFixed(2)}%`;
 
 const noSubscribe = () => () => {};
@@ -65,6 +66,7 @@ export function QuotesTab({ listing, live }: { listing: Listing; live: Live }) {
 }
 
 function TickTable({ live }: { live: Live }) {
+  const m = useMoney();
   // 시각 계산용 '지금' — 새 체결이 들어올 때마다 다시 그려지므로 렌더 시점 값으로 충분
   const [now] = useState(() => Date.now());
   const rows = tickRows(live, now);
@@ -95,8 +97,8 @@ function TickTable({ live }: { live: Live }) {
                   {timeText(r.at)}
                   {r.mine && <span className="ml-1 rounded bg-amber-500/20 px-1 text-[10px] font-semibold text-amber-600">내 체결</span>}
                 </td>
-                <td className={`px-2 py-1.5 text-right font-semibold ${tone(r.diff)}`}>{groupDigits(r.price)}</td>
-                <td className={`px-2 py-1.5 text-right ${tone(r.diff)}`}>{signedNum(r.diff)}</td>
+                <td className={`px-2 py-1.5 text-right font-semibold ${tone(r.diff)}`}>{m.num(r.price)}</td>
+                <td className={`px-2 py-1.5 text-right ${tone(r.diff)}`}>{signedNum(r.diff, m.num)}</td>
                 <td className={`px-2 py-1.5 text-right ${tone(r.rate)}`}>{pctText(r.rate)}</td>
                 <td className={`px-2 py-1.5 text-right ${r.dir > 0 ? "text-red-600" : r.dir < 0 ? "text-blue-600" : ""}`}>
                   {groupDigits(r.qty)}
@@ -118,6 +120,7 @@ function TickTable({ live }: { live: Live }) {
 const PAGE = 20;
 
 function DayTable({ listing, live }: { listing: Listing; live: Live }) {
+  const m = useMoney();
   const [shown, setShown] = useState(PAGE);
   const [wide, setWide] = useState(false);
   const rows = dayRows(listing, live);
@@ -155,14 +158,14 @@ function DayTable({ listing, live }: { listing: Listing; live: Live }) {
                   {dateText(r.t)}
                   {r.today && <span className="ml-1 rounded bg-foreground/10 px-1 text-[10px] font-semibold text-foreground">오늘</span>}
                 </td>
-                <td className={`px-2 py-1.5 text-right font-semibold ${tone(r.diff)}`}>{groupDigits(r.close)}</td>
-                <td className={`px-2 py-1.5 text-right ${tone(r.diff)}`}>{signedNum(r.diff)}</td>
+                <td className={`px-2 py-1.5 text-right font-semibold ${tone(r.diff)}`}>{m.num(r.close)}</td>
+                <td className={`px-2 py-1.5 text-right ${tone(r.diff)}`}>{signedNum(r.diff, m.num)}</td>
                 <td className={`px-2 py-1.5 text-right ${tone(r.rate)}`}>{pctText(r.rate)}</td>
                 {wide && (
                   <>
-                    <td className="px-2 py-1.5 text-right">{groupDigits(r.open)}</td>
-                    <td className="px-2 py-1.5 text-right text-red-600">{groupDigits(r.high)}</td>
-                    <td className="px-2 py-1.5 text-right text-blue-600">{groupDigits(r.low)}</td>
+                    <td className="px-2 py-1.5 text-right">{m.num(r.open)}</td>
+                    <td className="px-2 py-1.5 text-right text-red-600">{m.num(r.high)}</td>
+                    <td className="px-2 py-1.5 text-right text-blue-600">{m.num(r.low)}</td>
                   </>
                 )}
                 <td className="px-2 py-1.5 text-right">{groupDigits(r.volume)}</td>

@@ -5,6 +5,7 @@ import type { Listing } from "@/app/lib/data";
 import { mulberry32 } from "@/app/lib/data";
 import { useMarket, type Live } from "@/app/lib/market";
 import { groupDigits } from "@/app/lib/format";
+import { useMoney } from "@/app/lib/currency";
 import { priceStep } from "@/app/lib/orders";
 import { tickRows, timeText } from "@/app/lib/quotes";
 
@@ -63,7 +64,7 @@ function buildBook(l: Listing, live: Live, mineAt: (side: "buy" | "sell", p: num
 }
 
 // 체결강도: 최근 20틱 중 오른 틱 / 내린 틱 × 100 (100 이상이면 사려는 힘이 강함)
-function buyPressure(history: number[]): number {
+export function buyPressure(history: number[]): number {
   let up = 0;
   let down = 0;
   const h = history.slice(-21);
@@ -78,6 +79,7 @@ type Tab = "book" | "trades";
 
 export function OrderBook({ listing }: { listing: Listing }) {
   const { lives, orders } = useMarket();
+  const m = useMoney();
   const live = lives[listing.id];
   const [tab, setTab] = useState<Tab>("book");
   const scrollRef = useRef<HTMLUListElement>(null);
@@ -142,7 +144,7 @@ export function OrderBook({ listing }: { listing: Listing }) {
             {/* 매도·매수 호가 사이: 지금 체결되고 있는 가치 */}
             <li ref={currentRef} className="my-1 flex items-center justify-center gap-2 rounded-md border border-foreground/30 py-1 text-xs">
               <span className="text-muted">현재</span>
-              <span className={`font-bold tabular-nums ${tone(live.price)}`}>{groupDigits(live.price)}</span>
+              <span className={`font-bold tabular-nums ${tone(live.price)}`}>{m.num(live.price)}</span>
               <span className={`tabular-nums ${tone(live.price)}`}>
                 {rateOf(live.price) > 0 ? "+" : ""}
                 {rateOf(live.price).toFixed(2)}%
@@ -185,6 +187,7 @@ function BookRow({
   current: boolean;
   onPick: () => void;
 }) {
+  const m = useMoney();
   const width = `${Math.max(4, (level.qty / maxQty) * 100)}%`;
   const ask = side === "ask";
   return (
@@ -211,7 +214,7 @@ function BookRow({
         </span>
         {/* 가격 */}
         <span className={`min-w-[96px] text-center tabular-nums ${tone}`}>
-          <span className="font-semibold">{groupDigits(level.price)}</span>
+          <span className="font-semibold">{m.num(level.price)}</span>
           <span className="ml-1 text-[10px] opacity-80">
             {rate > 0 ? "+" : ""}
             {rate.toFixed(2)}%
@@ -240,6 +243,7 @@ function Mine() {
 
 // 최근 체결: 시세 엔진이 기록한 체결 내역 (시세 탭의 실시간 시세와 같은 데이터)
 function Trades({ live }: { live: Live }) {
+  const m = useMoney();
   const [now] = useState(() => Date.now());
   const rows = tickRows(live, now).slice(0, 20);
   return (
@@ -258,7 +262,7 @@ function Trades({ live }: { live: Live }) {
                 {timeText(r.at)}
                 {r.mine && <Mine />}
               </span>
-              <span className={`text-right font-medium ${color}`}>{groupDigits(r.price)}</span>
+              <span className={`text-right font-medium ${color}`}>{m.num(r.price)}</span>
               <span className={`text-right ${color || "text-muted"}`}>{groupDigits(r.qty)}</span>
             </li>
           );
