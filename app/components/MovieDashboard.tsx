@@ -193,7 +193,8 @@ export default function MovieDashboard() {
                 <tr className="border-b border-foreground/10 text-xs text-muted">
                   <th className="w-10 py-3 text-left font-medium" />
                   <th className="w-12 py-3 text-left font-medium">순위</th>
-                  <th className="py-3 text-left font-medium">작품명</th>
+                  {/* 작품명·숫자 열은 폭을 정해 두고 남는 폭은 마지막 장르 열이 가져간다 (작품명과 현재가가 멀어지지 않게) */}
+                  <th className="w-[280px] py-3 text-left font-medium">작품명</th>
                   <ColHead main="현재가" sub="티켓파워 가치" />
                   <ColHead main="등락률" />
                   <ColHead main="예매율" sub="거래대금" />
@@ -276,7 +277,7 @@ export default function MovieDashboard() {
 
 function ColHead({ main, sub }: { main: string; sub?: string }) {
   return (
-    <th className="py-3 text-right font-medium">
+    <th className="w-32 whitespace-nowrap py-3 text-right font-medium">
       {main}
       {sub && <span className="ml-1 text-[11px] opacity-70">{sub}</span>}
     </th>
