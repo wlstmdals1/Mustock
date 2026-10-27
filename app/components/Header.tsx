@@ -13,6 +13,7 @@ import { ThemeToggle } from "@/app/theme-toggle";
 
 const NAV = [
   { href: "/", label: "홈" },
+  { href: "/feed", label: "피드" },
   { href: "/explore", label: "작품 둘러보기", short: "둘러보기" },
   { href: "/portfolio", label: "내 계좌" },
 ];
