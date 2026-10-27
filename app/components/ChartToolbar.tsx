@@ -187,7 +187,22 @@ function Menu({
   children: (close: () => void) => ReactNode;
 }) {
   const [open, setOpen] = useState(false);
+  // 열 때 버튼 위치를 보고 화면 밖으로 잘리지 않는 쪽으로 펼친다:
+  // 버튼이 화면 왼쪽 절반에 있으면 왼쪽 맞춤(오른쪽으로 펼침), 높이는 아래 남은 공간까지만 (넘치면 메뉴 안에서 스크롤)
+  const [place, setPlace] = useState<{ side: "left" | "right"; maxH: number }>({ side: "right", maxH: 480 });
   const ref = useRef<HTMLDivElement>(null);
+
+  function toggle() {
+    if (!open && ref.current) {
+      const r = ref.current.getBoundingClientRect();
+      setPlace({
+        side: r.left + r.width / 2 < window.innerWidth / 2 ? "left" : "right",
+        maxH: Math.max(160, window.innerHeight - r.bottom - 16),
+      });
+    }
+    setOpen((o) => !o);
+  }
+
   useEffect(() => {
     if (!open) return;
     const onDown = (e: MouseEvent) => !ref.current?.contains(e.target as Node) && setOpen(false);
@@ -203,7 +218,7 @@ function Menu({
     <div ref={ref} className="relative">
       <button
         type="button"
-        onClick={() => setOpen((o) => !o)}
+        onClick={toggle}
         aria-expanded={open}
         aria-label={ariaLabel}
         className="flex h-8 items-center gap-1.5 rounded-lg border border-foreground/10 px-2.5 text-xs font-medium hover:bg-accent/[0.06]"
@@ -212,7 +227,12 @@ function Menu({
         <ChevronDown className={`h-3.5 w-3.5 transition-transform ${open ? "rotate-180" : ""}`} />
       </button>
       {open && (
-        <div className="absolute right-0 top-10 z-30 rounded-2xl border border-foreground/10 bg-background p-1.5 shadow-xl">
+        <div
+          style={{ maxHeight: place.maxH }}
+          className={`absolute top-10 z-30 max-w-[calc(100vw-1rem)] overflow-y-auto rounded-2xl border border-foreground/10 bg-background p-1.5 shadow-xl [scrollbar-width:thin] ${
+            place.side === "left" ? "left-0" : "right-0"
+          }`}
+        >
           {children(() => setOpen(false))}
         </div>
       )}
