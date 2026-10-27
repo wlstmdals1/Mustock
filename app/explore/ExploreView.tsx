@@ -126,7 +126,8 @@ export function ExploreView() {
   }, [tradable, lives]);
 
   return (
-    <div className="mx-auto w-full max-w-[1600px] px-8 py-8">
+    // 배치는 화면이 아니라 본문 폭 기준(@container) — 오른쪽 사이드 탭을 펼쳐 좁아져도 표가 찌그러지지 않게
+    <div className="mx-auto w-full max-w-[1600px] px-4 py-8 sm:px-8">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="flex items-center gap-3 text-2xl font-bold tracking-tight">
@@ -170,7 +171,7 @@ export function ExploreView() {
       </div>
 
       {/* 테마 큐레이션 */}
-      <section className="mt-6 grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
+      <section className="mt-6 grid grid-cols-2 gap-3 @page-md:grid-cols-3 @page-cards:grid-cols-6">
         {THEMES.map((t) => {
           const Icon = THEME_ICON[t.key];
           const members = tradable.filter(t.match);
@@ -211,7 +212,8 @@ export function ExploreView() {
         <span className="font-semibold text-foreground">{theme.label}</span> · {theme.desc}
       </p>
 
-      <div className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
+      {/* 표 옆 TOP 10 은 본문이 넉넉할 때만 (좁으면 표 아래로) */}
+      <div className="mt-6 grid gap-6 @page-split:grid-cols-[minmax(0,1fr)_320px]">
         <section className="min-w-0">
           {/* 검색 + 상세 필터 */}
           <div className="flex flex-wrap items-center gap-2">
@@ -328,9 +330,11 @@ export function ExploreView() {
               )}
             </div>
           ) : (
-            <div className="mt-3 overflow-x-auto rounded-2xl border border-foreground/10 xl:overflow-visible">
-              <table className="w-full min-w-[760px] text-sm xl:min-w-0">
-                <thead className="border-b border-foreground/10 bg-foreground/[0.02] text-muted">
+            // 표는 640px 아래로 줄이지 않는다 (열이 찌그러져 글자가 세로로 쌓이지 않게) — 더 좁으면 가로 스크롤.
+            // 본문이 충분히 넓으면 머리글 용어 풀이 말풍선이 잘리지 않도록 overflow 를 풀어 둔다.
+            <div className="mt-3 overflow-x-auto rounded-2xl border border-foreground/10 @page-table:overflow-visible">
+              <table className="w-full min-w-[640px] text-sm">
+                <thead className="whitespace-nowrap border-b border-foreground/10 bg-foreground/[0.02] text-muted">
                   <tr>
                     <th className="px-4 py-2.5 text-left font-medium">
                       <Term k="listing" align="left" />
@@ -350,7 +354,8 @@ export function ExploreView() {
                       <th className="px-4 py-2.5 text-right font-medium">개봉·개막</th>
                     )}
                     <th className="px-4 py-2.5 text-center font-medium">등급</th>
-                    <th className="px-4 py-2.5 text-right font-medium">흐름</th>
+                    {/* 흐름(작은 차트)은 본문이 좁으면 빼서 표가 가로로 넘치지 않게 */}
+                    <th className="hidden px-4 py-2.5 text-right font-medium @page-table:table-cell">흐름</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -370,7 +375,7 @@ export function ExploreView() {
           )}
         </section>
 
-        <aside className="self-start lg:sticky lg:top-20">
+        <aside className="self-start @page-split:sticky @page-split:top-20">
           <TopTraded />
         </aside>
       </div>
@@ -402,7 +407,7 @@ function Row({
   return (
     <tr
       onClick={onOpen}
-      className="cursor-pointer border-b border-foreground/5 transition-colors last:border-0 hover:bg-accent/[0.05]"
+      className="cursor-pointer whitespace-nowrap border-b border-foreground/5 transition-colors last:border-0 hover:bg-accent/[0.05]"
     >
       <td className="px-4 py-3">
         <div className="flex items-center gap-2.5">
@@ -410,11 +415,12 @@ function Row({
             className="h-2.5 w-2.5 shrink-0 rounded-full"
             style={{ backgroundColor: CATEGORY_COLOR[l.category] }}
           />
-          <div className="min-w-0">
+          {/* 작품 칸 폭을 묶어 두어 긴 제목·설명이 표를 밀어내지 않게 (넘치면 말줄임) */}
+          <div className="min-w-0 max-w-[15rem]">
             <Link
               href={`/listing/${l.id}`}
               onClick={(e) => e.stopPropagation()}
-              className="font-semibold hover:underline"
+              className="block truncate font-semibold hover:underline"
             >
               {l.title}
             </Link>
@@ -455,7 +461,7 @@ function Row({
           <span className="text-muted">-</span>
         )}
       </td>
-      <td className="px-4 py-3">
+      <td className="hidden px-4 py-3 @page-table:table-cell">
         <div className="flex justify-end">
           <Sparkline data={live.history} base={live.prevClose} />
         </div>

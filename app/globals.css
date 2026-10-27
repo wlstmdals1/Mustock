@@ -37,6 +37,10 @@
   --container-page-lg: 53.75rem;
   --container-page-xl: 55rem;
   --container-page-2xl: 92.5rem;
+  /* 작품 둘러보기: 표(최소 약 880px)가 들어가는 폭 · 테마 카드 6개 한 줄 · 표 옆에 TOP 10 */
+  --container-page-table: 60rem;
+  --container-page-cards: 68.75rem;
+  --container-page-split: 80.625rem;
   --container-page-3xl: 109rem;
 }
 
