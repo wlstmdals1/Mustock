@@ -14,6 +14,7 @@ import { OrderPanel } from "@/app/components/OrderPanel";
 import { HoldingsPanel, OrdersPanel } from "@/app/components/MyPanel";
 import { OrderBar } from "@/app/components/OrderBar";
 import { SECTIONS } from "./sections";
+import { PanelEditor } from "./PanelEditor";
 
 // 작품 페이지 공통 틀: 머리글(제목·가격·메뉴) + 본문 + 주문.
 // 차트·호가(기본 페이지)는 한 화면에 다 들어오게 높이를 창에 맞추고(창이 아주 낮아도 560px 까지는 창에 맞춘다 — 각 창은 안에서 스크롤),
@@ -123,14 +124,18 @@ function ListingHeader({ listing, volume, segment }: { listing: Listing; volume:
         ))}
       </nav>
 
-      <button
-        type="button"
-        onClick={addToCompare}
-        className="ml-auto flex shrink-0 items-center gap-1.5 rounded-full border border-foreground/15 px-3.5 py-1.5 text-sm font-medium hover:bg-accent/[0.06]"
-      >
-        <Columns2 className="h-4 w-4" />
-        비교 차트에 담기
-      </button>
+      <div className="ml-auto flex shrink-0 items-center gap-2">
+        {/* 창 켜고 끄기는 차트·호가 화면에서만 */}
+        {segment === null && <PanelEditor />}
+        <button
+          type="button"
+          onClick={addToCompare}
+          className="flex items-center gap-1.5 rounded-full border border-foreground/15 px-3.5 py-1.5 text-sm font-medium hover:bg-accent/[0.06]"
+        >
+          <Columns2 className="h-4 w-4" />
+          비교 차트에 담기
+        </button>
+      </div>
     </div>
   );
 }

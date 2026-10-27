@@ -8,6 +8,7 @@ import type { Listing } from "@/app/lib/data";
 import type { Range } from "@/app/lib/series";
 import { defaultUnit, MA_COLORS, SUPERTREND, UNIT_LABEL, unitsFor, type Unit } from "@/app/lib/chart";
 import { useChartPrefs } from "@/app/lib/chart-prefs";
+import { usePanelPrefs } from "@/app/lib/panel-prefs";
 import { OrderPanel } from "@/app/components/OrderPanel";
 import { HoldingsPanel, OrdersPanel } from "@/app/components/MyPanel";
 import { OrderBook } from "@/app/components/OrderBook";
@@ -16,47 +17,110 @@ import { ChartToolbar } from "@/app/components/ChartToolbar";
 import { QuotesPanel } from "./QuotesTab";
 
 // 차트·호가: 머리글·메뉴·하단 주문 바는 layout(ListingShell)이 그린다.
-// 넓은 화면(xl)에서는 증권사 화면처럼 한 화면에 다 들어오게: 각 창이 안에서 스크롤
+// 넓은 화면(xl)에서는 증권사 화면처럼 한 화면에 다 들어오게: 각 창이 안에서 스크롤.
+// 어떤 창을 보일지는 머리글의 '패널 편집'에서 고른다 (끈 창의 자리는 남은 창이 나눠 가진다).
 export default function ListingPage() {
   const { id } = useParams<{ id: string }>();
   const { listings } = useMarket();
+  const [show] = usePanelPrefs();
   const listing = listings.find((l) => l.id === id);
   if (!listing) return null;
 
-  // 창 배치 (토스증권처럼 열마다 비율을 맞춘다)
-  //  lg : [차트 / 호가 / 시세·주문내역 | 주문·보유(고정)]
-  //  xl : [차트 / 시세·주문내역 | 호가 | 주문 / 보유]
-  //  2xl: [차트 / 시세 | 호가 | 주문 / 보유 | 주문내역]
+  // 열 구성 (토스증권처럼 열마다 비율을 맞추고, 보이는 창이 없는 열은 뺀다)
+  //  A: 차트 / [시세 · 주문 내역]   B: 호가   C: 주문 / 보유 주식   D: 주문 내역 (2xl 에서만 따로 한 열)
+  //  lg : [A / B | C(고정)]   xl : [A | B | C]   2xl: [A | B | C | D]   좁은 화면: 한 줄로 (주문은 하단 주문 바)
+  const right = show.order || show.holdings;
+  const aXl = show.chart || show.quotes || show.orders;
+  const a2xl = show.chart || show.quotes; // 2xl 에서는 주문 내역이 D 열로 빠진다
+  const below = show.quotes || show.orders || show.holdings; // 차트 아래 묶음 (좁은 화면에서는 보유 주식도 여기)
+  const belowWide = show.quotes || show.orders; // lg 이상에서 묶음에 남는 창
+  const cols = (list: [boolean, string][]) =>
+    list
+      .filter(([on]) => on)
+      .map(([, w]) => w)
+      .join(" ") || "minmax(0,1fr)";
+  const vars = {
+    "--cols-lg": right ? "minmax(0,1fr) 320px" : "minmax(0,1fr)",
+    "--cols-xl": cols([
+      [aXl, "minmax(0,1fr)"],
+      [show.book, aXl ? "340px" : "minmax(0,1.2fr)"],
+      [right, aXl ? "310px" : "minmax(0,1fr)"],
+    ]),
+    "--cols-2xl": cols([
+      [a2xl, "minmax(0,1.5fr)"],
+      [show.book, "minmax(0,1.2fr)"],
+      [right, "minmax(0,1.05fr)"],
+      [show.orders, "minmax(0,1fr)"],
+    ]),
+  } as React.CSSProperties;
+
   return (
-    <div className="mt-3 grid gap-4 lg:grid-cols-[minmax(0,1fr)_320px] xl:min-h-0 xl:flex-1 xl:grid-cols-[minmax(0,1fr)_340px_310px] xl:grid-rows-[minmax(0,1.1fr)_minmax(0,1fr)] xl:gap-3 2xl:grid-cols-[minmax(0,1.5fr)_minmax(0,1.2fr)_minmax(0,1.05fr)_minmax(0,1fr)]">
-      <div className="min-w-0 lg:col-start-1 lg:row-start-1 xl:min-h-0">
-        <ChartCard listing={listing} />
-      </div>
-      <div className="min-w-0 lg:col-start-1 lg:row-start-2 xl:col-start-2 xl:row-span-2 xl:row-start-1 xl:min-h-0">
-        <OrderBook listing={listing} />
-      </div>
-      {/* 차트 아래: 시세 · 주문 내역 (2xl 에서는 묶음을 풀어 주문 내역이 맨 오른쪽 열로) */}
-      <div className="grid min-w-0 items-start gap-4 md:grid-cols-2 lg:col-start-1 lg:row-start-3 xl:row-start-2 xl:min-h-0 xl:grid-rows-[minmax(0,1fr)] xl:items-stretch xl:gap-3 2xl:contents">
-        <div className="min-w-0 xl:flex xl:min-h-0 xl:flex-col 2xl:col-start-1 2xl:row-start-2">
-          <QuotesPanel listing={listing} />
+    <div
+      style={vars}
+      className="mt-3 grid gap-4 lg:grid-cols-[var(--cols-lg)] xl:min-h-0 xl:flex-1 xl:grid-cols-[var(--cols-xl)] xl:grid-rows-[minmax(0,1fr)] xl:gap-3 2xl:grid-cols-[var(--cols-2xl)]"
+    >
+      {/* A: 차트 / 시세 · 주문 내역 */}
+      {aXl && (
+        <div
+          className={`flex min-w-0 flex-col gap-4 lg:col-start-1 lg:row-start-1 xl:col-auto xl:row-auto xl:min-h-0 xl:gap-3 ${a2xl ? "" : "2xl:hidden"}`}
+        >
+          {show.chart && (
+            <div className="min-w-0 xl:min-h-0 xl:flex-[1.1_1_0%]">
+              <ChartCard listing={listing} />
+            </div>
+          )}
+          {below && (
+            <div
+              className={`grid min-w-0 items-start gap-4 md:grid-cols-[repeat(auto-fit,minmax(260px,1fr))] xl:min-h-0 xl:flex-[1_1_0%] xl:grid-rows-[minmax(0,1fr)] xl:items-stretch xl:gap-3 ${
+                belowWide ? "" : "lg:hidden"
+              } ${show.quotes ? "" : "2xl:hidden"}`}
+            >
+              {show.quotes && (
+                <div className="min-w-0 xl:flex xl:min-h-0 xl:flex-col">
+                  <QuotesPanel listing={listing} />
+                </div>
+              )}
+              {show.orders && (
+                <div className="min-w-0 xl:flex xl:min-h-0 xl:flex-col 2xl:hidden">
+                  <OrdersPanel id={id} />
+                </div>
+              )}
+              {show.holdings && (
+                <div className="min-w-0 lg:hidden">
+                  <HoldingsPanel id={id} />
+                </div>
+              )}
+            </div>
+          )}
         </div>
-        <div className="min-w-0 xl:flex xl:min-h-0 xl:flex-col 2xl:col-start-4 2xl:row-span-2 2xl:row-start-1">
+      )}
+      {/* B: 호가 */}
+      {show.book && (
+        <div className="min-w-0 lg:col-start-1 lg:row-start-2 xl:col-auto xl:row-auto xl:min-h-0">
+          <OrderBook listing={listing} />
+        </div>
+      )}
+      {/* C: 주문 + 보유 주식 — 주문은 내용만큼(넘치면 안에서 스크롤), 남는 높이는 보유 주식 */}
+      {right && (
+        <div className="hidden min-w-0 [scrollbar-width:thin] lg:sticky lg:top-20 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:flex lg:max-h-[calc(100dvh-6rem)] lg:flex-col lg:gap-4 lg:self-start lg:overflow-y-auto xl:static xl:col-auto xl:row-auto xl:max-h-none xl:min-h-0 xl:gap-3 xl:self-stretch xl:overflow-visible">
+          {show.order && (
+            <div className="xl:min-h-0 xl:overflow-y-auto xl:rounded-2xl xl:[scrollbar-width:thin]">
+              <OrderPanel id={id} />
+            </div>
+          )}
+          {show.holdings && (
+            <div className="xl:flex xl:min-h-[140px] xl:flex-1 xl:flex-col">
+              <HoldingsPanel id={id} />
+            </div>
+          )}
+        </div>
+      )}
+      {/* D: 주문 내역 (2xl 에서만 따로 한 열) */}
+      {show.orders && (
+        <div className="hidden min-w-0 2xl:flex 2xl:min-h-0 2xl:flex-col">
           <OrdersPanel id={id} />
         </div>
-        {/* 좁은 화면에서는 오른쪽 열이 없으므로 보유 주식을 여기 */}
-        <div className="min-w-0 md:col-span-2 lg:hidden">
-          <HoldingsPanel id={id} />
-        </div>
-      </div>
-      {/* 주문 + 보유 주식: 주문은 내용만큼(넘치면 안에서 스크롤), 남는 높이는 보유 주식 / 좁은 화면은 하단 주문 바 */}
-      <div className="hidden min-w-0 [scrollbar-width:thin] lg:sticky lg:top-20 lg:col-start-2 lg:row-span-3 lg:row-start-1 lg:flex lg:max-h-[calc(100dvh-6rem)] lg:flex-col lg:gap-4 lg:self-start lg:overflow-y-auto xl:static xl:col-start-3 xl:row-span-2 xl:max-h-none xl:min-h-0 xl:gap-3 xl:self-stretch xl:overflow-visible">
-        <div className="xl:min-h-0 xl:overflow-y-auto xl:rounded-2xl xl:[scrollbar-width:thin]">
-          <OrderPanel id={id} />
-        </div>
-        <div className="xl:flex xl:min-h-[140px] xl:flex-1 xl:flex-col">
-          <HoldingsPanel id={id} />
-        </div>
-      </div>
+      )}
     </div>
   );
 }

@@ -1,0 +1,69 @@
+"use client";
+
+// 작품 화면(차트·호가)에서 어떤 창을 보일지 브라우저에 기억한다. 작품을 옮겨 다녀도 같은 배치로 보인다.
+// useSyncExternalStore 로 읽어 서버 렌더(기본값: 모두 보임)와 하이드레이션이 어긋나지 않는다.
+
+import { useCallback, useSyncExternalStore } from "react";
+
+export const PANELS = [
+  { key: "chart", label: "차트" },
+  { key: "quotes", label: "시세" },
+  { key: "book", label: "호가" },
+  { key: "order", label: "주문" },
+  { key: "holdings", label: "보유 주식" },
+  { key: "orders", label: "주문 내역" },
+] as const;
+
+export type PanelKey = (typeof PANELS)[number]["key"];
+export type PanelPrefs = Record<PanelKey, boolean>;
+
+const KEY = "mustock.panels";
+const EVENT = "mustock:panel-prefs";
+export const DEFAULT_PANELS: PanelPrefs = { chart: true, quotes: true, book: true, order: true, holdings: true, orders: true };
+
+let cachedRaw: string | null = null;
+let cached: PanelPrefs = DEFAULT_PANELS;
+
+function read(): PanelPrefs {
+  let raw: string | null = null;
+  try {
+    raw = localStorage.getItem(KEY);
+  } catch {}
+  if (raw === cachedRaw) return cached;
+  cachedRaw = raw;
+  try {
+    const v = raw ? (JSON.parse(raw) as Partial<PanelPrefs>) : {};
+    cached = { ...DEFAULT_PANELS, ...v };
+  } catch {
+    cached = DEFAULT_PANELS;
+  }
+  return cached;
+}
+
+function write(next: PanelPrefs) {
+  try {
+    localStorage.setItem(KEY, JSON.stringify(next));
+  } catch {}
+  window.dispatchEvent(new Event(EVENT));
+}
+
+function subscribe(onChange: () => void) {
+  window.addEventListener(EVENT, onChange);
+  window.addEventListener("storage", onChange); // 다른 탭에서 바꾼 경우
+  return () => {
+    window.removeEventListener(EVENT, onChange);
+    window.removeEventListener("storage", onChange);
+  };
+}
+
+// [보이는 창, 켜기·끄기, 기본값으로] — 창을 하나도 안 남기는 것은 막는다
+export function usePanelPrefs(): [PanelPrefs, (key: PanelKey, on: boolean) => void, () => void] {
+  const prefs = useSyncExternalStore(subscribe, read, () => DEFAULT_PANELS);
+  const toggle = useCallback((key: PanelKey, on: boolean) => {
+    const next = { ...read(), [key]: on };
+    if (!Object.values(next).some(Boolean)) return;
+    write(next);
+  }, []);
+  const reset = useCallback(() => write(DEFAULT_PANELS), []);
+  return [prefs, toggle, reset];
+}
