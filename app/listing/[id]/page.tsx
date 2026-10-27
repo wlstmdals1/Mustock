@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState, type RefObject } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { ChevronLeft, Columns2 } from "lucide-react";
@@ -20,6 +20,7 @@ import { OrderBook } from "@/app/components/OrderBook";
 import { ValueChart } from "@/app/components/ValueChart";
 import { ChartToolbar } from "@/app/components/ChartToolbar";
 import { WorkTabs } from "./WorkTabs";
+import { QuotesPanel } from "./QuotesTab";
 
 export default function ListingPage() {
   const params = useParams<{ id: string }>();
@@ -50,11 +51,12 @@ export default function ListingPage() {
   }
 
   return (
-    <main className="mx-auto w-full max-w-[1600px] flex-1 px-4 pb-6 pt-6 sm:px-8">
+    // 넓은 화면(xl)에서는 증권사 화면처럼 한 화면에 다 들어오게: 높이를 창에 맞추고 각 창이 안에서 스크롤
+    <main className="mx-auto w-full max-w-[1600px] flex-1 px-4 pb-6 pt-4 sm:px-8 xl:flex xl:h-[calc(100dvh-4rem)] xl:flex-none xl:flex-col xl:pb-4">
       <BackLink />
 
       {/* 작품 헤더 */}
-      <div className="mt-3 flex flex-wrap items-start justify-between gap-4">
+      <div className="mt-2 flex flex-wrap items-start justify-between gap-4">
         <div>
           <div className="flex flex-wrap items-center gap-2">
             <span
@@ -71,7 +73,7 @@ export default function ListingPage() {
               </span>
             )}
           </div>
-          <div className="mt-2 flex flex-wrap items-baseline gap-x-5 gap-y-1">
+          <div className="mt-1 flex flex-wrap items-baseline gap-x-5 gap-y-1">
             <PriceHeadline id={id} />
             <span className="text-sm text-muted">
               <Term k="volume" /> <span className="tabular-nums text-foreground">{compactWon(live.volume)}원</span>
@@ -88,17 +90,20 @@ export default function ListingPage() {
         </button>
       </div>
 
-      {/* lg: [차트+호가+탭 | 주문]  xl: [차트(고정) | 호가+탭 | 주문] */}
-      <div className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px] xl:grid-cols-[minmax(0,1fr)_420px_320px]">
-        <div className="min-w-0 xl:sticky xl:top-20 xl:self-start">
+      {/* lg: [차트·호가·탭·시세 | 주문]  xl: [차트 / 탭·시세 | 호가 | 주문] */}
+      <div className="mt-4 grid gap-4 lg:grid-cols-[minmax(0,1fr)_320px] xl:min-h-0 xl:flex-1 xl:grid-cols-[minmax(0,1fr)_380px_320px] xl:grid-rows-[minmax(0,1.1fr)_minmax(0,1fr)] xl:gap-3">
+        <div className="min-w-0 lg:col-start-1 lg:row-start-1 xl:min-h-0">
           <ChartCard listing={listing} />
         </div>
-        <div className="flex min-w-0 flex-col gap-6 lg:col-start-1 xl:col-start-2 xl:row-start-1">
+        <div className="min-w-0 lg:col-start-1 lg:row-start-2 xl:col-start-2 xl:row-span-2 xl:row-start-1 xl:min-h-0">
           <OrderBook listing={listing} />
+        </div>
+        <div className="grid min-w-0 items-start gap-4 lg:col-start-1 lg:row-start-3 xl:row-start-2 xl:min-h-0 xl:grid-cols-2 xl:grid-rows-[minmax(0,1fr)] xl:items-stretch xl:gap-3">
           <WorkTabs listing={listing} />
+          <QuotesPanel listing={listing} />
         </div>
         {/* 넓은 화면: 오른쪽 고정 주문 패널 / 좁은 화면: 하단 고정 주문 바 */}
-        <div className="hidden lg:sticky lg:top-20 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:block lg:self-start xl:col-start-3 xl:row-span-1">
+        <div className="hidden lg:sticky lg:top-20 lg:col-start-2 lg:row-span-3 lg:row-start-1 lg:block lg:self-start xl:static xl:col-start-3 xl:row-span-2 xl:min-h-0 xl:self-stretch xl:overflow-y-auto xl:rounded-2xl xl:[scrollbar-width:thin]">
           <TradePanel id={id} />
         </div>
       </div>
@@ -107,9 +112,22 @@ export default function ListingPage() {
   );
 }
 
+// 요소의 현재 높이 (창 크기가 바뀌면 따라 바뀜)
+function useBoxHeight(ref: RefObject<HTMLElement | null>) {
+  const [h, setH] = useState<number | null>(null);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const ro = new ResizeObserver(([e]) => setH(Math.round(e.contentRect.height)));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [ref]);
+  return h;
+}
+
 function BackLink() {
   return (
-    <Link href="/explore" className="inline-flex items-center text-sm text-muted hover:text-foreground">
+    <Link href="/explore" className="inline-flex items-center self-start text-sm text-muted hover:text-foreground">
       <ChevronLeft className="h-4 w-4" />
       작품 둘러보기
     </Link>
@@ -119,10 +137,12 @@ function BackLink() {
 function ChartCard({ listing }: { listing: Listing }) {
   const { lives } = useMarket();
   const live = lives[listing.id];
+  const chartBox = useRef<HTMLDivElement>(null);
   const [range, setRangeState] = useState<Range>("live");
   const [unit, setUnit] = useState<Unit>("tick");
   const [prefs, setPrefs] = useChartPrefs();
   const { kind, indicators } = prefs;
+  const plotH = useBoxHeight(chartBox);
 
   // 기간을 바꾸면 그 기간에 맞는 봉 단위로 (예: 1년 → 주봉)
   function setRange(r: Range) {
@@ -131,7 +151,7 @@ function ChartCard({ listing }: { listing: Listing }) {
   }
 
   return (
-    <section className="rounded-2xl border border-foreground/10 p-5">
+    <section className="flex flex-col rounded-2xl border border-foreground/10 p-4 xl:h-full">
       <ChartToolbar
         range={range}
         onRange={setRange}
@@ -161,7 +181,8 @@ function ChartCard({ listing }: { listing: Listing }) {
           )}
         </div>
       )}
-      <div className="mt-2">
+      {/* 좁은 화면은 고정 높이, 넓은 화면은 남는 높이를 다 채운다 (위 정보 줄 몫 34px 제외) */}
+      <div ref={chartBox} className="mt-2 h-[334px] overflow-hidden xl:h-auto xl:min-h-0 xl:flex-1">
         <ValueChart
           listing={listing}
           live={live}
@@ -169,10 +190,10 @@ function ChartCard({ listing }: { listing: Listing }) {
           unit={unit}
           kind={kind}
           indicators={indicators}
-          height={420}
+          height={Math.max(140, (plotH ?? 334) - 34)}
         />
       </div>
-      <p className="mt-2 text-xs text-muted">
+      <p className="mt-1 text-[11px] text-muted xl:hidden">
         {range === "live"
           ? `오늘 실시간 가치예요. 점선은 어제 마감 가치, 봉 하나는 12초(${UNIT_LABEL.tick})예요.`
           : `${UNIT_LABEL[unit]} 차트예요. 마지막 봉은 오늘 실시간 값을 반영해요. 차트 모양과 지표는 다른 작품에서도 그대로 유지돼요.`}

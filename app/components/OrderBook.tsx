@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { Listing } from "@/app/lib/data";
 import { mulberry32 } from "@/app/lib/data";
 import { useMarket, type Live } from "@/app/lib/market";
@@ -80,6 +80,18 @@ export function OrderBook({ listing }: { listing: Listing }) {
   const { lives, orders } = useMarket();
   const live = lives[listing.id];
   const [tab, setTab] = useState<Tab>("book");
+  const scrollRef = useRef<HTMLUListElement>(null);
+  const currentRef = useRef<HTMLLIElement>(null);
+  const ready = !!live;
+
+  // 호가 목록은 높이를 고정해 스크롤하고, 처음 열 때 현재가가 가운데 오게 맞춘다
+  useEffect(() => {
+    const box = scrollRef.current;
+    const cur = currentRef.current;
+    if (!box || !cur) return;
+    box.scrollTop = cur.offsetTop - (box.clientHeight - cur.offsetHeight) / 2;
+  }, [tab, listing.id, ready]);
+
   if (!live) return null;
 
   const myOpen = orders.filter((o) => o.listingId === listing.id && o.status === "open" && o.type === "limit");
@@ -94,7 +106,7 @@ export function OrderBook({ listing }: { listing: Listing }) {
   const tone = (p: number) => (p > live.prevClose ? "text-red-600" : p < live.prevClose ? "text-blue-600" : "");
 
   return (
-    <section className="rounded-2xl border border-foreground/10">
+    <section className="flex flex-col rounded-2xl border border-foreground/10 xl:h-full">
       <div className="flex items-center border-b border-foreground/10 px-2">
         {(["book", "trades"] as Tab[]).map((t) => (
           <button
@@ -123,12 +135,12 @@ export function OrderBook({ listing }: { listing: Listing }) {
             <span className="text-center">가격</span>
             <span className="pr-1 text-right">매수 잔량</span>
           </div>
-          <ul className="px-2 py-1 text-sm" aria-label="호가">
+          <ul ref={scrollRef} className="relative max-h-[392px] overflow-y-auto px-2 py-1 text-sm [scrollbar-width:thin] xl:max-h-none xl:min-h-0 xl:flex-1" aria-label="호가">
             {asks.map((a) => (
               <BookRow key={`a${a.price}`} level={a} side="ask" maxQty={maxQty} rate={rateOf(a.price)} tone={tone(a.price)} current={false} onPick={() => pickPrice({ id: listing.id, price: a.price })} />
             ))}
             {/* 매도·매수 호가 사이: 지금 체결되고 있는 가치 */}
-            <li className="my-1 flex items-center justify-center gap-2 rounded-md border border-foreground/30 py-1 text-xs">
+            <li ref={currentRef} className="my-1 flex items-center justify-center gap-2 rounded-md border border-foreground/30 py-1 text-xs">
               <span className="text-muted">현재</span>
               <span className={`font-bold tabular-nums ${tone(live.price)}`}>{groupDigits(live.price)}</span>
               <span className={`tabular-nums ${tone(live.price)}`}>
@@ -186,7 +198,7 @@ function BookRow({
         } ${current ? "outline outline-1 outline-foreground/60" : ""} my-px`}
       >
         {/* 매도 잔량 (왼쪽) */}
-        <span className="relative flex h-7 items-center justify-end pr-1.5">
+        <span className="relative flex h-6 items-center justify-end pr-1.5">
           {ask && (
             <>
               <span className="absolute inset-y-1 right-0 rounded-l bg-blue-600/20" style={{ width }} />
@@ -206,7 +218,7 @@ function BookRow({
           </span>
         </span>
         {/* 매수 잔량 (오른쪽) */}
-        <span className="relative flex h-7 items-center pl-1.5">
+        <span className="relative flex h-6 items-center pl-1.5">
           {!ask && (
             <>
               <span className="absolute inset-y-1 left-0 rounded-r bg-red-600/20" style={{ width }} />
@@ -231,7 +243,7 @@ function Trades({ live }: { live: Live }) {
   const [now] = useState(() => Date.now());
   const rows = tickRows(live, now).slice(0, 20);
   return (
-    <div className="px-3 pb-3">
+    <div className="px-3 pb-3 [scrollbar-width:thin] xl:min-h-0 xl:flex-1 xl:overflow-y-auto">
       <div className="grid grid-cols-3 py-2 text-[11px] text-muted">
         <span>시간</span>
         <span className="text-right">체결가</span>
@@ -253,7 +265,7 @@ function Trades({ live }: { live: Live }) {
         })}
       </ul>
       <p className="mt-2 text-[11px] text-muted">
-        4초마다 체결되는 모의 시세예요. 빨강은 오른 체결, 파랑은 내린 체결이에요. 더 많은 내역은 아래 ‘시세’ 탭에서 볼 수 있어요.
+        4초마다 체결되는 모의 시세예요. 빨강은 오른 체결, 파랑은 내린 체결이에요. 더 많은 내역은 ‘시세’ 창에서 볼 수 있어요.
       </p>
     </div>
   );

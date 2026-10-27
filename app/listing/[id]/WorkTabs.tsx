@@ -12,26 +12,24 @@ import { audienceScore, bookingTrend, dailySeries, outlook } from "@/app/lib/ser
 import { compactWon, groupDigits, people, won } from "@/app/lib/format";
 import { Term } from "@/app/components/Term";
 import { TalkTab } from "./TalkTab";
-import { QuotesTab } from "./QuotesTab";
 
 const TABS = [
   { key: "info", label: "기본 정보" },
-  { key: "quotes", label: "시세" },
   { key: "metrics", label: "투자 지표" },
   { key: "news", label: "뉴스·공시" },
   { key: "talk", label: "관객 토론" },
 ] as const;
 type TabKey = (typeof TABS)[number]["key"];
 
-// 차트 옆(아래)에 놓이는 작품 정보 탭
+// 차트 아래 시세 창 옆에 놓이는 작품 정보 탭
 export function WorkTabs({ listing }: { listing: Listing }) {
   const { lives } = useMarket();
   const live = lives[listing.id];
   const [tab, setTab] = useState<TabKey>("info");
 
   return (
-    <section className="rounded-2xl border border-foreground/10">
-      <div role="tablist" className="flex overflow-x-auto border-b border-foreground/10 px-1">
+    <section className="flex flex-col rounded-2xl border border-foreground/10 xl:min-h-0">
+      <div role="tablist" className="flex shrink-0 overflow-x-auto overflow-y-hidden border-b border-foreground/10 px-1 [scrollbar-width:none]">
         {TABS.map((t) => (
           <button
             key={t.key}
@@ -45,14 +43,13 @@ export function WorkTabs({ listing }: { listing: Listing }) {
           >
             {t.label}
             {tab === t.key && (
-              <span className="absolute inset-x-2 -bottom-px h-0.5 rounded-full bg-foreground" />
+              <span className="absolute inset-x-2 bottom-0 h-0.5 rounded-full bg-foreground" />
             )}
           </button>
         ))}
       </div>
-      <div role="tabpanel" className="p-5">
+      <div role="tabpanel" className="p-5 [scrollbar-width:thin] xl:min-h-0 xl:flex-1 xl:overflow-y-auto">
         {tab === "info" && <InfoTab l={listing} live={live} />}
-        {tab === "quotes" && <QuotesTab listing={listing} live={live} />}
         {tab === "metrics" && <MetricsTab l={listing} live={live} />}
         {tab === "news" && <NewsTab l={listing} live={live} />}
         {tab === "talk" && <TalkTab listing={listing} />}
