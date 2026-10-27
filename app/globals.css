@@ -30,11 +30,12 @@
 
 /* 본문 폭 기준 레이아웃 단계 (@page-lg: 같은 컨테이너 쿼리용).
    오른쪽 사이드 탭을 펼치면 본문이 좁아지므로 화면 폭 대신 본문 폭으로 배치를 바꾼다.
-   값은 화면 lg·xl·2xl 에서 사이드 아이콘 줄(3.5rem)을 뺀 폭 — 탭을 접었을 때는 예전과 같은 배치 */
+   2xl 은 화면 2xl 에서 사이드 아이콘 줄(3.5rem)을 뺀 폭. lg·xl(한 화면 배치 시작)은
+   사이드 탭을 펼친 1280px 화면(본문 약 890px)도 한 화면에 들어오도록 낮춘 값 */
 @theme {
   --container-page-md: 48rem;
-  --container-page-lg: 60.5rem;
-  --container-page-xl: 76.5rem;
+  --container-page-lg: 53.75rem;
+  --container-page-xl: 55rem;
   --container-page-2xl: 92.5rem;
   --container-page-3xl: 109rem;
 }

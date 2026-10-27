@@ -22,7 +22,7 @@ import { PanelEditor } from "./PanelEditor";
 import { MemoButton } from "./MemoButton";
 
 // 작품 페이지 공통 틀: 머리글(제목·가격·메뉴) + 본문 + 주문.
-// 차트·호가(기본 페이지)는 한 화면에 다 들어오게 높이를 창에 맞추고(창이 아주 낮아도 560px 까지는 창에 맞춘다 — 각 창은 안에서 스크롤),
+// 차트·호가(기본 페이지)는 한 화면에 다 들어오게 높이를 창에 맞추고(창이 아주 낮아도 540px 까지는 창에 맞춘다 — 각 창은 안에서 스크롤),
 // 정보 페이지는 오른쪽에 주문 창을 붙인다.
 export function ListingShell({ children }: { children: React.ReactNode }) {
   const { id } = useParams<{ id: string }>();
@@ -52,7 +52,7 @@ export function ListingShell({ children }: { children: React.ReactNode }) {
   return (
     <main
       className={`mx-auto w-full max-w-[1600px] flex-1 px-4 pb-6 pt-3 sm:px-8 ${
-        chart ? "@page-xl:flex @page-xl:h-[max(calc(100dvh-4rem),560px)] @page-xl:flex-none @page-xl:flex-col @page-xl:pb-3" : ""
+        chart ? "@page-xl:flex @page-xl:h-[max(calc(100dvh-4rem),540px)] @page-xl:flex-none @page-xl:flex-col @page-xl:pb-3" : ""
       }`}
     >
       <ListingHeader listing={listing} live={live} segment={segment} />
@@ -190,7 +190,8 @@ function HeaderStats({ listing, live, m }: { listing: Listing; live: Live; m: Mo
   const pressure = buyPressure(live.history);
 
   return (
-    <div className="hidden items-center gap-x-4 text-xs @page-lg:flex">
+    // 1일·52주 범위는 본문 1000px 부터, 거래 규모·체결강도는 1240px 부터 (좁을 때 머리글이 두 줄로 늘지 않게)
+    <div className="hidden items-center gap-x-4 text-xs @min-[1000px]:flex">
       <div className="grid grid-cols-[auto_auto_64px_auto] items-center gap-x-2 gap-y-1 tabular-nums">
         <span className="text-muted">1일 범위</span>
         <span className="text-right">{m.amount(dayLo)}</span>
@@ -201,8 +202,9 @@ function HeaderStats({ listing, live, m }: { listing: Listing; live: Live; m: Mo
         <RangeBar lo={yearLo} hi={yearHi} value={live.price} />
         <span>{m.amount(yearHi)}</span>
       </div>
-      <span aria-hidden className="h-8 w-px bg-foreground/10" />
-      <div className="grid grid-cols-[auto_auto] gap-x-3 gap-y-1 tabular-nums">
+      {/* 거래 규모·체결강도는 본문이 넉넉할 때만 (사이드 탭을 펼쳐 좁아지면 머리글이 두 줄로 늘지 않게) */}
+      <span aria-hidden className="hidden h-8 w-px bg-foreground/10 @min-[1240px]:block" />
+      <div className="hidden grid-cols-[auto_auto] gap-x-3 gap-y-1 tabular-nums @min-[1240px]:grid">
         <span className="text-muted">
           <Term k="volume" />
         </span>
