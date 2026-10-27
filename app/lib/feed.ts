@@ -80,7 +80,7 @@ export function newsFor(l: Listing, live: Live): NewsItem[] {
       id: "d-budget",
       kind: "공시",
       title: `[공시] 제작비 추정치 ${l.info.budget.toLocaleString("ko-KR")}억 원 반영`,
-      body: "투자 지표 탭의 손익분기·수익률 예상에 쓰이는 값이에요.",
+      body: "‘투자 지표’의 손익분기·수익률 예상에 쓰이는 값이에요.",
       impact: "중립",
       hoursAgo: 72,
     });

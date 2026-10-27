@@ -169,7 +169,7 @@ export function TradePanel({
             type="button"
             onClick={() => changeSide(s)}
             aria-pressed={side === s}
-            className={`relative flex-1 py-3.5 font-bold transition-colors ${
+            className={`relative flex-1 font-bold transition-colors ${embedded ? "py-2.5" : "py-3.5"} ${
               side === s ? SIDE_STYLE[s].text : "text-muted hover:text-foreground"
             }`}
           >
@@ -184,7 +184,7 @@ export function TradePanel({
         )}
       </div>
 
-      <div className="flex flex-col gap-4 p-4">
+      <div className={`flex flex-col p-4 ${embedded ? "gap-3" : "gap-4"}`}>
         {/* 얼마에 */}
         <div>
           <div className="mb-1.5 flex items-center justify-between text-sm">

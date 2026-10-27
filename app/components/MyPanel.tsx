@@ -10,7 +10,6 @@ import { dateText, timeText } from "@/app/lib/quotes";
 import { TERMS } from "@/app/lib/terms";
 import { Row } from "./TradePanel";
 
-type Tab = "holding" | "orders";
 type OrderTab = "open" | "done" | "stop";
 
 const ORDER_TABS: { key: OrderTab; label: string }[] = [
@@ -21,43 +20,41 @@ const ORDER_TABS: { key: OrderTab; label: string }[] = [
 
 const toneOf = (v: number) => (v > 0 ? "text-red-600" : v < 0 ? "text-blue-600" : "");
 
-// 주문 패널 아래: 내 보유 주식 · 주문 내역
-export function MyPanel({ id }: { id: string }) {
+// 내 보유 주식 창
+export function HoldingsPanel({ id }: { id: string }) {
+  return (
+    <MyPanel title="보유 주식">
+      <Holdings id={id} />
+    </MyPanel>
+  );
+}
+
+// 주문 내역 창
+export function OrdersPanel({ id }: { id: string }) {
+  return (
+    <MyPanel title="주문 내역">
+      <OrderHistory id={id} />
+    </MyPanel>
+  );
+}
+
+// 공통 틀: 제목 + 안에서 스크롤되는 본문 (로그인 전에는 안내만)
+function MyPanel({ title, children }: { title: string; children: React.ReactNode }) {
   const { user } = useAuth();
   const pathname = usePathname();
-  const [tab, setTab] = useState<Tab>("holding");
-
   return (
-    <section className="flex flex-col rounded-2xl border border-foreground/10 bg-background xl:min-h-0 xl:flex-1">
-      <div role="tablist" className="flex shrink-0 gap-1 border-b border-foreground/10 px-2">
-        {(["holding", "orders"] as Tab[]).map((t) => (
-          <button
-            key={t}
-            role="tab"
-            type="button"
-            aria-selected={tab === t}
-            onClick={() => setTab(t)}
-            className={`relative px-2.5 py-3 text-sm font-semibold transition-colors ${
-              tab === t ? "text-foreground" : "text-muted hover:text-foreground"
-            }`}
-          >
-            {t === "holding" ? "보유 주식" : "주문 내역"}
-            {tab === t && <span className="absolute inset-x-2 -bottom-px h-0.5 rounded-full bg-foreground" />}
-          </button>
-        ))}
-      </div>
+    <section className="flex min-w-0 flex-col rounded-2xl border border-foreground/10 bg-background xl:min-h-0 xl:flex-1">
+      <h2 className="shrink-0 border-b border-foreground/10 px-4 py-3 text-sm font-semibold">{title}</h2>
       <div className="p-4 [scrollbar-width:thin] xl:min-h-0 xl:flex-1 xl:overflow-y-auto">
-        {!user ? (
+        {user ? (
+          children
+        ) : (
           <p className="py-6 text-center text-sm text-muted">
             <Link href={`/login?next=${encodeURIComponent(pathname)}`} className="font-semibold text-foreground underline-offset-2 hover:underline">
               로그인
             </Link>
-            하면 {tab === "holding" ? "보유 주식" : "주문 내역"}을 볼 수 있어요.
+            하면 {title}을 볼 수 있어요.
           </p>
-        ) : tab === "holding" ? (
-          <Holdings id={id} />
-        ) : (
-          <OrderHistory id={id} />
         )}
       </div>
     </section>
@@ -123,9 +120,9 @@ function Holdings({ id }: { id: string }) {
       {/* 보유 작품 전체 */}
       {all.length > 0 && (
         <div>
-          <div className="mb-1.5 flex items-baseline justify-between text-xs">
-            <span className="font-semibold text-muted">내 보유 작품 {all.length}</span>
-            <span className="tabular-nums text-muted">
+          <div className="mb-1.5 flex flex-wrap items-baseline justify-between gap-x-2 text-xs">
+            <span className="whitespace-nowrap font-semibold text-muted">내 보유 작품 {all.length}</span>
+            <span className="whitespace-nowrap tabular-nums text-muted">
               총 {won(totalValue)}{" "}
               <span className={toneOf(totalPl)}>
                 {signed(totalPl)}원 ({pct(totalCost > 0 ? (totalPl / totalCost) * 100 : 0)})
@@ -179,7 +176,7 @@ function OrderHistory({ id }: { id: string }) {
 
   return (
     <div className="flex flex-col gap-3">
-      <div className="flex items-center justify-between gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex rounded-lg bg-foreground/[0.05] p-0.5 text-xs">
           {ORDER_TABS.map((t) => (
             <button

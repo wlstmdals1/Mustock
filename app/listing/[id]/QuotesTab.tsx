@@ -22,7 +22,7 @@ export function QuotesPanel({ listing }: { listing: Listing }) {
   const mounted = useSyncExternalStore(noSubscribe, () => true, () => false);
 
   return (
-    <section className="flex flex-col rounded-2xl border border-foreground/10 xl:min-h-0">
+    <section className="flex flex-col rounded-2xl border border-foreground/10 xl:min-h-0 xl:flex-1">
       <h2 className="border-b border-foreground/10 px-5 py-3.5 text-sm font-semibold">시세</h2>
       <div className="flex flex-col p-5 [scrollbar-width:thin] xl:min-h-0 xl:flex-1 xl:overflow-y-auto">
         {mounted && live ? (
