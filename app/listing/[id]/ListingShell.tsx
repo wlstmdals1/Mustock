@@ -1,14 +1,15 @@
 "use client";
 
-import { useMemo } from "react";
+import { useEffect, useMemo } from "react";
 import Link from "next/link";
 import { useParams, useRouter, useSelectedLayoutSegment } from "next/navigation";
-import { ChevronLeft, Columns2 } from "lucide-react";
+import { ChevronLeft, Columns2, Heart } from "lucide-react";
 import { useMarket, type Live } from "@/app/lib/market";
 import { CATEGORY_COLOR, type Listing } from "@/app/lib/data";
 import { groupDigits, won } from "@/app/lib/format";
 import { dailySeries } from "@/app/lib/series";
 import { compareHref, loadCompare, saveCompare, withAdded } from "@/app/lib/compare";
+import { pushRecent, resolveWatch, useWatchlist } from "@/app/lib/lists";
 import { useCurrency, useMoney, usd, USD_KRW, type Currency, type Money } from "@/app/lib/currency";
 import { Term } from "@/app/components/Term";
 import { changeClass } from "@/app/components/ChangeBadge";
@@ -30,6 +31,12 @@ export function ListingShell({ children }: { children: React.ReactNode }) {
   const listing = listings.find((l) => l.id === id);
   const live = lives[id];
   const chart = segment === null;
+  const found = Boolean(listing);
+
+  // 사이드 탭 '최근 본'에 남긴다
+  useEffect(() => {
+    if (found) pushRecent(id);
+  }, [id, found]);
 
   if (!listing || !live) {
     return (
@@ -45,7 +52,7 @@ export function ListingShell({ children }: { children: React.ReactNode }) {
   return (
     <main
       className={`mx-auto w-full max-w-[1600px] flex-1 px-4 pb-6 pt-3 sm:px-8 ${
-        chart ? "xl:flex xl:h-[max(calc(100dvh-4rem),560px)] xl:flex-none xl:flex-col xl:pb-3" : ""
+        chart ? "@page-xl:flex @page-xl:h-[max(calc(100dvh-4rem),560px)] @page-xl:flex-none @page-xl:flex-col @page-xl:pb-3" : ""
       }`}
     >
       <ListingHeader listing={listing} live={live} segment={segment} />
@@ -53,9 +60,9 @@ export function ListingShell({ children }: { children: React.ReactNode }) {
       {chart ? (
         children
       ) : (
-        <div className="mt-4 grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_320px]">
+        <div className="mt-4 grid items-start gap-4 @page-lg:grid-cols-[minmax(0,1fr)_320px]">
           <div className="min-w-0">{children}</div>
-          <div className="hidden min-w-0 [scrollbar-width:thin] lg:sticky lg:top-20 lg:flex lg:max-h-[calc(100dvh-6rem)] lg:flex-col lg:gap-4 lg:overflow-y-auto">
+          <div className="hidden min-w-0 [scrollbar-width:thin] @page-lg:sticky @page-lg:top-20 @page-lg:flex @page-lg:max-h-[calc(100dvh-6rem)] @page-lg:flex-col @page-lg:gap-4 @page-lg:overflow-y-auto">
             <OrderPanel id={id} />
             <HoldingsPanel id={id} />
             <OrdersPanel id={id} />
@@ -144,6 +151,7 @@ function ListingHeader({ listing, live, segment }: { listing: Listing; live: Liv
             >
               <Columns2 className="h-4 w-4" />
             </button>
+            <WatchButton listing={listing} />
             <CurrencyToggle />
           </div>
         </div>
@@ -182,7 +190,7 @@ function HeaderStats({ listing, live, m }: { listing: Listing; live: Live; m: Mo
   const pressure = buyPressure(live.history);
 
   return (
-    <div className="hidden items-center gap-x-4 text-xs lg:flex">
+    <div className="hidden items-center gap-x-4 text-xs @page-lg:flex">
       <div className="grid grid-cols-[auto_auto_64px_auto] items-center gap-x-2 gap-y-1 tabular-nums">
         <span className="text-muted">1일 범위</span>
         <span className="text-right">{m.amount(dayLo)}</span>
@@ -216,6 +224,28 @@ function RangeBar({ lo, hi, value }: { lo: number; hi: number; value: number }) 
         style={{ left: `${pos * 100}%` }}
       />
     </span>
+  );
+}
+
+// ♡ 관심 작품 담기·빼기 (홈 대시보드·사이드 탭과 같은 목록)
+function WatchButton({ listing }: { listing: Listing }) {
+  const { listings, lives } = useMarket();
+  const [picked, setPicked] = useWatchlist();
+  const ids = resolveWatch(picked, listings.filter((l) => lives[l.id]));
+  const on = ids.includes(listing.id);
+  return (
+    <button
+      type="button"
+      onClick={() => setPicked(on ? ids.filter((x) => x !== listing.id) : [...ids, listing.id])}
+      aria-pressed={on}
+      aria-label={on ? "관심 작품에서 빼기" : "관심 작품에 담기"}
+      title={on ? "관심 작품에서 빼기" : "관심 작품에 담기"}
+      className={`flex h-9 w-9 items-center justify-center rounded-xl bg-foreground/[0.06] hover:bg-foreground/[0.1] ${
+        on ? "text-red-500" : "text-muted hover:text-foreground"
+      }`}
+    >
+      <Heart className={`h-4 w-4 ${on ? "fill-current" : ""}`} />
+    </button>
   );
 }
 

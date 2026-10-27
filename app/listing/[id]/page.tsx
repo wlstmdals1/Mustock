@@ -28,7 +28,7 @@ export default function ListingPage() {
 
   // 열 구성 (토스증권처럼 열마다 비율을 맞추고, 보이는 창이 없는 열은 뺀다)
   //  A: 차트 / [시세 · 주문 내역]   B: 호가   C: 주문 / 보유 주식   D: 주문 내역 (2xl 에서만 따로 한 열)
-  //  lg : [A / B | C(고정)]   xl : [A | B | C]   2xl: [A | B | C | D]   좁은 화면: 한 줄로 (주문은 하단 주문 바)
+  //  lg : [A / B | C(고정)]   xl : [A | B | C]   @page-2xl: [A | B | C | D]   좁은 화면: 한 줄로 (주문은 하단 주문 바)
   const right = show.order || show.holdings;
   const aXl = show.chart || show.quotes || show.orders;
   const a2xl = show.chart || show.quotes; // 2xl 에서는 주문 내역이 D 열로 빠진다
@@ -57,36 +57,36 @@ export default function ListingPage() {
   return (
     <div
       style={vars}
-      className="mt-3 grid gap-4 lg:grid-cols-[var(--cols-lg)] xl:min-h-0 xl:flex-1 xl:grid-cols-[var(--cols-xl)] xl:grid-rows-[minmax(0,1fr)] xl:gap-3 2xl:grid-cols-[var(--cols-2xl)]"
+      className="mt-3 grid gap-4 @page-lg:grid-cols-[var(--cols-lg)] @page-xl:min-h-0 @page-xl:flex-1 @page-xl:grid-cols-[var(--cols-xl)] @page-xl:grid-rows-[minmax(0,1fr)] @page-xl:gap-3 @page-2xl:grid-cols-[var(--cols-2xl)]"
     >
       {/* A: 차트 / 시세 · 주문 내역 */}
       {aXl && (
         <div
-          className={`flex min-w-0 flex-col gap-4 lg:col-start-1 lg:row-start-1 xl:col-auto xl:row-auto xl:min-h-0 xl:gap-3 ${a2xl ? "" : "2xl:hidden"}`}
+          className={`flex min-w-0 flex-col gap-4 @page-lg:col-start-1 @page-lg:row-start-1 @page-xl:col-auto @page-xl:row-auto @page-xl:min-h-0 @page-xl:gap-3 ${a2xl ? "" : "@page-2xl:hidden"}`}
         >
           {show.chart && (
-            <div className="min-w-0 xl:min-h-0 xl:flex-[1.1_1_0%]">
+            <div className="min-w-0 @page-xl:min-h-0 @page-xl:flex-[1.1_1_0%]">
               <ChartCard listing={listing} />
             </div>
           )}
           {below && (
             <div
-              className={`grid min-w-0 items-start gap-4 md:grid-cols-[repeat(auto-fit,minmax(260px,1fr))] xl:min-h-0 xl:flex-[1_1_0%] xl:grid-rows-[minmax(0,1fr)] xl:items-stretch xl:gap-3 ${
-                belowWide ? "" : "lg:hidden"
-              } ${show.quotes ? "" : "2xl:hidden"}`}
+              className={`grid min-w-0 items-start gap-4 @page-md:grid-cols-[repeat(auto-fit,minmax(260px,1fr))] @page-xl:min-h-0 @page-xl:flex-[1_1_0%] @page-xl:grid-rows-[minmax(0,1fr)] @page-xl:items-stretch @page-xl:gap-3 ${
+                belowWide ? "" : "@page-lg:hidden"
+              } ${show.quotes ? "" : "@page-2xl:hidden"}`}
             >
               {show.quotes && (
-                <div className="min-w-0 xl:flex xl:min-h-0 xl:flex-col">
+                <div className="min-w-0 @page-xl:flex @page-xl:min-h-0 @page-xl:flex-col">
                   <QuotesPanel listing={listing} />
                 </div>
               )}
               {show.orders && (
-                <div className="min-w-0 xl:flex xl:min-h-0 xl:flex-col 2xl:hidden">
+                <div className="min-w-0 @page-xl:flex @page-xl:min-h-0 @page-xl:flex-col @page-2xl:hidden">
                   <OrdersPanel id={id} />
                 </div>
               )}
               {show.holdings && (
-                <div className="min-w-0 lg:hidden">
+                <div className="min-w-0 @page-lg:hidden">
                   <HoldingsPanel id={id} />
                 </div>
               )}
@@ -96,20 +96,20 @@ export default function ListingPage() {
       )}
       {/* B: 호가 */}
       {show.book && (
-        <div className="min-w-0 lg:col-start-1 lg:row-start-2 xl:col-auto xl:row-auto xl:min-h-0">
+        <div className="min-w-0 @page-lg:col-start-1 @page-lg:row-start-2 @page-xl:col-auto @page-xl:row-auto @page-xl:min-h-0">
           <OrderBook listing={listing} />
         </div>
       )}
       {/* C: 주문 + 보유 주식 — 주문은 내용만큼(넘치면 안에서 스크롤), 남는 높이는 보유 주식 */}
       {right && (
-        <div className="hidden min-w-0 [scrollbar-width:thin] lg:sticky lg:top-20 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:flex lg:max-h-[calc(100dvh-6rem)] lg:flex-col lg:gap-4 lg:self-start lg:overflow-y-auto xl:static xl:col-auto xl:row-auto xl:max-h-none xl:min-h-0 xl:gap-3 xl:self-stretch xl:overflow-visible">
+        <div className="hidden min-w-0 [scrollbar-width:thin] @page-lg:sticky @page-lg:top-20 @page-lg:col-start-2 @page-lg:row-span-2 @page-lg:row-start-1 @page-lg:flex @page-lg:max-h-[calc(100dvh-6rem)] @page-lg:flex-col @page-lg:gap-4 @page-lg:self-start @page-lg:overflow-y-auto @page-xl:static @page-xl:col-auto @page-xl:row-auto @page-xl:max-h-none @page-xl:min-h-0 @page-xl:gap-3 @page-xl:self-stretch @page-xl:overflow-visible">
           {show.order && (
-            <div className="xl:min-h-0 xl:overflow-y-auto xl:rounded-2xl xl:[scrollbar-width:thin]">
+            <div className="@page-xl:min-h-0 @page-xl:overflow-y-auto @page-xl:rounded-2xl @page-xl:[scrollbar-width:thin]">
               <OrderPanel id={id} />
             </div>
           )}
           {show.holdings && (
-            <div className="xl:flex xl:min-h-[140px] xl:flex-1 xl:flex-col">
+            <div className="@page-xl:flex @page-xl:min-h-[140px] @page-xl:flex-1 @page-xl:flex-col">
               <HoldingsPanel id={id} />
             </div>
           )}
@@ -117,7 +117,7 @@ export default function ListingPage() {
       )}
       {/* D: 주문 내역 (2xl 에서만 따로 한 열) */}
       {show.orders && (
-        <div className="hidden min-w-0 2xl:flex 2xl:min-h-0 2xl:flex-col">
+        <div className="hidden min-w-0 @page-2xl:flex @page-2xl:min-h-0 @page-2xl:flex-col">
           <OrdersPanel id={id} />
         </div>
       )}
@@ -162,7 +162,7 @@ function ChartCard({ listing }: { listing: Listing }) {
         aria-modal={expanded || undefined}
         role={expanded ? "dialog" : undefined}
         className={`flex flex-col rounded-2xl border border-foreground/10 bg-background p-4 ${
-          expanded ? "fixed inset-2 z-50 shadow-2xl sm:inset-6" : "xl:h-full"
+          expanded ? "fixed inset-2 z-50 shadow-2xl sm:inset-6" : "@page-xl:h-full"
         }`}
       >
         <div className="flex items-start gap-2">
@@ -208,7 +208,7 @@ function ChartCard({ listing }: { listing: Listing }) {
           </div>
         )}
         {/* 좁은 화면은 고정 높이, 넓은 화면은 남는 높이를 다 채운다 (차트가 정보 줄을 뺀 실제 높이를 재서 그린다) */}
-        <div className={`mt-2 ${expanded ? "min-h-0 flex-1" : "h-[334px] xl:h-auto xl:min-h-0 xl:flex-1"}`}>
+        <div className={`mt-2 ${expanded ? "min-h-0 flex-1" : "h-[334px] @page-xl:h-auto @page-xl:min-h-0 @page-xl:flex-1"}`}>
           <ValueChart
             listing={listing}
             live={live}
@@ -220,7 +220,7 @@ function ChartCard({ listing }: { listing: Listing }) {
             fill
           />
         </div>
-        <p className={`mt-1 text-[11px] text-muted ${expanded ? "" : "xl:hidden"}`}>
+        <p className={`mt-1 text-[11px] text-muted ${expanded ? "" : "@page-xl:hidden"}`}>
           {range === "live"
             ? `오늘 실시간 가치예요. 점선은 어제 마감 가치, 봉 하나는 12초(${UNIT_LABEL.tick})예요.`
             : `${UNIT_LABEL[unit]} 차트예요. 마지막 봉은 오늘 실시간 값을 반영해요. 차트 모양과 지표는 다른 작품에서도 그대로 유지돼요.`}

@@ -44,9 +44,9 @@ function MyPanel({ title, children }: { title: string; children: React.ReactNode
   const { user } = useAuth();
   const pathname = usePathname();
   return (
-    <section className="flex min-w-0 flex-col rounded-2xl border border-foreground/10 bg-background xl:min-h-0 xl:flex-1">
+    <section className="flex min-w-0 flex-col rounded-2xl border border-foreground/10 bg-background @page-xl:min-h-0 @page-xl:flex-1">
       <h2 className="shrink-0 border-b border-foreground/10 px-4 py-3 text-sm font-semibold">{title}</h2>
-      <div className="p-4 [scrollbar-width:thin] xl:min-h-0 xl:flex-1 xl:overflow-y-auto">
+      <div className="p-4 [scrollbar-width:thin] @page-xl:min-h-0 @page-xl:flex-1 @page-xl:overflow-y-auto">
         {user ? (
           children
         ) : (

@@ -35,7 +35,7 @@ export function PanelEditor() {
       >
         <LayoutGrid className="h-4 w-4" />
         {/* 머리글이 한 줄에 들어오도록 아주 넓은 화면에서만 글자까지 */}
-        <span className="hidden min-[1800px]:inline">패널 편집</span>
+        <span className="hidden @page-3xl:inline">패널 편집</span>
         <ChevronDown className={`h-3.5 w-3.5 transition-transform ${open ? "rotate-180" : ""}`} />
       </button>
       {open && (

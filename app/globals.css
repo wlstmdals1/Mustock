@@ -28,11 +28,23 @@
   --font-mono: var(--font-geist-mono);
 }
 
+/* 본문 폭 기준 레이아웃 단계 (@page-lg: 같은 컨테이너 쿼리용).
+   오른쪽 사이드 탭을 펼치면 본문이 좁아지므로 화면 폭 대신 본문 폭으로 배치를 바꾼다.
+   값은 화면 lg·xl·2xl 에서 사이드 아이콘 줄(3.5rem)을 뺀 폭 — 탭을 접었을 때는 예전과 같은 배치 */
+@theme {
+  --container-page-md: 48rem;
+  --container-page-lg: 60.5rem;
+  --container-page-xl: 76.5rem;
+  --container-page-2xl: 92.5rem;
+  --container-page-3xl: 109rem;
+}
+
 body {
   background: var(--background);
   color: var(--foreground);
   font-family: Arial, Helvetica, sans-serif;
-  transition: background-color 0.3s ease, color 0.3s ease;
+  /* padding-right: 사이드 탭을 펼치고 접을 때 본문이 옆으로 밀리는 애니메이션 */
+  transition: background-color 0.3s ease, color 0.3s ease, padding-right 0.3s ease;
 }
 
 /* Fun animations */

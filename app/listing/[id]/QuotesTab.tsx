@@ -23,9 +23,9 @@ export function QuotesPanel({ listing }: { listing: Listing }) {
   const mounted = useSyncExternalStore(noSubscribe, () => true, () => false);
 
   return (
-    <section className="flex flex-col rounded-2xl border border-foreground/10 xl:min-h-0 xl:flex-1">
+    <section className="flex flex-col rounded-2xl border border-foreground/10 @page-xl:min-h-0 @page-xl:flex-1">
       <h2 className="border-b border-foreground/10 px-5 py-3.5 text-sm font-semibold">시세</h2>
-      <div className="flex flex-col p-5 [scrollbar-width:thin] xl:min-h-0 xl:flex-1 xl:overflow-y-auto">
+      <div className="flex flex-col p-5 [scrollbar-width:thin] @page-xl:min-h-0 @page-xl:flex-1 @page-xl:overflow-y-auto">
         {mounted && live ? (
           <QuotesTab listing={listing} live={live} />
         ) : (
@@ -74,7 +74,7 @@ function TickTable({ live }: { live: Live }) {
 
   return (
     <>
-      <div className="mt-3 max-h-[480px] overflow-y-auto rounded-xl border border-foreground/10 [scrollbar-width:thin] xl:max-h-none xl:min-h-0 xl:flex-1">
+      <div className="mt-3 max-h-[480px] overflow-y-auto rounded-xl border border-foreground/10 [scrollbar-width:thin] @page-xl:max-h-none @page-xl:min-h-0 @page-xl:flex-1">
         <table className="w-full whitespace-nowrap text-xs tabular-nums">
           <thead className="sticky top-0 bg-background text-muted">
             <tr className="border-b border-foreground/10">
@@ -109,7 +109,7 @@ function TickTable({ live }: { live: Live }) {
           </tbody>
         </table>
       </div>
-      <p className="mt-2 text-[11px] text-muted xl:hidden">
+      <p className="mt-2 text-[11px] text-muted @page-xl:hidden">
         4초마다 체결이 생기는 모의 시세예요. 전일비·등락률은 어제 마감 가치 기준이고, 체결량 색은 직전 체결보다 오르면 빨강·내리면 파랑이에요.
         거래량은 그 시각까지의 오늘 누적이에요.
       </p>
@@ -133,7 +133,7 @@ function DayTable({ listing, live }: { listing: Listing; live: Live }) {
           시가·고가·저가 함께 보기
         </label>
       </div>
-      <div className="mt-2 max-h-[480px] overflow-auto rounded-xl border border-foreground/10 [scrollbar-width:thin] xl:max-h-none xl:min-h-0 xl:flex-1">
+      <div className="mt-2 max-h-[480px] overflow-auto rounded-xl border border-foreground/10 [scrollbar-width:thin] @page-xl:max-h-none @page-xl:min-h-0 @page-xl:flex-1">
         <table className="w-full whitespace-nowrap text-xs tabular-nums">
           <thead className="sticky top-0 bg-background text-muted">
             <tr className="border-b border-foreground/10">
@@ -184,7 +184,7 @@ function DayTable({ listing, live }: { listing: Listing; live: Live }) {
           </button>
         )}
       </div>
-      <p className="mt-2 text-[11px] text-muted xl:hidden">
+      <p className="mt-2 text-[11px] text-muted @page-xl:hidden">
         오늘 행은 실시간 값이에요. 과거 시세는 거래를 시작한 날부터의 모의 데이터예요.
       </p>
     </>

@@ -46,7 +46,7 @@ export function OrderBar({ id }: { id: string }) {
   return (
     <>
       <div
-        className="fixed inset-x-0 bottom-0 z-30 border-t border-foreground/10 bg-background/95 px-4 pt-3 backdrop-blur lg:hidden"
+        className="fixed inset-x-0 bottom-0 z-30 border-t border-foreground/10 bg-background/95 px-4 pt-3 backdrop-blur @page-lg:hidden"
         style={{ paddingBottom: "calc(env(safe-area-inset-bottom, 0px) + 12px)" }}
       >
         <div className="mx-auto flex max-w-3xl items-center gap-3">
@@ -77,7 +77,7 @@ export function OrderBar({ id }: { id: string }) {
       </div>
 
       {open && (
-        <div className="fixed inset-0 z-40 flex items-end justify-center bg-black/50 lg:hidden" onClick={close}>
+        <div className="fixed inset-0 z-40 flex items-end justify-center bg-black/50 @page-lg:hidden" onClick={close}>
           <div
             role="dialog"
             aria-modal="true"

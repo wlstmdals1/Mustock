@@ -108,7 +108,7 @@ export function OrderBook({ listing }: { listing: Listing }) {
   const tone = (p: number) => (p > live.prevClose ? "text-red-600" : p < live.prevClose ? "text-blue-600" : "");
 
   return (
-    <section className="flex flex-col rounded-2xl border border-foreground/10 xl:h-full">
+    <section className="flex flex-col rounded-2xl border border-foreground/10 @page-xl:h-full">
       <div className="flex items-center border-b border-foreground/10 px-2">
         {(["book", "trades"] as Tab[]).map((t) => (
           <button
@@ -137,7 +137,7 @@ export function OrderBook({ listing }: { listing: Listing }) {
             <span className="text-center">가격</span>
             <span className="pr-1 text-right">매수 잔량</span>
           </div>
-          <ul ref={scrollRef} className="relative max-h-[392px] overflow-y-auto px-2 py-1 text-sm [scrollbar-width:thin] xl:max-h-none xl:min-h-0 xl:flex-1" aria-label="호가">
+          <ul ref={scrollRef} className="relative max-h-[392px] overflow-y-auto px-2 py-1 text-sm [scrollbar-width:thin] @page-xl:max-h-none @page-xl:min-h-0 @page-xl:flex-1" aria-label="호가">
             {asks.map((a) => (
               <BookRow key={`a${a.price}`} level={a} side="ask" maxQty={maxQty} rate={rateOf(a.price)} tone={tone(a.price)} current={false} onPick={() => pickPrice({ id: listing.id, price: a.price })} />
             ))}
@@ -247,7 +247,7 @@ function Trades({ live }: { live: Live }) {
   const [now] = useState(() => Date.now());
   const rows = tickRows(live, now).slice(0, 20);
   return (
-    <div className="px-3 pb-3 [scrollbar-width:thin] xl:min-h-0 xl:flex-1 xl:overflow-y-auto">
+    <div className="px-3 pb-3 [scrollbar-width:thin] @page-xl:min-h-0 @page-xl:flex-1 @page-xl:overflow-y-auto">
       <div className="grid grid-cols-3 py-2 text-[11px] text-muted">
         <span>시간</span>
         <span className="text-right">체결가</span>
