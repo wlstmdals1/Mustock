@@ -16,7 +16,7 @@ import { OrderBar } from "@/app/components/OrderBar";
 import { SECTIONS } from "./sections";
 
 // 작품 페이지 공통 틀: 머리글(제목·가격·메뉴) + 본문 + 주문.
-// 차트·호가(기본 페이지)는 한 화면에 다 들어오게 높이를 창에 맞추고(창이 아주 낮으면 740px 까지만 줄여 주문 창이 잘리지 않게),
+// 차트·호가(기본 페이지)는 한 화면에 다 들어오게 높이를 창에 맞추고(창이 아주 낮아도 560px 까지는 창에 맞춘다 — 각 창은 안에서 스크롤),
 // 정보 페이지는 오른쪽에 주문 창을 붙인다.
 export function ListingShell({ children }: { children: React.ReactNode }) {
   const { id } = useParams<{ id: string }>();
@@ -39,11 +39,10 @@ export function ListingShell({ children }: { children: React.ReactNode }) {
 
   return (
     <main
-      className={`mx-auto w-full max-w-[1600px] flex-1 px-4 pb-6 pt-4 sm:px-8 ${
-        chart ? "xl:flex xl:h-[max(calc(100dvh-4rem),740px)] xl:flex-none xl:flex-col xl:pb-4" : ""
+      className={`mx-auto w-full max-w-[1600px] flex-1 px-4 pb-6 pt-3 sm:px-8 ${
+        chart ? "xl:flex xl:h-[max(calc(100dvh-4rem),560px)] xl:flex-none xl:flex-col xl:pb-3" : ""
       }`}
     >
-      <BackLink />
       <ListingHeader listing={listing} volume={live.volume} segment={segment} />
 
       {chart ? (
@@ -79,11 +78,20 @@ function ListingHeader({ listing, volume, segment }: { listing: Listing; volume:
   }
 
   return (
-    <div className="mt-2 flex flex-wrap items-end gap-x-8 gap-y-3">
-      <div>
+    // 한 줄 머리글: [← 제목 · 정보 · 가격 · 거래 규모] [메뉴] [비교 차트에 담기] — 화면이 좁으면 줄바꿈
+    <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
+      <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
         <div className="flex flex-wrap items-center gap-2">
-          <span className="inline-block h-3 w-3 rounded-full" style={{ backgroundColor: CATEGORY_COLOR[listing.category] }} />
-          <h1 className="text-2xl font-bold tracking-tight">{listing.title}</h1>
+          <Link
+            href="/explore"
+            aria-label="작품 둘러보기"
+            title="작품 둘러보기"
+            className="-ml-1.5 rounded-lg p-1 text-muted hover:bg-foreground/[0.06] hover:text-foreground"
+          >
+            <ChevronLeft className="h-5 w-5" />
+          </Link>
+          <span className="inline-block h-2.5 w-2.5 rounded-full" style={{ backgroundColor: CATEGORY_COLOR[listing.category] }} />
+          <h1 className="text-base font-bold tracking-tight">{listing.title}</h1>
           <span className="rounded-full border border-foreground/10 px-2 py-0.5 text-xs text-muted">
             {[listing.ticker, `${listing.info.origin ?? ""} ${listing.category}`.trim(), openLabel(listing)].join(" · ")}
           </span>
@@ -93,22 +101,20 @@ function ListingHeader({ listing, volume, segment }: { listing: Listing; volume:
             </span>
           )}
         </div>
-        <div className="mt-1 flex flex-wrap items-baseline gap-x-5 gap-y-1">
-          <PriceHeadline id={listing.id} />
-          <span className="text-sm text-muted">
-            <Term k="volume" /> <span className="tabular-nums text-foreground">{compactWon(volume)}원</span>
-          </span>
-        </div>
+        <PriceHeadline id={listing.id} />
+        <span className="text-sm text-muted">
+          <Term k="volume" /> <span className="tabular-nums text-foreground">{compactWon(volume)}원</span>
+        </span>
       </div>
 
       {/* 제목 옆 메뉴: 누르면 각 페이지로 */}
-      <nav aria-label="작품 메뉴" className="-mx-1 flex max-w-full gap-1 overflow-x-auto px-1 pb-1 [scrollbar-width:none]">
+      <nav aria-label="작품 메뉴" className="-mx-1 flex max-w-full gap-1 overflow-x-auto px-1 [scrollbar-width:none]">
         {menu.map((m) => (
           <Link
             key={m.href}
             href={m.href}
             aria-current={m.active ? "page" : undefined}
-            className={`shrink-0 whitespace-nowrap rounded-xl px-3.5 py-2 text-[15px] font-semibold transition-colors ${
+            className={`shrink-0 whitespace-nowrap rounded-xl px-3 py-1.5 text-sm font-semibold transition-colors ${
               m.active ? "bg-foreground/[0.08] text-foreground" : "text-muted hover:bg-foreground/[0.04] hover:text-foreground"
             }`}
           >
@@ -120,7 +126,7 @@ function ListingHeader({ listing, volume, segment }: { listing: Listing; volume:
       <button
         type="button"
         onClick={addToCompare}
-        className="ml-auto flex items-center gap-1.5 self-start rounded-full border border-foreground/15 px-4 py-2 text-sm font-medium hover:bg-accent/[0.06]"
+        className="ml-auto flex shrink-0 items-center gap-1.5 rounded-full border border-foreground/15 px-3.5 py-1.5 text-sm font-medium hover:bg-accent/[0.06]"
       >
         <Columns2 className="h-4 w-4" />
         비교 차트에 담기

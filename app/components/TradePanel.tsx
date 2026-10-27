@@ -360,14 +360,17 @@ export function TradePanel({
 
         {problem && qty > 0 && <p className="-mt-1 text-sm text-muted">{problem}</p>}
 
-        <button
-          type="button"
-          onClick={review}
-          disabled={Boolean(user) && Boolean(problem)}
-          className={`rounded-xl py-3.5 font-bold text-white transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40 ${st.bg}`}
-        >
-          {user ? `${qty}주 ${st.verb}하기` : `로그인하고 ${st.verb}하기`}
-        </button>
+        {/* 탭 안(창 높이가 모자라 스크롤될 때)에서는 주문 버튼이 늘 아래에 보이게 붙여 둔다 */}
+        <div className={embedded ? "sticky bottom-0 z-[1] -mx-4 flex flex-col bg-background px-4 py-2" : "contents"}>
+          <button
+            type="button"
+            onClick={review}
+            disabled={Boolean(user) && Boolean(problem)}
+            className={`rounded-xl py-3.5 font-bold text-white transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40 ${st.bg}`}
+          >
+            {user ? `${qty}주 ${st.verb}하기` : `로그인하고 ${st.verb}하기`}
+          </button>
+        </div>
 
         {msg && (
           <p role="status" className={`text-center text-sm ${msg.ok ? st.text : "text-muted"}`}>
@@ -416,7 +419,8 @@ export function TradePanel({
       {/* 확인 시트 */}
       {confirming && (
         <div className="absolute inset-0 z-10 flex flex-col justify-end rounded-2xl bg-background/70 backdrop-blur-sm">
-          <div className="rounded-2xl border border-foreground/10 bg-background p-5 shadow-2xl">
+          {/* 스크롤된 창 안에서도 확인 시트가 화면 아래에 보이도록 */}
+          <div className="sticky bottom-0 rounded-2xl border border-foreground/10 bg-background p-5 shadow-2xl">
             <p className="text-sm text-muted">{listing.title}</p>
             <h3 className="mt-0.5 text-xl font-bold">
               {qty}주 {st.verb}할까요?

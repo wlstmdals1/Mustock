@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type RefObject } from "react";
+import { useState } from "react";
 import { useParams } from "next/navigation";
 import { useMarket } from "@/app/lib/market";
 import type { Listing } from "@/app/lib/data";
@@ -27,7 +27,7 @@ export default function ListingPage() {
   //  xl : [차트 / 시세·주문내역 | 호가 | 주문 / 보유]
   //  2xl: [차트 / 시세 | 호가 | 주문 / 보유 | 주문내역]
   return (
-    <div className="mt-4 grid gap-4 lg:grid-cols-[minmax(0,1fr)_320px] xl:min-h-0 xl:flex-1 xl:grid-cols-[minmax(0,1fr)_340px_310px] xl:grid-rows-[minmax(0,1.1fr)_minmax(0,1fr)] xl:gap-3 2xl:grid-cols-[minmax(0,1.5fr)_minmax(0,1.2fr)_minmax(0,1.05fr)_minmax(0,1fr)]">
+    <div className="mt-3 grid gap-4 lg:grid-cols-[minmax(0,1fr)_320px] xl:min-h-0 xl:flex-1 xl:grid-cols-[minmax(0,1fr)_340px_310px] xl:grid-rows-[minmax(0,1.1fr)_minmax(0,1fr)] xl:gap-3 2xl:grid-cols-[minmax(0,1.5fr)_minmax(0,1.2fr)_minmax(0,1.05fr)_minmax(0,1fr)]">
       <div className="min-w-0 lg:col-start-1 lg:row-start-1 xl:min-h-0">
         <ChartCard listing={listing} />
       </div>
@@ -52,7 +52,7 @@ export default function ListingPage() {
         <div className="xl:min-h-0 xl:overflow-y-auto xl:rounded-2xl xl:[scrollbar-width:thin]">
           <OrderPanel id={id} />
         </div>
-        <div className="xl:flex xl:min-h-[180px] xl:flex-1 xl:flex-col">
+        <div className="xl:flex xl:min-h-[140px] xl:flex-1 xl:flex-col">
           <HoldingsPanel id={id} />
         </div>
       </div>
@@ -60,28 +60,13 @@ export default function ListingPage() {
   );
 }
 
-// 요소의 현재 높이 (창 크기가 바뀌면 따라 바뀜)
-function useBoxHeight(ref: RefObject<HTMLElement | null>) {
-  const [h, setH] = useState<number | null>(null);
-  useEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    const ro = new ResizeObserver(([e]) => setH(Math.round(e.contentRect.height)));
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, [ref]);
-  return h;
-}
-
 function ChartCard({ listing }: { listing: Listing }) {
   const { lives } = useMarket();
   const live = lives[listing.id];
-  const chartBox = useRef<HTMLDivElement>(null);
   const [range, setRangeState] = useState<Range>("live");
   const [unit, setUnit] = useState<Unit>("tick");
   const [prefs, setPrefs] = useChartPrefs();
   const { kind, indicators } = prefs;
-  const plotH = useBoxHeight(chartBox);
 
   // 기간을 바꾸면 그 기간에 맞는 봉 단위로 (예: 1년 → 주봉)
   function setRange(r: Range) {
@@ -120,8 +105,8 @@ function ChartCard({ listing }: { listing: Listing }) {
           )}
         </div>
       )}
-      {/* 좁은 화면은 고정 높이, 넓은 화면은 남는 높이를 다 채운다 (위 정보 줄 몫 34px 제외) */}
-      <div ref={chartBox} className="mt-2 h-[334px] overflow-hidden xl:h-auto xl:min-h-0 xl:flex-1">
+      {/* 좁은 화면은 고정 높이, 넓은 화면은 남는 높이를 다 채운다 (차트가 정보 줄을 뺀 실제 높이를 재서 그린다) */}
+      <div className="mt-2 h-[334px] xl:h-auto xl:min-h-0 xl:flex-1">
         <ValueChart
           listing={listing}
           live={live}
@@ -129,7 +114,8 @@ function ChartCard({ listing }: { listing: Listing }) {
           unit={unit}
           kind={kind}
           indicators={indicators}
-          height={Math.max(140, (plotH ?? 334) - 34)}
+          height={300}
+          fill
         />
       </div>
       <p className="mt-1 text-[11px] text-muted xl:hidden">

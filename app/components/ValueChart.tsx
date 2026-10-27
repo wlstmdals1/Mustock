@@ -270,6 +270,7 @@ export function ValueChart({
   height = 320,
   compact = false,
   zoomable = !compact,
+  fill = false,
 }: {
   listing: Listing;
   live: Live;
@@ -280,6 +281,7 @@ export function ValueChart({
   height?: number;
   compact?: boolean; // 멀티 차트용: 축·지표 숨김
   zoomable?: boolean;
+  fill?: boolean; // 부모 높이를 다 채움: 위 정보 줄을 뺀 나머지 높이를 재서 차트가 쓴다 (height 는 첫 렌더 값)
 }) {
   const gid = useId().replace(/:/g, "");
   const u = unit ?? defaultUnit(range);
@@ -308,6 +310,16 @@ export function ValueChart({
   const zoomed = span !== initialSpan || offset !== 0;
 
   const box = useRef<HTMLDivElement>(null);
+  const plotBox = useRef<HTMLDivElement>(null);
+  const [fillH, setFillH] = useState<number | null>(null);
+  useEffect(() => {
+    const el = plotBox.current;
+    if (!fill || !el) return;
+    const ro = new ResizeObserver(([e]) => setFillH(Math.round(e.contentRect.height)));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [fill]);
+  const plotH = fill ? Math.max(120, fillH ?? height) : height;
   const metrics = useRef({ total, span, offset, minSpan, viewKey });
   useEffect(() => {
     metrics.current = { total, span, offset, minSpan, viewKey };
@@ -390,7 +402,7 @@ export function ValueChart({
   const ticks = niceTicks(lo, hi);
   const domain: [number, number] = [ticks[0], ticks[ticks.length - 1]];
   // 현재가 꼬리표(축 위)와 14px 안쪽으로 겹치는 축 숫자는 숨긴다
-  const tagGap = ((domain[1] - domain[0]) * 14) / Math.max(1, height - 50);
+  const tagGap = ((domain[1] - domain[0]) * 14) / Math.max(1, plotH - 50);
   const axisTicks = compact ? ticks : ticks.filter((t) => Math.abs(t - live.price) > tagGap);
   const maxVol = Math.max(1, ...rows.map((d) => d.volume));
   // 베이스라인: 기준가 위치(0~1)에서 색이 바뀌는 그라데이션
@@ -406,7 +418,7 @@ export function ValueChart({
   return (
     <div
       ref={box}
-      className={`relative select-none ${canPan ? "cursor-grab active:cursor-grabbing" : ""}`}
+      className={`relative select-none ${fill ? "flex h-full flex-col" : ""} ${canPan ? "cursor-grab active:cursor-grabbing" : ""}`}
       style={{ touchAction: "pan-y" }}
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
@@ -416,7 +428,7 @@ export function ValueChart({
     >
       {(showInfo || zoomable) && (
         <div
-          className="mb-1 flex min-h-6 items-start justify-between gap-3"
+          className="mb-1 flex min-h-6 shrink-0 items-start justify-between gap-3"
           onPointerDown={(e) => e.stopPropagation()}
           onDoubleClick={(e) => e.stopPropagation()}
         >
@@ -445,9 +457,10 @@ export function ValueChart({
           )}
         </div>
       )}
+      <div ref={plotBox} className={fill ? "min-h-0 flex-1 overflow-hidden" : undefined}>
       <ComposedChart
       responsive
-      style={{ width: "100%", height }}
+      style={{ width: "100%", height: plotH }}
       data={rows}
       margin={{ top: 18, right: 0, bottom: 0, left: 0 }}
       onMouseMove={(state) => {
@@ -612,6 +625,7 @@ export function ValueChart({
         />
       )}
     </ComposedChart>
+      </div>
     </div>
   );
 }
