@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import { CompareView } from "./CompareView";
 
 export const metadata: Metadata = {
-  title: "멀티 차트 · MUSTOCK",
+  title: "멀티 차트 · 뮤즈증권",
 };
 
 export default function ComparePage() {

@@ -43,7 +43,7 @@ export async function GET() {
   <channel>
     <title>${esc(`${SITE_NAME} 작품 소식`)}</title>
     <link>${esc(`${base}/news`)}</link>
-    <description>${esc(`${SITE_DESCRIPTION}. 뮤지컬·연극·영화의 캐스팅·일정·흥행 소식과 관람평 요약 (모의 데이터)`)}</description>
+    <description>${esc(`${SITE_DESCRIPTION} 뮤지컬·연극·영화의 캐스팅·일정·흥행 소식과 관람평 요약 (모의 데이터)`)}</description>
     <language>ko</language>
     <lastBuildDate>${lastBuild.toUTCString()}</lastBuildDate>
     <atom:link href="${esc(`${base}/rss.xml`)}" rel="self" type="application/rss+xml" />

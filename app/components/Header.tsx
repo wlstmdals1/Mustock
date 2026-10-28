@@ -28,7 +28,7 @@ export function Header() {
       <div className="mx-auto flex h-16 w-full max-w-[1600px] items-center gap-4 px-4 sm:gap-8 sm:px-8">
         <Link href="/" className="flex shrink-0 items-center gap-1.5 text-lg font-extrabold tracking-tight">
           <Clapperboard className="h-5 w-5" />
-          MUSTOCK
+          뮤즈증권
         </Link>
         <nav className="flex items-center gap-3 whitespace-nowrap text-sm sm:gap-6 sm:text-[15px]">
           {NAV.map((n) => {

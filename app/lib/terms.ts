@@ -65,7 +65,7 @@ export const TERMS = {
     desc: "오늘 이 작품에 오간 투자금의 합계예요. 클수록 관심이 뜨거워요.",
   },
   index: {
-    label: "MUSTOCK 지수",
+    label: "뮤즈증권 지수",
     stock: "종합 지수",
     desc: "전체 작품의 흥행 등락을 평균 낸 값이에요. 시장 분위기를 보여줘요.",
   },

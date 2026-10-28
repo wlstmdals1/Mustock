@@ -134,7 +134,7 @@ export async function registerBio(user: {
     const cred = (await navigator.credentials.create({
       publicKey: {
         challenge: crypto.getRandomValues(new Uint8Array(32)),
-        rp: { name: "MUSTOCK" },
+        rp: { name: "뮤즈증권" },
         user: {
           id: new TextEncoder().encode(user.id),
           name: user.name,

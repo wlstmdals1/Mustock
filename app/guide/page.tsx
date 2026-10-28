@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { TERMS } from "@/app/lib/terms";
 
 export const metadata: Metadata = {
-  title: "용어 사전 · MUSTOCK",
+  title: "용어 사전 · 뮤즈증권",
 };
 
 export default function GuidePage() {
@@ -10,7 +10,7 @@ export default function GuidePage() {
     <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-8">
       <h1 className="text-2xl font-bold tracking-tight">용어 사전</h1>
       <p className="mt-1 text-sm text-muted">
-        MUSTOCK 은 어려운 주식 용어 대신 익숙한 공연·영화 용어를 써요. 화면에서
+        뮤즈증권은 어려운 주식 용어 대신 익숙한 공연·영화 용어를 써요. 화면에서
         점선 밑줄이 있는 단어에 마우스를 올리면 언제든 다시 볼 수 있어요.
       </p>
 
@@ -19,7 +19,7 @@ export default function GuidePage() {
           <thead className="border-b border-foreground/10 bg-foreground/[0.02] text-muted">
             <tr>
               <th className="whitespace-nowrap px-4 py-2.5 text-left font-medium">
-                MUSTOCK 용어
+                뮤즈증권 용어
               </th>
               <th className="whitespace-nowrap px-4 py-2.5 text-left font-medium">
                 주식 용어

@@ -5,7 +5,7 @@ import { articleDate, getArticles, IMPACT_CLASS } from "@/app/lib/news";
 import { CATEGORY_COLOR } from "@/app/lib/data";
 
 export const metadata: Metadata = {
-  title: "작품 소식 · MUSTOCK",
+  title: "작품 소식 · 뮤즈증권",
   description: "뮤지컬·연극·영화 작품의 캐스팅·일정·흥행 소식과 관람평 요약 (모의 데이터)",
   alternates: { canonical: "/news" },
 };

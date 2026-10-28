@@ -3,8 +3,11 @@
 
 import { headers } from "next/headers";
 
-export const SITE_NAME = "MUSTOCK";
-export const SITE_DESCRIPTION = "뮤지컬·연극·영화를 주식처럼 거래하는 가상 모의투자 플랫폼";
+export const SITE_NAME = "뮤즈증권";
+// 검색 결과·링크 미리보기에 나오는 제목과 설명
+export const SITE_TITLE = "뮤즈증권: 무대 위의 주식시장";
+export const SITE_DESCRIPTION =
+  "뮤지컬, 영화, 연극에 투자하는 모의 주식시장. 흥행을 읽는 안목으로 수익을 올려보세요.";
 
 // 프록시를 여러 번 거치면 "a.com, b.com" 처럼 값이 쌓이므로 맨 앞(원래 요청)만 쓴다
 function firstValue(v: string | null): string | null {

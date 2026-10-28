@@ -40,7 +40,7 @@ export function Footer() {
           <div className="col-span-2 sm:col-span-3 md:col-span-1">
             <Link href="/" className="flex items-center gap-1.5 text-lg font-extrabold tracking-tight">
               <Clapperboard className="h-5 w-5" />
-              MUSTOCK
+              뮤즈증권
             </Link>
             <p className="mt-2 max-w-xs text-sm leading-relaxed text-muted">
               뮤지컬·연극·영화에 가상 투자금으로 투자해 보는 문화 콘텐츠 모의투자 플랫폼
@@ -79,7 +79,7 @@ export function Footer() {
 
         <div className="mt-10 space-y-2 border-t border-foreground/10 pt-6 text-xs leading-relaxed text-muted">
           <p>
-            MUSTOCK 은 가상 투자금으로 하는 <span className="font-semibold text-foreground">모의투자 서비스</span>로,
+            뮤즈증권은 가상 투자금으로 하는 <span className="font-semibold text-foreground">모의투자 서비스</span>로,
             실제 돈이 오가거나 실제 지분이 거래되지 않아요. 화면의 가치·수익률·소식은 학습용 모의 데이터이며
             실제 작품의 흥행·가치와 무관하고, 투자 권유가 아니에요.
           </p>
@@ -87,7 +87,7 @@ export function Footer() {
             실데이터 모드에서는 영화진흥위원회 영화관입장권통합전산망(KOBIS)과 예술경영지원센터
             공연예술통합전산망(KOPIS)의 박스오피스 순위를 참고해 작품 목록과 가치 방향을 정해요.
           </p>
-          <p>© {new Date().getFullYear()} MUSTOCK. All rights reserved.</p>
+          <p>© {new Date().getFullYear()} 뮤즈증권. All rights reserved.</p>
         </div>
       </div>
       <FooterSpacer />

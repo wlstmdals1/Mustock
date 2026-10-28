@@ -9,9 +9,9 @@ import { openLabel, RATING_LABEL } from "@/app/lib/explore";
 export async function generateMetadata({ params }: PageProps<"/news/[id]">): Promise<Metadata> {
   const { id } = await params;
   const a = await getArticle(id);
-  if (!a) return { title: "소식을 찾을 수 없어요 · MUSTOCK" };
+  if (!a) return { title: "소식을 찾을 수 없어요 · 뮤즈증권" };
   return {
-    title: `${a.title} · ${a.listing.title} · MUSTOCK`,
+    title: `${a.title} · ${a.listing.title} · 뮤즈증권`,
     description: a.body,
     alternates: { canonical: `/news/${a.id}` },
     openGraph: { title: a.title, description: a.body, type: "article", publishedTime: a.publishedAt.toISOString() },
@@ -77,7 +77,7 @@ export default async function NewsArticlePage({ params }: PageProps<"/news/[id]"
         </section>
 
         <p className="mt-6 text-xs text-muted">
-          MUSTOCK 의 소식은 모의투자용으로 만든 데이터예요. 실제 작품의 흥행·일정과 다를 수 있어요.
+          뮤즈증권의 소식은 모의투자용으로 만든 데이터예요. 실제 작품의 흥행·일정과 다를 수 있어요.
         </p>
       </article>
     </main>

@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import { ExploreView } from "./ExploreView";
 
 export const metadata: Metadata = {
-  title: "작품 둘러보기 · MUSTOCK",
+  title: "작품 둘러보기 · 뮤즈증권",
 };
 
 export default async function ExplorePage({ searchParams }: PageProps<"/explore">) {
