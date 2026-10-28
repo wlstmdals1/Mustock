@@ -2,9 +2,11 @@
 
 // 관리자가 쓰는 공시 (Firestore).
 //   notices/{id}  { listingId, title, body, impact, author, createdAt }
-//   listingId 가 "all" 이면 모든 작품의 뉴스·공시 탭에 나온다 (사이트 공지)
+//   모든 공시는 공지사항(/notices)에 나오고, 작품을 고른 공시는 그 작품의 뉴스·공시 탭에도 나온다.
+//   listingId 가 "all" 이면 사이트 공지 (공지사항에만)
 // 누구나 읽고, 쓰기·지우기는 관리자만 (firestore.rules).
 
+import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import {
   addDoc,
   collection,
@@ -21,7 +23,7 @@ import {
   type QueryDocumentSnapshot,
 } from "firebase/firestore";
 import { ALL_LISTINGS, type Disclosure, type Notice } from "./data";
-import { firestore } from "./firebase";
+import { firebaseConfigured, firestore } from "./firebase";
 
 export { ALL_LISTINGS, type Notice };
 
@@ -43,13 +45,13 @@ function toNotice(d: QueryDocumentSnapshot<DocumentData>): Notice {
   };
 }
 
-// 이 작품 공시 + 모든 작품 공시 (실시간)
+// 이 작품을 고른 공시 (실시간). 사이트 공지는 공지사항에만 나온다
 export function subscribeNotices(
   listingId: string,
   onData: (notices: Notice[]) => void,
   onError: (e: Error) => void
 ): () => void {
-  const q = query(collection(firestore(), NOTICES), where("listingId", "in", [listingId, ALL_LISTINGS]), limit(50));
+  const q = query(collection(firestore(), NOTICES), where("listingId", "==", listingId), limit(50));
   return onSnapshot(q, (s) => onData(s.docs.map(toNotice).sort((a, b) => b.at - a.at)), onError);
 }
 
@@ -75,4 +77,53 @@ export async function deleteNotice(id: string): Promise<void> {
 export async function loadRecentNotices(n = 200): Promise<Notice[]> {
   const s = await getDocs(query(collection(firestore(), NOTICES), orderBy("createdAt", "desc"), limit(n)));
   return s.docs.map(toNotice);
+}
+
+// ── 새 공지 알림 (머리글 📣 의 빨간 점) ─────────────────
+// 가장 최근 공지 시각(Firestore, 실시간)과 이 브라우저가 공지사항을 마지막으로 본 시각을 비교한다
+
+const SEEN_KEY = "mustock.noticesSeen";
+const SEEN_EVENT = "mustock:notices-seen";
+
+function readSeen(): number {
+  try {
+    return Number(localStorage.getItem(SEEN_KEY)) || 0;
+  } catch {
+    return 0;
+  }
+}
+
+function subscribeSeen(onChange: () => void) {
+  window.addEventListener(SEEN_EVENT, onChange);
+  window.addEventListener("storage", onChange); // 다른 탭에서 본 경우
+  return () => {
+    window.removeEventListener(SEEN_EVENT, onChange);
+    window.removeEventListener("storage", onChange);
+  };
+}
+
+// 공지사항을 봤다고 기록 (그 화면에 보인 가장 최근 공지 시각까지)
+export function markNoticesSeen(at: number) {
+  try {
+    if (at <= readSeen()) return;
+    localStorage.setItem(SEEN_KEY, String(at));
+  } catch {}
+  window.dispatchEvent(new Event(SEEN_EVENT));
+}
+
+// 아직 안 본 새 공지가 있는지
+export function useUnreadNotices(): boolean {
+  const seen = useSyncExternalStore(subscribeSeen, readSeen, () => Number.POSITIVE_INFINITY);
+  const [latest, setLatest] = useState(0);
+  const onLatest = useCallback((at: number) => setLatest(at), []);
+  useEffect(() => {
+    if (!firebaseConfigured) return;
+    const q = query(collection(firestore(), NOTICES), orderBy("createdAt", "desc"), limit(1));
+    return onSnapshot(
+      q,
+      (s) => onLatest(s.docs[0] ? toNotice(s.docs[0]).at : 0),
+      () => onLatest(0)
+    );
+  }, [onLatest]);
+  return latest > seen;
 }

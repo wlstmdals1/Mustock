@@ -131,7 +131,7 @@ export function noticeItems(notices: Notice[]): NewsItem[] {
     impact: n.impact,
     hoursAgo: Math.max(0, Math.floor((Date.now() - n.at) / 3600000)),
     at: n.at,
-    source: "뮤즈증권 운영",
+    source: "운영자",
   }));
 }
 

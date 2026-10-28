@@ -3,9 +3,10 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { BookOpen, Search, ShieldCheck } from "lucide-react";
+import { BookOpen, Megaphone, Search, ShieldCheck } from "lucide-react";
 import { Logo } from "./Logo";
 import { useAuth } from "@/app/lib/auth-context";
+import { useUnreadNotices } from "@/app/lib/notices";
 import { useMarket } from "@/app/lib/market";
 import { changeRate, matchQuery, matchReason } from "@/app/lib/explore";
 import { CATEGORY_COLOR } from "@/app/lib/data";
@@ -24,6 +25,7 @@ export function Header() {
   const pathname = usePathname();
   const { user, ready } = useAuth();
   const onLogin = pathname.startsWith("/login");
+  const unread = useUnreadNotices();
 
   return (
     <header className="@container sticky top-0 z-20 border-b border-foreground/10 bg-background/80 backdrop-blur">
@@ -55,13 +57,19 @@ export function Header() {
           <div className="hidden @6xl:block">
             <HeaderSearch />
           </div>
-          {/* 좁은 헤더: 검색은 작품 둘러보기의 검색으로 */}
+          {/* 공지사항: 마지막으로 본 뒤 새 공지가 올라오면 빨간 점 */}
           <Link
-            href="/explore"
-            aria-label="작품 검색"
-            className="flex h-8 w-8 items-center justify-center rounded-full border border-foreground/10 text-muted hover:bg-accent/10 hover:text-foreground @6xl:hidden"
+            href="/notices"
+            title={unread ? "공지사항 · 새 공지가 있어요" : "공지사항"}
+            aria-label={unread ? "공지사항, 새 공지 있음" : "공지사항"}
+            className={`relative flex h-8 w-8 items-center justify-center rounded-full border border-foreground/10 hover:bg-accent/10 hover:text-foreground ${
+              pathname.startsWith("/notices") ? "bg-accent/10 text-foreground" : "text-muted"
+            }`}
           >
-            <Search className="h-4 w-4" />
+            <Megaphone className="h-4 w-4" />
+            {unread && (
+              <span aria-hidden className="absolute right-0 top-0 h-2.5 w-2.5 rounded-full bg-red-500 ring-2 ring-background" />
+            )}
           </Link>
           <Link
             href="/guide"

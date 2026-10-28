@@ -1,26 +1,26 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Clapperboard, Megaphone, Rss, TrendingUp, X } from "lucide-react";
+import { ChevronRight, Clapperboard, Megaphone, Rss, TrendingUp, X } from "lucide-react";
 import { articleDate, getArticles, IMPACT_CLASS, type Article } from "@/app/lib/news";
 import { CATEGORY_COLOR } from "@/app/lib/data";
 
 export const metadata: Metadata = {
   title: "작품 소식 · 뮤즈증권",
-  description: "박스오피스 순위·관객 돌파·상장 공시와 운영 공시, 작품 소식을 한곳에서 (모의투자용 정보)",
+  description: "박스오피스 순위·관객 돌파·상장 공시와 작품 소식을 한곳에서 (모의투자용 정보)",
   alternates: { canonical: "/news" },
 };
 
-type KindKey = "box" | "notice" | "story";
+type KindKey = "box" | "story";
 
-// 소식 종류: 운영 공시(관리자) · 박스오피스 공시(자동: 순위·관객·상장) · 그 밖의 작품 소식
+// 소식 종류: 박스오피스 공시(자동: 순위·관객·상장) · 그 밖의 작품 소식
+// (관리자가 올린 공지는 공지사항(/notices)에서 따로 본다)
+const isNotice = (a: Article) => a.id.startsWith("notice-");
 function kindOf(a: Article): KindKey {
-  if (a.id.startsWith("notice-")) return "notice";
   return a.kind === "공시" ? "box" : "story";
 }
 
 const KINDS = [
   { key: "box", Icon: TrendingUp, title: "박스오피스 공시", desc: "순위 변동·관객 돌파·상장 소식을 매일 자동으로", tone: "bg-red-600/10 text-red-600", empty: "아직 박스오피스 공시가 없어요" },
-  { key: "notice", Icon: Megaphone, title: "운영 공시", desc: "뮤즈증권이 직접 전하는 안내", tone: "bg-amber-500/15 text-amber-600", empty: "아직 올라온 운영 공시가 없어요" },
   { key: "story", Icon: Clapperboard, title: "작품 소식", desc: "캐스팅·일정·관람평 요약", tone: "bg-sky-600/10 text-sky-600", empty: "아직 작품 소식이 없어요" },
 ] as const;
 
@@ -29,7 +29,7 @@ const KINDS = [
 export default async function NewsIndexPage({ searchParams }: PageProps<"/news">) {
   const { kind } = await searchParams;
   const active = KINDS.find((k) => k.key === kind);
-  const all = await getArticles();
+  const all = (await getArticles()).filter((a) => !isNotice(a));
   const count = (key: KindKey) => all.filter((a) => kindOf(a) === key).length;
   const articles = active ? all.filter((a) => kindOf(a) === active.key) : all;
   return (
@@ -51,7 +51,7 @@ export default async function NewsIndexPage({ searchParams }: PageProps<"/news">
         </a>
       </div>
 
-      <ul className="mt-5 grid gap-2 sm:grid-cols-3">
+      <ul className="mt-5 grid gap-2 sm:grid-cols-2">
         {KINDS.map(({ key, Icon, title, desc, tone }) => {
           const on = active?.key === key;
           return (
@@ -81,9 +81,19 @@ export default async function NewsIndexPage({ searchParams }: PageProps<"/news">
           );
         })}
       </ul>
-      <p className="mt-3 text-[11px] text-muted">
-        박스오피스 공시는 영화진흥위원회 통합전산망(KOBIS) 집계를 바탕으로 해요. 모의투자용 정보이며 투자 권유가 아니에요.
-      </p>
+      <div className="mt-3 flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5">
+        <p className="text-[11px] text-muted">
+          박스오피스 공시는 영화진흥위원회 통합전산망(KOBIS) 집계를 바탕으로 해요. 모의투자용 정보이며 투자 권유가 아니에요.
+        </p>
+        <Link
+          href="/notices"
+          className="flex shrink-0 items-center gap-1 text-xs font-medium text-amber-600 hover:underline"
+        >
+          <Megaphone className="h-3.5 w-3.5" />
+          운영 공지는 공지사항에서
+          <ChevronRight className="h-3.5 w-3.5" />
+        </Link>
+      </div>
 
       {active && (
         <div className="mt-6 flex items-center justify-between gap-3 text-sm">

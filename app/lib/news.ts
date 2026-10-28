@@ -103,6 +103,11 @@ export function articlesFor(listings: Listing[], notices: Notice[] = []): Articl
   );
 }
 
+// 기사 주소: 관리자 공지는 공지사항 상세, 나머지는 소식 기사
+export function articlePath(a: Pick<Article, "id">): string {
+  return a.id.startsWith("notice-") ? `/notices/${a.id.slice("notice-".length)}` : `/news/${a.id}`;
+}
+
 export async function getArticles(): Promise<Article[]> {
   const [{ listings }, notices] = await Promise.all([currentListings(), loadNotices()]);
   return articlesFor(listings, notices);

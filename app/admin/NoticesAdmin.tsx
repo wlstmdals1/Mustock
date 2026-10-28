@@ -24,7 +24,7 @@ const IMPACT_CLASS: Record<Disclosure["impact"], string> = {
   중립: "bg-foreground/10 text-muted",
 };
 
-// 관리자: 작품 공시 쓰기·지우기. 쓴 공시는 그 작품(또는 모든 작품)의 뉴스·공시 탭에 바로 나온다
+// 관리자: 공지 쓰기·지우기. 모든 공지는 공지사항(/notices)에, 작품을 고른 공지는 그 작품의 뉴스·공시 탭에도 나온다
 export function NoticesAdmin() {
   const { user } = useAuth();
   const { listings } = useMarket();
@@ -44,7 +44,7 @@ export function NoticesAdmin() {
     () => [...listings].sort((a, b) => a.title.localeCompare(b.title, "ko")),
     [listings]
   );
-  const titleOf = (id: string) => (id === ALL_LISTINGS ? "모든 작품" : listings.find((l) => l.id === id)?.title ?? id);
+  const titleOf = (id: string) => (id === ALL_LISTINGS ? "사이트 공지" : listings.find((l) => l.id === id)?.title ?? id);
 
   useEffect(() => {
     let alive = true;
@@ -102,7 +102,7 @@ export function NoticesAdmin() {
             onChange={(e) => setListingId(e.target.value)}
             className="h-10 rounded-lg border border-foreground/15 bg-background px-3"
           >
-            <option value={ALL_LISTINGS}>모든 작품 (사이트 공지)</option>
+            <option value={ALL_LISTINGS}>사이트 공지 (공지사항에만)</option>
             {options.map((l) => (
               <option key={l.id} value={l.id}>
                 {l.title} · {l.status ?? l.category}
@@ -227,7 +227,7 @@ export function NoticesAdmin() {
           </ul>
         )}
         <p className="border-t border-foreground/10 px-3 py-2 text-[11px] text-muted">
-          공시는 그 작품의 뉴스·공시 탭에 바로 나와요. &lsquo;모든 작품&rsquo;으로 올리면 모든 작품에 함께 나와요. 박스오피스·상장 공시는 자동으로 만들어져서 여기에 없어요.
+          올린 공지는 공지사항에 나오고(1분 안), 작품을 고르면 그 작품의 뉴스·공시 탭에도 바로 나와요. &lsquo;사이트 공지&rsquo;는 공지사항에만 나와요. 새 공지가 올라오면 머리글 📣 버튼에 빨간 점이 떠요. 박스오피스·상장 공시는 자동으로 만들어져서 여기에 없어요.
         </p>
       </section>
     </div>

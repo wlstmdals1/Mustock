@@ -1,7 +1,7 @@
 import type { MetadataRoute } from "next";
 import { currentListings } from "./lib/live";
 import { loadNotices } from "./lib/notices-server";
-import { articlesFor } from "./lib/news";
+import { articlePath, articlesFor } from "./lib/news";
 import { THEMES } from "./lib/explore";
 import { siteUrl } from "./lib/site";
 
@@ -29,8 +29,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       priority: 0.8,
     })),
     { url: `${base}/news`, lastModified: articles[0]?.publishedAt ?? now, changeFrequency: "daily", priority: 0.7 },
+    { url: `${base}/notices`, lastModified: notices[0] ? new Date(notices[0].at) : now, changeFrequency: "daily", priority: 0.6 },
     ...articles.map((a) => ({
-      url: `${base}/news/${a.id}`,
+      url: `${base}${articlePath(a)}`,
       lastModified: a.publishedAt,
       changeFrequency: "monthly" as const,
       priority: 0.6,

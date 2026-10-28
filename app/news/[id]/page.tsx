@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, permanentRedirect } from "next/navigation";
 import { ArrowRight, ChevronLeft } from "lucide-react";
 import { articleDate, getArticle, IMPACT_CLASS } from "@/app/lib/news";
 import { CATEGORY_COLOR } from "@/app/lib/data";
@@ -21,6 +21,8 @@ export async function generateMetadata({ params }: PageProps<"/news/[id]">): Pro
 // 작품 소식 기사: RSS 항목 하나가 이 페이지 하나와 1:1 로 연결된다
 export default async function NewsArticlePage({ params }: PageProps<"/news/[id]">) {
   const { id } = await params;
+  // 관리자 공지는 공지사항 상세로 옮겼다 (예전 RSS 링크도 그쪽으로)
+  if (id.startsWith("notice-")) permanentRedirect(`/notices/${id.slice("notice-".length)}`);
   const a = await getArticle(id);
   if (!a) notFound();
   const l = a.listing;
@@ -36,9 +38,13 @@ export default async function NewsArticlePage({ params }: PageProps<"/news/[id]"
 
   return (
     <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-8">
-      <Link href="/news" className="inline-flex items-center text-sm text-muted hover:text-foreground">
+      {/* 관리자 공지는 공지사항에서 들어오므로 그쪽으로 돌아간다 */}
+      <Link
+        href={a.id.startsWith("notice-") ? "/notices" : "/news"}
+        className="inline-flex items-center text-sm text-muted hover:text-foreground"
+      >
         <ChevronLeft className="h-4 w-4" />
-        작품 소식
+        {a.id.startsWith("notice-") ? "공지사항" : "작품 소식"}
       </Link>
 
       <article className="mt-4">

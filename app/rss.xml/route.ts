@@ -1,8 +1,8 @@
-import { getArticles } from "@/app/lib/news";
+import { articlePath, getArticles } from "@/app/lib/news";
 import { SITE_DESCRIPTION, SITE_NAME, siteUrl } from "@/app/lib/site";
 
 // RSS 2.0 피드 (네이버 서치어드바이저 RSS 제출용)
-// - 항목마다 고유한 기사 주소(/news/{id})를 링크·guid 로 쓴다 (링크 중복 없음)
+// - 항목마다 고유한 기사 주소(/news/{id}, 관리자 공지는 /notices/{id})를 링크·guid 로 쓴다 (링크 중복 없음)
 // - 링크한 페이지는 서버에서 완성된 HTML 이라 수집 로봇이 본문을 그대로 읽는다
 // - 발행일은 고정이라 같은 글이 날마다 새 글로 보이지 않는다
 // - 모든 링크는 사이트 주소(SITE_URL 또는 요청 주소) 기준 절대 URL
@@ -25,7 +25,7 @@ export async function GET() {
 
   const items = articles
     .map((a) => {
-      const url = `${base}/news/${a.id}`;
+      const url = `${base}${articlePath(a)}`;
       return `    <item>
       <title>${esc(`[${a.listing?.title ?? "뮤즈증권 공지"}] ${a.title}`)}</title>
       <link>${esc(url)}</link>
