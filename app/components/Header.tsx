@@ -87,9 +87,14 @@ export function Header() {
               className="flex h-9 items-center gap-1.5 rounded-full border border-foreground/10 p-1 text-sm hover:bg-accent/10 @6xl:pr-3"
               title="내 계정"
             >
-              <span className="flex h-7 w-7 items-center justify-center rounded-full bg-accent/15 text-xs font-bold">
-                {user.name.slice(0, 1)}
-              </span>
+              {user.avatar ? (
+                // eslint-disable-next-line @next/next/no-img-element -- 직접 올린 사진(data URL) 또는 Google 프로필 사진
+                <img src={user.avatar} alt="" className="h-7 w-7 rounded-full object-cover" />
+              ) : (
+                <span className="flex h-7 w-7 items-center justify-center rounded-full bg-accent/15 text-xs font-bold">
+                  {user.name.slice(0, 1)}
+                </span>
+              )}
               <span className="hidden max-w-24 truncate @6xl:inline">{user.name}</span>
             </Link>
           )}

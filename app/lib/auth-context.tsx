@@ -27,8 +27,9 @@ import {
   updateProfile,
   type User,
 } from "firebase/auth";
-import { doc, serverTimestamp, setDoc } from "firebase/firestore";
+import { deleteField, doc, getDoc, serverTimestamp, setDoc } from "firebase/firestore";
 import { isAdminEmail } from "./admin";
+import { squareAvatar } from "./avatar";
 import { firebaseAuth, firebaseConfigured, firestore, USERS } from "./firebase";
 import {
   isUnlocked,
@@ -44,7 +45,8 @@ export interface SessionUser {
   id: string; // Firebase uid (게스트가 Google 을 연결해도 그대로)
   name: string;
   provider: Provider;
-  avatar?: string;
+  avatar?: string; // 직접 올린 프로필 사진이 있으면 그것, 없으면 Google 프로필 사진
+  customPhoto?: boolean; // 직접 올린 사진을 쓰는 중
   email?: string; // Google 계정만
   admin: boolean; // 관리자 메뉴 표시용 (실제 권한은 firestore.rules 가 확인)
 }
@@ -67,6 +69,7 @@ interface AuthState {
   signInWithGoogle: () => Promise<SignInResult>; // 게스트면 지금 계정에 Google 을 연결
   signInAsGuest: () => Promise<SignInResult>;
   updateNickname: (name: string) => Promise<SignInResult>; // 별명 = Firebase 계정의 표시 이름
+  updatePhoto: (file: File | null) => Promise<SignInResult>; // null = 직접 올린 사진을 지우고 기본으로
   logout: () => Promise<void>;
 }
 
@@ -127,7 +130,13 @@ function toUser(u: User): SessionUser {
   };
 }
 
+// 직접 올린 프로필 사진을 얹는다 (회원 문서의 photo — 없으면 Google 사진 그대로)
+function withPhoto(s: SessionUser, photo: string | null | undefined): SessionUser {
+  return photo ? { ...s, avatar: photo, customPhoto: true } : s;
+}
+
 // 관리자 화면의 회원 목록용: 로그인·별명 변경 때마다 이름과 마지막 접속 시각을 남긴다
+// (avatar 는 Google 사진. 직접 올린 사진은 photo 필드에 따로 둔다)
 function recordProfile(u: User, s: SessionUser) {
   setDoc(
     doc(firestore(), USERS, u.uid),
@@ -151,14 +160,30 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [unlockedFor, setUnlockedFor] = useState<string | null>(null);
   const [prompting, setPrompting] = useState(false);
   const resolver = useRef<((ok: boolean) => void) | null>(null);
+  const photos = useRef(new Map<string, string | null>()); // uid → 직접 올린 사진 (null = 없음)
 
   const applyUser = useCallback((u: User | null) => {
-    const next = u ? toUser(u) : null;
-    if (u && next) recordProfile(u, next);
-    setUser(next);
-    setQuick(next ? loadQuick(next.id) : {});
-    setUnlockedFor(next && isUnlocked(next.id) ? next.id : null);
+    const base = u ? toUser(u) : null;
+    const known = base ? photos.current.get(base.id) : undefined;
+    setUser(base && withPhoto(base, known));
+    setQuick(base ? loadQuick(base.id) : {});
+    setUnlockedFor(base && isUnlocked(base.id) ? base.id : null);
     setReady(true);
+    if (!u || !base) return;
+    if (known !== undefined) {
+      recordProfile(u, base);
+      return;
+    }
+    // 처음 보는 계정이면 직접 올린 사진이 있는지 먼저 읽고 나서 접속 기록을 남긴다
+    // (기록을 먼저 쓰면 아직 서버에 안 간 그 기록이 읽기 결과에 겹쳐 사진이 빠진 문서가 보인다)
+    getDoc(doc(firestore(), USERS, base.id))
+      .then((snap) => {
+        const photo = typeof snap.get("photo") === "string" ? (snap.get("photo") as string) : null;
+        photos.current.set(base.id, photo);
+        if (photo) setUser((cur) => (cur?.id === base.id ? withPhoto(cur, photo) : cur));
+      })
+      .catch(() => {})
+      .finally(() => recordProfile(u, base));
   }, []);
 
   useEffect(() => {
@@ -259,6 +284,27 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [applyUser]
   );
 
+  const updatePhoto = useCallback(async (file: File | null): Promise<SignInResult> => {
+    const current = firebaseAuth().currentUser;
+    if (!current) return { ok: false, error: "로그인이 필요해요." };
+    let photo: string | null = null;
+    if (file) {
+      try {
+        photo = await squareAvatar(file);
+      } catch (e) {
+        return { ok: false, error: e instanceof Error ? e.message : "사진을 읽지 못했어요." };
+      }
+    }
+    try {
+      await setDoc(doc(firestore(), USERS, current.uid), { photo: photo ?? deleteField() }, { merge: true });
+    } catch {
+      return { ok: false, error: "사진을 저장하지 못했어요. 잠시 후 다시 시도해 주세요." };
+    }
+    photos.current.set(current.uid, photo);
+    setUser((cur) => (cur?.id === current.uid ? withPhoto(toUser(current), photo) : cur));
+    return { ok: true };
+  }, []);
+
   const logout = useCallback(async () => {
     try {
       if (firebaseConfigured) await signOut(firebaseAuth());
@@ -284,6 +330,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         signInWithGoogle,
         signInAsGuest,
         updateNickname,
+        updatePhoto,
         logout,
       }}
     >

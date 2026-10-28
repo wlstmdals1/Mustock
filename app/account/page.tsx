@@ -1,9 +1,9 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { Pencil, ShieldCheck } from "lucide-react";
+import { Camera, Pencil, ShieldCheck } from "lucide-react";
 import {
   NICKNAME_MAX,
   nicknameProblem,
@@ -37,6 +37,7 @@ function AccountSettings() {
   const [canBio, setCanBio] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
   const [switchAccount, setSwitchAccount] = useState<(() => Promise<SignInResult>) | null>(null);
+  const [photoMsg, setPhotoMsg] = useState<{ ok: boolean; text: string } | null>(null);
 
   useEffect(() => {
     bioSupported().then(setCanBio);
@@ -99,24 +100,24 @@ function AccountSettings() {
   return (
     <div className="flex flex-col gap-6">
       {/* 프로필 */}
-      <section className="flex items-center gap-4 rounded-xl border border-foreground/10 p-4">
-        {user.avatar ? (
-          // eslint-disable-next-line @next/next/no-img-element -- Google 프로필 이미지 (외부 주소)
-          <img src={user.avatar} alt="" className="h-12 w-12 rounded-full object-cover" />
-        ) : (
-          <span className="flex h-12 w-12 items-center justify-center rounded-full bg-accent/10 text-xl font-bold">
-            {user.name.slice(0, 1)}
-          </span>
-        )}
-        <div className="min-w-0 flex-1">
-          <NicknameField name={user.name} />
-          <div className="text-sm text-muted">
-            {isGuest ? "게스트로 이용 중" : "Google 계정으로 로그인"}
+      <section className="rounded-xl border border-foreground/10 p-4">
+        <div className="flex items-center gap-4">
+          <AvatarEditor onMessage={setPhotoMsg} />
+          <div className="min-w-0 flex-1">
+            <NicknameField name={user.name} />
+            <div className="text-sm text-muted">
+              {isGuest ? "게스트로 이용 중" : "Google 계정으로 로그인"}
+            </div>
           </div>
+          <button type="button" onClick={onLogout} className={btn}>
+            로그아웃
+          </button>
         </div>
-        <button type="button" onClick={onLogout} className={btn}>
-          로그아웃
-        </button>
+        {photoMsg && (
+          <p role="status" className={`mt-3 text-sm ${photoMsg.ok ? "text-muted" : "text-red-600"}`}>
+            {photoMsg.text}
+          </p>
+        )}
       </section>
 
       {user.admin && (
@@ -236,6 +237,78 @@ function AccountSettings() {
           비밀번호를 5회 틀리면 초기화되고 Google 로그인을 다시 해야 해요.
         </p>
       </section>}
+    </div>
+  );
+}
+
+// 프로필 사진: 사진을 누르면 파일을 고르고, 가운데를 정사각형으로 잘라 저장한다.
+// 직접 올린 사진이 있으면 '기본 사진으로'(Google 사진 또는 이름 첫 글자)로 되돌릴 수 있다
+function AvatarEditor({ onMessage }: { onMessage: (m: { ok: boolean; text: string } | null) => void }) {
+  const { user, updatePhoto } = useAuth();
+  const fileRef = useRef<HTMLInputElement>(null);
+  const [busy, setBusy] = useState(false);
+  if (!user) return null;
+
+  async function run(file: File | null) {
+    setBusy(true);
+    onMessage(null);
+    const r = await updatePhoto(file);
+    setBusy(false);
+    if (fileRef.current) fileRef.current.value = "";
+    onMessage(
+      r.ok
+        ? { ok: true, text: file ? "프로필 사진을 바꿨어요. 새로 쓰는 글부터 이 사진으로 보여요." : "기본 사진으로 되돌렸어요." }
+        : { ok: false, text: r.error }
+    );
+  }
+
+  return (
+    <div className="flex shrink-0 flex-col items-center gap-1">
+      <button
+        type="button"
+        onClick={() => fileRef.current?.click()}
+        disabled={busy}
+        aria-label="프로필 사진 바꾸기"
+        title="프로필 사진 바꾸기"
+        className="relative h-14 w-14 rounded-full focus-visible:outline-2 focus-visible:outline-offset-2"
+      >
+        {user.avatar ? (
+          // eslint-disable-next-line @next/next/no-img-element -- 직접 올린 사진(data URL) 또는 Google 프로필 사진(외부 주소)
+          <img src={user.avatar} alt="" className="h-14 w-14 rounded-full object-cover" />
+        ) : (
+          <span className="flex h-14 w-14 items-center justify-center rounded-full bg-accent/10 text-xl font-bold">
+            {user.name.slice(0, 1)}
+          </span>
+        )}
+        <span className="absolute -bottom-0.5 -right-0.5 flex h-6 w-6 items-center justify-center rounded-full border-2 border-background bg-foreground text-background">
+          <Camera className="h-3.5 w-3.5" />
+        </span>
+        {busy && (
+          <span className="absolute inset-0 flex items-center justify-center rounded-full bg-black/50 text-[11px] font-semibold text-white">
+            저장 중
+          </span>
+        )}
+      </button>
+      <input
+        ref={fileRef}
+        type="file"
+        accept="image/*"
+        hidden
+        onChange={(e) => {
+          const f = e.target.files?.[0];
+          if (f) run(f);
+        }}
+      />
+      {user.customPhoto && (
+        <button
+          type="button"
+          onClick={() => run(null)}
+          disabled={busy}
+          className="text-[11px] text-muted hover:text-foreground disabled:opacity-40"
+        >
+          기본 사진으로
+        </button>
+      )}
     </div>
   );
 }
