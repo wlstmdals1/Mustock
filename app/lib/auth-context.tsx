@@ -73,6 +73,8 @@ const ERROR_TEXT: Record<string, string> = {
   "auth/popup-blocked": "팝업이 차단됐어요. 브라우저 주소창에서 팝업을 허용해 주세요.",
   "auth/operation-not-allowed":
     "Firebase 콘솔 → Authentication → 로그인 방법에서 Google·익명 로그인을 켜 주세요.",
+  "auth/configuration-not-found":
+    "Firebase 콘솔 → Authentication 에서 '시작하기'를 누르고 Google·익명 로그인을 켜 주세요.",
   "auth/admin-restricted-operation":
     "Firebase 콘솔 → Authentication → 로그인 방법에서 익명 로그인을 켜 주세요.",
   "auth/unauthorized-domain":
