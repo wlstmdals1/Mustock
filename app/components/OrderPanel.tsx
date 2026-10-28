@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { PICK_PRICE_EVENT, type PickPriceDetail } from "./OrderBook";
 import { parseNum, Row, SIDE_STYLE, TradePanel } from "./TradePanel";
@@ -22,7 +22,8 @@ const TABS: { key: Tab; label: string }[] = [
 type Msg = { ok: boolean; text: string } | null;
 
 // 주문 방식 탭: 일반(얼마에·몇 주) / 빠른(가격 사다리를 눌러 바로 주문) / 조건(감시 가격에 닿으면 주문)
-export function OrderPanel({ id }: { id: string }) {
+// controls: 탭 옆 버튼 (차트·호가 화면에서 창 닫기·추가)
+export function OrderPanel({ id, controls }: { id: string; controls?: ReactNode }) {
   const [tab, setTab] = useState<Tab>("normal");
   const { listings } = useMarket();
   const listing = listings.find((l) => l.id === id);
@@ -39,8 +40,14 @@ export function OrderPanel({ id }: { id: string }) {
 
   if (dday !== undefined) {
     return (
-      <section className="flex flex-col items-center rounded-2xl border border-foreground/10 bg-background px-5 py-10 text-center">
-        <CalendarClock className="h-8 w-8 text-amber-500" />
+      <section className="group/panel flex flex-col items-center rounded-2xl border border-foreground/10 bg-background px-5 pb-10 text-center">
+        {controls && (
+          <div className="-mx-5 mb-8 flex items-center gap-1 self-stretch border-b border-foreground/10 px-4 py-2.5">
+            <span className="text-sm font-semibold">주문</span>
+            {controls}
+          </div>
+        )}
+        <CalendarClock className={`h-8 w-8 text-amber-500 ${controls ? "" : "mt-10"}`} />
         <p className="mt-3 text-lg font-bold">상장 D-{dday}</p>
         <p className="mt-1 text-sm text-muted">
           개봉일에 상장돼요.
@@ -51,8 +58,8 @@ export function OrderPanel({ id }: { id: string }) {
   }
 
   return (
-    <section className="rounded-2xl border border-foreground/10 bg-background">
-      <div role="tablist" className="flex gap-1 border-b border-foreground/10 px-2">
+    <section className="group/panel rounded-2xl border border-foreground/10 bg-background">
+      <div role="tablist" className="relative flex gap-1 border-b border-foreground/10 px-2">
         {TABS.map((t) => (
           <button
             key={t.key}
@@ -60,7 +67,7 @@ export function OrderPanel({ id }: { id: string }) {
             type="button"
             aria-selected={tab === t.key}
             onClick={() => setTab(t.key)}
-            className={`relative px-2.5 py-3 text-sm font-semibold transition-colors ${
+            className={`relative shrink-0 whitespace-nowrap px-2.5 py-3 text-sm font-semibold transition-colors ${
               tab === t.key ? "text-foreground" : "text-muted hover:text-foreground"
             }`}
           >
@@ -68,6 +75,8 @@ export function OrderPanel({ id }: { id: string }) {
             {tab === t.key && <span className="absolute inset-x-2 -bottom-px h-0.5 rounded-full bg-foreground" />}
           </button>
         ))}
+        {/* ✕ + 는 탭 줄 오른쪽 끝에 겹쳐 띄운다 (자리를 차지하지 않아 탭 배치가 그대로) */}
+        {controls && <div className="absolute inset-y-0 right-2 flex items-center">{controls}</div>}
       </div>
       {/* 일반주문은 입력값을 지키도록 숨겨만 둔다 */}
       <div hidden={tab !== "normal"}>

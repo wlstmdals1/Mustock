@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { Listing } from "@/app/lib/data";
 import { daysToListing, mulberry32 } from "@/app/lib/data";
 import { useMarket, type Live } from "@/app/lib/market";
@@ -77,7 +77,7 @@ export function buyPressure(history: number[]): number {
 
 type Tab = "book" | "trades";
 
-export function OrderBook({ listing }: { listing: Listing }) {
+export function OrderBook({ listing, controls }: { listing: Listing; controls?: ReactNode }) {
   const { lives, orders } = useMarket();
   const m = useMoney();
   const live = lives[listing.id];
@@ -99,9 +99,15 @@ export function OrderBook({ listing }: { listing: Listing }) {
   const dday = daysToListing(listing);
   if (dday !== undefined) {
     return (
-      <section className="flex flex-col items-center justify-center rounded-2xl border border-foreground/10 px-5 py-10 text-center text-sm text-muted @page-xl:h-full">
+      <section className="group/panel flex flex-col rounded-2xl border border-foreground/10 text-center text-sm text-muted @page-xl:h-full">
+        <div className="flex items-center gap-1 border-b border-foreground/10 px-5 py-2.5">
+          <span className="text-[15px] font-semibold text-foreground">호가</span>
+          {controls}
+        </div>
+        <div className="flex flex-1 flex-col items-center justify-center px-5 py-10">
         <span className="font-semibold text-foreground">상장 전이라 호가가 없어요</span>
         <span className="mt-1">개봉일(D-{dday})에 거래가 시작되면 호가와 체결이 보여요.</span>
+        </div>
       </section>
     );
   }
@@ -118,21 +124,23 @@ export function OrderBook({ listing }: { listing: Listing }) {
   const tone = (p: number) => (p > live.prevClose ? "text-red-600" : p < live.prevClose ? "text-blue-600" : "");
 
   return (
-    <section className="flex flex-col rounded-2xl border border-foreground/10 @page-xl:h-full">
-      <div className="flex items-center border-b border-foreground/10 px-2">
+    <section className="group/panel flex flex-col rounded-2xl border border-foreground/10 @page-xl:h-full">
+      {/* 창이 좁으면 체결강도가 아래 줄로 내려간다 (탭 글씨는 줄바꿈하지 않는다) */}
+      <div className="flex flex-wrap items-center border-b border-foreground/10 px-2">
         {(["book", "trades"] as Tab[]).map((t) => (
           <button
             key={t}
             type="button"
             onClick={() => setTab(t)}
             aria-pressed={tab === t}
-            className={`relative px-3 py-3 text-[15px] font-semibold ${tab === t ? "" : "text-muted hover:text-foreground"}`}
+            className={`relative shrink-0 whitespace-nowrap px-3 py-3 text-[15px] font-semibold ${tab === t ? "" : "text-muted hover:text-foreground"}`}
           >
             {t === "book" ? "호가" : "체결"}
             {tab === t && <span className="absolute inset-x-2 -bottom-px h-0.5 rounded-full bg-foreground" />}
           </button>
         ))}
-        <span className="ml-auto pr-2 text-xs text-muted">
+        {controls}
+        <span className="ml-auto whitespace-nowrap py-1 pr-2 text-xs text-muted">
           체결강도{" "}
           <span className={`font-semibold tabular-nums ${pressure >= 100 ? "text-red-600" : "text-blue-600"}`}>
             {pressure.toFixed(1)}%

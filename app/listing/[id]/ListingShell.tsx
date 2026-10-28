@@ -91,6 +91,7 @@ function ListingHeader({ listing, live, segment }: { listing: Listing; live: Liv
   );
   const diff = live.price - live.prevClose;
   const rate = live.prevClose ? (diff / live.prevClose) * 100 : 0;
+  const pressure = buyPressure(live.history);
 
   function addToCompare() {
     const ids = withAdded(loadCompare(), listing.id);
@@ -103,7 +104,8 @@ function ListingHeader({ listing, live, segment }: { listing: Listing; live: Liv
       <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
         {/* ← 버튼은 제목 줄 높이에 맞춰 제목 바로 옆에 두되, 왼쪽 따로 한 칸이라
             제목 첫 글자와 가격 첫 숫자는 같은 세로줄에서 시작한다 */}
-        <div className="flex min-w-0 items-start gap-0.5">
+        {/* 본문 1000px 부터는 오른쪽 지표·버튼을 첫 줄에 두고, 제목·가격 줄이 남는 폭 안에서 줄바꿈한다 (머리글 전체가 두 줄로 밀리지 않게) */}
+        <div className="flex min-w-0 items-start gap-0.5 @min-[1000px]:flex-[1_1_0%]">
           <Link
             href="/explore"
             aria-label="작품 둘러보기"
@@ -174,6 +176,15 @@ function ListingHeader({ listing, live, segment }: { listing: Listing; live: Liv
                   <span className={`text-sm font-medium tabular-nums ${changeClass(live.price, live.prevClose)}`}>
                     {m.signed(diff)} ({Math.abs(rate).toFixed(2)}%)
                   </span>
+                  {/* 본문이 좁아 오른쪽 지표 묶음에 거래 규모·체결강도 자리가 없을 때는 (사이드 탭을 펼쳤을 때 등) 가격 줄에 */}
+                  <span className="flex items-baseline gap-x-1.5 whitespace-nowrap text-sm text-muted @min-[1240px]:hidden">
+                    · <Term k="volume" align="left" />
+                    <span className="font-medium tabular-nums text-foreground">{m.compact(live.volume)}</span>
+                    · 체결강도
+                    <span className={`font-medium tabular-nums ${pressure >= 100 ? "text-red-600" : "text-blue-600"}`}>
+                      {pressure.toFixed(2)}%
+                    </span>
+                  </span>
                 </>
               )}
             </div>
@@ -234,7 +245,8 @@ function HeaderStats({ listing, live, m }: { listing: Listing; live: Live; m: Mo
   return (
     // 1일·52주 범위는 본문 1000px 부터, 거래 규모·체결강도는 1240px 부터 (좁을 때 머리글이 두 줄로 늘지 않게)
     <div className="hidden items-center gap-x-4 text-xs @min-[1000px]:flex">
-      <div className="grid grid-cols-[auto_auto_64px_auto] items-center gap-x-2 gap-y-1 tabular-nums">
+      {/* 범위 막대는 본문이 좁으면(사이드 탭을 펼쳤을 때 등) 짧게 — 머리글이 한 줄에 들어오게 */}
+      <div className="grid grid-cols-[auto_auto_40px_auto] items-center gap-x-2 gap-y-1 tabular-nums @min-[1240px]:grid-cols-[auto_auto_64px_auto]">
         <span className="text-muted">1일 범위</span>
         <span className="text-right">{m.amount(dayLo)}</span>
         <RangeBar lo={dayLo} hi={dayHi} value={live.price} />

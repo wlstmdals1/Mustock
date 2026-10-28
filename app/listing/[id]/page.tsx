@@ -14,11 +14,12 @@ import { OrderBook } from "@/app/components/OrderBook";
 import { ValueChart } from "@/app/components/ValueChart";
 import { ChartToolbar } from "@/app/components/ChartToolbar";
 import { QuotesPanel } from "./QuotesTab";
+import { PanelControls } from "./PanelControls";
 
 // 차트·호가: 머리글·메뉴·하단 주문 바는 layout(ListingShell)이 그린다.
 // 본문이 넓으면(@page-xl, 본문 880px~) 증권사 화면처럼 한 화면에 다 들어오게: 각 창이 안에서 스크롤.
 // 배치는 화면이 아니라 본문 폭 기준이라 오른쪽 사이드 탭을 펼쳐 좁아져도 한 화면에 맞춰 다시 정렬된다.
-// 어떤 창을 보일지는 머리글의 '패널 편집'에서 고른다 (끈 창의 자리는 남은 창이 나눠 가진다).
+// 어떤 창을 보일지는 머리글의 '패널 편집'이나 각 창 제목 옆의 ✕·+ 로 고른다 (끈 창의 자리는 남은 창이 나눠 가진다). 차트는 늘 보인다.
 export default function ListingPage() {
   const { id } = useParams<{ id: string }>();
   const { listings } = useMarket();
@@ -71,7 +72,7 @@ export default function ListingPage() {
           } ${show.chart || belowLg ? "" : "@page-lg:hidden"}`}
         >
           {show.chart && (
-            <div className="min-w-0 @page-xl:min-h-0 @page-xl:flex-[1.1_1_0%]">
+            <div className="min-w-0 @page-xl:min-h-0 @page-xl:flex-[1.6_1_0%]">
               <ChartCard listing={listing} />
             </div>
           )}
@@ -83,17 +84,17 @@ export default function ListingPage() {
             >
               {show.quotes && (
                 <div className="min-w-0 @page-xl:flex @page-xl:min-h-0 @page-xl:flex-col">
-                  <QuotesPanel listing={listing} />
+                  <QuotesPanel listing={listing} controls={<PanelControls panel="quotes" />} />
                 </div>
               )}
               {show.orders && (
                 <div className="min-w-0 @page-xl:hidden">
-                  <OrdersPanel id={id} />
+                  <OrdersPanel id={id} controls={<PanelControls panel="orders" />} />
                 </div>
               )}
               {show.holdings && (
                 <div className="min-w-0 @page-lg:hidden">
-                  <HoldingsPanel id={id} />
+                  <HoldingsPanel id={id} controls={<PanelControls panel="holdings" />} />
                 </div>
               )}
             </div>
@@ -109,12 +110,12 @@ export default function ListingPage() {
         >
           {show.book && (
             <div className="min-w-0 @page-xl:min-h-0 @page-xl:flex-[1.7_1_0%]">
-              <OrderBook listing={listing} />
+              <OrderBook listing={listing} controls={<PanelControls panel="book" />} />
             </div>
           )}
           {show.orders && (
             <div className="hidden min-w-0 @page-xl:flex @page-xl:min-h-0 @page-xl:flex-[1_1_0%] @page-xl:flex-col @page-2xl:hidden">
-              <OrdersPanel id={id} />
+              <OrdersPanel id={id} controls={<PanelControls panel="orders" />} />
             </div>
           )}
         </div>
@@ -124,12 +125,12 @@ export default function ListingPage() {
         <div className="hidden min-w-0 [scrollbar-width:thin] @page-lg:sticky @page-lg:top-20 @page-lg:col-start-2 @page-lg:row-span-2 @page-lg:row-start-1 @page-lg:flex @page-lg:max-h-[calc(100dvh-6rem)] @page-lg:flex-col @page-lg:gap-4 @page-lg:self-start @page-lg:overflow-y-auto @page-xl:static @page-xl:col-auto @page-xl:row-auto @page-xl:max-h-none @page-xl:min-h-0 @page-xl:gap-3 @page-xl:self-stretch @page-xl:overflow-visible">
           {show.order && (
             <div className="@page-xl:min-h-0 @page-xl:overflow-y-auto @page-xl:rounded-2xl @page-xl:[scrollbar-width:thin]">
-              <OrderPanel id={id} />
+              <OrderPanel id={id} controls={<PanelControls panel="order" align="right" className="rounded-lg bg-background" />} />
             </div>
           )}
           {show.holdings && (
             <div className="@page-xl:flex @page-xl:min-h-[140px] @page-xl:flex-1 @page-xl:flex-col">
-              <HoldingsPanel id={id} />
+              <HoldingsPanel id={id} controls={<PanelControls panel="holdings" />} />
             </div>
           )}
         </div>
@@ -137,7 +138,7 @@ export default function ListingPage() {
       {/* D: 주문 내역 (2xl 에서만 따로 한 열) */}
       {show.orders && (
         <div className="hidden min-w-0 @page-2xl:flex @page-2xl:min-h-0 @page-2xl:flex-col">
-          <OrdersPanel id={id} />
+          <OrdersPanel id={id} controls={<PanelControls panel="orders" />} />
         </div>
       )}
     </div>
@@ -173,7 +174,7 @@ function ChartCard({ listing }: { listing: Listing }) {
         aria-label={expanded ? "차트 크게 보기" : undefined}
         aria-modal={expanded || undefined}
         role={expanded ? "dialog" : undefined}
-        className={`flex flex-col rounded-2xl border border-foreground/10 bg-background p-4 ${
+        className={`group/panel flex flex-col rounded-2xl border border-foreground/10 bg-background p-4 ${
           expanded ? "fixed inset-2 z-50 shadow-2xl sm:inset-6" : "@page-xl:h-full"
         }`}
       >
@@ -188,6 +189,7 @@ function ChartCard({ listing }: { listing: Listing }) {
               onIndicators={(patch) => setPrefs({ indicators: { ...indicators, ...patch } })}
             />
           </div>
+          {!expanded && <PanelControls panel="chart" align="right" />}
           <button
             type="button"
             onClick={() => setExpanded((v) => !v)}
@@ -198,7 +200,8 @@ function ChartCard({ listing }: { listing: Listing }) {
             {expanded ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}
           </button>
         </div>
-        {(indicators.ma || indicators.bb || indicators.st) && (
+        {/* 지표 범례는 크게 보기에서만 — 평소에는 차트 위 정보 줄이 같은 색으로 값을 보여 주니 세로 공간을 차트에 준다 */}
+        {expanded && (indicators.ma || indicators.bb || indicators.st) && (
           <div className="mt-3 flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted">
             {indicators.ma &&
               (Object.entries(MA_COLORS) as [string, string][]).map(([n, c]) => (

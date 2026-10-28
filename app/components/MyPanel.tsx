@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useMarket, type Order } from "@/app/lib/market";
@@ -22,30 +22,33 @@ const ORDER_TABS: { key: OrderTab; label: string }[] = [
 const toneOf = (v: number) => (v > 0 ? "text-red-600" : v < 0 ? "text-blue-600" : "");
 
 // 내 보유 주식 창
-export function HoldingsPanel({ id }: { id: string }) {
+export function HoldingsPanel({ id, controls }: { id: string; controls?: ReactNode }) {
   return (
-    <MyPanel title="보유 주식">
+    <MyPanel title="보유 주식" controls={controls}>
       <Holdings id={id} />
     </MyPanel>
   );
 }
 
 // 주문 내역 창
-export function OrdersPanel({ id }: { id: string }) {
+export function OrdersPanel({ id, controls }: { id: string; controls?: ReactNode }) {
   return (
-    <MyPanel title="주문 내역">
+    <MyPanel title="주문 내역" controls={controls}>
       <OrderHistory id={id} />
     </MyPanel>
   );
 }
 
-// 공통 틀: 제목 + 안에서 스크롤되는 본문 (로그인 전에는 안내만)
-function MyPanel({ title, children }: { title: string; children: React.ReactNode }) {
+// 공통 틀: 제목(+ 옆 버튼) + 안에서 스크롤되는 본문 (로그인 전에는 안내만)
+function MyPanel({ title, controls, children }: { title: string; controls?: ReactNode; children: ReactNode }) {
   const { user } = useAuth();
   const pathname = usePathname();
   return (
-    <section className="flex min-w-0 flex-col rounded-2xl border border-foreground/10 bg-background @page-xl:min-h-0 @page-xl:flex-1">
-      <h2 className="shrink-0 border-b border-foreground/10 px-4 py-3 text-sm font-semibold">{title}</h2>
+    <section className="group/panel flex min-w-0 flex-col rounded-2xl border border-foreground/10 bg-background @page-xl:min-h-0 @page-xl:flex-1">
+      <div className="flex h-11 shrink-0 items-center gap-1 border-b border-foreground/10 px-4">
+        <h2 className="text-sm font-semibold">{title}</h2>
+        {controls}
+      </div>
       <div className="p-4 [scrollbar-width:thin] @page-xl:min-h-0 @page-xl:flex-1 @page-xl:overflow-y-auto">
         {user ? (
           children

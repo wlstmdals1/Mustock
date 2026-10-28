@@ -30,13 +30,13 @@
 
 /* 본문 폭 기준 레이아웃 단계 (@page-lg: 같은 컨테이너 쿼리용).
    오른쪽 사이드 탭을 펼치면 본문이 좁아지므로 화면 폭 대신 본문 폭으로 배치를 바꾼다.
-   2xl 은 화면 2xl 에서 사이드 아이콘 줄(3.5rem)을 뺀 폭. lg·xl(한 화면 배치 시작)은
+   2xl(작품 화면 4열)은 사이드 탭을 닫은 넓은 화면에서만 — 사이드 탭을 펼치면(본문 1600px 미만) 3열로. lg·xl(한 화면 배치 시작)은
    사이드 탭을 펼친 1280px 화면(본문 약 890px)도 한 화면에 들어오도록 낮춘 값 */
 @theme {
   --container-page-md: 48rem;
   --container-page-lg: 53.75rem;
   --container-page-xl: 55rem;
-  --container-page-2xl: 92.5rem;
+  --container-page-2xl: 100rem;
   /* 작품 둘러보기: 표(최소 약 880px)가 들어가는 폭 · 테마 카드 6개 한 줄 · 표 옆에 TOP 10 */
   --container-page-table: 60rem;
   --container-page-cards: 68.75rem;

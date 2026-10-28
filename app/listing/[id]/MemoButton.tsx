@@ -50,7 +50,8 @@ export function MemoButton({ listingId, title }: { listingId: string; title: str
         }`}
       >
         <StickyNote className="h-3.5 w-3.5 shrink-0" />
-        <span className="truncate">{memo ? memo.text.split("\n")[0] : "메모 작성"}</span>
+        {/* min-w-0: 글자 칸이 버튼 폭(최대 160px) 안으로 줄어들어야 … 로 잘린다 */}
+        <span className="min-w-0 truncate">{memo ? memo.text.split("\n")[0] : "메모 작성"}</span>
       </button>
 
       {open && (

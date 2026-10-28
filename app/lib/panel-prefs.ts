@@ -15,6 +15,9 @@ export const PANELS = [
 ] as const;
 
 export type PanelKey = (typeof PANELS)[number]["key"];
+
+// 차트는 늘 보이는 창 — 끌 수 있는 창은 나머지
+export const CLOSABLE_PANELS = PANELS.filter((p) => p.key !== "chart");
 export type PanelPrefs = Record<PanelKey, boolean>;
 
 const KEY = "mustock.panels";
@@ -33,7 +36,7 @@ function read(): PanelPrefs {
   cachedRaw = raw;
   try {
     const v = raw ? (JSON.parse(raw) as Partial<PanelPrefs>) : {};
-    cached = { ...DEFAULT_PANELS, ...v };
+    cached = { ...DEFAULT_PANELS, ...v, chart: true };
   } catch {
     cached = DEFAULT_PANELS;
   }
@@ -56,13 +59,12 @@ function subscribe(onChange: () => void) {
   };
 }
 
-// [보이는 창, 켜기·끄기, 기본값으로] — 창을 하나도 안 남기는 것은 막는다
+// [보이는 창, 켜기·끄기, 기본값으로] — 차트는 끌 수 없다
 export function usePanelPrefs(): [PanelPrefs, (key: PanelKey, on: boolean) => void, () => void] {
   const prefs = useSyncExternalStore(subscribe, read, () => DEFAULT_PANELS);
   const toggle = useCallback((key: PanelKey, on: boolean) => {
-    const next = { ...read(), [key]: on };
-    if (!Object.values(next).some(Boolean)) return;
-    write(next);
+    if (key === "chart") return;
+    write({ ...read(), [key]: on });
   }, []);
   const reset = useCallback(() => write(DEFAULT_PANELS), []);
   return [prefs, toggle, reset];

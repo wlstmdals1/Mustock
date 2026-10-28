@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useSyncExternalStore } from "react";
+import { useState, useSyncExternalStore, type ReactNode } from "react";
 import type { Listing } from "@/app/lib/data";
 import { useMarket, type Live } from "@/app/lib/market";
 import { groupDigits } from "@/app/lib/format";
@@ -17,14 +17,18 @@ const noSubscribe = () => () => {};
 
 // 시세 창: 차트 아래 늘 보이는 패널.
 // 체결 시각이 '지금' 기준이라 서버 렌더와 어긋나지 않게 브라우저에서만 표를 그린다.
-export function QuotesPanel({ listing }: { listing: Listing }) {
+// controls: 제목 옆 버튼 (차트·호가 화면에서 창 닫기·추가)
+export function QuotesPanel({ listing, controls }: { listing: Listing; controls?: ReactNode }) {
   const { lives } = useMarket();
   const live = lives[listing.id];
   const mounted = useSyncExternalStore(noSubscribe, () => true, () => false);
 
   return (
-    <section className="flex flex-col rounded-2xl border border-foreground/10 @page-xl:min-h-0 @page-xl:flex-1">
-      <h2 className="border-b border-foreground/10 px-5 py-3.5 text-sm font-semibold">시세</h2>
+    <section className="group/panel flex flex-col rounded-2xl border border-foreground/10 @page-xl:min-h-0 @page-xl:flex-1">
+      <div className="flex h-12 shrink-0 items-center gap-1 border-b border-foreground/10 px-5">
+        <h2 className="text-sm font-semibold">시세</h2>
+        {controls}
+      </div>
       <div className="flex flex-col p-5 [scrollbar-width:thin] @page-xl:min-h-0 @page-xl:flex-1 @page-xl:overflow-y-auto">
         {mounted && live ? (
           <QuotesTab listing={listing} live={live} />
