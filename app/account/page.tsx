@@ -2,7 +2,13 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { useAuth, type SignInResult } from "@/app/lib/auth-context";
+import { Pencil } from "lucide-react";
+import {
+  NICKNAME_MAX,
+  nicknameProblem,
+  useAuth,
+  type SignInResult,
+} from "@/app/lib/auth-context";
 import { AuthGate } from "@/app/components/AuthGate";
 import { PinSetup } from "@/app/components/PinSetup";
 import {
@@ -102,7 +108,7 @@ function AccountSettings() {
           </span>
         )}
         <div className="min-w-0 flex-1">
-          <div className="truncate font-semibold">{user.name}</div>
+          <NicknameField name={user.name} />
           <div className="text-sm text-muted">
             {isGuest ? "게스트로 이용 중" : "Google 계정으로 로그인"}
           </div>
@@ -216,6 +222,96 @@ function AccountSettings() {
           비밀번호를 5회 틀리면 초기화되고 Google 로그인을 다시 해야 해요.
         </p>
       </section>}
+    </div>
+  );
+}
+
+// 별명: 연필 버튼을 누르면 그 자리에서 고친다 (Enter 저장, Esc 취소)
+function NicknameField({ name }: { name: string }) {
+  const { updateNickname } = useAuth();
+  const [editing, setEditing] = useState(false);
+  const [text, setText] = useState(name);
+  const [error, setError] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+  const problem = nicknameProblem(text);
+
+  function start() {
+    setText(name);
+    setError(null);
+    setEditing(true);
+  }
+
+  async function save() {
+    if (problem) {
+      setError(problem);
+      return;
+    }
+    if (text.trim() === name) {
+      setEditing(false);
+      return;
+    }
+    setSaving(true);
+    const r = await updateNickname(text);
+    setSaving(false);
+    if (r.ok) setEditing(false);
+    else setError(r.error);
+  }
+
+  if (!editing) {
+    return (
+      <div className="flex min-w-0 items-center gap-1">
+        <span className="truncate font-semibold">{name}</span>
+        <button
+          type="button"
+          onClick={start}
+          aria-label="별명 수정"
+          title="별명 수정"
+          className="shrink-0 rounded-md p-1 text-muted hover:bg-accent/10 hover:text-foreground"
+        >
+          <Pencil className="h-3.5 w-3.5" />
+        </button>
+      </div>
+    );
+  }
+
+  return (
+    <div className="mb-1">
+      <div className="flex items-center gap-1.5">
+        <input
+          autoFocus
+          value={text}
+          maxLength={NICKNAME_MAX + 4}
+          onChange={(e) => {
+            setText(e.target.value);
+            setError(null);
+          }}
+          onKeyDown={(e) => {
+            if (e.key === "Enter") save();
+            if (e.key === "Escape") setEditing(false);
+          }}
+          aria-label="별명"
+          aria-invalid={Boolean(error)}
+          className="h-8 min-w-0 flex-1 rounded-lg border border-foreground/15 bg-transparent px-2.5 text-sm font-semibold outline-none focus:border-foreground/40"
+        />
+        <button
+          type="button"
+          onClick={save}
+          disabled={saving}
+          className="h-8 shrink-0 rounded-lg bg-accent px-3 text-sm font-semibold text-background hover:opacity-90 disabled:opacity-50"
+        >
+          {saving ? "저장 중" : "저장"}
+        </button>
+        <button
+          type="button"
+          onClick={() => setEditing(false)}
+          className="h-8 shrink-0 rounded-lg px-2 text-sm text-muted hover:text-foreground"
+        >
+          취소
+        </button>
+      </div>
+      <p className={`mt-1 text-xs ${error ? "text-red-600" : "text-muted"}`} role={error ? "alert" : undefined}>
+        {error ?? `${text.trim().length}/${NICKNAME_MAX}자 · 피드와 관객 토론에 이 별명으로 표시돼요`}
+      </p>
     </div>
   );
 }

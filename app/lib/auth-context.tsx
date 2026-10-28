@@ -24,6 +24,7 @@ import {
   signInWithCredential,
   signInWithPopup,
   signOut,
+  updateProfile,
   type User,
 } from "firebase/auth";
 import { firebaseAuth, firebaseConfigured } from "./firebase";
@@ -61,7 +62,20 @@ interface AuthState {
   refreshQuick: () => void;
   signInWithGoogle: () => Promise<SignInResult>; // 게스트면 지금 계정에 Google 을 연결
   signInAsGuest: () => Promise<SignInResult>;
+  updateNickname: (name: string) => Promise<SignInResult>; // 별명 = Firebase 계정의 표시 이름
   logout: () => Promise<void>;
+}
+
+export const NICKNAME_MIN = 2;
+export const NICKNAME_MAX = 12;
+
+// 별명 규칙: 앞뒤 공백 제외 2~12자, 줄바꿈·제어 문자 없이. 문제가 없으면 null
+export function nicknameProblem(raw: string): string | null {
+  const name = raw.trim();
+  if (name.length < NICKNAME_MIN) return `별명은 ${NICKNAME_MIN}자 이상이어야 해요.`;
+  if (name.length > NICKNAME_MAX) return `별명은 ${NICKNAME_MAX}자까지 쓸 수 있어요.`;
+  if (/[\u0000-\u001f\u007f]/.test(name)) return "별명에 쓸 수 없는 문자가 있어요.";
+  return null;
 }
 
 const AuthContext = createContext<AuthState | null>(null);
@@ -94,8 +108,8 @@ function failure(e: unknown): SignInResult {
 }
 
 function toUser(u: User): SessionUser {
-  if (u.isAnonymous) return { id: u.uid, name: "게스트", provider: "guest" };
-  // 게스트에서 연결한 계정은 이름·사진이 Google 제공자 정보에만 있을 수 있다
+  if (u.isAnonymous) return { id: u.uid, name: u.displayName || "게스트", provider: "guest" };
+  // 직접 정한 별명(displayName)이 먼저. 게스트에서 연결한 계정은 이름·사진이 Google 제공자 정보에만 있을 수 있다
   const google = u.providerData.find((p) => p.providerId === "google.com");
   return {
     id: u.uid,
@@ -203,6 +217,23 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
+  const updateNickname = useCallback(
+    async (raw: string): Promise<SignInResult> => {
+      const problem = nicknameProblem(raw);
+      if (problem) return { ok: false, error: problem };
+      const current = firebaseAuth().currentUser;
+      if (!current) return { ok: false, error: "로그인이 필요해요." };
+      try {
+        await updateProfile(current, { displayName: raw.trim() });
+        applyUser(current); // 프로필만 바뀌면 로그인 상태 알림이 오지 않으므로 직접 반영
+        return { ok: true };
+      } catch {
+        return { ok: false, error: "별명을 저장하지 못했어요. 잠시 후 다시 시도해 주세요." };
+      }
+    },
+    [applyUser]
+  );
+
   const logout = useCallback(async () => {
     try {
       if (firebaseConfigured) await signOut(firebaseAuth());
@@ -227,6 +258,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         refreshQuick,
         signInWithGoogle,
         signInAsGuest,
+        updateNickname,
         logout,
       }}
     >
