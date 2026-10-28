@@ -166,6 +166,7 @@ function toListing(e: RealEntry, seq: number): Listing {
     source: e.source,
     status: e.status,
     delistIn: e.delistIn,
+    disclosures: e.disclosures,
     bias: preListed ? 0 : p.bias,
     poster: e.poster,
   };

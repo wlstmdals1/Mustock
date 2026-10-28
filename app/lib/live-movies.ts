@@ -5,7 +5,8 @@
 // - 명작: 아래 CLASSICS 고정 목록
 // 작품 정보는 KOBIS(장르·감독·출연·등급·배급), 포스터·줄거리·평점은 TMDB.
 
-import type { Category, MovieStatus, Origin, Rating, WorkInfo } from "./data";
+import type { Category, Disclosure, MovieStatus, Origin, Rating, WorkInfo } from "./data";
+import { boxOfficeDisclosures, debutDisclosures, statusDisclosures, type DayChart } from "./disclosures";
 
 const KOBIS = "https://www.kobis.or.kr/kobisopenapi/webservice/rest";
 const TMDB = "https://api.themoviedb.org/3";
@@ -28,6 +29,7 @@ export interface RealEntry {
   poster?: string;
   synopsis?: string; // 줄거리 (없으면 info)
   detail?: Partial<WorkInfo>; // 장르·감독·출연·등급 등 실제 작품 정보
+  disclosures?: Disclosure[]; // 실데이터 공시
 }
 
 // ── 날짜 ───────────────────────────────────────────────
@@ -76,6 +78,8 @@ const UPCOMING_MAX = 6; // 개봉 예정 종목 수 (개봉일에 상장)
 const UPCOMING_DAYS = 60; // 이 안에 개봉하는 작품만
 // 개봉일에 상장한 영화가 박스오피스 10위에 들지 못해도 거래되는 기간 (못 들면 상장 폐지)
 const DEBUT_DAYS = 7;
+// 공시를 만들려고 비교하는 일별 박스오피스 일수 (어제 포함)
+const HISTORY_DAYS = 8;
 
 // 평점은 이 표 수 이상일 때만 보여 준다 (개봉 초 1~2표짜리 10점 같은 값 방지). 바꾸면 WorkSections 안내 문구도 같이
 const MIN_VOTES = 10;
@@ -114,9 +118,10 @@ interface BoxOfficeRow {
   salesAcc: string;
 }
 
-async function dailyBoxOffice(key: string, dt: string, korean = false): Promise<BoxOfficeRow[]> {
+// 지난 날 집계는 바뀌지 않으니 revalidate 를 길게 줄 수 있다
+async function dailyBoxOffice(key: string, dt: string, korean = false, revalidate = 3600): Promise<BoxOfficeRow[]> {
   const url = `${KOBIS}/boxoffice/searchDailyBoxOfficeList.json?key=${key}&targetDt=${dt}${korean ? "&repNationCd=K" : ""}`;
-  const json = (await getJson(url, 3600)) as { boxOfficeResult?: { dailyBoxOfficeList?: BoxOfficeRow[] } } | null;
+  const json = (await getJson(url, revalidate)) as { boxOfficeResult?: { dailyBoxOfficeList?: BoxOfficeRow[] } } | null;
   return json?.boxOfficeResult?.dailyBoxOfficeList ?? [];
 }
 
@@ -251,6 +256,7 @@ async function upcoming(key: string | undefined): Promise<RealEntry[]> {
         status: opened ? "상영 중" : "개봉 예정",
         info: opened ? `${mm}월 ${dd}일 개봉 · 박스오피스 집계 전` : `${mm}월 ${dd}일 개봉 예정`,
         delistIn: opened ? DEBUT_DAYS + m.openDay : undefined,
+        disclosures: debutDisclosures(m.release_date, m.openDay, opened ? DEBUT_DAYS + m.openDay : undefined),
         popularity: m.popularity,
         origin: d?.production_countries?.some((c) => c.iso_3166_1 === "KR") ? "국내" : "해외",
         openDay: m.openDay,
@@ -293,14 +299,20 @@ export async function fetchMovies(dt: string): Promise<RealEntry[]> {
   const tmdbKey = process.env.TMDB_API_KEY;
 
   // 전체 순위 + 한국 영화만 따로 받아 국내/해외를 구분한다
-  const [daily, korean, weeks, coming] = await Promise.all([
+  const [daily, korean, weeks, coming, past] = await Promise.all([
     dailyBoxOffice(key, dt),
     dailyBoxOffice(key, dt, true),
     Promise.all(Array.from({ length: SCAN_WEEKS }, (_, i) => weeklyBoxOffice(key, i + 1))),
     upcoming(tmdbKey),
+    // 공시용: 그제부터 며칠 전까지의 일별 순위
+    Promise.all(Array.from({ length: HISTORY_DAYS - 1 }, (_, i) => dailyBoxOffice(key, kstYmd(i + 2), false, 7 * DAY))),
   ]);
   if (daily.length === 0) return [];
   const koreanCds = new Set(korean.map((m) => m.movieCd));
+  const history: DayChart[] = [
+    ...past.map((rows, i) => ({ ymd: kstYmd(i + 2), rows })).reverse(),
+    { ymd: dt, rows: daily },
+  ];
 
   const films: KobisFilm[] = daily.map((m) => {
     const acc = Number(m.audiAcc || 0);
@@ -381,6 +393,7 @@ export async function fetchMovies(dt: string): Promise<RealEntry[]> {
     poster: tmdb[i].poster,
     synopsis: tmdb[i].overview,
     detail: { ...details[i], ...(f.origin && { origin: f.origin }), score: tmdb[i].score },
+    disclosures: [...boxOfficeDisclosures(f.movieCd, history), ...statusDisclosures(f)],
   }));
 
   // TMDB 영화가 KOBIS 에 이미 있으면 (박스오피스에 들었으면) KOBIS 쪽만 남긴다

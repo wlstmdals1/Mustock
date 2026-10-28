@@ -17,6 +17,7 @@ export interface NewsItem {
   body?: string;
   impact: Impact;
   hoursAgo: number;
+  at?: number; // 실데이터 공시의 실제 시각(ms)
 }
 
 function classify(text: string): NewsKind {
@@ -52,6 +53,19 @@ export function newsFor(l: Listing, live: Live): NewsItem[] {
     });
   }
 
+  // ── 실데이터 공시 (박스오피스·상장 상태) ──
+  for (const d of l.disclosures ?? []) {
+    items.push({
+      id: `d-${d.id}`,
+      kind: "공시",
+      title: d.title,
+      body: d.body,
+      impact: d.impact,
+      hoursAgo: Math.max(0, Math.floor((Date.now() - d.at) / 3600000)),
+      at: d.at,
+    });
+  }
+
   // ── 자동 공시 ──
   const rate = ((live.price - live.prevClose) / live.prevClose) * 100;
   if (Math.abs(rate) >= 3) {
@@ -65,7 +79,7 @@ export function newsFor(l: Listing, live: Live): NewsItem[] {
     });
   }
   const d = l.info.openDay;
-  if (d !== undefined && d > 0) {
+  if (d !== undefined && d > 0 && !l.disclosures) {
     items.push({
       id: "d-open",
       kind: "공시",
@@ -85,7 +99,7 @@ export function newsFor(l: Listing, live: Live): NewsItem[] {
       hoursAgo: 72,
     });
   }
-  return items.sort((a, b) => a.hoursAgo - b.hoursAgo);
+  return items.sort((a, b) => a.hoursAgo - b.hoursAgo || (b.at ?? 0) - (a.at ?? 0));
 }
 
 export function agoText(hours: number): string {

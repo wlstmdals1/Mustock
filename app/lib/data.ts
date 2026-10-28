@@ -8,6 +8,15 @@ export const CATEGORIES: Category[] = ["뮤지컬", "연극", "영화"];
 
 export type Origin = "국내" | "해외";
 export type MovieStatus = "상영 중" | "상영 종료" | "개봉 예정" | "명작";
+
+// 실제 데이터(박스오피스 순위·관객·상장 상태)로 만든 공시
+export interface Disclosure {
+  id: string; // 작품 안에서 고유 (같은 공시는 늘 같은 id)
+  at: number; // 공시 시각(ms)
+  title: string;
+  body?: string;
+  impact: "호재" | "악재" | "중립";
+}
 export type Rating = "전체" | "12세" | "15세" | "19세";
 export type Tag = "화제" | "마니아";
 
@@ -49,6 +58,7 @@ export interface Listing {
   source?: "KOBIS" | "KOPIS" | "TMDB";
   status?: MovieStatus; // 영화만
   delistIn?: number; // 상장 폐지까지 남은 일수 (상영 종료·박스오피스 집계 전 새 개봉작)
+  disclosures?: Disclosure[]; // 실데이터 공시 (시드 작품은 없음)
   bias?: number; // 틱당 방향성
   poster?: string; // 포스터 이미지 주소 (영화: TMDB, 공연: KOPIS)
 }
