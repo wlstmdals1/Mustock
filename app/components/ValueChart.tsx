@@ -163,17 +163,18 @@ function InfoBar({
       <span className="font-medium tabular-nums">{v}</span>
     </span>
   );
+  // 가리키는 봉이 바뀌어도 항목 수가 같도록 값이 없으면 "-" (줄 수가 바뀌면 차트 높이가 출렁인다)
   const extras: React.ReactNode[] = [];
   if (ind.ma)
     for (const n of MA_PERIODS) {
       const v = p[`ma${n}`];
-      if (v !== undefined) extras.push(item(`${n}`, groupDigits(v), MA_COLORS[n]));
+      extras.push(item(`${n}`, v !== undefined ? groupDigits(v) : "-", MA_COLORS[n]));
     }
   const st = p.stUp ?? p.stDown;
   if (ind.st && st !== undefined)
     extras.push(item(p.stUp !== undefined ? "ST▲" : "ST▼", groupDigits(st), p.stUp !== undefined ? UP : DOWN));
   if (ind.bb && p.bbUp !== undefined) extras.push(item("BB", `${groupDigits(p.bbLow!)}~${groupDigits(p.bbUp)}`));
-  if (p.volume) extras.push(item("거래", compactWon(p.volume)));
+  if (ind.volume) extras.push(item("거래", p.volume ? compactWon(p.volume) : "-"));
 
   return (
     <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-0.5 text-xs" aria-live="off">
@@ -190,12 +191,9 @@ function InfoBar({
       ) : (
         item("가치", `${groupDigits(p.close)}원`)
       )}
-      {change !== undefined && (
-        <span className={`whitespace-nowrap font-medium tabular-nums ${tone}`}>
-          {change > 0 ? "+" : ""}
-          {change.toFixed(2)}%
-        </span>
-      )}
+      <span className={`whitespace-nowrap font-medium tabular-nums ${tone}`}>
+        {change === undefined ? "-" : `${change > 0 ? "+" : ""}${change.toFixed(2)}%`}
+      </span>
       {extras}
     </div>
   );
@@ -341,6 +339,28 @@ export function ValueChart({
     return () => ro.disconnect();
   }, [fill]);
   const plotH = fill ? Math.max(120, fillH ?? height) : height;
+
+  // 정보 줄은 가리키는 봉마다 길이가 조금씩 달라 줄 수가 바뀔 수 있다 → 지금까지 가장 높았던 높이를 유지해
+  // 차트 높이가 마우스를 따라 출렁이지 않게 한다. 폭이 바뀌면(창 크기·사이드 탭) 처음부터 다시 잰다
+  const infoBox = useRef<HTMLDivElement>(null);
+  const [infoMin, setInfoMin] = useState(0);
+  useEffect(() => {
+    const el = infoBox.current;
+    if (!el) return;
+    let width = 0;
+    const ro = new ResizeObserver(([e]) => {
+      const w = Math.round(e.contentRect.width);
+      const h = Math.ceil(e.borderBoxSize?.[0]?.blockSize ?? e.contentRect.height);
+      if (w !== width) {
+        width = w;
+        setInfoMin(0);
+      } else {
+        setInfoMin((m) => Math.max(m, h));
+      }
+    });
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [viewKey]);
   const metrics = useRef({ total, span, offset, minSpan, viewKey });
   useEffect(() => {
     metrics.current = { total, span, offset, minSpan, viewKey };
@@ -449,6 +469,8 @@ export function ValueChart({
     >
       {(showInfo || zoomable) && (
         <div
+          ref={infoBox}
+          style={{ minHeight: infoMin || undefined }}
           className="mb-1 flex min-h-6 shrink-0 items-start justify-between gap-3"
           onPointerDown={(e) => e.stopPropagation()}
           onDoubleClick={(e) => e.stopPropagation()}
