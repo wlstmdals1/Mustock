@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { Clapperboard, Rss } from "lucide-react";
+import { Rss } from "lucide-react";
+import { Logo } from "./Logo";
 import { FooterSpacer } from "./FooterSpacer";
 
 const COLUMNS: { title: string; links: { href: string; label: string; external?: boolean }[] }[] = [
@@ -39,7 +40,7 @@ export function Footer() {
         <div className="grid grid-cols-2 gap-x-6 gap-y-8 sm:grid-cols-3 md:grid-cols-[minmax(0,1.4fr)_repeat(3,minmax(0,1fr))]">
           <div className="col-span-2 sm:col-span-3 md:col-span-1">
             <Link href="/" className="flex items-center gap-1.5 text-lg font-extrabold tracking-tight">
-              <Clapperboard className="h-5 w-5" />
+              <Logo className="h-[0.95em] w-[0.97em] translate-y-[0.04em]" />
               뮤즈증권
             </Link>
             <p className="mt-2 max-w-xs text-sm leading-relaxed text-muted">

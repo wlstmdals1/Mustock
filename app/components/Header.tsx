@@ -3,7 +3,8 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { BookOpen, Clapperboard, Search } from "lucide-react";
+import { BookOpen, Search } from "lucide-react";
+import { Logo } from "./Logo";
 import { useAuth } from "@/app/lib/auth-context";
 import { useMarket } from "@/app/lib/market";
 import { changeRate, matchQuery, matchReason } from "@/app/lib/explore";
@@ -27,7 +28,7 @@ export function Header() {
     <header className="sticky top-0 z-20 border-b border-foreground/10 bg-background/80 backdrop-blur">
       <div className="mx-auto flex h-16 w-full max-w-[1600px] items-center gap-4 px-4 sm:gap-8 sm:px-8">
         <Link href="/" className="flex shrink-0 items-center gap-1.5 text-lg font-extrabold tracking-tight">
-          <Clapperboard className="h-5 w-5" />
+          <Logo className="h-[0.95em] w-[0.97em] translate-y-[0.04em]" />
           뮤즈증권
         </Link>
         <nav className="flex items-center gap-3 whitespace-nowrap text-sm sm:gap-6 sm:text-[15px]">
