@@ -12,7 +12,7 @@ import {
 } from "react";
 import { doc, onSnapshot, serverTimestamp, setDoc } from "firebase/firestore";
 import { useAuth } from "./auth-context";
-import { LISTINGS, mulberry32, SEED_CASH, type Listing } from "./data";
+import { daysToListing, LISTINGS, mulberry32, SEED_CASH, type Listing } from "./data";
 import { firestore, PORTFOLIOS } from "./firebase";
 import {
   cancelOrder as cancelInLedger,
@@ -121,7 +121,8 @@ function seedTrades(l: Listing): Trade[] {
 function buildLives(listings: Listing[]): Record<string, Live> {
   const out: Record<string, Live> = {};
   for (const l of listings) {
-    const volume = seedVolume(l);
+    const listed = daysToListing(l) === undefined; // 상장 전에는 거래가 없다
+    const volume = listed ? seedVolume(l) : 0;
     out[l.id] = {
       price: l.basePrice,
       prevClose: l.prevClose,
@@ -129,7 +130,7 @@ function buildLives(listings: Listing[]): Record<string, Live> {
       volume,
       volumeQty: Math.round(volume / l.basePrice),
       heat: volume / 300,
-      trades: seedTrades(l),
+      trades: listed ? seedTrades(l) : [],
     };
   }
   return out;
@@ -365,6 +366,10 @@ export function MarketProvider({ children }: { children: ReactNode }) {
       for (const l of listingsRef.current) {
         const cur = prev[l.id];
         if (!cur) continue;
+        if (daysToListing(l) !== undefined) {
+          next[l.id] = cur; // 상장 전: 가격 고정
+          continue;
+        }
         const bias = biasRef.current[l.id] ?? 0;
         const price = nextPrice(l, cur.price, bias);
         const history = cur.history.concat(price);
@@ -396,6 +401,9 @@ export function MarketProvider({ children }: { children: ReactNode }) {
 
   const placeOrder = useCallback(
     (req: OrderRequest): TradeResult => {
+      const l = listingsRef.current.find((x) => x.id === req.listingId);
+      const dday = l && daysToListing(l);
+      if (dday !== undefined) return { ok: false, error: `상장 전이라 아직 거래할 수 없어요 (상장 D-${dday})` };
       const price = livesRef.current[req.listingId]?.price ?? 0;
       const r = placeInLedger(ledgerRef.current, req, price);
       if (!r.ok) return { ok: false, error: r.error };

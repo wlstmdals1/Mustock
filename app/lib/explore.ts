@@ -1,6 +1,6 @@
 // 작품 탐색 규칙: 테마 큐레이션, 상세 필터, 검색. 화면과 분리된 순수 함수 모음.
 
-import type { Listing, Rating } from "./data";
+import { daysToListing, type Listing, type Rating } from "./data";
 import type { Live } from "./market";
 
 // ── 상태·표시 ──────────────────────────────────────────
@@ -12,6 +12,13 @@ export function isUpcoming(l: Listing): boolean {
 // 영화 상태가 정해진 실데이터는 그 상태로, 샘플 작품은 개봉일로 판단
 const isShowing = (l: Listing) =>
   l.category === "영화" && (l.status ? l.status === "상영 중" : !isUpcoming(l));
+
+// 목록의 작은 상태 글씨: "상장 D-9" / "상영 종료" / "명작" (상영 중·공연은 없음)
+export function statusLabel(l: Listing): string | undefined {
+  const dday = daysToListing(l);
+  if (dday !== undefined) return `상장 D-${dday}`;
+  return l.status && l.status !== "상영 중" ? l.status : undefined;
+}
 
 // "D-9" / "개봉 41일째" / "개막 6일째" / 1년 넘은 작품은 "2014년 개봉"
 export function openLabel(l: Listing): string {
@@ -73,7 +80,7 @@ export const THEMES: Theme[] = [
   {
     key: "upcoming",
     label: "개봉 예정작",
-    desc: "개봉·개막 전에 미리 투자하는 기대작",
+    desc: "개봉일에 상장하는 기대작 (그 전엔 거래 불가)",
     match: isUpcoming,
   },
   {

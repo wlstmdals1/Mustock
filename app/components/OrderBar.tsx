@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useMarket } from "@/app/lib/market";
+import { daysToListing } from "@/app/lib/data";
 import { won } from "@/app/lib/format";
 import { TERMS } from "@/app/lib/terms";
 import type { Side } from "@/app/lib/orders";
@@ -12,10 +13,12 @@ import { PICK_PRICE_EVENT, type PickPriceDetail } from "./OrderBook";
 // 좁은 화면용: 화면 하단에 항상 떠 있는 투자하기/투자금 회수 버튼 → 주문 시트
 // (넓은 화면에서는 오른쪽에 주문 패널이 고정되어 있으므로 숨긴다)
 export function OrderBar({ id }: { id: string }) {
-  const { lives } = useMarket();
+  const { lives, listings } = useMarket();
   const [open, setOpen] = useState<Side | null>(null);
   const [pickedLimit, setPickedLimit] = useState<number | undefined>(undefined);
   const live = lives[id];
+  const listing = listings.find((l) => l.id === id);
+  const dday = listing && daysToListing(listing);
 
   // 좁은 화면에서 호가를 누르면 주문 시트를 그 가격(가격 지정)으로 연다
   useEffect(() => {
@@ -59,20 +62,29 @@ export function OrderBar({ id }: { id: string }) {
               </span>
             </div>
           </div>
-          <button
-            type="button"
-            onClick={() => setOpen("sell")}
-            className="ml-auto rounded-xl bg-blue-600 px-4 py-3 font-bold text-white hover:opacity-90"
-          >
-            {TERMS.sell.label}
-          </button>
-          <button
-            type="button"
-            onClick={() => setOpen("buy")}
-            className="rounded-xl bg-red-600 px-5 py-3 font-bold text-white hover:opacity-90"
-          >
-            {TERMS.buy.label}
-          </button>
+          {dday !== undefined ? (
+            // 상장 전: 주문 버튼 대신 상장일 안내
+            <div className="ml-auto whitespace-nowrap rounded-xl bg-amber-500/15 px-4 py-3 text-sm font-bold text-amber-600 dark:text-amber-400">
+              개봉일 상장 · D-{dday}
+            </div>
+          ) : (
+            <>
+              <button
+                type="button"
+                onClick={() => setOpen("sell")}
+                className="ml-auto rounded-xl bg-blue-600 px-4 py-3 font-bold text-white hover:opacity-90"
+              >
+                {TERMS.sell.label}
+              </button>
+              <button
+                type="button"
+                onClick={() => setOpen("buy")}
+                className="rounded-xl bg-red-600 px-5 py-3 font-bold text-white hover:opacity-90"
+              >
+                {TERMS.buy.label}
+              </button>
+            </>
+          )}
         </div>
       </div>
 

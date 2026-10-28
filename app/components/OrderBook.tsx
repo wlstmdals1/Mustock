@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import type { Listing } from "@/app/lib/data";
-import { mulberry32 } from "@/app/lib/data";
+import { daysToListing, mulberry32 } from "@/app/lib/data";
 import { useMarket, type Live } from "@/app/lib/market";
 import { groupDigits } from "@/app/lib/format";
 import { useMoney } from "@/app/lib/currency";
@@ -95,6 +95,16 @@ export function OrderBook({ listing }: { listing: Listing }) {
   }, [tab, listing.id, ready]);
 
   if (!live) return null;
+
+  const dday = daysToListing(listing);
+  if (dday !== undefined) {
+    return (
+      <section className="flex flex-col items-center justify-center rounded-2xl border border-foreground/10 px-5 py-10 text-center text-sm text-muted @page-xl:h-full">
+        <span className="font-semibold text-foreground">상장 전이라 호가가 없어요</span>
+        <span className="mt-1">개봉일(D-{dday})에 거래가 시작되면 호가와 체결이 보여요.</span>
+      </section>
+    );
+  }
 
   const myOpen = orders.filter((o) => o.listingId === listing.id && o.status === "open" && o.type === "limit");
   const mineAt = (side: "buy" | "sell", p: number) =>

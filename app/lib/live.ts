@@ -50,7 +50,8 @@ function pricing(e: RealEntry): Pricing {
   if (e.status === "명작") {
     return { base: priceFromAudience(e.audience ?? 0), sigma: sigma * 0.35, bias: 0, booking: 0.1, jitter: 0.01 };
   }
-  if (e.status === "개봉 예정") {
+  // 개봉 예정 · 개봉 첫 주(박스오피스 집계 전): 순위 대신 TMDB 인기도
+  if (e.source === "TMDB") {
     const pop = Math.min(e.popularity ?? 0, 300);
     return {
       base: Math.round((25000 + pop * 100) / 100) * 100,
@@ -134,7 +135,9 @@ function toListing(e: RealEntry, seq: number): Listing {
     [...id].reduce((a, c) => (a * 31 + c.charCodeAt(0)) | 0, 7)
   );
   const p = pricing(e);
-  const jitter = ((seed % 100) / 100 - 0.5) * p.jitter;
+  // 상장 전(개봉 예정)에는 거래가 없으니 가격이 움직인 기록도 없다 → 상장 예정가로 평평하게
+  const preListed = e.status === "개봉 예정";
+  const jitter = preListed ? 0 : ((seed % 100) / 100 - 0.5) * p.jitter;
   const prefix = e.category === "영화" ? TICKER_PREFIX[e.status ?? "상영 중"] : "P";
   return {
     id,
@@ -146,7 +149,7 @@ function toListing(e: RealEntry, seq: number): Listing {
     sharesTotal: 100000,
     sigma: p.sigma,
     synopsis: e.synopsis ?? e.info,
-    history: genHistory(seed, p.base, p.sigma),
+    history: preListed ? Array(60).fill(p.base) : genHistory(seed, p.base, p.sigma),
     info: {
       origin: e.origin,
       genres: [],
@@ -162,7 +165,8 @@ function toListing(e: RealEntry, seq: number): Listing {
     rank: e.rank,
     source: e.source,
     status: e.status,
-    bias: p.bias,
+    delistIn: e.delistIn,
+    bias: preListed ? 0 : p.bias,
     poster: e.poster,
   };
 }

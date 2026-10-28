@@ -48,6 +48,7 @@ export interface Listing {
   rank?: number;
   source?: "KOBIS" | "KOPIS" | "TMDB";
   status?: MovieStatus; // 영화만
+  delistIn?: number; // 상장 폐지까지 남은 일수 (상영 종료·박스오피스 집계 전 새 개봉작)
   bias?: number; // 틱당 방향성
   poster?: string; // 포스터 이미지 주소 (영화: TMDB, 공연: KOPIS)
 }
@@ -232,6 +233,11 @@ export const LISTINGS: Listing[] = RAW.map((r, i) => {
 
 export function getListing(id: string): Listing | undefined {
   return LISTINGS.find((l) => l.id === id);
+}
+
+// 상장까지 남은 일수 (개봉 예정 영화는 개봉일에 상장, 그 전엔 거래 불가). 상장된 작품이면 undefined
+export function daysToListing(l: Listing): number | undefined {
+  return l.status === "개봉 예정" && (l.info.openDay ?? 0) > 0 ? l.info.openDay : undefined;
 }
 
 export const SEED_CASH = 10_000_000; // 초기 시드머니

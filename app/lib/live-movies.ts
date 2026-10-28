@@ -19,7 +19,8 @@ export interface RealEntry {
   info: string; // 한 줄 요약 (줄거리가 없을 때 시놉시스로도 쓴다)
   rank?: number; // 박스오피스 순위 (상영 중·공연)
   weeksOff?: number; // 상영 종료: 마지막으로 주간 10위 안에 든 뒤 지난 주 수 (1 = 지난주)
-  popularity?: number; // 개봉 예정: TMDB 인기도
+  delistIn?: number; // 상장 폐지까지 남은 일수 (상영 종료·박스오피스에 아직 못 든 새 개봉작)
+  popularity?: number; // TMDB 에서 온 영화(개봉 예정·개봉 첫 주): TMDB 인기도
   origin?: Origin;
   openDay?: number;
   audience?: number;
@@ -54,6 +55,11 @@ export function daysFromToday(date: string): number | undefined {
 
 const manText = (n: number) => `${Math.round(n / 10000).toLocaleString("ko-KR")}만`;
 
+// 다음 월요일까지 남은 일수 (1~7). 주간 박스오피스가 월요일마다 한 주씩 넘어간다
+function daysToMonday(): number {
+  return (8 - kstToday().getUTCDay()) % 7 || 7;
+}
+
 // ── 기준 ───────────────────────────────────────────────
 
 // 상영 종료 종목을 남기는 기준: 마지막으로 주간 10위 안에 든 뒤
@@ -66,8 +72,10 @@ const KEEP_RULES = [
 ];
 const SCAN_WEEKS = Math.max(...KEEP_RULES.map((r) => r.weeks));
 
-const UPCOMING_MAX = 6; // 개봉 예정 종목 수
+const UPCOMING_MAX = 6; // 개봉 예정 종목 수 (개봉일에 상장)
 const UPCOMING_DAYS = 60; // 이 안에 개봉하는 작품만
+// 개봉일에 상장한 영화가 박스오피스 10위에 들지 못해도 거래되는 기간 (못 들면 상장 폐지)
+const DEBUT_DAYS = 7;
 
 // 평점은 이 표 수 이상일 때만 보여 준다 (개봉 초 1~2표짜리 10점 같은 값 방지). 바꾸면 WorkSections 안내 문구도 같이
 const MIN_VOTES = 10;
@@ -199,16 +207,21 @@ async function tmdbMovie(key: string | undefined, title: string, openDt?: string
 }
 
 // TMDB 한국 개봉 예정작 → 인기순 상위. 상세(장르·감독·출연·등급)까지
+// 개봉 전에는 '상장 예정'(거래 불가), 개봉일에 상장. KOBIS 집계는 하루 늦게 나오므로
+// 개봉 첫 주(DEBUT_DAYS)는 TMDB 정보로 거래하고, 그 안에 박스오피스 10위에 못 들면 상장 폐지
 async function upcoming(key: string | undefined): Promise<RealEntry[]> {
   if (!key) return [];
   const json = (await getJson(`${TMDB}/movie/upcoming?api_key=${key}&language=ko-KR&region=KR`, DAY)) as {
     results?: { id: number; title: string; release_date: string; popularity: number; poster_path?: string | null }[];
   } | null;
-  const picks = (json?.results ?? [])
-    .map((m) => ({ ...m, openDay: daysFromToday(m.release_date) }))
-    .filter((m) => m.openDay !== undefined && m.openDay > 0 && m.openDay <= UPCOMING_DAYS && m.poster_path)
-    .sort((a, b) => b.popularity - a.popularity)
-    .slice(0, UPCOMING_MAX);
+  const films = (json?.results ?? [])
+    .map((m) => ({ ...m, openDay: daysFromToday(m.release_date) ?? Infinity }))
+    .filter((m) => m.poster_path)
+    .sort((a, b) => b.popularity - a.popularity);
+  const picks = [
+    ...films.filter((m) => m.openDay > 0 && m.openDay <= UPCOMING_DAYS).slice(0, UPCOMING_MAX),
+    ...films.filter((m) => m.openDay <= 0 && m.openDay > -DEBUT_DAYS).slice(0, UPCOMING_MAX),
+  ];
 
   return Promise.all(
     picks.map(async (m): Promise<RealEntry> => {
@@ -230,12 +243,14 @@ async function upcoming(key: string | undefined): Promise<RealEntry[]> {
         ?.find((r) => r.iso_3166_1 === "KR")
         ?.release_dates.find((x) => x.certification)?.certification;
       const [, mm, dd] = m.release_date.split("-").map(Number);
+      const opened = m.openDay <= 0;
       return {
         title: m.title,
         category: "영화",
         source: "TMDB",
-        status: "개봉 예정",
-        info: `${mm}월 ${dd}일 개봉 예정`,
+        status: opened ? "상영 중" : "개봉 예정",
+        info: opened ? `${mm}월 ${dd}일 개봉 · 박스오피스 집계 전` : `${mm}월 ${dd}일 개봉 예정`,
+        delistIn: opened ? DEBUT_DAYS + m.openDay : undefined,
         popularity: m.popularity,
         origin: d?.production_countries?.some((c) => c.iso_3166_1 === "KR") ? "국내" : "해외",
         openDay: m.openDay,
@@ -265,6 +280,7 @@ interface KobisFilm {
   info: string;
   rank?: number;
   weeksOff?: number;
+  delistIn?: number;
   origin?: Origin;
   audience?: number;
   revenue?: number;
@@ -315,6 +331,8 @@ export async function fetchMovies(dt: string): Promise<RealEntry[]> {
   for (const r of ended) {
     const acc = Number(r.audiAcc || 0);
     const sales = Number(r.salesAcc || 0);
+    // 이 관객 수로 버틸 수 있는 가장 긴 기간이 지나는 월요일에 상장 폐지 (다시 10위 안에 들면 연장)
+    const keepWeeks = Math.max(...KEEP_RULES.filter((k) => acc >= k.audience).map((k) => k.weeks));
     films.push({
       movieCd: r.movieCd,
       title: r.movieNm.trim(),
@@ -322,6 +340,7 @@ export async function fetchMovies(dt: string): Promise<RealEntry[]> {
       status: "상영 종료",
       info: `상영 종료 · 누적 ${manText(acc)} 관객`,
       weeksOff: r.weeksOff,
+      delistIn: (keepWeeks - r.weeksOff) * 7 + daysToMonday(),
       audience: acc || undefined,
       revenue: sales ? Math.round(sales / 1e8) : undefined,
     });
@@ -354,6 +373,7 @@ export async function fetchMovies(dt: string): Promise<RealEntry[]> {
     info: f.info,
     rank: f.rank,
     weeksOff: f.weeksOff,
+    delistIn: f.delistIn,
     origin: f.origin,
     openDay: f.openDt ? daysFromToday(f.openDt) : undefined,
     audience: f.audience,
@@ -363,7 +383,7 @@ export async function fetchMovies(dt: string): Promise<RealEntry[]> {
     detail: { ...details[i], ...(f.origin && { origin: f.origin }), score: tmdb[i].score },
   }));
 
-  // 국내 개봉 예정작은 KOBIS 영화와 제목이 겹치면 빼고 넣는다 (이미 상영 중)
+  // TMDB 영화가 KOBIS 에 이미 있으면 (박스오피스에 들었으면) KOBIS 쪽만 남긴다
   const titles = new Set(kobisEntries.map((e) => e.title.replace(/\s+/g, "")));
   return [...kobisEntries, ...coming.filter((e) => !titles.has(e.title.replace(/\s+/g, "")))];
 }

@@ -3,9 +3,9 @@
 import { useEffect, useMemo } from "react";
 import Link from "next/link";
 import { useParams, useRouter, useSelectedLayoutSegment } from "next/navigation";
-import { ChevronLeft, Columns2, Heart } from "lucide-react";
+import { CalendarClock, ChevronLeft, Columns2, Heart, TriangleAlert } from "lucide-react";
 import { useMarket, type Live } from "@/app/lib/market";
-import { CATEGORY_COLOR, type Listing } from "@/app/lib/data";
+import { CATEGORY_COLOR, daysToListing, type Listing } from "@/app/lib/data";
 import { groupDigits, won } from "@/app/lib/format";
 import { dailySeries } from "@/app/lib/series";
 import { compareHref, loadCompare, saveCompare, withAdded } from "@/app/lib/compare";
@@ -84,6 +84,7 @@ function ListingHeader({ listing, live, segment }: { listing: Listing; live: Liv
   const { fundamentals } = useMarket();
   const m = useMoney();
   const fund = fundamentals[listing.id];
+  const dday = daysToListing(listing);
   const base = `/listing/${listing.id}`;
   const menu = [{ href: base, label: "차트·호가", active: segment === null }].concat(
     SECTIONS.map((s) => ({ href: `${base}/${s.key}`, label: s.label, active: segment === s.key }))
@@ -129,9 +130,33 @@ function ListingHeader({ listing, live, segment }: { listing: Listing; live: Liv
                   실데이터 {fund.source} #{fund.rank}
                 </span>
               )}
-              {!fund && listing.status && (
-                <span className="rounded-full border border-foreground/15 px-2 py-0.5 text-xs font-medium text-muted">
-                  {listing.status}
+              {dday !== undefined ? (
+                <span
+                  title={`개봉일에 상장돼요. 그 전에는 거래할 수 없어요.`}
+                  className="flex items-center gap-1 rounded-full bg-amber-500/15 px-2 py-0.5 text-xs font-bold text-amber-600 dark:text-amber-400"
+                >
+                  <CalendarClock className="h-3.5 w-3.5" />
+                  상장 D-{dday}
+                </span>
+              ) : (
+                !fund &&
+                listing.status && (
+                  <span className="rounded-full border border-foreground/15 px-2 py-0.5 text-xs font-medium text-muted">
+                    {listing.status}
+                  </span>
+                )
+              )}
+              {listing.delistIn !== undefined && (
+                <span
+                  title={
+                    listing.status === "상영 종료"
+                      ? "박스오피스 10위 밖으로 밀려나 관객 수 기준에 못 미치면 상장 폐지돼요. 다시 10위 안에 들면 연장돼요."
+                      : "개봉 첫 주 안에 박스오피스 10위에 들지 못하면 상장 폐지돼요."
+                  }
+                  className="flex items-center gap-1 rounded-full bg-red-600/10 px-2 py-0.5 text-xs font-bold text-red-600"
+                >
+                  <TriangleAlert className="h-3.5 w-3.5" />
+                  흥행 부진 시 상장 폐지 D-{listing.delistIn}
                 </span>
               )}
               <MemoButton listingId={listing.id} title={listing.title} />
@@ -141,10 +166,16 @@ function ListingHeader({ listing, live, segment }: { listing: Listing; live: Liv
               <span className="text-sm font-medium tabular-nums text-muted">
                 {m.cur === "USD" ? won(live.price) : usd(live.price)}
               </span>
-              <span className="text-sm text-muted">· 어제보다</span>
-              <span className={`text-sm font-medium tabular-nums ${changeClass(live.price, live.prevClose)}`}>
-                {m.signed(diff)} ({Math.abs(rate).toFixed(2)}%)
-              </span>
+              {dday !== undefined ? (
+                <span className="text-sm text-muted">· 상장 예정가</span>
+              ) : (
+                <>
+                  <span className="text-sm text-muted">· 어제보다</span>
+                  <span className={`text-sm font-medium tabular-nums ${changeClass(live.price, live.prevClose)}`}>
+                    {m.signed(diff)} ({Math.abs(rate).toFixed(2)}%)
+                  </span>
+                </>
+              )}
             </div>
           </div>
         </div>
@@ -198,6 +229,7 @@ function HeaderStats({ listing, live, m }: { listing: Listing; live: Live; m: Mo
   const yearLo = Math.min(...year.map((p) => p.low));
   const yearHi = Math.max(...year.map((p) => p.high));
   const pressure = buyPressure(live.history);
+  if (daysToListing(listing) !== undefined) return null; // 상장 전에는 범위·거래 규모가 없다
 
   return (
     // 1일·52주 범위는 본문 1000px 부터, 거래 규모·체결강도는 1240px 부터 (좁을 때 머리글이 두 줄로 늘지 않게)

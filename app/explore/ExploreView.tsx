@@ -32,6 +32,7 @@ import {
   openLabel,
   RATING_COLOR,
   RATING_LABEL,
+  statusLabel,
   TEN_MILLION,
   THEMES,
   type Filters,
@@ -404,7 +405,7 @@ function Row({
   const i = l.info;
   const reason = matchReason(l, q);
   const meta = [
-    l.status !== "상영 중" && l.status,
+    statusLabel(l),
     i.origin ? `${i.origin} ${l.category}` : l.category,
     i.genres.slice(0, 2).join("·"),
     i.director,

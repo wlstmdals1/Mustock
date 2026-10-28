@@ -12,7 +12,7 @@ import { ChevronRight, Flame, Heart } from "lucide-react";
 import { type Listing } from "@/app/lib/data";
 import { useMarket, type Live } from "@/app/lib/market";
 import { useWatchlist } from "@/app/lib/lists";
-import { changeRate } from "@/app/lib/explore";
+import { changeRate, statusLabel } from "@/app/lib/explore";
 import { groupDigits } from "@/app/lib/format";
 import { DOWN, UP } from "./ValueChart";
 import { PosterThumb } from "./PosterThumb";
@@ -238,7 +238,7 @@ export default function MovieDashboard() {
                           <div className="min-w-0">
                             <div className="truncate font-semibold group-hover/title:underline">{l.title}</div>
                             <div className="truncate text-xs text-muted">
-                              {l.status && l.status !== "상영 중" && `${l.status} · `}
+                              {statusLabel(l) && `${statusLabel(l)} · `}
                               {l.info.origin ? `${l.info.origin} ${l.category}` : l.category}
                               {l.info.director && ` · ${l.info.director}`}
                             </div>
