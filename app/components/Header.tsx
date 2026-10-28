@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { BookOpen, Search } from "lucide-react";
+import { BookOpen, Search, ShieldCheck } from "lucide-react";
 import { Logo } from "./Logo";
 import { useAuth } from "@/app/lib/auth-context";
 import { useMarket } from "@/app/lib/market";
@@ -70,6 +70,16 @@ export function Header() {
           >
             <BookOpen className="h-4 w-4" />
           </Link>
+          {user?.admin && (
+            <Link
+              href="/admin"
+              title="관리자"
+              aria-label="관리자"
+              className="flex h-8 w-8 items-center justify-center rounded-full border border-foreground/10 text-muted hover:bg-accent/10 hover:text-foreground"
+            >
+              <ShieldCheck className="h-4 w-4" />
+            </Link>
+          )}
           <ThemeToggle />
           {ready && user && (
             <Link

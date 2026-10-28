@@ -14,6 +14,10 @@ const config = {
   appId: process.env.NEXT_PUBLIC_FIREBASE_APP_ID,
 };
 
+// Firestore 컬렉션 (문서 id = 로그인 계정 uid). 읽기·쓰기 권한은 firestore.rules
+export const PORTFOLIOS = "portfolios"; // { ledger, granted(관리자가 더 준 투자금), updatedAt, updatedBy }
+export const USERS = "users"; // { name, provider, email, avatar, createdAt, lastSeenAt } — 관리자 화면의 회원 목록
+
 // 설정이 비어 있으면 로그인 화면에 설정 안내를 띄우고, 둘러보기만 가능하다
 export const firebaseConfigured = Boolean(
   config.apiKey && config.authDomain && config.projectId && config.appId

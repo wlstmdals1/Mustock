@@ -27,7 +27,9 @@ import {
   updateProfile,
   type User,
 } from "firebase/auth";
-import { firebaseAuth, firebaseConfigured } from "./firebase";
+import { doc, serverTimestamp, setDoc } from "firebase/firestore";
+import { isAdminEmail } from "./admin";
+import { firebaseAuth, firebaseConfigured, firestore, USERS } from "./firebase";
 import {
   isUnlocked,
   loadQuick,
@@ -43,6 +45,8 @@ export interface SessionUser {
   name: string;
   provider: Provider;
   avatar?: string;
+  email?: string; // Google 계정만
+  admin: boolean; // 관리자 메뉴 표시용 (실제 권한은 firestore.rules 가 확인)
 }
 
 // 실패하면 화면에 보여줄 문구. 게스트가 이미 가입된 Google 계정으로 로그인하면
@@ -108,15 +112,35 @@ function failure(e: unknown): SignInResult {
 }
 
 function toUser(u: User): SessionUser {
-  if (u.isAnonymous) return { id: u.uid, name: u.displayName || "게스트", provider: "guest" };
-  // 직접 정한 별명(displayName)이 먼저. 게스트에서 연결한 계정은 이름·사진이 Google 제공자 정보에만 있을 수 있다
+  if (u.isAnonymous)
+    return { id: u.uid, name: u.displayName || "게스트", provider: "guest", admin: false };
+  // 직접 정한 별명(displayName)이 먼저. 게스트에서 연결한 계정은 이름·사진·메일이 Google 제공자 정보에만 있을 수 있다
   const google = u.providerData.find((p) => p.providerId === "google.com");
+  const email = u.email || google?.email || undefined;
   return {
     id: u.uid,
-    name: u.displayName || google?.displayName || u.email?.split("@")[0] || "사용자",
+    name: u.displayName || google?.displayName || email?.split("@")[0] || "사용자",
     provider: "google",
     avatar: u.photoURL || google?.photoURL || undefined,
+    email,
+    admin: u.emailVerified && isAdminEmail(email),
   };
+}
+
+// 관리자 화면의 회원 목록용: 로그인·별명 변경 때마다 이름과 마지막 접속 시각을 남긴다
+function recordProfile(u: User, s: SessionUser) {
+  setDoc(
+    doc(firestore(), USERS, u.uid),
+    {
+      name: s.name,
+      provider: s.provider,
+      email: s.email ?? null,
+      avatar: s.avatar ?? null,
+      createdAt: u.metadata.creationTime ? Date.parse(u.metadata.creationTime) : null,
+      lastSeenAt: serverTimestamp(),
+    },
+    { merge: true }
+  ).catch(() => {});
 }
 
 export function AuthProvider({ children }: { children: ReactNode }) {
@@ -130,6 +154,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const applyUser = useCallback((u: User | null) => {
     const next = u ? toUser(u) : null;
+    if (u && next) recordProfile(u, next);
     setUser(next);
     setQuick(next ? loadQuick(next.id) : {});
     setUnlockedFor(next && isUnlocked(next.id) ? next.id : null);

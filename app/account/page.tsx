@@ -2,7 +2,8 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Pencil } from "lucide-react";
+import Link from "next/link";
+import { Pencil, ShieldCheck } from "lucide-react";
 import {
   NICKNAME_MAX,
   nicknameProblem,
@@ -117,6 +118,19 @@ function AccountSettings() {
           로그아웃
         </button>
       </section>
+
+      {user.admin && (
+        <Link
+          href="/admin"
+          className="flex items-center justify-between rounded-xl border border-foreground/10 p-4 hover:bg-accent/[0.04]"
+        >
+          <span>
+            <span className="block font-semibold">관리자 페이지</span>
+            <span className="text-sm text-muted">회원 목록·투자 현황, 수익률 랭킹, 투자금 지급·초기화</span>
+          </span>
+          <ShieldCheck className="h-5 w-5 shrink-0 text-muted" />
+        </Link>
+      )}
 
       {isGuest && (
         <section className="rounded-xl border border-amber-500/30 bg-amber-500/[0.06] p-4">

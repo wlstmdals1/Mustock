@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import { Briefcase, Heart, ImagePlus, Link2, MessageCircle, Tag, Trash2, X } from "lucide-react";
 import { useMarket, type Holding } from "@/app/lib/market";
 import { useAuth } from "@/app/lib/auth-context";
+import { addReply, bumpLike, createFeedPost, deleteFeedPost, deleteReply, subscribeFeed, subscribeReplies } from "@/app/lib/community";
 import { CATEGORY_COLOR, type Listing } from "@/app/lib/data";
 import { groupDigits, pct, won } from "@/app/lib/format";
 import { timeAgo } from "@/app/lib/feed";
@@ -14,12 +15,10 @@ import {
   compressImage,
   FEED_MAX,
   loadLikes,
-  loadMyFeed,
   loadReplies,
   makeReply,
   REPLY_MAX,
   saveLikes,
-  saveMyFeed,
   saveReplies,
   seedFeed,
   TAG_MAX,
@@ -39,13 +38,13 @@ const TABS: { key: Tab; label: string }[] = [
 ];
 
 // 피드 화면: 글쓰기 + 타임라인 + (넓은 화면) 많이 이야기되는 작품.
-// 내 글·좋아요·시각을 쓰므로 브라우저에서만 그린다.
+// 회원 글·댓글은 Firestore 에서 실시간으로 받는다. 좋아요 표시·시각을 쓰므로 브라우저에서만 그린다.
 export function FeedView() {
   const mounted = useSyncExternalStore(noSubscribe, () => true, () => false);
   return (
     <main className="mx-auto w-full max-w-[1100px] flex-1 px-4 py-6 sm:px-8">
       <h1 className="text-2xl font-bold tracking-tight">피드</h1>
-      <p className="mt-1 text-sm text-muted">내 작품 투자 이야기와 사진, 보유 주식을 나눠 보세요. 다른 투자자 글은 모의 데이터예요.</p>
+      <p className="mt-1 text-sm text-muted">내 작품 투자 이야기와 사진, 보유 주식을 나눠 보세요. 회원 글은 모두에게 보이고, 일부 글은 분위기를 위한 모의 데이터예요.</p>
       {mounted ? <Feed /> : <p className="py-16 text-center text-sm text-muted">불러오는 중…</p>}
     </main>
   );
@@ -55,15 +54,21 @@ function Feed() {
   const { listings, holdings } = useMarket();
   const { user } = useAuth();
   const [now, setNow] = useState(() => Date.now());
-  const [mine, setMine] = useState<FeedPost[]>(loadMyFeed);
-  const [others, setOthers] = useState<FeedPost[]>(() => seedFeed(listings, Date.now()));
+  const [shared, setShared] = useState<FeedPost[]>([]); // 회원 글
+  const [others, setOthers] = useState<FeedPost[]>(() => seedFeed(listings, Date.now())); // 모의 글
   const [liked, setLiked] = useState<Set<string>>(loadLikes);
   const [replies, setReplies] = useState<Record<string, Reply[]>>(loadReplies);
   const [tab, setTab] = useState<Tab>("all");
   const [tagFilter, setTagFilter] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
-  // 다른 투자자 글이 20~35초마다 올라온다 + 상대 시각 갱신
+  // 회원 글: 누가 올리거나 지우면 바로 반영
+  useEffect(
+    () => subscribeFeed(setShared, () => setNotice("피드 글을 불러오지 못했어요. 잠시 후 새로고침해 주세요.")),
+    []
+  );
+
+  // 모의 투자자 글이 20~35초마다 올라온다 + 상대 시각 갱신
   useEffect(() => {
     if (listings.length === 0) return;
     let timer: ReturnType<typeof setTimeout>;
@@ -84,34 +89,42 @@ function Feed() {
 
   const held = useMemo(() => new Set(Object.keys(holdings)), [holdings]);
   const posts = useMemo(() => {
-    const base = tab === "mine" ? mine : [...mine, ...others];
+    const base = tab === "mine" ? shared.filter((p) => p.uid === user?.id) : [...shared, ...others];
     return base
       .filter((p) => tab !== "holdings" || p.tags.some((t) => held.has(t)))
       .filter((p) => !tagFilter || p.tags.includes(tagFilter))
       .sort((a, b) => b.at - a.at);
-  }, [tab, mine, others, held, tagFilter]);
+  }, [tab, shared, others, held, tagFilter, user?.id]);
 
-  function updateMine(next: FeedPost[]) {
-    setMine(next);
-    if (!saveMyFeed(next)) setNotice("브라우저 저장 공간이 모자라 새로고침하면 사라질 수 있어요. 사진 수를 줄여 주세요.");
-  }
-
-  function toggleLike(id: string) {
+  function toggleLike(post: FeedPost) {
+    const on = !liked.has(post.id);
     const next = new Set(liked);
-    if (next.has(id)) next.delete(id);
-    else next.add(id);
+    if (on) next.add(post.id);
+    else next.delete(post.id);
     setLiked(next);
     saveLikes(next);
+    if (post.uid) bumpLike("post", post.id, on ? 1 : -1).catch(() => {});
   }
 
-  function addReply(postId: string, text: string) {
+  // 회원 글은 내 글이면 내가, 아니면 관리자가 지울 수 있다
+  function deleterFor(post: FeedPost): (() => void) | undefined {
+    if (!post.uid || !user || (post.uid !== user.id && !user.admin)) return undefined;
+    const own = post.uid === user.id;
+    return () => {
+      if (!confirm(own ? "이 글을 지울까요?" : `관리자 권한으로 ${post.author}님의 글을 지울까요? 달린 댓글도 함께 지워져요.`)) return;
+      deleteFeedPost(post.id).catch(() => setNotice("글을 지우지 못했어요."));
+    };
+  }
+
+  // 모의 글에 단 내 댓글은 이 브라우저에만 남는다 (회원 글 댓글은 PostItem 이 Firestore 로)
+  function addMockReply(postId: string, text: string) {
     if (!user) return;
     const next = { ...replies, [postId]: [...(replies[postId] ?? []), makeReply(user.name, user.avatar, text)] };
     setReplies(next);
     saveReplies(next);
   }
 
-  function removeReply(postId: string, replyId: string) {
+  function removeMockReply(postId: string, replyId: string) {
     const next = { ...replies, [postId]: (replies[postId] ?? []).filter((r) => r.id !== replyId) };
     setReplies(next);
     saveReplies(next);
@@ -121,8 +134,7 @@ function Feed() {
     <div className="mt-5 grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_300px]">
       <section className="min-w-0">
         <Composer
-          onPost={(p) => {
-            updateMine([p, ...mine]);
+          onPosted={() => {
             setTab("all");
             setTagFilter(null);
           }}
@@ -178,10 +190,10 @@ function Feed() {
                 now={now}
                 liked={liked.has(p.id)}
                 replies={replies[p.id] ?? []}
-                onLike={() => toggleLike(p.id)}
-                onDelete={p.mine ? () => updateMine(mine.filter((x) => x.id !== p.id)) : undefined}
-                onReply={(text) => addReply(p.id, text)}
-                onRemoveReply={(rid) => removeReply(p.id, rid)}
+                onLike={() => toggleLike(p)}
+                onDelete={deleterFor(p)}
+                onReply={(text) => addMockReply(p.id, text)}
+                onRemoveReply={(rid) => removeMockReply(p.id, rid)}
                 onTag={(id) => setTagFilter(id)}
               />
             ))}
@@ -190,7 +202,7 @@ function Feed() {
       </section>
 
       <aside className="hidden lg:sticky lg:top-20 lg:block">
-        <Trending posts={[...mine, ...others]} onPick={setTagFilter} active={tagFilter} />
+        <Trending posts={[...shared, ...others]} onPick={setTagFilter} active={tagFilter} />
       </aside>
     </div>
   );
@@ -198,7 +210,7 @@ function Feed() {
 
 // ── 글쓰기 ────────────────────────────────────────────
 
-function Composer({ onPost }: { onPost: (p: FeedPost) => void }) {
+function Composer({ onPosted }: { onPosted: () => void }) {
   const pathname = usePathname();
   const { user } = useAuth();
   const { listings, holdings } = useMarket();
@@ -249,27 +261,23 @@ function Composer({ onPost }: { onPost: (p: FeedPost) => void }) {
 
   const canPost = !busy && (text.trim().length > 0 || image || card);
 
-  function submit() {
+  async function submit() {
     if (!user || !canPost) return;
-    onPost({
-      id: `m${Date.now()}`,
-      author: user.name,
-      avatar: user.avatar,
-      mine: true,
-      text: text.trim(),
-      image: image ?? undefined,
-      tags,
-      card: card ?? undefined,
-      likes: 0,
-      replyCount: 0,
-      at: Date.now(),
-    });
-    setText("");
-    setImage(null);
-    setTags([]);
-    setCard(null);
-    setPicker(null);
+    setBusy(true);
     setError(null);
+    try {
+      await createFeedPost(user, { text: text.trim(), image: image ?? undefined, tags, card: card ?? undefined });
+      setText("");
+      setImage(null);
+      setTags([]);
+      setCard(null);
+      setPicker(null);
+      onPosted();
+    } catch {
+      setError("글을 올리지 못했어요. 잠시 후 다시 시도해 주세요.");
+    } finally {
+      setBusy(false);
+    }
   }
 
   const heldEntries = Object.entries(holdings);
@@ -352,7 +360,7 @@ function Composer({ onPost }: { onPost: (p: FeedPost) => void }) {
               disabled={!canPost}
               className="ml-2 rounded-full bg-foreground px-4 py-1.5 text-sm font-bold text-background disabled:opacity-40"
             >
-              {busy ? "사진 준비 중…" : "게시"}
+              {busy ? "잠시만요…" : "게시"}
             </button>
 
             {picker === "tag" && <TagPicker selected={tags} onToggle={toggleTag} onClose={() => setPicker(null)} />}
@@ -529,6 +537,21 @@ function PostItem({
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState("");
   const [zoom, setZoom] = useState(false);
+  const shared = Boolean(post.uid); // 회원 글: 댓글·좋아요가 모두에게 보인다
+  const [sharedReplies, setSharedReplies] = useState<Reply[]>([]);
+  const [replyError, setReplyError] = useState<string | null>(null);
+
+  // 회원 글의 댓글은 펼쳤을 때만 실시간으로 받는다
+  useEffect(() => {
+    if (!shared || !open) return;
+    return subscribeReplies(post.id, setSharedReplies);
+  }, [shared, open, post.id]);
+
+  const shownReplies = shared ? sharedReplies : replies;
+  const replyTotal = shared ? post.replyCount : post.replyCount + replies.length;
+  const likeTotal = shared ? post.likes : post.likes + (liked ? 1 : 0);
+  const canRemoveReply = (r: Reply) =>
+    !shared || Boolean(user && (r.uid === user.id || post.uid === user.id || user.admin));
   const [copied, setCopied] = useState(false);
 
   async function share() {
@@ -539,11 +562,24 @@ function PostItem({
     } catch {}
   }
 
-  function sendReply() {
+  async function sendReply() {
     const t = draft.trim();
-    if (!t) return;
-    onReply(t);
+    if (!t || !user) return;
     setDraft("");
+    if (!shared) return onReply(t);
+    try {
+      setReplyError(null);
+      await addReply(post.id, user, t);
+    } catch {
+      setDraft(t);
+      setReplyError("댓글을 달지 못했어요.");
+    }
+  }
+
+  function removeReply(r: Reply) {
+    if (!shared) return onRemoveReply(r.id);
+    if (r.uid !== user?.id && !confirm(`${r.author}님의 댓글을 지울까요?`)) return;
+    deleteReply(post.id, r.id).catch(() => setReplyError("댓글을 지우지 못했어요."));
   }
 
   return (
@@ -552,14 +588,14 @@ function PostItem({
       <div className="min-w-0 flex-1">
         <div className="flex items-center gap-1.5 text-sm">
           <span className="truncate font-semibold">{post.author}</span>
-          {post.mine && <span className="rounded bg-foreground/10 px-1 text-[10px] font-semibold">나</span>}
+          {shared && post.uid === user?.id && <span className="rounded bg-foreground/10 px-1 text-[10px] font-semibold">나</span>}
           <span className="shrink-0 text-xs text-muted">· {timeAgo(post.at, now)}</span>
           {onDelete && (
             <button
               type="button"
-              onClick={() => confirm("이 글을 지울까요?") && onDelete()}
+              onClick={onDelete}
               aria-label="글 삭제"
-              title="글 삭제"
+              title={post.uid === user?.id ? "글 삭제" : "글 삭제 (관리자)"}
               className="ml-auto rounded-full p-1 text-muted hover:bg-red-600/10 hover:text-red-600"
             >
               <Trash2 className="h-4 w-4" />
@@ -613,11 +649,11 @@ function PostItem({
         <div className="mt-2 flex items-center gap-1 text-xs text-muted">
           <ActionButton onClick={() => setOpen((o) => !o)} label="댓글" active={open}>
             <MessageCircle className="h-4 w-4" />
-            <span className="tabular-nums">{post.replyCount + replies.length}</span>
+            <span className="tabular-nums">{replyTotal}</span>
           </ActionButton>
           <ActionButton onClick={onLike} label={liked ? "좋아요 취소" : "좋아요"} active={liked} activeClass="text-red-600">
             <Heart className={`h-4 w-4 ${liked ? "fill-current" : ""}`} />
-            <span className="tabular-nums">{post.likes + (liked ? 1 : 0)}</span>
+            <span className="tabular-nums">{likeTotal}</span>
           </ActionButton>
           <ActionButton onClick={share} label="링크 복사">
             <Link2 className="h-4 w-4" />
@@ -627,12 +663,13 @@ function PostItem({
 
         {open && (
           <div className="mt-2 rounded-xl bg-foreground/[0.03] p-3">
-            {post.replyCount > 0 && replies.length === 0 && (
+            {!shared && post.replyCount > 0 && replies.length === 0 && (
               <p className="pb-2 text-xs text-muted">다른 투자자 댓글 {post.replyCount}개는 모의 수치예요.</p>
             )}
-            {replies.length > 0 && (
+            {replyError && <p className="pb-2 text-xs text-red-600">{replyError}</p>}
+            {shownReplies.length > 0 && (
               <ul className="mb-2 flex flex-col gap-2">
-                {replies.map((r) => (
+                {shownReplies.map((r) => (
                   <li key={r.id} className="flex gap-2 text-sm">
                     <Avatar name={r.author} src={r.avatar} size="sm" />
                     <div className="min-w-0 flex-1">
@@ -640,14 +677,17 @@ function PostItem({
                       <span className="text-xs text-muted">· {timeAgo(r.at, now)}</span>
                       <p className="whitespace-pre-wrap break-words">{r.text}</p>
                     </div>
-                    <button
-                      type="button"
-                      onClick={() => onRemoveReply(r.id)}
-                      aria-label="댓글 삭제"
-                      className="self-start text-muted hover:text-red-600"
-                    >
-                      <X className="h-3.5 w-3.5" />
-                    </button>
+                    {canRemoveReply(r) && (
+                      <button
+                        type="button"
+                        onClick={() => removeReply(r)}
+                        aria-label="댓글 삭제"
+                        title={!shared || r.uid === user?.id ? "댓글 삭제" : "댓글 삭제 (관리자·글쓴이)"}
+                        className="self-start text-muted hover:text-red-600"
+                      >
+                        <X className="h-3.5 w-3.5" />
+                      </button>
+                    )}
                   </li>
                 ))}
               </ul>
@@ -806,7 +846,7 @@ function Trending({ posts, onPick, active }: { posts: FeedPost[]; onPick: (id: s
           );
         })}
       </ol>
-      <p className="mt-2 text-[11px] text-muted">누르면 그 작품 글만 모아 봐요. 내 글·좋아요·댓글은 이 브라우저에만 저장돼요.</p>
+      <p className="mt-2 text-[11px] text-muted">누르면 그 작품 글만 모아 봐요.</p>
     </div>
   );
 }

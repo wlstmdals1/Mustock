@@ -7,34 +7,40 @@ import { Heart, Trash2 } from "lucide-react";
 import type { Listing } from "@/app/lib/data";
 import { useMarket } from "@/app/lib/market";
 import { useAuth } from "@/app/lib/auth-context";
-import {
-  botPost,
-  loadMyPosts,
-  saveMyPosts,
-  seedPosts,
-  timeAgo,
-  type Post,
-  type Stance,
-} from "@/app/lib/feed";
+import { bumpLike, createTalk, deleteTalk, subscribeTalks } from "@/app/lib/community";
+import { botPost, seedPosts, timeAgo, type Post, type Stance } from "@/app/lib/feed";
+import { loadLikes, saveLikes } from "@/app/lib/social";
 
 const MAX_LEN = 300;
 
 // 토스증권 커뮤니티처럼: 같은 작품 투자자들의 실시간 의견 교환.
+// 회원 글은 Firestore 에서 실시간으로 받고(모두가 같은 글을 본다), 모의 투자자 글을 섞는다.
 // 이 탭은 클릭해야 열리므로 항상 클라이언트에서 처음 렌더된다(localStorage·시각 사용 가능).
 export function TalkTab({ listing }: { listing: Listing }) {
   const pathname = usePathname();
   const { holdings } = useMarket();
   const { user } = useAuth();
   const [now, setNow] = useState(() => Date.now());
-  const [mine, setMine] = useState<Post[]>(() => loadMyPosts(listing.id));
-  const [others, setOthers] = useState<Post[]>(() => seedPosts(listing, Date.now()));
-  const [liked, setLiked] = useState<Set<string>>(() => new Set());
+  const [shared, setShared] = useState<Post[]>([]); // 회원 글
+  const [others, setOthers] = useState<Post[]>(() => seedPosts(listing, Date.now())); // 모의 글
+  const [liked, setLiked] = useState<Set<string>>(loadLikes);
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
   const [onlyHolders, setOnlyHolders] = useState(false);
   const [order, setOrder] = useState<"new" | "top">("new");
   const [text, setText] = useState("");
   const [stance, setStance] = useState<Stance>(null);
 
-  // 다른 투자자 글이 15~25초마다 올라온다 + 상대 시각 갱신
+  // 회원 글: 누가 올리거나 지우면 바로 반영
+  useEffect(
+    () =>
+      subscribeTalks(listing.id, setShared, () =>
+        setError("토론 글을 불러오지 못했어요. 잠시 후 다시 시도해 주세요.")
+      ),
+    [listing.id]
+  );
+
+  // 모의 투자자 글이 15~25초마다 올라온다 + 상대 시각 갱신
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout>;
     const schedule = () => {
@@ -51,52 +57,55 @@ export function TalkTab({ listing }: { listing: Listing }) {
     };
   }, [listing]);
 
-  const all = useMemo(() => {
-    const list = [...mine, ...others].filter((p) => !onlyHolders || p.holding > 0);
-    return list.sort((a, b) =>
-      order === "top" ? b.likes + (liked.has(b.id) ? 1 : 0) - (a.likes + (liked.has(a.id) ? 1 : 0)) : b.at - a.at
-    );
-  }, [mine, others, onlyHolders, order, liked]);
+  // 회원 글의 좋아요 수에는 내 좋아요가 이미 들어 있다. 모의 글만 내 좋아요를 더해서 보여준다
+  const likesOf = (p: Post) => p.likes + (!p.uid && liked.has(p.id) ? 1 : 0);
 
-  const ups = [...mine, ...others].filter((p) => p.stance === "up").length;
-  const downs = [...mine, ...others].filter((p) => p.stance === "down").length;
+  const all = useMemo(() => {
+    const list = [...shared, ...others].filter((p) => !onlyHolders || p.holding > 0);
+    const count = (p: Post) => p.likes + (!p.uid && liked.has(p.id) ? 1 : 0);
+    return list.sort((a, b) => (order === "top" ? count(b) - count(a) : b.at - a.at));
+  }, [shared, others, onlyHolders, order, liked]);
+
+  const ups = [...shared, ...others].filter((p) => p.stance === "up").length;
+  const downs = [...shared, ...others].filter((p) => p.stance === "down").length;
   const upPct = ups + downs ? Math.round((ups / (ups + downs)) * 100) : 50;
   const myQty = holdings[listing.id]?.qty ?? 0;
 
-  function submit() {
+  async function submit() {
     const body = text.trim();
-    if (!user || !body) return;
-    const post: Post = {
-      id: `m${Date.now()}`,
-      author: user.name,
-      mine: true,
-      holding: myQty,
-      stance,
-      text: body.slice(0, MAX_LEN),
-      likes: 0,
-      at: Date.now(),
-    };
-    const next = [post, ...mine];
-    setMine(next);
-    saveMyPosts(listing.id, next);
-    setText("");
-    setStance(null);
-    setNow(Date.now());
+    if (!user || !body || busy) return;
+    setBusy(true);
+    setError(null);
+    try {
+      await createTalk(user, { listingId: listing.id, holding: myQty, stance, text: body.slice(0, MAX_LEN) });
+      setText("");
+      setStance(null);
+      setNow(Date.now());
+    } catch {
+      setError("글을 올리지 못했어요. 잠시 후 다시 시도해 주세요.");
+    } finally {
+      setBusy(false);
+    }
   }
 
-  function remove(id: string) {
-    const next = mine.filter((p) => p.id !== id);
-    setMine(next);
-    saveMyPosts(listing.id, next);
+  async function remove(p: Post) {
+    const notMine = p.uid !== user?.id;
+    if (!confirm(notMine ? `관리자 권한으로 ${p.author}님의 글을 지울까요?` : "이 글을 지울까요?")) return;
+    try {
+      await deleteTalk(p.id);
+    } catch {
+      setError("글을 지우지 못했어요.");
+    }
   }
 
-  function toggleLike(id: string) {
-    setLiked((s) => {
-      const n = new Set(s);
-      if (n.has(id)) n.delete(id);
-      else n.add(id);
-      return n;
-    });
+  function toggleLike(p: Post) {
+    const on = !liked.has(p.id);
+    const next = new Set(liked);
+    if (on) next.add(p.id);
+    else next.delete(p.id);
+    setLiked(next);
+    saveLikes(next);
+    if (p.uid) bumpLike("talk", p.id, on ? 1 : -1).catch(() => {});
   }
 
   return (
@@ -140,10 +149,10 @@ export function TalkTab({ listing }: { listing: Listing }) {
             <button
               type="button"
               onClick={submit}
-              disabled={!text.trim()}
+              disabled={!text.trim() || busy}
               className="rounded-lg bg-foreground px-3.5 py-1.5 text-sm font-semibold text-background disabled:opacity-30"
             >
-              등록
+              {busy ? "등록 중" : "등록"}
             </button>
           </div>
           <p className="mt-1.5 text-[11px] text-muted">
@@ -161,6 +170,12 @@ export function TalkTab({ listing }: { listing: Listing }) {
             로그인하기
           </Link>
         </div>
+      )}
+
+      {error && (
+        <p role="alert" className="rounded-lg bg-red-600/10 px-3 py-2 text-sm text-red-600">
+          {error}
+        </p>
       )}
 
       {/* 보기 옵션 */}
@@ -192,6 +207,7 @@ export function TalkTab({ listing }: { listing: Listing }) {
       <ul className="flex flex-col">
         {all.map((p) => {
           const isLiked = liked.has(p.id);
+          const canDelete = Boolean(p.uid && user && (p.uid === user.id || user.admin));
           return (
             <li key={p.id} className="border-b border-foreground/5 py-3 last:border-0">
               <div className="flex items-center gap-2 text-xs">
@@ -199,6 +215,7 @@ export function TalkTab({ listing }: { listing: Listing }) {
                   {p.author.slice(0, 1)}
                 </span>
                 <span className="font-semibold">{p.author}</span>
+                {p.uid && p.uid === user?.id && <span className="rounded bg-foreground/10 px-1 text-[10px] font-semibold">나</span>}
                 <span
                   className={`rounded px-1.5 py-0.5 ${
                     p.holding > 0 ? "bg-amber-500/15 text-amber-600" : "bg-foreground/[0.06] text-muted"
@@ -217,21 +234,21 @@ export function TalkTab({ listing }: { listing: Listing }) {
               <div className="mt-1.5 flex items-center gap-3 pl-8 text-xs text-muted">
                 <button
                   type="button"
-                  onClick={() => toggleLike(p.id)}
+                  onClick={() => toggleLike(p)}
                   aria-pressed={isLiked}
                   className={`flex items-center gap-1 hover:text-foreground ${isLiked ? "text-red-500" : ""}`}
                 >
                   <Heart className="h-3.5 w-3.5" fill={isLiked ? "currentColor" : "none"} />
-                  {p.likes + (isLiked ? 1 : 0)}
+                  {likesOf(p)}
                 </button>
-                {p.mine && (
+                {canDelete && (
                   <button
                     type="button"
-                    onClick={() => remove(p.id)}
-                    className="flex items-center gap-1 hover:text-foreground"
+                    onClick={() => remove(p)}
+                    className="flex items-center gap-1 hover:text-red-600"
                   >
                     <Trash2 className="h-3.5 w-3.5" />
-                    삭제
+                    {p.uid === user?.id ? "삭제" : "삭제 (관리자)"}
                   </button>
                 )}
               </div>
@@ -240,7 +257,7 @@ export function TalkTab({ listing }: { listing: Listing }) {
         })}
       </ul>
       <p className="text-[11px] text-muted">
-        다른 투자자 글은 모의로 생성돼요. 내 글은 이 브라우저에만 저장돼요.
+        회원 글은 모든 투자자에게 보여요. 이름 옆에 ‘나’ 표시가 없는 글 중 일부는 분위기를 위한 모의 글이에요.
       </p>
     </div>
   );

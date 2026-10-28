@@ -1,6 +1,6 @@
 // 뉴스·공시와 관객 토론 피드 (모의 데이터).
 // 뉴스는 작품 정보의 소식을 키워드로 분류하고, 공시는 시세·일정에서 자동 생성한다.
-// 토론은 다른 투자자 글을 템플릿으로 시뮬레이션하고, 내 글은 이 브라우저에 저장한다.
+// 토론은 회원 글을 Firestore 에 저장해 함께 보고(community.ts), 분위기를 위한 모의 투자자 글을 템플릿으로 섞는다.
 
 import { mulberry32, type Listing } from "./data";
 import type { Live } from "./market";
@@ -100,8 +100,8 @@ export type Stance = "up" | "down" | null;
 
 export interface Post {
   id: string;
+  uid?: string; // 회원 글 (없으면 모의 투자자 글)
   author: string;
-  mine?: boolean;
   holding: number; // 글쓴이 보유 수량 (0 = 미보유)
   stance: Stance;
   text: string;
@@ -164,23 +164,6 @@ export function botPost(l: Listing, at: number, rnd: () => number = Math.random)
 export function seedPosts(l: Listing, now: number, n = 8): Post[] {
   const rnd = mulberry32([...l.id].reduce((a, c) => (a * 31 + c.charCodeAt(0)) | 0, 11));
   return Array.from({ length: n }, (_, i) => botPost(l, now - (i + 1) * (6 + Math.floor(rnd() * 20)) * 60000, rnd));
-}
-
-const talkKey = (id: string) => `mustock.talk.${id}`;
-
-export function loadMyPosts(id: string): Post[] {
-  try {
-    const raw = localStorage.getItem(talkKey(id));
-    return raw ? (JSON.parse(raw) as Post[]) : [];
-  } catch {
-    return [];
-  }
-}
-
-export function saveMyPosts(id: string, posts: Post[]) {
-  try {
-    localStorage.setItem(talkKey(id), JSON.stringify(posts.slice(0, 50)));
-  } catch {}
 }
 
 export function timeAgo(at: number, now: number): string {

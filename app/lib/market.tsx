@@ -10,10 +10,10 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { doc, getDoc, serverTimestamp, setDoc } from "firebase/firestore";
+import { doc, onSnapshot, serverTimestamp, setDoc } from "firebase/firestore";
 import { useAuth } from "./auth-context";
 import { LISTINGS, mulberry32, SEED_CASH, type Listing } from "./data";
-import { firestore } from "./firebase";
+import { firestore, PORTFOLIOS } from "./firebase";
 import {
   cancelOrder as cancelInLedger,
   matchOrders,
@@ -63,6 +63,7 @@ interface MarketState {
   listings: Listing[];
   lives: Record<string, Live>;
   cash: number; // 투자 가능 금액
+  granted: number; // 관리자가 더 준 투자금 합계
   reserved: number; // 지정가 매수로 묶인 금액
   holdings: Record<string, Holding>;
   orders: Order[]; // 최신순
@@ -79,7 +80,6 @@ interface MarketState {
 
 const MarketContext = createContext<MarketState | null>(null);
 
-const PORTFOLIOS = "portfolios"; // Firestore 컬렉션: 문서 id = 로그인 계정 uid
 const SAVE_DELAY_MS = 800;
 const LEGACY_STORAGE_KEY = "stage.portfolio.v1"; // 예전 버전(브라우저 저장)의 포트폴리오
 const TICK_MS = 4000;
@@ -189,6 +189,7 @@ export function MarketProvider({ children }: { children: ReactNode }) {
   const [lives, setLives] = useState<Record<string, Live>>(() => buildLives(LISTINGS));
   const [ledger, setLedger] = useState<Ledger>(EMPTY_LEDGER);
   const [lastFill, setLastFill] = useState<Order | null>(null);
+  const [granted, setGranted] = useState(0); // 관리자가 더 준 투자금 (수익률 계산 때 원금으로 본다)
   const [ready, setReady] = useState(false);
   const [live, setLive] = useState(false);
   const [listingsLoaded, setListingsLoaded] = useState(false);
@@ -265,53 +266,79 @@ export function MarketProvider({ children }: { children: ReactNode }) {
     if (!p) return;
     pending.current = null;
     savedJson.current = p.json;
-    setDoc(doc(firestore(), PORTFOLIOS, p.uid), {
-      ledger: JSON.parse(p.json),
-      updatedAt: serverTimestamp(),
-    }).catch(() => {
+    // ledger 등 내 필드만 바꾼다 (관리자가 남긴 granted 는 그대로)
+    setDoc(
+      doc(firestore(), PORTFOLIOS, p.uid),
+      { ledger: JSON.parse(p.json), updatedAt: serverTimestamp(), updatedBy: "self" },
+      { mergeFields: ["ledger", "updatedAt", "updatedBy"] }
+    ).catch(() => {
       savedJson.current = null; // 다음 변경 때 다시 저장
     });
   }, []);
 
+  // 처음 한 번 불러오고, 이후에는 관리자가 고친 기록(초기화·투자금 지급)만 받아서 바로 반영한다
   useEffect(() => {
     if (!authReady) return;
     flush(); // 계정이 바뀌기 전 계정의 저장 안 된 변경
     let alive = true;
+    let first = true;
     loadedUid.current = null;
     savedJson.current = null;
     // eslint-disable-next-line react-hooks/set-state-in-effect -- 계정이 바뀌면 그 계정의 포트폴리오를 새로 불러온다
     commitLedger(EMPTY_LEDGER);
     setLastFill(null);
+    setGranted(0);
     setReady(!uid);
     if (!uid) return;
-    (async () => {
-      try {
-        const ref = doc(firestore(), PORTFOLIOS, uid);
-        const snap = await getDoc(ref);
-        let next = EMPTY_LEDGER;
-        if (snap.exists()) {
-          next = parseLedger(snap.data().ledger, SEED_CASH);
-        } else {
-          // 예전 버전이 이 브라우저에 저장해 둔 포트폴리오가 있으면 처음 로그인한 계정으로 옮긴다
-          const local = readLegacyLedger();
-          if (local) {
-            await setDoc(ref, { ledger: JSON.parse(JSON.stringify(local)), updatedAt: serverTimestamp() });
-            localStorage.removeItem(LEGACY_STORAGE_KEY);
-            next = local;
+    const ref = doc(firestore(), PORTFOLIOS, uid);
+    const unsubscribe = onSnapshot(
+      ref,
+      async (snap) => {
+        if (snap.metadata.hasPendingWrites) return; // 이 화면이 방금 쓴 내용
+        const data = snap.data();
+        if (first) {
+          first = false;
+          let next = data ? parseLedger(data.ledger, SEED_CASH) : EMPTY_LEDGER;
+          if (!data) {
+            // 예전 버전이 이 브라우저에 저장해 둔 포트폴리오가 있으면 처음 로그인한 계정으로 옮긴다
+            const local = readLegacyLedger();
+            if (local) {
+              try {
+                await setDoc(ref, {
+                  ledger: JSON.parse(JSON.stringify(local)),
+                  updatedAt: serverTimestamp(),
+                  updatedBy: "self",
+                });
+                localStorage.removeItem(LEGACY_STORAGE_KEY);
+                next = local;
+              } catch {}
+            }
           }
+          if (!alive) return;
+          loadedUid.current = uid;
+          savedJson.current = JSON.stringify(next);
+          commitLedger(next);
+          setGranted(typeof data?.granted === "number" ? data.granted : 0);
+          setReady(true);
+          return;
         }
-        if (!alive) return;
-        loadedUid.current = uid;
-        savedJson.current = JSON.stringify(next);
+        if (data?.updatedBy !== "admin") return;
+        setGranted(typeof data.granted === "number" ? data.granted : 0);
+        const next = parseLedger(data.ledger, SEED_CASH);
+        const json = JSON.stringify(next);
+        if (json === savedJson.current) return;
+        pending.current = null; // 관리자가 고친 기록이 우선
+        savedJson.current = json;
         commitLedger(next);
-      } catch (e) {
+      },
+      (e) => {
         console.warn("포트폴리오를 불러오지 못했어요", e);
-      } finally {
-        if (alive) setReady(true);
+        if (alive && first) setReady(true);
       }
-    })();
+    );
     return () => {
       alive = false;
+      unsubscribe();
     };
   }, [authReady, uid, commitLedger, flush]);
 
@@ -388,10 +415,14 @@ export function MarketProvider({ children }: { children: ReactNode }) {
 
   const sellable = useCallback((id: string) => sellableQty(ledger, id), [ledger]);
 
+  // 연습 초기화: 처음 투자금으로 돌아가므로 관리자가 줬던 투자금 기록도 지운다
   const reset = useCallback(() => {
     commitLedger(EMPTY_LEDGER);
     setLastFill(null);
-  }, [commitLedger]);
+    setGranted(0);
+    if (uid && loadedUid.current === uid)
+      setDoc(doc(firestore(), PORTFOLIOS, uid), { granted: 0 }, { merge: true }).catch(() => {});
+  }, [commitLedger, uid]);
 
   return (
     <MarketContext.Provider
@@ -399,6 +430,7 @@ export function MarketProvider({ children }: { children: ReactNode }) {
         listings,
         lives,
         cash: ledger.cash,
+        granted,
         reserved: reservedCash(ledger),
         holdings: ledger.holdings,
         orders: ledger.orders,
@@ -426,7 +458,7 @@ export function useMarket(): MarketState {
 
 // 총자산 계산 헬퍼 (지정가 매수로 묶인 돈도 내 자산)
 export function usePortfolioTotals() {
-  const { lives, cash, reserved, holdings } = useMarket();
+  const { lives, cash, reserved, holdings, granted } = useMarket();
   let stockValue = 0;
   let costBasis = 0;
   for (const [id, h] of Object.entries(holdings)) {
@@ -436,7 +468,8 @@ export function usePortfolioTotals() {
     costBasis += h.avg * h.qty;
   }
   const total = cash + reserved + stockValue;
-  const totalReturn = ((total - SEED_CASH) / SEED_CASH) * 100;
+  const principal = SEED_CASH + granted; // 관리자가 더 준 돈은 수익이 아니라 원금
+  const totalReturn = ((total - principal) / principal) * 100;
   const evalPL = stockValue - costBasis;
   return { cash, reserved, stockValue, total, totalReturn, evalPL };
 }

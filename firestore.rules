@@ -4,10 +4,86 @@ rules_version = '2';
 // Firebase 콘솔 → Firestore Database → 규칙 탭에 이 내용을 붙여 넣고 '게시'하세요.
 service cloud.firestore {
   match /databases/{database}/documents {
-    // 내 포트폴리오(잔고·보유 주식·주문)는 나만 읽고 쓸 수 있다 (게스트 = 익명 로그인 계정 포함)
-    match /portfolios/{uid} {
-      allow read, write: if request.auth != null && request.auth.uid == uid;
+    // 관리자: 아래 목록의 Google 계정 (Google 이 인증한 메일만).
+    // 관리자를 바꿀 때는 .env 의 NEXT_PUBLIC_ADMIN_EMAILS 도 같이 바꾼다 (화면의 관리자 메뉴 표시용)
+    function isAdmin() {
+      return request.auth != null
+        && request.auth.token.email_verified == true
+        && request.auth.token.email in ['jsm020911@gmail.com'];
     }
+
+    function isOwner(uid) {
+      return request.auth != null && request.auth.uid == uid;
+    }
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    // 새 글: 내 uid 로, 지금 시각으로, 정해진 필드만
+    function isNewByMe(fields) {
+      return signedIn()
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.keys().hasOnly(fields)
+        && request.resource.data.author is string
+        && request.resource.data.author.size() <= 40
+        && request.resource.data.text is string;
+    }
+
+    // 좋아요·댓글 수: 로그인한 누구나 그 숫자 하나만 1 올리거나 내린다
+    function bumpsOnly(field) {
+      return signedIn()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([field])
+        && (request.resource.data[field] == resource.data[field] + 1
+          || request.resource.data[field] == resource.data[field] - 1);
+    }
+
+    // 포트폴리오(잔고·보유 주식·주문): 본인 + 관리자(목록 보기·투자금 지급·초기화)
+    match /portfolios/{uid} {
+      allow read, write: if isOwner(uid) || isAdmin();
+    }
+
+    // 회원 정보(이름·유형·마지막 접속): 본인만 쓰고, 관리자는 읽기
+    match /users/{uid} {
+      allow read: if isOwner(uid) || isAdmin();
+      allow write: if isOwner(uid);
+    }
+
+    // 피드 글: 누구나 읽고, 로그인하면 쓰고, 지우기는 글쓴이·관리자
+    match /posts/{postId} {
+      allow read: if true;
+      allow create: if isNewByMe(['uid', 'author', 'avatar', 'text', 'image', 'tags', 'card', 'likeCount', 'replyCount', 'createdAt'])
+        && request.resource.data.text.size() <= 280
+        && request.resource.data.tags is list && request.resource.data.tags.size() <= 3
+        && (!('image' in request.resource.data) || request.resource.data.image.size() <= 750000)
+        && request.resource.data.likeCount == 0
+        && request.resource.data.replyCount == 0;
+      allow update: if bumpsOnly('likeCount') || bumpsOnly('replyCount');
+      allow delete: if isOwner(resource.data.uid) || isAdmin();
+
+      // 댓글: 지우기는 댓글쓴이·글쓴이·관리자
+      match /replies/{replyId} {
+        allow read: if true;
+        allow create: if isNewByMe(['uid', 'author', 'avatar', 'text', 'createdAt'])
+          && request.resource.data.text.size() <= 200;
+        allow delete: if isOwner(resource.data.uid)
+          || isOwner(get(/databases/$(database)/documents/posts/$(postId)).data.uid)
+          || isAdmin();
+      }
+    }
+
+    // 관객 토론 글: 누구나 읽고, 로그인하면 쓰고, 지우기는 글쓴이·관리자
+    match /talks/{talkId} {
+      allow read: if true;
+      allow create: if isNewByMe(['uid', 'listingId', 'author', 'holding', 'stance', 'text', 'likeCount', 'createdAt'])
+        && request.resource.data.text.size() <= 300
+        && request.resource.data.listingId is string
+        && request.resource.data.likeCount == 0;
+      allow update: if bumpsOnly('likeCount');
+      allow delete: if isOwner(resource.data.uid) || isAdmin();
+    }
+
     // 그 밖의 문서는 모두 막는다 (규칙이 없으면 거부)
   }
 }

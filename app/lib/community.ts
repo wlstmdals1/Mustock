@@ -1,0 +1,203 @@
+"use client";
+
+// 모두가 함께 보는 글: 피드 글·댓글, 작품 관객 토론 (Firestore).
+//   posts/{id}                 피드 글   { uid, author, avatar?, text, image?, tags, card?, likeCount, replyCount, createdAt }
+//   posts/{id}/replies/{id}    댓글      { uid, author, avatar?, text, createdAt }
+//   talks/{id}                 토론 글   { uid, listingId, author, holding, stance, text, likeCount, createdAt }
+// 누구나 읽고, 로그인하면 쓰고, 내 글은 내가·모든 글은 관리자가 지운다 (firestore.rules).
+// 좋아요를 눌렀는지는 이 브라우저가 기억하고, 숫자만 서버에서 ±1 한다.
+
+import {
+  collection,
+  deleteDoc,
+  doc,
+  getDocs,
+  increment,
+  limit,
+  onSnapshot,
+  orderBy,
+  query,
+  serverTimestamp,
+  updateDoc,
+  where,
+  writeBatch,
+  type DocumentData,
+  type QueryDocumentSnapshot,
+} from "firebase/firestore";
+import type { SessionUser } from "./auth-context";
+import type { Post, Stance } from "./feed";
+import { firestore } from "./firebase";
+import type { FeedPost, HoldingCard, Reply } from "./social";
+
+const POSTS = "posts";
+const REPLIES = "replies";
+const TALKS = "talks";
+const FEED_LIMIT = 100;
+const TALK_LIMIT = 200;
+
+// 서버 시각이 아직 안 정해진(방금 쓴) 글은 추정 시각으로
+function atOf(d: QueryDocumentSnapshot<DocumentData>): number {
+  return d.get("createdAt", { serverTimestamps: "estimate" })?.toMillis?.() ?? Date.now();
+}
+
+function toFeedPost(d: QueryDocumentSnapshot<DocumentData>): FeedPost {
+  const v = d.data();
+  return {
+    id: d.id,
+    uid: v.uid,
+    author: v.author ?? "(알 수 없음)",
+    avatar: v.avatar ?? undefined,
+    text: v.text ?? "",
+    image: v.image ?? undefined,
+    tags: Array.isArray(v.tags) ? v.tags : [],
+    card: v.card ?? undefined,
+    likes: typeof v.likeCount === "number" ? Math.max(0, v.likeCount) : 0,
+    replyCount: typeof v.replyCount === "number" ? Math.max(0, v.replyCount) : 0,
+    at: atOf(d),
+  };
+}
+
+function toTalk(d: QueryDocumentSnapshot<DocumentData>): Post & { listingId: string } {
+  const v = d.data();
+  return {
+    id: d.id,
+    uid: v.uid,
+    listingId: v.listingId,
+    author: v.author ?? "(알 수 없음)",
+    holding: typeof v.holding === "number" ? v.holding : 0,
+    stance: v.stance === "up" || v.stance === "down" ? v.stance : null,
+    text: v.text ?? "",
+    likes: typeof v.likeCount === "number" ? Math.max(0, v.likeCount) : 0,
+    at: atOf(d),
+  };
+}
+
+// Firestore 는 undefined 필드를 받지 않으므로 값이 있는 것만
+function defined<T extends Record<string, unknown>>(o: T): Partial<T> {
+  return Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined)) as Partial<T>;
+}
+
+// ── 피드 ──────────────────────────────────────────────
+
+export function subscribeFeed(onData: (posts: FeedPost[]) => void, onError: (e: Error) => void): () => void {
+  const q = query(collection(firestore(), POSTS), orderBy("createdAt", "desc"), limit(FEED_LIMIT));
+  return onSnapshot(q, (s) => onData(s.docs.map(toFeedPost)), onError);
+}
+
+export async function createFeedPost(
+  user: SessionUser,
+  p: { text: string; image?: string; tags: string[]; card?: HoldingCard }
+): Promise<void> {
+  const ref = doc(collection(firestore(), POSTS));
+  const batch = writeBatch(firestore());
+  batch.set(ref, {
+    ...defined({ avatar: user.avatar, image: p.image, card: p.card }),
+    uid: user.id,
+    author: user.name,
+    text: p.text,
+    tags: p.tags,
+    likeCount: 0,
+    replyCount: 0,
+    createdAt: serverTimestamp(),
+  });
+  await batch.commit();
+}
+
+// 글을 지우면 달린 댓글도 함께 (Firestore 는 하위 문서를 저절로 지우지 않는다)
+export async function deleteFeedPost(id: string): Promise<void> {
+  const db = firestore();
+  const replies = await getDocs(collection(db, POSTS, id, REPLIES));
+  const batch = writeBatch(db);
+  for (const r of replies.docs) batch.delete(r.ref);
+  batch.delete(doc(db, POSTS, id));
+  await batch.commit();
+}
+
+export function subscribeReplies(postId: string, onData: (r: Reply[]) => void): () => void {
+  const q = query(collection(firestore(), POSTS, postId, REPLIES), orderBy("createdAt", "asc"), limit(200));
+  return onSnapshot(
+    q,
+    (s) =>
+      onData(
+        s.docs.map((d) => {
+          const v = d.data();
+          return { id: d.id, uid: v.uid, author: v.author ?? "(알 수 없음)", avatar: v.avatar ?? undefined, text: v.text ?? "", at: atOf(d) };
+        })
+      ),
+    () => onData([])
+  );
+}
+
+export async function addReply(postId: string, user: SessionUser, text: string): Promise<void> {
+  const db = firestore();
+  const batch = writeBatch(db);
+  batch.set(doc(collection(db, POSTS, postId, REPLIES)), {
+    ...defined({ avatar: user.avatar }),
+    uid: user.id,
+    author: user.name,
+    text,
+    createdAt: serverTimestamp(),
+  });
+  batch.update(doc(db, POSTS, postId), { replyCount: increment(1) });
+  await batch.commit();
+}
+
+export async function deleteReply(postId: string, replyId: string): Promise<void> {
+  const db = firestore();
+  const batch = writeBatch(db);
+  batch.delete(doc(db, POSTS, postId, REPLIES, replyId));
+  batch.update(doc(db, POSTS, postId), { replyCount: increment(-1) });
+  await batch.commit();
+}
+
+// ── 관객 토론 ─────────────────────────────────────────
+
+// 작품별로 가져와 최신순 정렬은 화면에서 (정렬까지 서버에 맡기면 복합 색인을 따로 만들어야 한다)
+export function subscribeTalks(
+  listingId: string,
+  onData: (posts: Post[]) => void,
+  onError: (e: Error) => void
+): () => void {
+  const q = query(collection(firestore(), TALKS), where("listingId", "==", listingId), limit(TALK_LIMIT));
+  return onSnapshot(q, (s) => onData(s.docs.map(toTalk).sort((a, b) => b.at - a.at)), onError);
+}
+
+export async function createTalk(
+  user: SessionUser,
+  p: { listingId: string; holding: number; stance: Stance; text: string }
+): Promise<void> {
+  const batch = writeBatch(firestore());
+  batch.set(doc(collection(firestore(), TALKS)), {
+    uid: user.id,
+    listingId: p.listingId,
+    author: user.name,
+    holding: p.holding,
+    stance: p.stance,
+    text: p.text,
+    likeCount: 0,
+    createdAt: serverTimestamp(),
+  });
+  await batch.commit();
+}
+
+export async function deleteTalk(id: string): Promise<void> {
+  await deleteDoc(doc(firestore(), TALKS, id));
+}
+
+// ── 좋아요 ────────────────────────────────────────────
+
+export async function bumpLike(kind: "post" | "talk", id: string, delta: 1 | -1): Promise<void> {
+  await updateDoc(doc(firestore(), kind === "post" ? POSTS : TALKS, id), { likeCount: increment(delta) });
+}
+
+// ── 관리자: 최근 글 모아 보기 ─────────────────────────
+
+export async function loadRecentPosts(n = 200): Promise<FeedPost[]> {
+  const s = await getDocs(query(collection(firestore(), POSTS), orderBy("createdAt", "desc"), limit(n)));
+  return s.docs.map(toFeedPost);
+}
+
+export async function loadRecentTalks(n = 200): Promise<(Post & { listingId: string })[]> {
+  const s = await getDocs(query(collection(firestore(), TALKS), orderBy("createdAt", "desc"), limit(n)));
+  return s.docs.map(toTalk);
+}
