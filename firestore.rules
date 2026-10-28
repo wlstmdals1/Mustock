@@ -1,0 +1,13 @@
+rules_version = '2';
+
+// 뮤즈증권 Firestore 보안 규칙
+// Firebase 콘솔 → Firestore Database → 규칙 탭에 이 내용을 붙여 넣고 '게시'하세요.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 내 포트폴리오(잔고·보유 주식·주문)는 나만 읽고 쓸 수 있다 (게스트 = 익명 로그인 계정 포함)
+    match /portfolios/{uid} {
+      allow read, write: if request.auth != null && request.auth.uid == uid;
+    }
+    // 그 밖의 문서는 모두 막는다 (규칙이 없으면 거부)
+  }
+}

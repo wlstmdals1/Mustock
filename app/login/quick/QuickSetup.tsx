@@ -16,14 +16,19 @@ export function QuickSetup({ next }: { next: string }) {
       router.replace("/login");
       return;
     }
-    // 방금 소셜 계정으로 본인 확인을 했으므로 이 탭은 잠금 해제
+    // 게스트는 간편 인증 없이 바로 (보호할 실제 계정이 없다)
+    if (user.provider === "guest") {
+      router.replace(next);
+      return;
+    }
+    // 방금 Google 계정으로 본인 확인을 했으므로 이 탭은 잠금 해제
     if (hasPin) {
       markUnlocked();
       router.replace(next);
     }
   }, [ready, user, hasPin, markUnlocked, router, next]);
 
-  if (!ready || !user || hasPin) {
+  if (!ready || !user || hasPin || user.provider === "guest") {
     return <p className="text-center text-sm text-muted">로그인 중…</p>;
   }
 

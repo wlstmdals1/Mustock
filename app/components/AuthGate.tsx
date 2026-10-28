@@ -28,7 +28,7 @@ export function AuthGate({ children }: { children: ReactNode }) {
         </div>
         <h2 className="mt-3 text-lg font-bold">로그인하고 내 투자를 확인하세요</h2>
         <p className="mt-1 text-sm text-muted">
-          카카오·네이버·Google 계정으로 3초 만에 시작할 수 있어요.
+          Google 계정이나 게스트로 3초 만에 시작할 수 있어요.
         </p>
         <Link
           href={`/login?next=${encodeURIComponent(pathname)}`}

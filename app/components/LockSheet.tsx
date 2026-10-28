@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import type { SessionUser } from "@/app/lib/auth";
+import type { SessionUser } from "@/app/lib/auth-context";
 import {
   checkPin,
   MAX_FAILS,
@@ -99,7 +99,7 @@ export function LockSheet({
                 onClick={() => onRelogin()}
                 className="text-sm text-muted underline-offset-4 hover:text-foreground hover:underline"
               >
-                비밀번호를 잊었어요 · 소셜 계정으로 다시 로그인
+                비밀번호를 잊었어요 · Google 계정으로 다시 로그인
               </button>
             </div>
           }

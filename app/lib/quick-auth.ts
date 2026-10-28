@@ -1,5 +1,5 @@
 // 클라이언트 전용: 간편 비밀번호(PIN)와 생체 인증(WebAuthn) 잠금.
-// 소셜 로그인으로 '이 기기'를 기억해 두고, 투자·자산 확인처럼 민감한 순간에만
+// Google 로그인으로 '이 기기'를 기억해 두고, 투자·자산 확인처럼 민감한 순간에만
 // PIN 또는 지문/Face ID/Windows Hello 로 빠르게 본인 확인을 한다.
 // 모의투자 환경이므로 서버 검증 없이 이 브라우저(localStorage) 안에서만 동작한다.
 
@@ -101,7 +101,7 @@ export async function checkPin(uid: string, pin: string): Promise<PinCheck> {
   }
   const fails = (cfg.fails ?? 0) + 1;
   const locked = fails >= MAX_FAILS;
-  // 5회 틀리면 간편 인증을 지우고 소셜 로그인부터 다시 하게 한다
+  // 5회 틀리면 간편 인증을 지우고 Google 로그인부터 다시 하게 한다
   if (locked) clearQuick(uid);
   else saveQuick(uid, { ...cfg, fails });
   return { ok: false, fails, locked };

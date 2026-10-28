@@ -10,7 +10,10 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import { doc, getDoc, serverTimestamp, setDoc } from "firebase/firestore";
+import { useAuth } from "./auth-context";
 import { LISTINGS, mulberry32, SEED_CASH, type Listing } from "./data";
+import { firestore } from "./firebase";
 import {
   cancelOrder as cancelInLedger,
   matchOrders,
@@ -64,7 +67,7 @@ interface MarketState {
   holdings: Record<string, Holding>;
   orders: Order[]; // 최신순
   lastFill: Order | null; // 마지막으로 자동 체결된 지정가 주문
-  ready: boolean; // localStorage 로드 완료 여부
+  ready: boolean; // 내 포트폴리오 불러오기 완료 여부 (로그인 전에는 바로 true)
   live: boolean; // 실데이터 라이브 모드 여부
   listingsLoaded: boolean; // 종목 로드 시도 완료 여부
   fundamentals: Record<string, Fundamental>;
@@ -76,11 +79,22 @@ interface MarketState {
 
 const MarketContext = createContext<MarketState | null>(null);
 
-const STORAGE_KEY = "stage.portfolio.v1";
+const PORTFOLIOS = "portfolios"; // Firestore 컬렉션: 문서 id = 로그인 계정 uid
+const SAVE_DELAY_MS = 800;
+const LEGACY_STORAGE_KEY = "stage.portfolio.v1"; // 예전 버전(브라우저 저장)의 포트폴리오
 const TICK_MS = 4000;
 const MAX_HISTORY = 90;
 const MAX_TRADES = 60; // 실시간 시세에 보여줄 최근 체결 수
 const EMPTY_LEDGER: Ledger = { cash: SEED_CASH, holdings: {}, orders: [] };
+
+function readLegacyLedger(): Ledger | null {
+  try {
+    const raw = localStorage.getItem(LEGACY_STORAGE_KEY);
+    return raw ? parseLedger(JSON.parse(raw), SEED_CASH) : null;
+  } catch {
+    return null;
+  }
+}
 
 // 인기도: 예매율(%)이 높을수록 거래가 많다
 function popularity(l: Listing): number {
@@ -238,23 +252,83 @@ export function MarketProvider({ children }: { children: ReactNode }) {
     };
   }, [commitLives]);
 
-  // localStorage 에서 포트폴리오 복원 (서버 렌더와 맞추기 위해 마운트 후에 읽는다)
-  useEffect(() => {
-    try {
-      const raw = localStorage.getItem(STORAGE_KEY);
-      // eslint-disable-next-line react-hooks/set-state-in-effect -- 브라우저 저장소는 마운트 후에만 읽을 수 있다
-      if (raw) commitLedger(parseLedger(JSON.parse(raw), SEED_CASH));
-    } catch {}
-    setReady(true);
-  }, [commitLedger]);
+  // 포트폴리오: 로그인한 계정(게스트 포함)마다 Firestore 의 portfolios/{uid} 문서에 저장한다.
+  // 로그인 전에는 저장하지 않는 빈 포트폴리오. 불러오기에 실패하면 서버의 기록을 덮어쓰지 않도록 저장도 멈춘다.
+  const { user, ready: authReady } = useAuth();
+  const uid = user?.id ?? null;
+  const loadedUid = useRef<string | null>(null); // 지금 ledger 가 어느 계정 것인지
+  const savedJson = useRef<string | null>(null); // 마지막으로 저장(또는 불러온) 내용 — 같으면 다시 쓰지 않는다
+  const pending = useRef<{ uid: string; json: string } | null>(null);
 
-  // 포트폴리오 저장
+  const flush = useCallback(() => {
+    const p = pending.current;
+    if (!p) return;
+    pending.current = null;
+    savedJson.current = p.json;
+    setDoc(doc(firestore(), PORTFOLIOS, p.uid), {
+      ledger: JSON.parse(p.json),
+      updatedAt: serverTimestamp(),
+    }).catch(() => {
+      savedJson.current = null; // 다음 변경 때 다시 저장
+    });
+  }, []);
+
   useEffect(() => {
-    if (!ready) return;
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(ledger));
-    } catch {}
-  }, [ledger, ready]);
+    if (!authReady) return;
+    flush(); // 계정이 바뀌기 전 계정의 저장 안 된 변경
+    let alive = true;
+    loadedUid.current = null;
+    savedJson.current = null;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- 계정이 바뀌면 그 계정의 포트폴리오를 새로 불러온다
+    commitLedger(EMPTY_LEDGER);
+    setLastFill(null);
+    setReady(!uid);
+    if (!uid) return;
+    (async () => {
+      try {
+        const ref = doc(firestore(), PORTFOLIOS, uid);
+        const snap = await getDoc(ref);
+        let next = EMPTY_LEDGER;
+        if (snap.exists()) {
+          next = parseLedger(snap.data().ledger, SEED_CASH);
+        } else {
+          // 예전 버전이 이 브라우저에 저장해 둔 포트폴리오가 있으면 처음 로그인한 계정으로 옮긴다
+          const local = readLegacyLedger();
+          if (local) {
+            await setDoc(ref, { ledger: JSON.parse(JSON.stringify(local)), updatedAt: serverTimestamp() });
+            localStorage.removeItem(LEGACY_STORAGE_KEY);
+            next = local;
+          }
+        }
+        if (!alive) return;
+        loadedUid.current = uid;
+        savedJson.current = JSON.stringify(next);
+        commitLedger(next);
+      } catch (e) {
+        console.warn("포트폴리오를 불러오지 못했어요", e);
+      } finally {
+        if (alive) setReady(true);
+      }
+    })();
+    return () => {
+      alive = false;
+    };
+  }, [authReady, uid, commitLedger, flush]);
+
+  // 저장: 주문·체결이 몰려도 잠깐 모았다가 한 번에 (탭을 닫을 때는 바로)
+  useEffect(() => {
+    if (!ready || !uid || loadedUid.current !== uid) return;
+    const json = JSON.stringify(ledger); // undefined 필드가 빠져서 Firestore 에 그대로 넣을 수 있다
+    if (json === savedJson.current) return;
+    pending.current = { uid, json };
+    const t = setTimeout(flush, SAVE_DELAY_MS);
+    return () => clearTimeout(t);
+  }, [ledger, ready, uid, flush]);
+
+  useEffect(() => {
+    window.addEventListener("pagehide", flush);
+    return () => window.removeEventListener("pagehide", flush);
+  }, [flush]);
 
   // 라이브 시세 시뮬레이션 + 지정가 주문 자동 체결
   useEffect(() => {

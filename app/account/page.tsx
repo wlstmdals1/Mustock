@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { useAuth } from "@/app/lib/auth-context";
+import { useAuth, type SignInResult } from "@/app/lib/auth-context";
 import { AuthGate } from "@/app/components/AuthGate";
 import { PinSetup } from "@/app/components/PinSetup";
 import {
@@ -11,8 +11,6 @@ import {
   clearQuick,
   registerBio,
 } from "@/app/lib/quick-auth";
-
-const PROVIDER_LABEL = { kakao: "카카오", naver: "네이버", google: "Google" };
 
 export default function AccountPage() {
   return (
@@ -27,16 +25,18 @@ export default function AccountPage() {
 
 function AccountSettings() {
   const router = useRouter();
-  const { user, quick, refreshQuick, logout } = useAuth();
+  const { user, quick, refreshQuick, logout, signInWithGoogle } = useAuth();
   const [settingPin, setSettingPin] = useState(false);
   const [canBio, setCanBio] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
+  const [switchAccount, setSwitchAccount] = useState<(() => Promise<SignInResult>) | null>(null);
 
   useEffect(() => {
     bioSupported().then(setCanBio);
   }, []);
 
   if (!user) return null;
+  const isGuest = user.provider === "guest";
   const hasPin = Boolean(quick.pinHash);
   const hasBio = Boolean(quick.credId);
 
@@ -61,6 +61,30 @@ function AccountSettings() {
     setMsg(ok ? "생체 인증을 등록했어요." : "생체 인증 등록이 취소됐어요.");
   }
 
+  // 게스트 → Google 연결 (같은 계정이라 투자 기록이 그대로 이어진다)
+  async function onConnect(action: () => Promise<SignInResult> = signInWithGoogle) {
+    setSwitchAccount(null);
+    const r = await action();
+    if (r.ok) {
+      setMsg("Google 계정을 연결했어요. 이제 다른 기기에서도 이어서 투자할 수 있어요.");
+      return;
+    }
+    setMsg(r.error);
+    if (r.switchAccount) setSwitchAccount(() => r.switchAccount!);
+  }
+
+  async function onLogout() {
+    if (
+      isGuest &&
+      !window.confirm(
+        "게스트로 로그아웃하면 지금까지의 투자 기록을 다시 찾을 수 없어요. 그래도 로그아웃할까요?\n(기록을 지키려면 먼저 Google 계정을 연결하세요)"
+      )
+    )
+      return;
+    await logout();
+    router.push("/");
+  }
+
   const row = "flex items-center justify-between gap-3 px-4 py-4";
   const btn =
     "shrink-0 rounded-lg border border-foreground/10 px-3 py-1.5 text-sm hover:bg-accent/10";
@@ -70,7 +94,7 @@ function AccountSettings() {
       {/* 프로필 */}
       <section className="flex items-center gap-4 rounded-xl border border-foreground/10 p-4">
         {user.avatar ? (
-          // eslint-disable-next-line @next/next/no-img-element -- 제공자별 외부 프로필 이미지
+          // eslint-disable-next-line @next/next/no-img-element -- Google 프로필 이미지 (외부 주소)
           <img src={user.avatar} alt="" className="h-12 w-12 rounded-full object-cover" />
         ) : (
           <span className="flex h-12 w-12 items-center justify-center rounded-full bg-accent/10 text-xl font-bold">
@@ -80,24 +104,45 @@ function AccountSettings() {
         <div className="min-w-0 flex-1">
           <div className="truncate font-semibold">{user.name}</div>
           <div className="text-sm text-muted">
-            {PROVIDER_LABEL[user.provider]} 계정으로 로그인
-            {user.demo && " · 체험 계정"}
+            {isGuest ? "게스트로 이용 중" : "Google 계정으로 로그인"}
           </div>
         </div>
-        <button
-          type="button"
-          onClick={async () => {
-            await logout();
-            router.push("/");
-          }}
-          className={btn}
-        >
+        <button type="button" onClick={onLogout} className={btn}>
           로그아웃
         </button>
       </section>
 
-      {/* 간편 인증 */}
-      <section>
+      {isGuest && (
+        <section className="rounded-xl border border-amber-500/30 bg-amber-500/[0.06] p-4">
+          <div className="font-semibold">Google 계정을 연결하세요</div>
+          <p className="mt-1 text-sm text-muted">
+            게스트 기록은 이 브라우저에만 묶여 있어서, 로그아웃하거나 브라우저 데이터를 지우면 사라져요.
+            연결하면 지금까지의 투자 기록이 그대로 Google 계정으로 옮겨지고 다른 기기에서도 이어져요.
+          </p>
+          <div className="mt-3 flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={() => onConnect()}
+              className="rounded-lg bg-accent px-3 py-1.5 text-sm font-semibold text-background hover:opacity-90"
+            >
+              Google 계정 연결하기
+            </button>
+            {switchAccount && (
+              <button type="button" onClick={() => onConnect(switchAccount)} className={btn}>
+                그 계정으로 전환하기
+              </button>
+            )}
+          </div>
+          {msg && (
+            <p className="mt-3 text-sm text-muted" role="status">
+              {msg}
+            </p>
+          )}
+        </section>
+      )}
+
+      {/* 간편 인증 (실제 계정을 보호하는 용도라 Google 계정에서만) */}
+      {!isGuest && <section>
         <h2 className="mb-2 font-semibold">간편 로그인</h2>
         <div className="divide-y divide-foreground/10 rounded-xl border border-foreground/10">
           <div className={row}>
@@ -168,9 +213,9 @@ function AccountSettings() {
         )}
         <p className="mt-3 text-xs text-muted">
           간편 비밀번호와 생체 인증 정보는 서버로 보내지 않고 이 기기에만 저장돼요.
-          비밀번호를 5회 틀리면 초기화되고 소셜 로그인을 다시 해야 해요.
+          비밀번호를 5회 틀리면 초기화되고 Google 로그인을 다시 해야 해요.
         </p>
-      </section>
+      </section>}
     </div>
   );
 }

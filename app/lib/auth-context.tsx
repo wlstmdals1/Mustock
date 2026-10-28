@@ -1,5 +1,10 @@
 "use client";
 
+// 로그인: Firebase Authentication (Google 로그인 + 게스트 = 익명 로그인)
+// - 게스트도 Firebase 계정(uid)이 있어서 투자 기록이 Firestore 에 저장된다
+// - 게스트가 나중에 Google 로 로그인하면 같은 계정에 Google 을 '연결'해서 기록이 그대로 이어진다
+// - 로그인 상태는 Firebase SDK 가 브라우저에 보관한다 (서버 세션·쿠키 없음)
+
 import {
   createContext,
   useCallback,
@@ -10,7 +15,18 @@ import {
   type ReactNode,
 } from "react";
 import { useRouter } from "next/navigation";
-import type { SessionUser } from "./auth";
+import { FirebaseError } from "firebase/app";
+import {
+  GoogleAuthProvider,
+  linkWithPopup,
+  onAuthStateChanged,
+  signInAnonymously,
+  signInWithCredential,
+  signInWithPopup,
+  signOut,
+  type User,
+} from "firebase/auth";
+import { firebaseAuth, firebaseConfigured } from "./firebase";
 import {
   isUnlocked,
   loadQuick,
@@ -19,49 +35,95 @@ import {
 } from "./quick-auth";
 import { LockSheet } from "@/app/components/LockSheet";
 
+export type Provider = "google" | "guest";
+
+export interface SessionUser {
+  id: string; // Firebase uid (게스트가 Google 을 연결해도 그대로)
+  name: string;
+  provider: Provider;
+  avatar?: string;
+}
+
+// 실패하면 화면에 보여줄 문구. 게스트가 이미 가입된 Google 계정으로 로그인하면
+// switchAccount 로 그 계정으로 옮겨 갈 수 있다 (게스트 기록은 이어지지 않는다)
+export type SignInResult =
+  | { ok: true }
+  | { ok: false; error: string; switchAccount?: () => Promise<SignInResult> };
+
 interface AuthState {
   user: SessionUser | null;
-  ready: boolean; // 세션·간편 인증 설정 로드 완료 여부
+  ready: boolean; // 로그인 상태·간편 인증 설정 로드 완료 여부
+  configured: boolean; // Firebase 설정(.env.local) 여부
   quick: QuickConfig; // 현재 사용자의 PIN/생체 인증 설정
   unlocked: boolean; // 간편 인증이 없거나, 이 탭에서 이미 확인함
   requestUnlock: () => Promise<boolean>; // 필요하면 잠금 해제 시트를 띄운다
   markUnlocked: () => void;
   refreshQuick: () => void;
+  signInWithGoogle: () => Promise<SignInResult>; // 게스트면 지금 계정에 Google 을 연결
+  signInAsGuest: () => Promise<SignInResult>;
   logout: () => Promise<void>;
 }
 
 const AuthContext = createContext<AuthState | null>(null);
 
+const ERROR_TEXT: Record<string, string> = {
+  "auth/popup-closed-by-user": "로그인을 취소했어요.",
+  "auth/cancelled-popup-request": "로그인을 취소했어요.",
+  "auth/user-cancelled": "로그인을 취소했어요.",
+  "auth/popup-blocked": "팝업이 차단됐어요. 브라우저 주소창에서 팝업을 허용해 주세요.",
+  "auth/operation-not-allowed":
+    "Firebase 콘솔 → Authentication → 로그인 방법에서 Google·익명 로그인을 켜 주세요.",
+  "auth/admin-restricted-operation":
+    "Firebase 콘솔 → Authentication → 로그인 방법에서 익명 로그인을 켜 주세요.",
+  "auth/unauthorized-domain":
+    "Firebase 콘솔 → Authentication → 설정 → 승인된 도메인에 이 사이트 주소를 추가해 주세요.",
+  "auth/network-request-failed": "네트워크 연결을 확인해 주세요.",
+  "auth/invalid-api-key": "Firebase API 키가 올바르지 않아요. .env.local 의 설정값을 확인해 주세요.",
+  "auth/api-key-not-valid.-please-pass-a-valid-api-key.":
+    "Firebase API 키가 올바르지 않아요. .env.local 의 설정값을 확인해 주세요.",
+};
+
+function failure(e: unknown): SignInResult {
+  const code = e instanceof FirebaseError ? e.code : "";
+  return {
+    ok: false,
+    error: ERROR_TEXT[code] ?? "로그인하지 못했어요. 잠시 후 다시 시도해 주세요.",
+  };
+}
+
+function toUser(u: User): SessionUser {
+  if (u.isAnonymous) return { id: u.uid, name: "게스트", provider: "guest" };
+  // 게스트에서 연결한 계정은 이름·사진이 Google 제공자 정보에만 있을 수 있다
+  const google = u.providerData.find((p) => p.providerId === "google.com");
+  return {
+    id: u.uid,
+    name: u.displayName || google?.displayName || u.email?.split("@")[0] || "사용자",
+    provider: "google",
+    avatar: u.photoURL || google?.photoURL || undefined,
+  };
+}
+
 export function AuthProvider({ children }: { children: ReactNode }) {
   const router = useRouter();
   const [user, setUser] = useState<SessionUser | null>(null);
-  const [ready, setReady] = useState(false);
+  const [ready, setReady] = useState(!firebaseConfigured); // 설정이 없으면 '로그인 안 함' 상태로 바로 준비
   const [quick, setQuick] = useState<QuickConfig>({});
   const [unlockedFor, setUnlockedFor] = useState<string | null>(null);
   const [prompting, setPrompting] = useState(false);
   const resolver = useRef<((ok: boolean) => void) | null>(null);
 
-  useEffect(() => {
-    let alive = true;
-    async function load() {
-      let u: SessionUser | null = null;
-      try {
-        const res = await fetch("/api/auth/me", { cache: "no-store" });
-        if (res.ok) u = ((await res.json()) as { user: SessionUser | null }).user;
-      } catch {}
-      if (!alive) return;
-      setUser(u);
-      if (u) {
-        setQuick(loadQuick(u.id));
-        if (isUnlocked(u.id)) setUnlockedFor(u.id);
-      }
-      setReady(true);
-    }
-    load();
-    return () => {
-      alive = false;
-    };
+  const applyUser = useCallback((u: User | null) => {
+    const next = u ? toUser(u) : null;
+    setUser(next);
+    setQuick(next ? loadQuick(next.id) : {});
+    setUnlockedFor(next && isUnlocked(next.id) ? next.id : null);
+    setReady(true);
   }, []);
+
+  useEffect(() => {
+    if (!firebaseConfigured) return;
+    return onAuthStateChanged(firebaseAuth(), applyUser);
+  }, [applyUser]);
 
   const unlocked = Boolean(user && (!quick.pinHash || unlockedFor === user.id));
 
@@ -91,9 +153,57 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     resolver.current = null;
   }, []);
 
+  const signInWithGoogle = useCallback(async (): Promise<SignInResult> => {
+    const auth = firebaseAuth();
+    const provider = new GoogleAuthProvider();
+    provider.setCustomParameters({ prompt: "select_account" });
+    const current = auth.currentUser;
+    try {
+      if (current?.isAnonymous) {
+        // 같은 계정(uid)에 Google 을 붙인다 → 게스트 기록 유지. 계정이 바뀌지 않아 상태 알림이 오지 않으므로 직접 반영
+        const r = await linkWithPopup(current, provider);
+        applyUser(r.user);
+      } else {
+        await signInWithPopup(auth, provider);
+      }
+      return { ok: true };
+    } catch (e) {
+      if (e instanceof FirebaseError && e.code === "auth/credential-already-in-use") {
+        const credential = GoogleAuthProvider.credentialFromError(e);
+        if (credential) {
+          return {
+            ok: false,
+            error:
+              "이 Google 계정은 이미 뮤즈증권에 가입돼 있어요. 그 계정으로 전환하면 지금 게스트로 한 투자 기록은 이어지지 않아요.",
+            switchAccount: async () => {
+              try {
+                await signInWithCredential(auth, credential);
+                return { ok: true };
+              } catch (e2) {
+                return failure(e2);
+              }
+            },
+          };
+        }
+      }
+      return failure(e);
+    }
+  }, [applyUser]);
+
+  const signInAsGuest = useCallback(async (): Promise<SignInResult> => {
+    const auth = firebaseAuth();
+    if (auth.currentUser) return { ok: true };
+    try {
+      await signInAnonymously(auth);
+      return { ok: true };
+    } catch (e) {
+      return failure(e);
+    }
+  }, []);
+
   const logout = useCallback(async () => {
     try {
-      await fetch("/api/auth/logout", { method: "POST" });
+      if (firebaseConfigured) await signOut(firebaseAuth());
     } catch {}
     setUnlocked(null);
     setUnlockedFor(null);
@@ -107,11 +217,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       value={{
         user,
         ready,
+        configured: firebaseConfigured,
         quick,
         unlocked,
         requestUnlock,
         markUnlocked,
         refreshQuick,
+        signInWithGoogle,
+        signInAsGuest,
         logout,
       }}
     >
