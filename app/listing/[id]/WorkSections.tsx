@@ -39,7 +39,8 @@ export function WorkSection({ kind }: { kind: SectionKey }) {
 
 function InfoTab({ l, live }: { l: Listing; live: Live }) {
   const i = l.info;
-  const score = audienceScore(l);
+  // 실데이터 작품은 실제 평점만 (표가 적어 없으면 "-"), 샘플 작품은 모의 평점
+  const score = l.source ? i.score : audienceScore(l);
   return (
     <div className="flex flex-col gap-6">
       <div>
@@ -49,10 +50,14 @@ function InfoTab({ l, live }: { l: Listing; live: Live }) {
 
       <div className="grid grid-cols-3 gap-2">
         <Stat label="관람객 평점">
-          <span className="flex items-center gap-1">
-            <Star className="h-4 w-4 fill-amber-400 text-amber-400" />
-            {score.toFixed(1)}
-          </span>
+          {score !== undefined ? (
+            <span className="flex items-center gap-1">
+              <Star className="h-4 w-4 fill-amber-400 text-amber-400" />
+              {score.toFixed(1)}
+            </span>
+          ) : (
+            "-"
+          )}
         </Stat>
         <Stat label="예매율">{i.booking !== undefined ? `${i.booking.toFixed(1)}%` : "-"}</Stat>
         <Stat label="관람 등급">{i.rating ? RATING_LABEL[i.rating] : "-"}</Stat>
@@ -86,11 +91,18 @@ function InfoTab({ l, live }: { l: Listing; live: Live }) {
         <Info label="제작·배급" value={i.producer !== "미정" ? i.producer : undefined} />
         <Info label="장르" value={i.genres.join(", ")} />
         <Info label="개봉·개막" value={openLabel(l)} />
+        <Info label="상영 시간" value={i.runtime ? `${i.runtime}분` : undefined} />
         <Info label={<Term k="ticker" align="left" />} value={l.ticker} />
         <Info label={<Term k="shares" align="left" />} value={`${groupDigits(l.sharesTotal)}주`} />
         <Info label={<Term k="prevClose" align="left" />} value={won(live.prevClose)} />
       </dl>
-      <p className="text-[11px] text-muted">평점·예매율은 모의 데이터예요.</p>
+      <p className="text-[11px] text-muted">
+        {l.source === "KOBIS"
+          ? "작품 정보는 KOBIS, 줄거리·평점은 TMDB 이용자 평가(10표 이상일 때)예요. 예매율은 박스오피스 순위로 어림한 모의 값이에요."
+          : l.source
+            ? "예매율은 박스오피스 순위로 어림한 모의 값이에요."
+            : "평점·예매율은 모의 데이터예요."}
+      </p>
     </div>
   );
 }

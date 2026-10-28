@@ -19,6 +19,8 @@ export interface WorkInfo {
   cast: string[];
   producer?: string; // 제작·배급사
   rating?: Rating; // 관람 등급
+  runtime?: number; // 상영 시간(분)
+  score?: number; // 관람객 평점(10점 만점, 실데이터 영화: TMDB 이용자 평점)
   openDay?: number; // 오늘 기준 개봉·개막일 (음수 = n일 전, 양수 = n일 후 예정)
   audience?: number; // 누적 관객 수
   booking?: number; // 예매율(%)

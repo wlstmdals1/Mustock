@@ -11,6 +11,8 @@ import {
   type Category,
   type Listing,
   type Origin,
+  type Rating,
+  type WorkInfo,
 } from "./data";
 
 // 어제 날짜 (KST, 박스오피스는 전일 집계)
@@ -61,28 +63,93 @@ interface RealEntry {
   audience?: number;
   revenue?: number; // 억 원
   poster?: string;
+  synopsis?: string; // 줄거리 (없으면 순위 문구)
+  detail?: Partial<WorkInfo>; // 장르·감독·출연·등급 등 실제 작품 정보
 }
 
-// TMDB: 한글 제목 + 개봉 연도로 영화 포스터 찾기 (서버에서만 → 키가 브라우저에 안 나감)
-// 연도로 못 찾으면 연도 없이 한 번 더. 못 찾으면 undefined → 화면은 첫 글자로 표시
-async function tmdbPoster(title: string, openDt?: string): Promise<string | undefined> {
+// 평점은 이 표 수 이상일 때만 보여 준다 (개봉 초 1~2표짜리 10점 같은 값 방지). 바꾸면 WorkSections 안내 문구도 같이
+const MIN_VOTES = 10;
+
+interface TmdbMovie {
+  poster?: string;
+  overview?: string;
+  score?: number;
+}
+
+// TMDB: 한글 제목 + 개봉 연도로 영화 찾기 → 포스터·줄거리·관람객 평점 (서버에서만 → 키가 브라우저에 안 나감)
+// 연도로 못 찾으면 연도 없이 한 번 더. 못 찾으면 빈 값 → 화면은 첫 글자·순위 문구로 표시
+async function tmdbMovie(title: string, openDt?: string): Promise<TmdbMovie> {
   const key = process.env.TMDB_API_KEY;
-  if (!key) return undefined;
+  if (!key) return {};
   const year = openDt?.slice(0, 4);
   const base = `https://api.themoviedb.org/3/search/movie?api_key=${key}&language=ko-KR&region=KR&query=${encodeURIComponent(title)}`;
   try {
     for (const url of year ? [`${base}&primary_release_year=${year}`, base] : [base]) {
-      // 포스터는 거의 안 바뀌니 하루 캐시
+      // 작품 정보는 거의 안 바뀌니 하루 캐시
       const res = await fetch(url, { next: { revalidate: 86400 } });
-      if (!res.ok) return undefined;
+      if (!res.ok) return {};
       const json = await res.json();
-      const hit = (json?.results ?? []).find((m: { poster_path?: string | null }) => m.poster_path);
-      if (hit) return `https://image.tmdb.org/t/p/w185${hit.poster_path}`;
+      const hit = (json?.results ?? []).find((m: { poster_path?: string | null }) => m.poster_path) as
+        | { poster_path: string; overview?: string; vote_average?: number; vote_count?: number }
+        | undefined;
+      if (hit) {
+        return {
+          poster: `https://image.tmdb.org/t/p/w185${hit.poster_path}`,
+          overview: hit.overview?.trim() || undefined,
+          score:
+            (hit.vote_count ?? 0) >= MIN_VOTES && hit.vote_average
+              ? Math.round(hit.vote_average * 10) / 10
+              : undefined,
+        };
+      }
     }
   } catch {
-    // 포스터는 없어도 되는 정보
+    // 없어도 되는 정보
   }
+  return {};
+}
+
+// KOBIS 관람등급 이름 → 사이트 등급
+function toRating(grade: string | undefined): Rating | undefined {
+  if (!grade) return undefined;
+  if (grade.includes("전체")) return "전체";
+  if (grade.includes("12")) return "12세";
+  if (grade.includes("15")) return "15세";
+  if (grade.includes("청소년") || grade.includes("18") || grade.includes("제한")) return "19세";
   return undefined;
+}
+
+// KOBIS 영화 상세: 장르·감독·출연·관람등급·배급사·상영시간
+async function kobisDetail(key: string, movieCd: string): Promise<Partial<WorkInfo>> {
+  try {
+    const res = await fetch(
+      `https://www.kobis.or.kr/kobisopenapi/webservice/rest/movie/searchMovieInfo.json?key=${key}&movieCd=${movieCd}`,
+      { next: { revalidate: 86400 } }
+    );
+    if (!res.ok) return {};
+    const m = (await res.json())?.movieInfoResult?.movieInfo as
+      | {
+          showTm?: string;
+          genres?: { genreNm: string }[];
+          directors?: { peopleNm: string }[];
+          actors?: { peopleNm: string }[];
+          audits?: { watchGradeNm: string }[];
+          companys?: { companyNm: string; companyPartNm: string }[];
+        }
+      | undefined;
+    if (!m) return {};
+    const company = (part: string) => m.companys?.find((c) => c.companyPartNm === part)?.companyNm;
+    return {
+      genres: m.genres?.map((g) => g.genreNm) ?? [],
+      director: m.directors?.map((d) => d.peopleNm).join(", ") || undefined,
+      cast: m.actors?.slice(0, 8).map((a) => a.peopleNm) ?? [],
+      rating: toRating(m.audits?.[0]?.watchGradeNm),
+      producer: company("배급사") ?? company("제작사"),
+      runtime: Number(m.showTm) || undefined,
+    };
+  } catch {
+    return {};
+  }
 }
 
 // KOPIS 포스터는 "/upload/..." 처럼 사이트 경로로 오기도 하고, http 로 오기도 한다 → https 절대 주소로
@@ -114,12 +181,17 @@ async function fetchKobis(dt: string): Promise<RealEntry[]> {
       })
     );
     const koreanCds = new Set(korean.map((m) => m.movieCd));
-    const posters = await Promise.all(all.map((m) => tmdbPoster(m.movieNm, m.openDt)));
+    const [tmdb, details] = await Promise.all([
+      Promise.all(all.map((m) => tmdbMovie(m.movieNm, m.openDt))),
+      Promise.all(all.map((m) => kobisDetail(key, m.movieCd))),
+    ]);
     return all.map((m, i) => {
       const acc = Number(m.audiAcc || 0);
       const sales = Number(m.salesAcc || 0);
       return {
-        poster: posters[i],
+        poster: tmdb[i].poster,
+        synopsis: tmdb[i].overview,
+        detail: { ...details[i], score: tmdb[i].score },
         title: m.movieNm,
         rank: Number(m.rank),
         category: "영화" as const,
@@ -197,7 +269,7 @@ function toListing(e: RealEntry): Listing {
     prevClose: Math.round(base * (1 - jitter)),
     sharesTotal: 100000,
     sigma,
-    synopsis: e.info,
+    synopsis: e.synopsis ?? e.info,
     history: genHistory(seed, base, sigma),
     info: {
       origin: e.origin,
@@ -206,6 +278,7 @@ function toListing(e: RealEntry): Listing {
       openDay: e.openDay,
       audience: e.audience,
       revenue: e.revenue,
+      ...e.detail,
       // 예매율 대신 순위로 인기도를 근사 (1위 ≈ 12%)
       booking: Math.max(0.5, 13 - e.rank * 1.2),
       tags: e.rank <= 3 ? ["화제"] : [],
