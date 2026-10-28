@@ -7,6 +7,7 @@ export type Category = "뮤지컬" | "연극" | "영화";
 export const CATEGORIES: Category[] = ["뮤지컬", "연극", "영화"];
 
 export type Origin = "국내" | "해외";
+export type MovieStatus = "상영 중" | "상영 종료" | "개봉 예정" | "명작";
 export type Rating = "전체" | "12세" | "15세" | "19세";
 export type Tag = "화제" | "마니아";
 
@@ -45,7 +46,8 @@ export interface Listing {
   info: WorkInfo;
   // 라이브 모드(실데이터)에서만 채워짐
   rank?: number;
-  source?: "KOBIS" | "KOPIS";
+  source?: "KOBIS" | "KOPIS" | "TMDB";
+  status?: MovieStatus; // 영화만
   bias?: number; // 틱당 방향성
   poster?: string; // 포스터 이미지 주소 (영화: TMDB, 공연: KOPIS)
 }

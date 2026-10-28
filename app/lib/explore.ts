@@ -9,12 +9,18 @@ export function isUpcoming(l: Listing): boolean {
   return (l.info.openDay ?? 0) > 0;
 }
 
-// "D-9" / "개봉 41일째" / "개막 6일째"
+// 영화 상태가 정해진 실데이터는 그 상태로, 샘플 작품은 개봉일로 판단
+const isShowing = (l: Listing) =>
+  l.category === "영화" && (l.status ? l.status === "상영 중" : !isUpcoming(l));
+
+// "D-9" / "개봉 41일째" / "개막 6일째" / 1년 넘은 작품은 "2014년 개봉"
 export function openLabel(l: Listing): string {
   const d = l.info.openDay;
   if (d === undefined) return "-";
   if (d > 0) return `D-${d}`;
-  return `${l.category === "영화" ? "개봉" : "개막"} ${1 - d}일째`;
+  const verb = l.category === "영화" ? "개봉" : "개막";
+  if (d <= -365) return `${new Date(Date.now() + d * 86400000).getFullYear()}년 ${verb}`;
+  return `${verb} ${1 - d}일째`;
 }
 
 export const RATING_LABEL: Record<Rating, string> = {
@@ -39,7 +45,15 @@ export function changeRate(live: Live): number {
 
 export const TEN_MILLION = 10_000_000;
 
-export type ThemeKey = "all" | "now" | "upcoming" | "hot-musical" | "ten-million" | "mania";
+export type ThemeKey =
+  | "all"
+  | "now"
+  | "upcoming"
+  | "ended"
+  | "classic"
+  | "hot-musical"
+  | "ten-million"
+  | "mania";
 
 export interface Theme {
   key: ThemeKey;
@@ -54,13 +68,25 @@ export const THEMES: Theme[] = [
     key: "now",
     label: "현재 상영작",
     desc: "극장에서 지금 만날 수 있는 영화",
-    match: (l) => l.category === "영화" && !isUpcoming(l),
+    match: isShowing,
   },
   {
     key: "upcoming",
     label: "개봉 예정작",
     desc: "개봉·개막 전에 미리 투자하는 기대작",
     match: isUpcoming,
+  },
+  {
+    key: "ended",
+    label: "상영 종료작",
+    desc: "극장에서 내려와 서서히 차분해지는 영화",
+    match: (l) => l.status === "상영 종료",
+  },
+  {
+    key: "classic",
+    label: "역대 명작",
+    desc: "천만 관객을 넘긴 흥행작, 우량주처럼 안정적",
+    match: (l) => l.status === "명작",
   },
   {
     key: "hot-musical",
@@ -73,8 +99,7 @@ export const THEMES: Theme[] = [
     label: "천만 관객 도전작",
     desc: "누적 300만 관객을 넘어 천만을 향해 가는 영화",
     match: (l) =>
-      l.category === "영화" &&
-      !isUpcoming(l) &&
+      isShowing(l) &&
       (l.info.audience ?? 0) >= 3_000_000 &&
       (l.info.audience ?? 0) < TEN_MILLION,
   },

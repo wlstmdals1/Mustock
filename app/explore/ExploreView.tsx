@@ -4,7 +4,9 @@ import { useMemo, useState, type ComponentType } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
+  Award,
   CalendarClock,
+  Clapperboard,
   Columns2,
   Drama,
   Film,
@@ -48,6 +50,8 @@ const THEME_ICON: Record<ThemeKey, ComponentType<{ className?: string }>> = {
   all: LayoutGrid,
   now: Film,
   upcoming: CalendarClock,
+  ended: Clapperboard,
+  classic: Award,
   "hot-musical": Sparkles,
   "ten-million": Trophy,
   mania: Drama,
@@ -172,7 +176,7 @@ export function ExploreView() {
       </div>
 
       {/* 테마 큐레이션 */}
-      <section className="mt-6 grid grid-cols-2 gap-3 @page-md:grid-cols-3 @page-cards:grid-cols-6">
+      <section className="mt-6 grid grid-cols-2 gap-3 @page-md:grid-cols-4 @page-3xl:grid-cols-8">
         {THEMES.map((t) => {
           const Icon = THEME_ICON[t.key];
           const members = tradable.filter(t.match);
@@ -400,6 +404,7 @@ function Row({
   const i = l.info;
   const reason = matchReason(l, q);
   const meta = [
+    l.status !== "상영 중" && l.status,
     i.origin ? `${i.origin} ${l.category}` : l.category,
     i.genres.slice(0, 2).join("·"),
     i.director,

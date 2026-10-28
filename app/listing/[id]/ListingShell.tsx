@@ -129,6 +129,11 @@ function ListingHeader({ listing, live, segment }: { listing: Listing; live: Liv
                   실데이터 {fund.source} #{fund.rank}
                 </span>
               )}
+              {!fund && listing.status && (
+                <span className="rounded-full border border-foreground/15 px-2 py-0.5 text-xs font-medium text-muted">
+                  {listing.status}
+                </span>
+              )}
               <MemoButton listingId={listing.id} title={listing.title} />
             </div>
             <div className="mt-0.5 flex flex-wrap items-baseline gap-x-2 gap-y-0.5">

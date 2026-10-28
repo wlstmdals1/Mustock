@@ -1,0 +1,369 @@
+// 서버 전용: 영화 종목 목록 (키가 브라우저에 나가지 않는다)
+// - 상영 중: KOBIS 어제 박스오피스 10위
+// - 상영 종료: 최근 주간 박스오피스 10위 안에 들었던 영화. 흥행할수록 오래 남고, 기준을 넘기면 상장 폐지
+// - 개봉 예정: TMDB 한국 개봉 예정작 중 인기순
+// - 명작: 아래 CLASSICS 고정 목록
+// 작품 정보는 KOBIS(장르·감독·출연·등급·배급), 포스터·줄거리·평점은 TMDB.
+
+import type { Category, MovieStatus, Origin, Rating, WorkInfo } from "./data";
+
+const KOBIS = "https://www.kobis.or.kr/kobisopenapi/webservice/rest";
+const TMDB = "https://api.themoviedb.org/3";
+const DAY = 86400;
+
+export interface RealEntry {
+  title: string;
+  category: Category;
+  source: "KOBIS" | "KOPIS" | "TMDB";
+  status?: MovieStatus; // 영화만
+  info: string; // 한 줄 요약 (줄거리가 없을 때 시놉시스로도 쓴다)
+  rank?: number; // 박스오피스 순위 (상영 중·공연)
+  weeksOff?: number; // 상영 종료: 마지막으로 주간 10위 안에 든 뒤 지난 주 수 (1 = 지난주)
+  popularity?: number; // 개봉 예정: TMDB 인기도
+  origin?: Origin;
+  openDay?: number;
+  audience?: number;
+  revenue?: number; // 억 원
+  poster?: string;
+  synopsis?: string; // 줄거리 (없으면 info)
+  detail?: Partial<WorkInfo>; // 장르·감독·출연·등급 등 실제 작품 정보
+}
+
+// ── 날짜 ───────────────────────────────────────────────
+
+function kstToday(): Date {
+  return new Date(Date.now() + 9 * 3600 * 1000);
+}
+
+// 오늘(KST)에서 days 일 전 → "20241231"
+export function kstYmd(daysAgo: number): string {
+  const d = kstToday();
+  d.setUTCDate(d.getUTCDate() - daysAgo);
+  return d.toISOString().slice(0, 10).replace(/-/g, "");
+}
+
+// "2024-02-22" / "2024.02.22" / "20240222" → 오늘(KST) 기준 일수 차이 (음수 = 지난 날짜)
+export function daysFromToday(date: string): number | undefined {
+  const m = date.match(/(\d{4})[.-]?(\d{2})[.-]?(\d{2})/);
+  if (!m) return undefined;
+  const now = kstToday();
+  const today = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate());
+  const target = Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+  return Math.round((target - today) / 86400000);
+}
+
+const manText = (n: number) => `${Math.round(n / 10000).toLocaleString("ko-KR")}만`;
+
+// ── 기준 ───────────────────────────────────────────────
+
+// 상영 종료 종목을 남기는 기준: 마지막으로 주간 10위 안에 든 뒤
+//   4주까지는 모두, 8주까지는 누적 10만 명 이상, 26주까지는 100만 명 이상 (흥행작)
+// 그보다 오래되면 상장 폐지
+const KEEP_RULES = [
+  { weeks: 4, audience: 0 },
+  { weeks: 8, audience: 100_000 },
+  { weeks: 26, audience: 1_000_000 },
+];
+const SCAN_WEEKS = Math.max(...KEEP_RULES.map((r) => r.weeks));
+
+const UPCOMING_MAX = 6; // 개봉 예정 종목 수
+const UPCOMING_DAYS = 60; // 이 안에 개봉하는 작품만
+
+// 평점은 이 표 수 이상일 때만 보여 준다 (개봉 초 1~2표짜리 10점 같은 값 방지). 바꾸면 WorkSections 안내 문구도 같이
+const MIN_VOTES = 10;
+
+// 명작: 역대 흥행 영화 (누적 관객은 KOBIS 집계 기준)
+const CLASSICS: { movieCd: string; title: string; openDt: string; audience: number }[] = [
+  { movieCd: "20129370", title: "명량", openDt: "2014-07-30", audience: 17_615_000 },
+  { movieCd: "20182530", title: "극한직업", openDt: "2019-01-23", audience: 16_264_000 },
+  { movieCd: "20150976", title: "신과함께-죄와 벌", openDt: "2017-12-20", audience: 14_411_000 },
+  { movieCd: "20137048", title: "국제시장", openDt: "2014-12-17", audience: 14_257_000 },
+  { movieCd: "20184889", title: "어벤져스: 엔드게임", openDt: "2019-04-24", audience: 13_934_000 },
+  { movieCd: "20197803", title: "겨울왕국 2", openDt: "2019-11-21", audience: 13_747_000 },
+  { movieCd: "20148048", title: "베테랑", openDt: "2015-08-05", audience: 13_414_000 },
+  { movieCd: "20212866", title: "서울의 봄", openDt: "2023-11-22", audience: 13_127_000 },
+  { movieCd: "20234675", title: "파묘", openDt: "2024-02-22", audience: 11_913_000 },
+  { movieCd: "20183782", title: "기생충", openDt: "2019-05-30", audience: 10_313_000 },
+];
+
+// ── KOBIS ──────────────────────────────────────────────
+
+async function getJson(url: string, revalidate: number): Promise<unknown> {
+  try {
+    const res = await fetch(url, { next: { revalidate } });
+    return res.ok ? await res.json() : null;
+  } catch {
+    return null;
+  }
+}
+
+interface BoxOfficeRow {
+  rank: string;
+  movieCd: string;
+  movieNm: string;
+  openDt: string;
+  audiAcc: string;
+  salesAcc: string;
+}
+
+async function dailyBoxOffice(key: string, dt: string, korean = false): Promise<BoxOfficeRow[]> {
+  const url = `${KOBIS}/boxoffice/searchDailyBoxOfficeList.json?key=${key}&targetDt=${dt}${korean ? "&repNationCd=K" : ""}`;
+  const json = (await getJson(url, 3600)) as { boxOfficeResult?: { dailyBoxOfficeList?: BoxOfficeRow[] } } | null;
+  return json?.boxOfficeResult?.dailyBoxOfficeList ?? [];
+}
+
+// weeksAgo 주 전 (월~일) 주간 박스오피스. 지난 주 기록은 바뀌지 않으니 길게 캐시
+async function weeklyBoxOffice(key: string, weeksAgo: number): Promise<BoxOfficeRow[]> {
+  const url = `${KOBIS}/boxoffice/searchWeeklyBoxOfficeList.json?key=${key}&targetDt=${kstYmd(7 * weeksAgo)}&weekGb=0`;
+  const json = (await getJson(url, weeksAgo === 1 ? DAY : 7 * DAY)) as {
+    boxOfficeResult?: { weeklyBoxOfficeList?: BoxOfficeRow[] };
+  } | null;
+  return json?.boxOfficeResult?.weeklyBoxOfficeList ?? [];
+}
+
+// KOBIS 관람등급 이름 → 사이트 등급
+function toRating(grade: string | undefined): Rating | undefined {
+  if (!grade) return undefined;
+  if (grade.includes("전체") || grade.toLowerCase() === "all") return "전체";
+  if (grade.includes("12")) return "12세";
+  if (grade.includes("15")) return "15세";
+  if (grade.includes("청소년") || grade.includes("18") || grade.includes("19") || grade.includes("제한")) return "19세";
+  return undefined;
+}
+
+// KOBIS 영화 상세: 장르·감독·출연·관람등급·배급사·상영시간·국가
+async function kobisDetail(key: string, movieCd: string): Promise<Partial<WorkInfo>> {
+  const json = (await getJson(`${KOBIS}/movie/searchMovieInfo.json?key=${key}&movieCd=${movieCd}`, DAY)) as {
+    movieInfoResult?: {
+      movieInfo?: {
+        showTm?: string;
+        nations?: { nationNm: string }[];
+        genres?: { genreNm: string }[];
+        directors?: { peopleNm: string }[];
+        actors?: { peopleNm: string }[];
+        audits?: { watchGradeNm: string }[];
+        companys?: { companyNm: string; companyPartNm: string }[];
+      };
+    };
+  } | null;
+  const m = json?.movieInfoResult?.movieInfo;
+  if (!m) return {};
+  const company = (part: string) => m.companys?.find((c) => c.companyPartNm === part)?.companyNm;
+  return {
+    origin: m.nations?.length ? (m.nations.some((n) => n.nationNm === "한국") ? "국내" : "해외") : undefined,
+    genres: m.genres?.map((g) => g.genreNm) ?? [],
+    director: m.directors?.map((d) => d.peopleNm).join(", ") || undefined,
+    cast: m.actors?.slice(0, 8).map((a) => a.peopleNm) ?? [],
+    rating: toRating(m.audits?.[0]?.watchGradeNm),
+    producer: company("배급사") ?? company("제작사"),
+    runtime: Number(m.showTm) || undefined,
+  };
+}
+
+// ── TMDB ───────────────────────────────────────────────
+
+const tmdbPoster = (path: string) => `https://image.tmdb.org/t/p/w185${path}`;
+const tmdbScore = (avg?: number, votes?: number) =>
+  (votes ?? 0) >= MIN_VOTES && avg ? Math.round(avg * 10) / 10 : undefined;
+
+interface TmdbMovie {
+  poster?: string;
+  overview?: string;
+  score?: number;
+}
+
+// 재개봉판 이름("… 앙코르", "… 리마스터링")은 TMDB 에 원래 제목으로 있다
+const RERELEASE = /\s*(앙코르|재개봉|리마스터링|리마스터|확장판|감독판|디렉터스 컷)\s*$/;
+
+// 한글 제목 + 개봉 연도로 영화 찾기 → 포스터·줄거리·관람객 평점
+// 연도로 못 찾으면 연도 없이 한 번 더. 못 찾으면 빈 값 → 화면은 첫 글자·한 줄 요약으로 표시
+async function tmdbMovie(key: string | undefined, title: string, openDt?: string): Promise<TmdbMovie> {
+  if (!key) return {};
+  const year = openDt?.slice(0, 4);
+  const base = `${TMDB}/search/movie?api_key=${key}&language=ko-KR&region=KR&query=${encodeURIComponent(title.replace(RERELEASE, ""))}`;
+  for (const url of year ? [`${base}&primary_release_year=${year}`, base] : [base]) {
+    const json = (await getJson(url, DAY)) as {
+      results?: { poster_path?: string | null; overview?: string; vote_average?: number; vote_count?: number }[];
+    } | null;
+    if (!json) return {};
+    const hit = json.results?.find((m) => m.poster_path);
+    if (hit?.poster_path) {
+      return {
+        poster: tmdbPoster(hit.poster_path),
+        overview: hit.overview?.trim() || undefined,
+        score: tmdbScore(hit.vote_average, hit.vote_count),
+      };
+    }
+  }
+  return {};
+}
+
+// TMDB 한국 개봉 예정작 → 인기순 상위. 상세(장르·감독·출연·등급)까지
+async function upcoming(key: string | undefined): Promise<RealEntry[]> {
+  if (!key) return [];
+  const json = (await getJson(`${TMDB}/movie/upcoming?api_key=${key}&language=ko-KR&region=KR`, DAY)) as {
+    results?: { id: number; title: string; release_date: string; popularity: number; poster_path?: string | null }[];
+  } | null;
+  const picks = (json?.results ?? [])
+    .map((m) => ({ ...m, openDay: daysFromToday(m.release_date) }))
+    .filter((m) => m.openDay !== undefined && m.openDay > 0 && m.openDay <= UPCOMING_DAYS && m.poster_path)
+    .sort((a, b) => b.popularity - a.popularity)
+    .slice(0, UPCOMING_MAX);
+
+  return Promise.all(
+    picks.map(async (m): Promise<RealEntry> => {
+      const d = (await getJson(
+        `${TMDB}/movie/${m.id}?api_key=${key}&language=ko-KR&append_to_response=credits,release_dates`,
+        DAY
+      )) as {
+        overview?: string;
+        runtime?: number;
+        vote_average?: number;
+        vote_count?: number;
+        genres?: { name: string }[];
+        production_countries?: { iso_3166_1: string }[];
+        production_companies?: { name: string }[];
+        credits?: { cast?: { name: string }[]; crew?: { job: string; name: string }[] };
+        release_dates?: { results?: { iso_3166_1: string; release_dates: { certification: string }[] }[] };
+      } | null;
+      const cert = d?.release_dates?.results
+        ?.find((r) => r.iso_3166_1 === "KR")
+        ?.release_dates.find((x) => x.certification)?.certification;
+      const [, mm, dd] = m.release_date.split("-").map(Number);
+      return {
+        title: m.title,
+        category: "영화",
+        source: "TMDB",
+        status: "개봉 예정",
+        info: `${mm}월 ${dd}일 개봉 예정`,
+        popularity: m.popularity,
+        origin: d?.production_countries?.some((c) => c.iso_3166_1 === "KR") ? "국내" : "해외",
+        openDay: m.openDay,
+        poster: m.poster_path ? tmdbPoster(m.poster_path) : undefined,
+        synopsis: d?.overview?.trim() || undefined,
+        detail: {
+          genres: d?.genres?.map((g) => g.name) ?? [],
+          director: d?.credits?.crew?.filter((c) => c.job === "Director").map((c) => c.name).join(", ") || undefined,
+          cast: d?.credits?.cast?.slice(0, 8).map((c) => c.name) ?? [],
+          rating: toRating(cert),
+          producer: d?.production_companies?.[0]?.name,
+          runtime: d?.runtime || undefined,
+          score: tmdbScore(d?.vote_average, d?.vote_count),
+        },
+      };
+    })
+  );
+}
+
+// ── 종목 목록 ──────────────────────────────────────────
+
+interface KobisFilm {
+  movieCd: string;
+  title: string;
+  openDt: string;
+  status: MovieStatus;
+  info: string;
+  rank?: number;
+  weeksOff?: number;
+  origin?: Origin;
+  audience?: number;
+  revenue?: number;
+}
+
+// 상영 중 → 상영 종료 → 명작 → 개봉 예정 순서 (같은 영화가 겹치면 앞의 것이 남는다)
+export async function fetchMovies(dt: string): Promise<RealEntry[]> {
+  const key = process.env.KOBIS_API_KEY;
+  if (!key) return [];
+  const tmdbKey = process.env.TMDB_API_KEY;
+
+  // 전체 순위 + 한국 영화만 따로 받아 국내/해외를 구분한다
+  const [daily, korean, weeks, coming] = await Promise.all([
+    dailyBoxOffice(key, dt),
+    dailyBoxOffice(key, dt, true),
+    Promise.all(Array.from({ length: SCAN_WEEKS }, (_, i) => weeklyBoxOffice(key, i + 1))),
+    upcoming(tmdbKey),
+  ]);
+  if (daily.length === 0) return [];
+  const koreanCds = new Set(korean.map((m) => m.movieCd));
+
+  const films: KobisFilm[] = daily.map((m) => {
+    const acc = Number(m.audiAcc || 0);
+    const sales = Number(m.salesAcc || 0);
+    return {
+      movieCd: m.movieCd,
+      title: m.movieNm.trim(),
+      openDt: m.openDt,
+      status: "상영 중",
+      info: acc ? `박스오피스 ${m.rank}위 · 누적 ${manText(acc)} 관객` : `박스오피스 ${m.rank}위`,
+      rank: Number(m.rank),
+      origin: koreanCds.has(m.movieCd) ? "국내" : "해외",
+      audience: acc || undefined,
+      revenue: sales ? Math.round(sales / 1e8) : undefined,
+    };
+  });
+
+  // 지난 주들의 주간 10위 → 영화별 가장 최근에 든 주 (누적 관객도 그 주가 가장 많다)
+  const charted = new Map<string, BoxOfficeRow & { weeksOff: number }>();
+  weeks.forEach((rows, i) => {
+    for (const r of rows) if (!charted.has(r.movieCd)) charted.set(r.movieCd, { ...r, weeksOff: i + 1 });
+  });
+  const showing = new Set(films.map((f) => f.movieCd));
+  const ended = [...charted.values()]
+    .filter((r) => !showing.has(r.movieCd))
+    .filter((r) => KEEP_RULES.some((k) => r.weeksOff <= k.weeks && Number(r.audiAcc) >= k.audience))
+    .sort((a, b) => Number(b.audiAcc) - Number(a.audiAcc));
+  for (const r of ended) {
+    const acc = Number(r.audiAcc || 0);
+    const sales = Number(r.salesAcc || 0);
+    films.push({
+      movieCd: r.movieCd,
+      title: r.movieNm.trim(),
+      openDt: r.openDt,
+      status: "상영 종료",
+      info: `상영 종료 · 누적 ${manText(acc)} 관객`,
+      weeksOff: r.weeksOff,
+      audience: acc || undefined,
+      revenue: sales ? Math.round(sales / 1e8) : undefined,
+    });
+  }
+
+  const listedCds = new Set(films.map((f) => f.movieCd));
+  for (const c of CLASSICS) {
+    if (listedCds.has(c.movieCd)) continue;
+    films.push({
+      movieCd: c.movieCd,
+      title: c.title,
+      openDt: c.openDt,
+      status: "명작",
+      info: `역대 흥행 · 누적 ${manText(c.audience)} 관객`,
+      audience: c.audience,
+    });
+  }
+
+  // 작품 정보·포스터: 하루 캐시라 KOBIS·TMDB 를 하루 한 번 정도만 부른다
+  const [details, tmdb] = await Promise.all([
+    Promise.all(films.map((f) => kobisDetail(key, f.movieCd))),
+    Promise.all(films.map((f) => tmdbMovie(tmdbKey, f.title, f.openDt))),
+  ]);
+
+  const kobisEntries = films.map((f, i): RealEntry => ({
+    title: f.title,
+    category: "영화",
+    source: "KOBIS",
+    status: f.status,
+    info: f.info,
+    rank: f.rank,
+    weeksOff: f.weeksOff,
+    origin: f.origin,
+    openDay: f.openDt ? daysFromToday(f.openDt) : undefined,
+    audience: f.audience,
+    revenue: f.revenue,
+    poster: tmdb[i].poster,
+    synopsis: tmdb[i].overview,
+    detail: { ...details[i], ...(f.origin && { origin: f.origin }), score: tmdb[i].score },
+  }));
+
+  // 국내 개봉 예정작은 KOBIS 영화와 제목이 겹치면 빼고 넣는다 (이미 상영 중)
+  const titles = new Set(kobisEntries.map((e) => e.title.replace(/\s+/g, "")));
+  return [...kobisEntries, ...coming.filter((e) => !titles.has(e.title.replace(/\s+/g, "")))];
+}

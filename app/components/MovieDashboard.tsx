@@ -238,6 +238,7 @@ export default function MovieDashboard() {
                           <div className="min-w-0">
                             <div className="truncate font-semibold group-hover/title:underline">{l.title}</div>
                             <div className="truncate text-xs text-muted">
+                              {l.status && l.status !== "상영 중" && `${l.status} · `}
                               {l.info.origin ? `${l.info.origin} ${l.category}` : l.category}
                               {l.info.director && ` · ${l.info.director}`}
                             </div>

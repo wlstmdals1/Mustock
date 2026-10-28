@@ -1,39 +1,10 @@
-// 서버 전용: 현재 박스오피스 상위작을 실시간으로 종목화한다.
-// - KOBIS: 영화 일별 박스오피스 (JSON)
+// 서버 전용: 실제 작품 데이터를 종목으로 만든다.
+// - 영화: live-movies.ts (상영 중 · 상영 종료 · 개봉 예정 · 명작)
 // - KOPIS: 공연 박스오피스 (XML) → 뮤지컬/연극만 채택
 // 키가 없거나 실패하면 빈 배열 → 라우트가 시드 종목으로 폴백.
 
-import {
-  genHistory,
-  hashId,
-  LISTINGS,
-  SIGMA,
-  type Category,
-  type Listing,
-  type Origin,
-  type Rating,
-  type WorkInfo,
-} from "./data";
-
-// 어제 날짜 (KST, 박스오피스는 전일 집계)
-function targetDate(): string {
-  const now = new Date(Date.now() + 9 * 3600 * 1000);
-  now.setUTCDate(now.getUTCDate() - 1);
-  const y = now.getUTCFullYear();
-  const m = String(now.getUTCMonth() + 1).padStart(2, "0");
-  const d = String(now.getUTCDate()).padStart(2, "0");
-  return `${y}${m}${d}`;
-}
-
-// "2024-02-22" / "2024.02.22" → 오늘(KST) 기준 일수 차이 (음수 = 지난 날짜)
-function daysFromToday(date: string): number | undefined {
-  const m = date.match(/(\d{4})[.-](\d{2})[.-](\d{2})/);
-  if (!m) return undefined;
-  const now = new Date(Date.now() + 9 * 3600 * 1000);
-  const today = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate());
-  const target = Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
-  return Math.round((target - today) / 86400000);
-}
+import { genHistory, hashId, LISTINGS, SIGMA, type Category, type Listing } from "./data";
+import { daysFromToday, fetchMovies, kstYmd, type RealEntry } from "./live-movies";
 
 // 순위 → 초기가 (상위일수록 높게), 하한 20,000
 function priceFromRank(rank: number): number {
@@ -46,110 +17,65 @@ function rankToBias(rank: number): number {
   return (5.5 - c) * 0.0004;
 }
 
+// 누적 관객 → 가치 (10만 ≈ 3만 원, 100만 ≈ 5.6만 원, 1000만 ≈ 9만 원)
+function priceFromAudience(audience: number): number {
+  return Math.round((20000 + 35000 * Math.log10(audience / 100_000 + 1)) / 100) * 100;
+}
+
+interface Pricing {
+  base: number;
+  sigma: number; // 변동성
+  bias: number; // 틱당 방향성
+  booking: number; // 예매율 근사(%) — 거래량에도 쓰인다
+  jitter: number; // 어제 마감 대비 최대 등락 폭
+}
+
+// 상태별 가격 모델:
+//   상영 중  = 순위가 방향을 정하는 성장주
+//   상영 종료 = 막 내려간 직후엔 출렁이다가 8주에 걸쳐 차분해진다
+//   명작     = 거의 안 움직이는 우량주
+//   개봉 예정 = 기대감으로 크게 출렁이는 테마주
+function pricing(e: RealEntry): Pricing {
+  const sigma = SIGMA[e.category];
+  if (e.status === "상영 종료") {
+    const fresh = Math.max(0, 1 - ((e.weeksOff ?? 1) - 1) / 8); // 지난주 1 → 9주 전 0
+    return {
+      base: Math.round((priceFromAudience(e.audience ?? 0) * (1 + 0.15 * fresh)) / 100) * 100,
+      sigma: sigma * (0.35 + 0.65 * fresh),
+      bias: -0.0003 * fresh,
+      booking: 0.2 + 1.3 * fresh,
+      jitter: 0.01 + 0.03 * fresh,
+    };
+  }
+  if (e.status === "명작") {
+    return { base: priceFromAudience(e.audience ?? 0), sigma: sigma * 0.35, bias: 0, booking: 0.1, jitter: 0.01 };
+  }
+  if (e.status === "개봉 예정") {
+    const pop = Math.min(e.popularity ?? 0, 300);
+    return {
+      base: Math.round((25000 + pop * 100) / 100) * 100,
+      sigma: sigma * 1.6,
+      bias: 0.0002,
+      booking: 0.3 + pop / 100,
+      jitter: 0.06,
+    };
+  }
+  const rank = e.rank ?? 10;
+  // 예매율 대신 순위로 인기도를 근사 (1위 ≈ 12%)
+  return { base: priceFromRank(rank), sigma, bias: rankToBias(rank), booking: Math.max(0.5, 13 - rank * 1.2), jitter: 0.06 };
+}
+
+const TICKER_PREFIX: Record<string, string> = {
+  "상영 중": "M",
+  "상영 종료": "E",
+  "명작": "C",
+  "개봉 예정": "U",
+};
+
 function pick(block: string, tag: string): string | null {
   const m = block.match(new RegExp(`<${tag}>([\\s\\S]*?)</${tag}>`));
   if (!m) return null;
   return m[1].replace(/<!\[CDATA\[([\s\S]*?)\]\]>/, "$1").trim();
-}
-
-interface RealEntry {
-  title: string;
-  rank: number;
-  category: Category;
-  source: "KOBIS" | "KOPIS";
-  info: string;
-  origin?: Origin;
-  openDay?: number;
-  audience?: number;
-  revenue?: number; // 억 원
-  poster?: string;
-  synopsis?: string; // 줄거리 (없으면 순위 문구)
-  detail?: Partial<WorkInfo>; // 장르·감독·출연·등급 등 실제 작품 정보
-}
-
-// 평점은 이 표 수 이상일 때만 보여 준다 (개봉 초 1~2표짜리 10점 같은 값 방지). 바꾸면 WorkSections 안내 문구도 같이
-const MIN_VOTES = 10;
-
-interface TmdbMovie {
-  poster?: string;
-  overview?: string;
-  score?: number;
-}
-
-// TMDB: 한글 제목 + 개봉 연도로 영화 찾기 → 포스터·줄거리·관람객 평점 (서버에서만 → 키가 브라우저에 안 나감)
-// 연도로 못 찾으면 연도 없이 한 번 더. 못 찾으면 빈 값 → 화면은 첫 글자·순위 문구로 표시
-async function tmdbMovie(title: string, openDt?: string): Promise<TmdbMovie> {
-  const key = process.env.TMDB_API_KEY;
-  if (!key) return {};
-  const year = openDt?.slice(0, 4);
-  const base = `https://api.themoviedb.org/3/search/movie?api_key=${key}&language=ko-KR&region=KR&query=${encodeURIComponent(title)}`;
-  try {
-    for (const url of year ? [`${base}&primary_release_year=${year}`, base] : [base]) {
-      // 작품 정보는 거의 안 바뀌니 하루 캐시
-      const res = await fetch(url, { next: { revalidate: 86400 } });
-      if (!res.ok) return {};
-      const json = await res.json();
-      const hit = (json?.results ?? []).find((m: { poster_path?: string | null }) => m.poster_path) as
-        | { poster_path: string; overview?: string; vote_average?: number; vote_count?: number }
-        | undefined;
-      if (hit) {
-        return {
-          poster: `https://image.tmdb.org/t/p/w185${hit.poster_path}`,
-          overview: hit.overview?.trim() || undefined,
-          score:
-            (hit.vote_count ?? 0) >= MIN_VOTES && hit.vote_average
-              ? Math.round(hit.vote_average * 10) / 10
-              : undefined,
-        };
-      }
-    }
-  } catch {
-    // 없어도 되는 정보
-  }
-  return {};
-}
-
-// KOBIS 관람등급 이름 → 사이트 등급
-function toRating(grade: string | undefined): Rating | undefined {
-  if (!grade) return undefined;
-  if (grade.includes("전체")) return "전체";
-  if (grade.includes("12")) return "12세";
-  if (grade.includes("15")) return "15세";
-  if (grade.includes("청소년") || grade.includes("18") || grade.includes("제한")) return "19세";
-  return undefined;
-}
-
-// KOBIS 영화 상세: 장르·감독·출연·관람등급·배급사·상영시간
-async function kobisDetail(key: string, movieCd: string): Promise<Partial<WorkInfo>> {
-  try {
-    const res = await fetch(
-      `https://www.kobis.or.kr/kobisopenapi/webservice/rest/movie/searchMovieInfo.json?key=${key}&movieCd=${movieCd}`,
-      { next: { revalidate: 86400 } }
-    );
-    if (!res.ok) return {};
-    const m = (await res.json())?.movieInfoResult?.movieInfo as
-      | {
-          showTm?: string;
-          genres?: { genreNm: string }[];
-          directors?: { peopleNm: string }[];
-          actors?: { peopleNm: string }[];
-          audits?: { watchGradeNm: string }[];
-          companys?: { companyNm: string; companyPartNm: string }[];
-        }
-      | undefined;
-    if (!m) return {};
-    const company = (part: string) => m.companys?.find((c) => c.companyPartNm === part)?.companyNm;
-    return {
-      genres: m.genres?.map((g) => g.genreNm) ?? [],
-      director: m.directors?.map((d) => d.peopleNm).join(", ") || undefined,
-      cast: m.actors?.slice(0, 8).map((a) => a.peopleNm) ?? [],
-      rating: toRating(m.audits?.[0]?.watchGradeNm),
-      producer: company("배급사") ?? company("제작사"),
-      runtime: Number(m.showTm) || undefined,
-    };
-  } catch {
-    return {};
-  }
 }
 
 // KOPIS 포스터는 "/upload/..." 처럼 사이트 경로로 오기도 하고, http 로 오기도 한다 → https 절대 주소로
@@ -157,57 +83,6 @@ function kopisPoster(raw: string | null): string | undefined {
   if (!raw) return undefined;
   if (raw.startsWith("/")) return `https://www.kopis.or.kr${raw}`;
   return raw.replace(/^http:\/\//, "https://");
-}
-
-async function fetchKobis(dt: string): Promise<RealEntry[]> {
-  const key = process.env.KOBIS_API_KEY;
-  if (!key) return [];
-  try {
-    const base = `https://www.kobis.or.kr/kobisopenapi/webservice/rest/boxoffice/searchDailyBoxOfficeList.json?key=${key}&targetDt=${dt}`;
-    // 전체 순위 + 한국 영화만 따로 받아 국내/해외를 구분한다
-    const [all, korean] = await Promise.all(
-      [base, `${base}&repNationCd=K`].map(async (url) => {
-        const res = await fetch(url, { next: { revalidate: 3600 } });
-        if (!res.ok) return [];
-        const json = await res.json();
-        return (json?.boxOfficeResult?.dailyBoxOfficeList ?? []) as Array<{
-          rank: string;
-          movieCd: string;
-          movieNm: string;
-          openDt: string;
-          audiAcc: string;
-          salesAcc: string;
-        }>;
-      })
-    );
-    const koreanCds = new Set(korean.map((m) => m.movieCd));
-    const [tmdb, details] = await Promise.all([
-      Promise.all(all.map((m) => tmdbMovie(m.movieNm, m.openDt))),
-      Promise.all(all.map((m) => kobisDetail(key, m.movieCd))),
-    ]);
-    return all.map((m, i) => {
-      const acc = Number(m.audiAcc || 0);
-      const sales = Number(m.salesAcc || 0);
-      return {
-        poster: tmdb[i].poster,
-        synopsis: tmdb[i].overview,
-        detail: { ...details[i], score: tmdb[i].score },
-        title: m.movieNm,
-        rank: Number(m.rank),
-        category: "영화" as const,
-        source: "KOBIS" as const,
-        info: acc
-          ? `박스오피스 ${m.rank}위 · 누적 ${Math.round(acc / 10000)}만 관객`
-          : `박스오피스 ${m.rank}위`,
-        origin: koreanCds.has(m.movieCd) ? "국내" : "해외",
-        openDay: m.openDt ? daysFromToday(m.openDt) : undefined,
-        audience: acc || undefined,
-        revenue: sales ? Math.round(sales / 1e8) : undefined,
-      };
-    });
-  } catch {
-    return [];
-  }
 }
 
 function kopisCategory(cate: string): Category | null {
@@ -251,26 +126,27 @@ async function fetchKopis(dt: string): Promise<RealEntry[]> {
   }
 }
 
-function toListing(e: RealEntry): Listing {
-  const id = hashId(e.source + "|" + e.title.replace(/\s+/g, ""));
+// seq = 같은 상태 안에서의 순번 (종목 코드용)
+function toListing(e: RealEntry, seq: number): Listing {
+  // 영화는 출처와 상관없이 같은 제목이면 같은 종목 (개봉 예정 → 상영 중 → 상영 종료로 이어진다)
+  const id = hashId((e.category === "영화" ? "KOBIS" : e.source) + "|" + e.title.replace(/\s+/g, ""));
   const seed = Math.abs(
     [...id].reduce((a, c) => (a * 31 + c.charCodeAt(0)) | 0, 7)
   );
-  const base = priceFromRank(e.rank);
-  const sigma = SIGMA[e.category];
-  const jitter = ((seed % 100) / 100 - 0.5) * 0.06; // ±3%
-  const prefix = e.source === "KOBIS" ? "M" : "P";
+  const p = pricing(e);
+  const jitter = ((seed % 100) / 100 - 0.5) * p.jitter;
+  const prefix = e.category === "영화" ? TICKER_PREFIX[e.status ?? "상영 중"] : "P";
   return {
     id,
-    ticker: `${prefix}${String(e.rank).padStart(2, "0")}`,
+    ticker: `${prefix}${String(e.rank ?? seq).padStart(2, "0")}`,
     title: e.title,
     category: e.category,
-    basePrice: base,
-    prevClose: Math.round(base * (1 - jitter)),
+    basePrice: p.base,
+    prevClose: Math.round(p.base * (1 - jitter)),
     sharesTotal: 100000,
-    sigma,
+    sigma: p.sigma,
     synopsis: e.synopsis ?? e.info,
-    history: genHistory(seed, base, sigma),
+    history: genHistory(seed, p.base, p.sigma),
     info: {
       origin: e.origin,
       genres: [],
@@ -279,30 +155,34 @@ function toListing(e: RealEntry): Listing {
       audience: e.audience,
       revenue: e.revenue,
       ...e.detail,
-      // 예매율 대신 순위로 인기도를 근사 (1위 ≈ 12%)
-      booking: Math.max(0.5, 13 - e.rank * 1.2),
-      tags: e.rank <= 3 ? ["화제"] : [],
+      booking: p.booking,
+      tags: (e.rank !== undefined && e.rank <= 3) || (e.status === "개봉 예정" && seq <= 2) ? ["화제"] : [],
       news: [e.info],
     },
     rank: e.rank,
     source: e.source,
-    bias: rankToBias(e.rank),
+    status: e.status,
+    bias: p.bias,
     poster: e.poster,
   };
 }
 
 export async function getLiveListings(): Promise<Listing[]> {
-  const dt = targetDate();
-  const [kobis, kopis] = await Promise.all([fetchKobis(dt), fetchKopis(dt)]);
-  const real = [...kobis, ...kopis];
+  const dt = kstYmd(1); // 박스오피스는 전일 집계
+  const [movies, kopis] = await Promise.all([fetchMovies(dt), fetchKopis(dt)]);
+  const real = [...movies, ...kopis];
   if (real.length === 0) return [];
-  // 중복 제목 제거
+  // 중복 제목 제거, 상태별 순번 매기기
   const seen = new Set<string>();
+  const seqs = new Map<string, number>();
   const out: Listing[] = [];
   for (const e of real) {
-    const l = toListing(e);
+    const group = e.status ?? e.source;
+    const seq = (seqs.get(group) ?? 0) + 1;
+    const l = toListing(e, seq);
     if (seen.has(l.id)) continue;
     seen.add(l.id);
+    seqs.set(group, seq);
     out.push(l);
   }
   return out;

@@ -49,7 +49,7 @@ export interface Live {
 
 export interface Fundamental {
   rank: number;
-  source: "KOBIS" | "KOPIS";
+  source: NonNullable<Listing["source"]>;
   bias: number;
 }
 
