@@ -45,6 +45,7 @@ export interface Listing {
   rank?: number;
   source?: "KOBIS" | "KOPIS";
   bias?: number; // 틱당 방향성
+  poster?: string; // 포스터 이미지 주소 (영화: TMDB, 공연: KOPIS)
 }
 
 export const SIGMA: Record<Category, number> = {

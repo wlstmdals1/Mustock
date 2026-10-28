@@ -60,6 +60,36 @@ interface RealEntry {
   openDay?: number;
   audience?: number;
   revenue?: number; // 억 원
+  poster?: string;
+}
+
+// TMDB: 한글 제목 + 개봉 연도로 영화 포스터 찾기 (서버에서만 → 키가 브라우저에 안 나감)
+// 연도로 못 찾으면 연도 없이 한 번 더. 못 찾으면 undefined → 화면은 첫 글자로 표시
+async function tmdbPoster(title: string, openDt?: string): Promise<string | undefined> {
+  const key = process.env.TMDB_API_KEY;
+  if (!key) return undefined;
+  const year = openDt?.slice(0, 4);
+  const base = `https://api.themoviedb.org/3/search/movie?api_key=${key}&language=ko-KR&region=KR&query=${encodeURIComponent(title)}`;
+  try {
+    for (const url of year ? [`${base}&primary_release_year=${year}`, base] : [base]) {
+      // 포스터는 거의 안 바뀌니 하루 캐시
+      const res = await fetch(url, { next: { revalidate: 86400 } });
+      if (!res.ok) return undefined;
+      const json = await res.json();
+      const hit = (json?.results ?? []).find((m: { poster_path?: string | null }) => m.poster_path);
+      if (hit) return `https://image.tmdb.org/t/p/w185${hit.poster_path}`;
+    }
+  } catch {
+    // 포스터는 없어도 되는 정보
+  }
+  return undefined;
+}
+
+// KOPIS 포스터는 "/upload/..." 처럼 사이트 경로로 오기도 하고, http 로 오기도 한다 → https 절대 주소로
+function kopisPoster(raw: string | null): string | undefined {
+  if (!raw) return undefined;
+  if (raw.startsWith("/")) return `https://www.kopis.or.kr${raw}`;
+  return raw.replace(/^http:\/\//, "https://");
 }
 
 async function fetchKobis(dt: string): Promise<RealEntry[]> {
@@ -84,10 +114,12 @@ async function fetchKobis(dt: string): Promise<RealEntry[]> {
       })
     );
     const koreanCds = new Set(korean.map((m) => m.movieCd));
-    return all.map((m) => {
+    const posters = await Promise.all(all.map((m) => tmdbPoster(m.movieNm, m.openDt)));
+    return all.map((m, i) => {
       const acc = Number(m.audiAcc || 0);
       const sales = Number(m.salesAcc || 0);
       return {
+        poster: posters[i],
         title: m.movieNm,
         rank: Number(m.rank),
         category: "영화" as const,
@@ -137,6 +169,7 @@ async function fetchKopis(dt: string): Promise<RealEntry[]> {
           source: "KOPIS",
           info: `${cate} 박스오피스 ${rnum}위${area ? ` · ${area}` : ""}`,
           openDay: daysFromToday(period),
+          poster: kopisPoster(pick(b, "poster")),
         });
       }
     }
@@ -181,6 +214,7 @@ function toListing(e: RealEntry): Listing {
     rank: e.rank,
     source: e.source,
     bias: rankToBias(e.rank),
+    poster: e.poster,
   };
 }
 

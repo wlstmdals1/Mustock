@@ -15,7 +15,7 @@ import {
   Trophy,
   X,
 } from "lucide-react";
-import { CATEGORIES, CATEGORY_COLOR, RATINGS, type Category, type Listing } from "@/app/lib/data";
+import { CATEGORIES, RATINGS, type Category, type Listing } from "@/app/lib/data";
 import { useMarket, type Live } from "@/app/lib/market";
 import {
   activeFilterCount,
@@ -39,6 +39,7 @@ import { compactWon, people, pct, won } from "@/app/lib/format";
 import { TERMS } from "@/app/lib/terms";
 import { ChangeBadge } from "@/app/components/ChangeBadge";
 import { FilterMenu } from "@/app/components/FilterMenu";
+import { PosterThumb } from "@/app/components/PosterThumb";
 import { Sparkline } from "@/app/components/Sparkline";
 import { Term } from "@/app/components/Term";
 import { TopTraded } from "@/app/components/TopTraded";
@@ -410,11 +411,8 @@ function Row({
       className="cursor-pointer whitespace-nowrap border-b border-foreground/5 transition-colors last:border-0 hover:bg-accent/[0.05]"
     >
       <td className="px-4 py-3">
-        <div className="flex items-center gap-2.5">
-          <span
-            className="h-2.5 w-2.5 shrink-0 rounded-full"
-            style={{ backgroundColor: CATEGORY_COLOR[l.category] }}
-          />
+        <div className="flex items-center gap-3">
+          <PosterThumb l={l} />
           {/* 작품 칸 폭을 묶어 두어 긴 제목·설명이 표를 밀어내지 않게 (넘치면 말줄임) */}
           <div className="min-w-0 max-w-[15rem]">
             <Link

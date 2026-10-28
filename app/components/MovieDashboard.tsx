@@ -9,12 +9,13 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Line, LineChart, YAxis } from "recharts";
 import { ChevronRight, Flame, Heart } from "lucide-react";
-import { CATEGORY_COLOR, type Listing } from "@/app/lib/data";
+import { type Listing } from "@/app/lib/data";
 import { useMarket, type Live } from "@/app/lib/market";
 import { resolveWatch, useWatchlist } from "@/app/lib/lists";
 import { changeRate } from "@/app/lib/explore";
 import { groupDigits } from "@/app/lib/format";
 import { DOWN, UP } from "./ValueChart";
+import { PosterThumb } from "./PosterThumb";
 
 // ── 지표 · 탭 · 정렬 정의 ───────────────────────────────
 
@@ -47,11 +48,6 @@ const SORTS = [
   { key: "fall", label: "급하락" },
 ] as const;
 type SortKey = (typeof SORTS)[number]["key"];
-
-const OVERSEAS_COLOR = "#0284c7";
-
-const colorOf = (l: Listing) =>
-  l.category === "영화" && l.info.origin === "해외" ? OVERSEAS_COLOR : CATEGORY_COLOR[l.category];
 
 // ── 분야 지수 데이터 ───────────────────────────────────
 
@@ -239,7 +235,7 @@ export default function MovieDashboard() {
                           onClick={(e) => e.stopPropagation()}
                           className="group/title flex w-fit max-w-full items-center gap-3"
                         >
-                          <Thumb l={l} />
+                          <PosterThumb l={l} />
                           <div className="min-w-0">
                             <div className="truncate font-semibold group-hover/title:underline">{l.title}</div>
                             <div className="truncate text-xs text-muted">
@@ -281,21 +277,6 @@ function ColHead({ main, sub }: { main: string; sub?: string }) {
       {main}
       {sub && <span className="ml-1 text-[11px] opacity-70">{sub}</span>}
     </th>
-  );
-}
-
-function Thumb({ l, size = "md" }: { l: Listing; size?: "sm" | "md" }) {
-  const color = colorOf(l);
-  return (
-    <span
-      className={`flex shrink-0 items-center justify-center rounded-xl font-bold ${
-        size === "sm" ? "h-8 w-8 text-xs" : "h-10 w-10 text-sm"
-      }`}
-      style={{ backgroundColor: `${color}22`, color }}
-      aria-hidden
-    >
-      {l.title.slice(0, 1)}
-    </span>
   );
 }
 

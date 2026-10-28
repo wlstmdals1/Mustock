@@ -87,7 +87,9 @@ export function Footer() {
           <p>
             실데이터 모드에서는 영화진흥위원회 영화관입장권통합전산망(KOBIS)과 예술경영지원센터
             공연예술통합전산망(KOPIS)의 박스오피스 순위를 참고해 작품 목록과 가치 방향을 정해요.
+            영화 포스터는 TMDB, 공연 포스터는 KOPIS에서 가져와요.
           </p>
+          <p>This product uses the TMDB API but is not endorsed or certified by TMDB.</p>
           <p>© {new Date().getFullYear()} 뮤즈증권. All rights reserved.</p>
         </div>
       </div>

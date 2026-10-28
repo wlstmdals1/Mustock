@@ -17,6 +17,7 @@ import { buyPressure } from "@/app/components/OrderBook";
 import { OrderPanel } from "@/app/components/OrderPanel";
 import { HoldingsPanel, OrdersPanel } from "@/app/components/MyPanel";
 import { OrderBar } from "@/app/components/OrderBar";
+import { PosterThumb } from "@/app/components/PosterThumb";
 import { SECTIONS } from "./sections";
 import { PanelEditor } from "./PanelEditor";
 import { MemoButton } from "./MemoButton";
@@ -110,6 +111,10 @@ function ListingHeader({ listing, live, segment }: { listing: Listing; live: Liv
           >
             <ChevronLeft className="h-5 w-5" />
           </Link>
+          {/* 포스터는 제목·가격 두 줄 높이에 맞춘 왼쪽 한 칸 */}
+          <div className="ml-1.5 mr-3 shrink-0">
+            <PosterThumb l={listing} size="lg" />
+          </div>
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
               <h1 className="text-[15px] font-bold tracking-tight">{listing.title}</h1>
