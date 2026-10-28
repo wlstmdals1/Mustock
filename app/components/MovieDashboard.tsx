@@ -11,7 +11,7 @@ import { Line, LineChart, YAxis } from "recharts";
 import { ChevronRight, Flame, Heart } from "lucide-react";
 import { type Listing } from "@/app/lib/data";
 import { useMarket, type Live } from "@/app/lib/market";
-import { resolveWatch, useWatchlist } from "@/app/lib/lists";
+import { useWatchlist } from "@/app/lib/lists";
 import { changeRate } from "@/app/lib/explore";
 import { groupDigits } from "@/app/lib/format";
 import { DOWN, UP } from "./ValueChart";
@@ -96,12 +96,11 @@ export default function MovieDashboard() {
 
   const tradable = useMemo(() => listings.filter((l) => lives[l.id]), [listings, lives]);
 
-  // 관심 작품: 직접 고르기 전(null)에는 현재 작품 중 예매율 Top 10 (브라우저에 기억, 사이드 탭과 공유)
-  const [picked, setPicked] = useWatchlist();
-  const watch = resolveWatch(picked, tradable);
+  // 관심 작품: 직접 ♡ 누른 작품 (브라우저에 기억, 사이드 탭과 공유)
+  const [watch, setWatch] = useWatchlist();
 
   function toggleWatch(id: string) {
-    setPicked(watch.includes(id) ? watch.filter((x) => x !== id) : [...watch, id]);
+    setWatch(watch.includes(id) ? watch.filter((x) => x !== id) : [...watch, id]);
   }
 
   const rows = useMemo(() => {

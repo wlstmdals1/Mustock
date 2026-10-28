@@ -10,7 +10,7 @@ import { CATEGORY_COLOR, type Listing } from "@/app/lib/data";
 import { groupDigits, pct } from "@/app/lib/format";
 import { changeRate } from "@/app/lib/explore";
 import { useMoney } from "@/app/lib/currency";
-import { resolveWatch, useRecent, useWatchlist } from "@/app/lib/lists";
+import { useRecent, useWatchlist } from "@/app/lib/lists";
 
 type DockTab = "invest" | "watch" | "recent" | "live";
 
@@ -247,16 +247,12 @@ function Line({ label, children }: { label: string; children: React.ReactNode })
 
 function WatchTab() {
   const { listings, lives } = useMarket();
-  const [picked, setPicked] = useWatchlist();
+  const [ids, setPicked] = useWatchlist();
   const tradable = useMemo(() => listings.filter((l) => lives[l.id]), [listings, lives]);
-  const ids = resolveWatch(picked, tradable);
   const items = ids.map((id) => tradable.find((l) => l.id === id)).filter((l): l is Listing => Boolean(l));
 
   return (
     <div>
-      {picked === null && items.length > 0 && (
-        <p className="px-1 pb-2 text-xs text-muted">아직 고른 관심 작품이 없어 예매율 상위 작품을 보여 줘요.</p>
-      )}
       {items.length === 0 ? (
         <p className="py-10 text-center text-sm text-muted">작품 화면의 ♡를 눌러 관심 작품을 추가해 보세요.</p>
       ) : (

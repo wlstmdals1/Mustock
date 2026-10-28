@@ -9,7 +9,7 @@ import { CATEGORY_COLOR, type Listing } from "@/app/lib/data";
 import { groupDigits, won } from "@/app/lib/format";
 import { dailySeries } from "@/app/lib/series";
 import { compareHref, loadCompare, saveCompare, withAdded } from "@/app/lib/compare";
-import { pushRecent, resolveWatch, useWatchlist } from "@/app/lib/lists";
+import { pushRecent, useWatchlist } from "@/app/lib/lists";
 import { useCurrency, useMoney, usd, USD_KRW, type Currency, type Money } from "@/app/lib/currency";
 import { Term } from "@/app/components/Term";
 import { changeClass } from "@/app/components/ChangeBadge";
@@ -236,9 +236,7 @@ function RangeBar({ lo, hi, value }: { lo: number; hi: number; value: number }) 
 
 // ♡ 관심 작품 담기·빼기 (홈 대시보드·사이드 탭과 같은 목록)
 function WatchButton({ listing }: { listing: Listing }) {
-  const { listings, lives } = useMarket();
-  const [picked, setPicked] = useWatchlist();
-  const ids = resolveWatch(picked, listings.filter((l) => lives[l.id]));
+  const [ids, setPicked] = useWatchlist();
   const on = ids.includes(listing.id);
   return (
     <button

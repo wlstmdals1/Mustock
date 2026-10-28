@@ -4,7 +4,6 @@
 // useSyncExternalStore 로 읽어 서버 렌더(빈 값)와 하이드레이션이 어긋나지 않는다.
 
 import { useCallback, useSyncExternalStore } from "react";
-import type { Listing } from "./data";
 
 const WATCH_KEY = "mustock.watch";
 const RECENT_KEY = "mustock.recent";
@@ -48,23 +47,14 @@ function subscribe(onChange: () => void) {
 
 // ── 관심 작품 ─────────────────────────────────────────
 
-// [직접 고른 관심 작품 (아직 안 골랐으면 null), 통째로 바꾸기]
-export function useWatchlist(): [string[] | null, (ids: string[]) => void] {
+// [직접 ♡ 누른 관심 작품 (처음엔 빈 목록), 통째로 바꾸기]
+export function useWatchlist(): [string[], (ids: string[]) => void] {
   const picked = useSyncExternalStore(subscribe, () => read(WATCH_KEY), () => null);
   const set = useCallback((ids: string[]) => write(WATCH_KEY, ids), []);
-  return [picked, set];
+  return [picked ?? EMPTY, set];
 }
 
-// 직접 고르기 전에는 거래 중인 작품 중 예매율 Top 10 을 관심 작품으로 보여 준다
-export function resolveWatch(picked: string[] | null, tradable: Listing[]): string[] {
-  return (
-    picked ??
-    [...tradable]
-      .sort((a, b) => (b.info.booking ?? 0) - (a.info.booking ?? 0))
-      .slice(0, 10)
-      .map((l) => l.id)
-  );
-}
+const EMPTY: string[] = [];
 
 // ── 최근 본 작품 ──────────────────────────────────────
 
