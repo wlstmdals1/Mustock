@@ -1,45 +1,118 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Rss } from "lucide-react";
-import { articleDate, getArticles, IMPACT_CLASS } from "@/app/lib/news";
+import { Clapperboard, Megaphone, Rss, TrendingUp, X } from "lucide-react";
+import { articleDate, getArticles, IMPACT_CLASS, type Article } from "@/app/lib/news";
 import { CATEGORY_COLOR } from "@/app/lib/data";
 
 export const metadata: Metadata = {
   title: "작품 소식 · 뮤즈증권",
-  description: "뮤지컬·연극·영화 작품의 캐스팅·일정·흥행 소식과 관람평 요약 (모의 데이터)",
+  description: "박스오피스 순위·관객 돌파·상장 공시와 운영 공시, 작품 소식을 한곳에서 (모의투자용 정보)",
   alternates: { canonical: "/news" },
 };
 
+type KindKey = "box" | "notice" | "story";
+
+// 소식 종류: 운영 공시(관리자) · 박스오피스 공시(자동: 순위·관객·상장) · 그 밖의 작품 소식
+function kindOf(a: Article): KindKey {
+  if (a.id.startsWith("notice-")) return "notice";
+  return a.kind === "공시" ? "box" : "story";
+}
+
+const KINDS = [
+  { key: "box", Icon: TrendingUp, title: "박스오피스 공시", desc: "순위 변동·관객 돌파·상장 소식을 매일 자동으로", tone: "bg-red-600/10 text-red-600", empty: "아직 박스오피스 공시가 없어요" },
+  { key: "notice", Icon: Megaphone, title: "운영 공시", desc: "뮤즈증권이 직접 전하는 안내", tone: "bg-amber-500/15 text-amber-600", empty: "아직 올라온 운영 공시가 없어요" },
+  { key: "story", Icon: Clapperboard, title: "작품 소식", desc: "캐스팅·일정·관람평 요약", tone: "bg-sky-600/10 text-sky-600", empty: "아직 작품 소식이 없어요" },
+] as const;
+
 // 서버에서 완성된 HTML 로 그려 검색 엔진·RSS 리더가 그대로 읽을 수 있다
-export default async function NewsIndexPage() {
-  const articles = await getArticles();
+// 종류 카드를 누르면 ?kind= 로 그 종류만 (같은 카드를 다시 누르면 전체)
+export default async function NewsIndexPage({ searchParams }: PageProps<"/news">) {
+  const { kind } = await searchParams;
+  const active = KINDS.find((k) => k.key === kind);
+  const all = await getArticles();
+  const count = (key: KindKey) => all.filter((a) => kindOf(a) === key).length;
+  const articles = active ? all.filter((a) => kindOf(a) === active.key) : all;
   return (
     <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-8">
-      <div className="flex items-end justify-between gap-3">
+      <div className="flex items-start justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold tracking-tight">작품 소식</h1>
-          <p className="mt-1 text-sm text-muted">캐스팅·일정·흥행 소식과 관람평 요약이에요. 모의투자용 데이터예요.</p>
+          <p className="mt-1.5 text-[15px] leading-relaxed text-muted">
+            흥행의 흐름이 바뀌는 순간을 놓치지 마세요.
+            <br className="hidden sm:block" /> 작품마다 생기는 공시와 소식을 한곳에 모았어요.
+          </p>
         </div>
         <a
           href="/rss.xml"
-          className="flex items-center gap-1.5 rounded-full border border-foreground/15 px-3 py-1.5 text-sm hover:bg-accent/[0.06]"
+          className="flex shrink-0 items-center gap-1.5 rounded-full border border-foreground/15 px-3 py-1.5 text-sm hover:bg-accent/[0.06]"
         >
           <Rss className="h-4 w-4 text-orange-500" />
           RSS
         </a>
       </div>
 
-      <ul className="mt-6 flex flex-col">
+      <ul className="mt-5 grid gap-2 sm:grid-cols-3">
+        {KINDS.map(({ key, Icon, title, desc, tone }) => {
+          const on = active?.key === key;
+          return (
+            <li key={key}>
+              <Link
+                href={on ? "/news" : `/news?kind=${key}`}
+                aria-current={on ? "true" : undefined}
+                title={on ? "전체 소식 보기" : `${title}만 보기`}
+                className={`flex h-full items-start gap-3 rounded-2xl p-3.5 transition-colors ${
+                  on
+                    ? "bg-foreground/[0.09] ring-2 ring-foreground/25"
+                    : `bg-foreground/[0.04] hover:bg-foreground/[0.07] ${active ? "opacity-60 hover:opacity-100" : ""}`
+                }`}
+              >
+                <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${tone}`}>
+                  <Icon className="h-[18px] w-[18px]" />
+                </span>
+                <span className="min-w-0">
+                  <span className="flex items-baseline gap-1.5">
+                    <span className="text-sm font-bold">{title}</span>
+                    <span className="text-xs tabular-nums text-muted">{count(key).toLocaleString("ko-KR")}건</span>
+                  </span>
+                  <span className="mt-0.5 block text-xs leading-relaxed text-muted">{desc}</span>
+                </span>
+              </Link>
+            </li>
+          );
+        })}
+      </ul>
+      <p className="mt-3 text-[11px] text-muted">
+        박스오피스 공시는 영화진흥위원회 통합전산망(KOBIS) 집계를 바탕으로 해요. 모의투자용 정보이며 투자 권유가 아니에요.
+      </p>
+
+      {active && (
+        <div className="mt-6 flex items-center justify-between gap-3 text-sm">
+          <span>
+            <span className="font-bold">{active.title}</span>
+            <span className="ml-1.5 tabular-nums text-muted">{articles.length.toLocaleString("ko-KR")}건</span>
+          </span>
+          <Link href="/news" className="flex items-center gap-1 rounded-full bg-foreground/[0.06] px-3 py-1 text-muted hover:text-foreground">
+            <X className="h-3.5 w-3.5" />
+            전체 보기
+          </Link>
+        </div>
+      )}
+
+      {articles.length === 0 && <p className="py-16 text-center text-sm text-muted">{active?.empty ?? "아직 소식이 없어요"}</p>}
+      <ul className={`flex flex-col ${active ? "mt-2" : "mt-6"}`}>
         {articles.map((a) => (
           <li key={a.id} className="border-b border-foreground/10 py-4 last:border-0">
-            <div className="flex items-center gap-1.5 text-xs">
+            {/* 좁은 화면에서는 날짜가 다음 줄로 (배지·날짜 글자는 쪼개지지 않게) */}
+            <div className="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs">
               {a.listing && (
-                <span className="h-2 w-2 rounded-full" style={{ backgroundColor: CATEGORY_COLOR[a.listing.category] }} />
+                <span className="h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: CATEGORY_COLOR[a.listing.category] }} />
               )}
-              <span className="font-medium">{a.listing?.title ?? "뮤즈증권 공지"}</span>
-              <span className="rounded bg-foreground/[0.06] px-1.5 py-0.5">{a.kind}</span>
-              <span className={`rounded px-1.5 py-0.5 font-semibold ${IMPACT_CLASS[a.impact]}`}>{a.impact}</span>
-              <time className="ml-auto text-muted" dateTime={a.publishedAt.toISOString()}>
+              <span className="min-w-0 truncate font-medium">{a.listing?.title ?? "뮤즈증권 공지"}</span>
+              <span className="shrink-0 whitespace-nowrap rounded bg-foreground/[0.06] px-1.5 py-0.5">{a.kind}</span>
+              <span className={`shrink-0 whitespace-nowrap rounded px-1.5 py-0.5 font-semibold ${IMPACT_CLASS[a.impact]}`}>
+                {a.impact}
+              </span>
+              <time className="ml-auto whitespace-nowrap text-muted" dateTime={a.publishedAt.toISOString()}>
                 {articleDate(a.publishedAt)}
               </time>
             </div>
