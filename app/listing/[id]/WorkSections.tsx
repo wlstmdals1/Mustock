@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { Line, LineChart, Tooltip, XAxis, YAxis } from "recharts";
@@ -8,7 +8,10 @@ import { Star } from "lucide-react";
 import type { Listing } from "@/app/lib/data";
 import { useMarket, type Live } from "@/app/lib/market";
 import { openLabel, RATING_LABEL, TEN_MILLION } from "@/app/lib/explore";
-import { agoText, newsFor, type Impact } from "@/app/lib/feed";
+import { agoText, newsFor, newsLinkItems, noticeItems, type Impact } from "@/app/lib/feed";
+import { subscribeNotices, type Notice } from "@/app/lib/notices";
+import { firebaseConfigured } from "@/app/lib/firebase";
+import type { NewsLink } from "@/app/lib/naver-news";
 import { audienceScore, bookingTrend, dailySeries, outlook } from "@/app/lib/series";
 import { compactWon, groupDigits, people, won } from "@/app/lib/format";
 import { Term } from "@/app/components/Term";
@@ -263,19 +266,46 @@ const IMPACT_CLASS: Record<Impact, string> = {
   중립: "bg-foreground/10 text-muted",
 };
 
-type NewsFilter = "전체" | "호재" | "악재" | "공시";
+type NewsFilter = "전체" | "뉴스" | "호재" | "악재" | "공시";
 
 function NewsTab({ l, live }: { l: Listing; live: Live }) {
   const [filter, setFilter] = useState<NewsFilter>("전체");
-  const items = newsFor(l, live);
+  // 실제 뉴스 (네이버, 서버에서 1시간씩 저장). 어느 작품 것인지 같이 기억해 작품을 옮겨도 섞이지 않게
+  const [real, setReal] = useState<{ id: string; items: NewsLink[] } | null>(null);
+  useEffect(() => {
+    let alive = true;
+    fetch(`/api/news/${l.id}`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((j: { items?: NewsLink[] } | null) => alive && setReal({ id: l.id, items: j?.items ?? [] }))
+      .catch(() => alive && setReal({ id: l.id, items: [] }));
+    return () => {
+      alive = false;
+    };
+  }, [l.id]);
+  // 관리자 공시 (Firestore, 올리면 바로 보인다)
+  const [notices, setNotices] = useState<{ id: string; items: Notice[] }>({ id: "", items: [] });
+  useEffect(() => {
+    if (!firebaseConfigured) return;
+    return subscribeNotices(
+      l.id,
+      (items) => setNotices({ id: l.id, items }),
+      () => setNotices({ id: l.id, items: [] })
+    );
+  }, [l.id]);
+  const realNews = real?.id === l.id ? newsLinkItems(real.items) : [];
+  const adminNotices = notices.id === l.id ? noticeItems(notices.items) : [];
+  // 실데이터 작품은 실제 뉴스가 있으면 모의 소식 대신 실제 뉴스 + 공시
+  const base = newsFor(l, live).filter((n) => !(l.source && realNews.length > 0 && n.kind !== "공시"));
+  const items = [...adminNotices, ...realNews, ...base].sort((a, b) => a.hoursAgo - b.hoursAgo || (b.at ?? 0) - (a.at ?? 0));
+  const loading = real?.id !== l.id;
   const shown = items.filter((n) =>
-    filter === "전체" ? true : filter === "공시" ? n.kind === "공시" : n.impact === filter
+    filter === "전체" ? true : filter === "공시" || filter === "뉴스" ? n.kind === filter : n.impact === filter
   );
 
   return (
     <div>
       <div className="flex gap-1.5">
-        {(["전체", "호재", "악재", "공시"] as NewsFilter[]).map((f) => (
+        {(["전체", "뉴스", "호재", "악재", "공시"] as NewsFilter[]).map((f) => (
           <button
             key={f}
             type="button"
@@ -289,7 +319,9 @@ function NewsTab({ l, live }: { l: Listing; live: Live }) {
         ))}
       </div>
       {shown.length === 0 ? (
-        <p className="py-10 text-center text-sm text-muted">해당하는 소식이 없어요.</p>
+        <p className="py-10 text-center text-sm text-muted">
+          {loading && filter === "뉴스" ? "뉴스를 불러오는 중…" : "해당하는 소식이 없어요."}
+        </p>
       ) : (
         <ul className="mt-3 flex flex-col">
           {shown.map((n) => (
@@ -299,16 +331,28 @@ function NewsTab({ l, live }: { l: Listing; live: Live }) {
                 <span className={`rounded px-1.5 py-0.5 font-semibold ${IMPACT_CLASS[n.impact]}`}>
                   {n.impact}
                 </span>
-                <span className="ml-auto text-muted">{agoText(n.hoursAgo)}</span>
+                {n.source && <span className="truncate text-muted">{n.source}</span>}
+                <span className="ml-auto shrink-0 text-muted">{agoText(n.hoursAgo)}</span>
               </div>
-              <p className="mt-1.5 font-medium">{n.title}</p>
-              {n.body && <p className="mt-1 text-sm leading-relaxed text-muted">{n.body}</p>}
+              {n.url ? (
+                // 실제 뉴스: 제목을 누르면 언론사 원문 (본문은 가져오지 않는다)
+                <a href={n.url} target="_blank" rel="noopener noreferrer" className="mt-1.5 block font-medium hover:underline">
+                  {n.title}
+                </a>
+              ) : (
+                <p className="mt-1.5 font-medium">{n.title}</p>
+              )}
+              {n.body && <p className="mt-1 line-clamp-2 text-sm leading-relaxed text-muted">{n.body}</p>}
             </li>
           ))}
         </ul>
       )}
       <div className="mt-2 flex items-center justify-between gap-2">
-        <p className="text-[11px] text-muted">모의 뉴스예요. 호재·악재는 제목 키워드로 자동 분류해요.</p>
+        <p className="text-[11px] text-muted">
+          {realNews.length > 0
+            ? "뉴스는 네이버 뉴스 검색 결과예요. 제목을 누르면 언론사 원문으로 이동해요. 호재·악재는 제목 키워드로 자동 분류해요."
+            : "모의 뉴스예요. 호재·악재는 제목 키워드로 자동 분류해요."}
+        </p>
         <Link href="/news" className="shrink-0 text-xs font-medium text-muted hover:text-foreground hover:underline">
           전체 작품 소식 →
         </Link>

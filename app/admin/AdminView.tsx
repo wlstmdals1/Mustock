@@ -11,6 +11,7 @@ import { SEED_CASH } from "@/app/lib/data";
 import { reservedCash, type Ledger } from "@/app/lib/orders";
 import { compactWon, groupDigits, pct, won } from "@/app/lib/format";
 import { PostsAdmin } from "./PostsAdmin";
+import { NoticesAdmin } from "./NoticesAdmin";
 
 // 관리자 화면: 회원 목록·투자 현황, 수익률 랭킹·통계, 투자금 지급·포트폴리오 초기화
 // 보이는 것은 user.admin 으로 거르고, 실제 데이터 접근은 firestore.rules 가 관리자 이메일로 막는다
@@ -46,7 +47,7 @@ export function AdminView() {
 }
 
 function AdminHome({ adminEmail }: { adminEmail: string }) {
-  const [tab, setTab] = useState<"members" | "posts">("members");
+  const [tab, setTab] = useState<"members" | "posts" | "notices">("members");
   return (
     <div className="flex flex-col gap-5">
       <div>
@@ -58,6 +59,7 @@ function AdminHome({ adminEmail }: { adminEmail: string }) {
           [
             ["members", "회원·투자"],
             ["posts", "글 관리"],
+            ["notices", "공시"],
           ] as const
         ).map(([k, label]) => (
           <button
@@ -73,7 +75,7 @@ function AdminHome({ adminEmail }: { adminEmail: string }) {
           </button>
         ))}
       </div>
-      {tab === "members" ? <Dashboard /> : <PostsAdmin />}
+      {tab === "members" ? <Dashboard /> : tab === "posts" ? <PostsAdmin /> : <NoticesAdmin />}
     </div>
   );
 }

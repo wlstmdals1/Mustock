@@ -4,10 +4,12 @@
 
 import { mulberry32, type Listing } from "./data";
 import type { Live } from "./market";
+import type { NewsLink } from "./naver-news";
+import type { Notice } from "./notices";
 
 // ── 뉴스·공시 ──────────────────────────────────────────
 
-export type NewsKind = "캐스팅" | "시사회·반응" | "일정" | "흥행" | "관람평" | "공시";
+export type NewsKind = "캐스팅" | "시사회·반응" | "일정" | "흥행" | "관람평" | "공시" | "뉴스";
 export type Impact = "호재" | "악재" | "중립";
 
 export interface NewsItem {
@@ -17,7 +19,9 @@ export interface NewsItem {
   body?: string;
   impact: Impact;
   hoursAgo: number;
-  at?: number; // 실데이터 공시의 실제 시각(ms)
+  at?: number; // 실데이터 공시·실제 뉴스의 시각(ms)
+  url?: string; // 실제 뉴스: 언론사 원문
+  source?: string; // 실제 뉴스: 언론사 주소
 }
 
 function classify(text: string): NewsKind {
@@ -27,7 +31,7 @@ function classify(text: string): NewsKind {
   return "흥행";
 }
 
-function impactOf(text: string): Impact {
+export function impactOf(text: string): Impact {
   if (/감소|종료|하락|연기|마지막|취소|엇갈/.test(text)) return "악재";
   if (/매진|돌파|1위|추가|확대|확정|신기록|탈환|재개봉|재상영|앵콜|상위권|오픈/.test(text)) return "호재";
   return "중립";
@@ -100,6 +104,35 @@ export function newsFor(l: Listing, live: Live): NewsItem[] {
     });
   }
   return items.sort((a, b) => a.hoursAgo - b.hoursAgo || (b.at ?? 0) - (a.at ?? 0));
+}
+
+// 네이버에서 찾은 실제 기사 → 소식 목록 항목 (호재·악재는 제목 키워드로)
+export function newsLinkItems(links: NewsLink[]): NewsItem[] {
+  return links.map((n) => ({
+    id: `r-${n.id}`,
+    kind: "뉴스",
+    title: n.title,
+    body: n.summary,
+    impact: impactOf(n.title),
+    hoursAgo: Math.max(0, Math.floor((Date.now() - n.at) / 3600000)),
+    at: n.at,
+    url: n.url,
+    source: n.source,
+  }));
+}
+
+// 관리자가 쓴 공시 → 소식 목록 항목
+export function noticeItems(notices: Notice[]): NewsItem[] {
+  return notices.map((n) => ({
+    id: `a-${n.id}`,
+    kind: "공시",
+    title: n.title.startsWith("[공시]") ? n.title : `[공시] ${n.title}`,
+    body: n.body,
+    impact: n.impact,
+    hoursAgo: Math.max(0, Math.floor((Date.now() - n.at) / 3600000)),
+    at: n.at,
+    source: "뮤즈증권 운영",
+  }));
 }
 
 export function agoText(hours: number): string {

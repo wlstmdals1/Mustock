@@ -86,6 +86,22 @@ service cloud.firestore {
       allow delete: if isOwner(resource.data.uid) || isAdmin();
     }
 
+    // 관리자 공시: 누구나 읽고, 쓰기·지우기는 관리자만
+    match /notices/{noticeId} {
+      allow read: if true;
+      allow create: if isAdmin()
+        && request.resource.data.keys().hasOnly(['listingId', 'title', 'body', 'impact', 'author', 'createdAt'])
+        && request.resource.data.listingId is string
+        && request.resource.data.title is string
+        && request.resource.data.title.size() > 0
+        && request.resource.data.title.size() <= 60
+        && request.resource.data.body is string
+        && request.resource.data.body.size() <= 500
+        && request.resource.data.impact in ['호재', '악재', '중립']
+        && request.resource.data.createdAt == request.time;
+      allow delete: if isAdmin();
+    }
+
     // 그 밖의 문서는 모두 막는다 (규칙이 없으면 거부)
   }
 }
