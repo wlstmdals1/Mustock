@@ -20,7 +20,6 @@ import { OrderBar } from "@/app/components/OrderBar";
 import { PosterThumb } from "@/app/components/PosterThumb";
 import { SECTIONS } from "./sections";
 import { PanelEditor } from "./PanelEditor";
-import { MemoButton } from "./MemoButton";
 
 // 작품 페이지 공통 틀: 머리글(제목·가격·메뉴) + 본문 + 주문.
 // 차트·호가(기본 페이지)는 한 화면에 다 들어오게 높이를 창에 맞추고(창이 아주 낮아도 540px 까지는 창에 맞춘다 — 각 창은 안에서 스크롤),
@@ -76,7 +75,7 @@ export function ListingShell({ children }: { children: React.ReactNode }) {
 }
 
 // 머리글 (토스증권 배치)
-//  1행: [← ● 제목 · 메모]                              [1일·52주 범위 | 거래 규모·체결강도] [비교] [$|원]
+//  1행: [← ● 제목 · 상태]                              [1일·52주 범위 | 거래 규모·체결강도] [비교] [$|원]
 //       [가격  다른 통화 가격 · 어제보다 ±차이 (등락률)]
 //  2행: [차트·호가 기본 정보 투자 지표 뉴스·공시 관객 토론]                                        [패널 편집]
 function ListingHeader({ listing, live, segment }: { listing: Listing; live: Live; segment: string | null }) {
@@ -161,7 +160,6 @@ function ListingHeader({ listing, live, segment }: { listing: Listing; live: Liv
                   흥행 부진 시 상장 폐지 D-{listing.delistIn}
                 </span>
               )}
-              <MemoButton listingId={listing.id} title={listing.title} />
             </div>
             <div className="mt-0.5 flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
               <span className="text-2xl font-bold tabular-nums tracking-tight">{m.amount(live.price)}</span>
