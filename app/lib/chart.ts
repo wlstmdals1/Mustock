@@ -4,7 +4,7 @@
 
 import type { Listing } from "./data";
 import type { Live } from "./market";
-import { dailySeries, intradaySeries, RANGES, type Point, type Range } from "./series";
+import { dailySeries, intradaySeries, minuteSeries, RANGES, type Point, type Range } from "./series";
 
 // ── 차트 모양 ──────────────────────────────────────────
 
@@ -28,14 +28,44 @@ export function isBarKind(k: ChartKind): boolean {
 
 // ── 봉 단위 ────────────────────────────────────────────
 
-export type Unit = "tick" | "day" | "week" | "month";
+export type Unit = "tick" | "day" | "week" | "month" | "year";
 
 export const UNIT_LABEL: Record<Unit, string> = {
   tick: "분봉",
   day: "일봉",
   week: "주봉",
   month: "월봉",
+  year: "연봉",
 };
+
+// 작품 차트의 봉 간격: N분봉(최근 이틀) 또는 일·주·월·연봉(거래 시작부터)
+export type Interval = "1m" | "3m" | "5m" | "10m" | "15m" | "30m" | "60m" | "day" | "week" | "month" | "year";
+
+export const MINUTE_INTERVALS: { key: Interval; minutes: number }[] = [
+  { key: "1m", minutes: 1 },
+  { key: "3m", minutes: 3 },
+  { key: "5m", minutes: 5 },
+  { key: "10m", minutes: 10 },
+  { key: "15m", minutes: 15 },
+  { key: "30m", minutes: 30 },
+  { key: "60m", minutes: 60 },
+];
+
+export const CALENDAR_INTERVALS: { key: Interval; label: string }[] = [
+  { key: "day", label: "일" },
+  { key: "week", label: "주" },
+  { key: "month", label: "월" },
+  { key: "year", label: "년" },
+];
+
+export function minutesOf(i: Interval): number | undefined {
+  return MINUTE_INTERVALS.find((m) => m.key === i)?.minutes;
+}
+
+export function intervalLabel(i: Interval): string {
+  const m = minutesOf(i);
+  return m ? `${m}분` : CALENDAR_INTERVALS.find((c) => c.key === i)!.label;
+}
 
 export function unitsFor(range: Range): Unit[] {
   if (range === "live") return ["tick"];
@@ -62,10 +92,11 @@ function merge(group: Point[], label: string): Point {
   };
 }
 
-// 날짜 기준으로 주(월요일 시작)·월 단위로 묶는다
-function groupByCalendar(points: Point[], unit: "week" | "month"): Point[] {
+// 날짜 기준으로 주(월요일 시작)·월·연 단위로 묶는다
+function groupByCalendar(points: Point[], unit: "week" | "month" | "year"): Point[] {
   const keyOf = (t: number) => {
     const d = new Date(t);
+    if (unit === "year") return `${d.getFullYear()}`;
     if (unit === "month") return `${d.getFullYear()}-${d.getMonth()}`;
     const monday = new Date(d);
     monday.setDate(d.getDate() - ((d.getDay() + 6) % 7));
@@ -84,14 +115,15 @@ function groupByCalendar(points: Point[], unit: "week" | "month"): Point[] {
   return out;
 }
 
-function labelFor(t: number, unit: "week" | "month"): string {
+function labelFor(t: number, unit: "week" | "month" | "year"): string {
   const d = new Date(t);
+  if (unit === "year") return `${d.getFullYear()}년`;
   return unit === "month" ? `${String(d.getFullYear()).slice(2)}.${d.getMonth() + 1}월` : `${d.getMonth() + 1}/${d.getDate()}주`;
 }
 
 function aggregate(points: Point[], unit: Unit): Point[] {
   if (unit === "day") return points;
-  if (unit === "week" || unit === "month") return groupByCalendar(points, unit);
+  if (unit === "week" || unit === "month" || unit === "year") return groupByCalendar(points, unit);
   // 실시간: 시가 = 직전 봉의 종가로 이어 붙인다
   const out: Point[] = [];
   const start = points.length % TICKS_PER_BAR;
@@ -238,4 +270,18 @@ export function buildRows(l: Listing, live: Live, range: Range, unit: Unit, kind
   // 주봉·월봉은 기간 시작일이 속한 봉부터 보여준다
   const first = rows.findIndex((r, i) => (rows[i + 1]?.t ?? Infinity) > cutoff);
   return { rows, initialSpan: rows.length - Math.max(0, first) };
+}
+
+const VISIBLE_BARS = 120; // 처음 화면에 보이는 봉 수 (촘촘하게, 더 앞은 축소·드래그로)
+
+// 봉 간격으로 그릴 행: N분봉은 최근 이틀, 일·주·월·연봉은 거래 시작부터
+export function buildIntervalRows(l: Listing, live: Live, interval: Interval, kind: ChartKind): ChartRows {
+  const minutes = minutesOf(interval);
+  const bars = minutes
+    ? minuteSeries(l, live, minutes)
+    : aggregate(dailySeries(l, live, 100000), interval as "day" | "week" | "month" | "year");
+  const shaped = kind === "heikin" ? heikinAshi(bars) : bars;
+  const rows = withIndicators(shaped);
+  addSupertrend(rows);
+  return { rows, initialSpan: Math.min(rows.length, VISIBLE_BARS) };
 }

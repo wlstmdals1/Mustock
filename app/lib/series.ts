@@ -1,8 +1,8 @@
 // 차트·투자 지표용 시계열. 과거 일별 시세는 작품 id 로 시드한 결정적 난수라
 // 서버/클라이언트에서 같고, 오늘(마지막) 값만 실시간 시세(Live)를 따른다.
 
-import { mulberry32, type Listing } from "./data";
-import type { Live } from "./market";
+import { daysToListing, mulberry32, type Listing } from "./data";
+import type { Live, MinuteBar } from "./market";
 
 export type Range = "live" | "1w" | "1m" | "3m" | "1y";
 
@@ -32,11 +32,11 @@ function gauss(rnd: () => number): number {
   return (rnd() + rnd() + rnd() + rnd() - 2) / 2;
 }
 
-// 거래를 시작한 뒤 지난 일수 (개봉 2주 전부터 거래, 최대 1년)
+// 거래를 시작한 뒤 지난 일수 (개봉 2주 전부터 거래, 최대 10년 — 연봉으로 볼 수 있게)
 export function tradingDays(l: Listing): number {
   const d = l.info.openDay;
   if (d === undefined) return 365;
-  return Math.max(5, Math.min(365, 14 - d));
+  return Math.max(5, Math.min(3650, 14 - d));
 }
 
 const DAY = 86400000;
@@ -53,8 +53,9 @@ function dayLabel(daysAgo: number): string {
   return `${d.getMonth() + 1}/${d.getDate()}`;
 }
 
-// 과거 일별 캔들: 어제 종가가 prevClose 로 끝나도록 뒤에서 앞으로 생성
+// 과거 일별 캔들: 어제 종가가 prevClose 로 끝나도록 뒤에서 앞으로 생성 (상장 전 작품은 없음)
 function pastDaily(l: Listing): Omit<Point, "label">[] {
+  if (daysToListing(l) !== undefined) return [];
   const n = tradingDays(l);
   const rnd = mulberry32(seedOf(l.id) ^ 0x5eed);
   const vol = l.sigma * 2.2;
@@ -107,6 +108,89 @@ export function intradaySeries(live: Live): Point[] {
       volume: 0,
     };
   });
+}
+
+// ── 분봉 ───────────────────────────────────────────────
+
+const MINUTE = 60000;
+const MINUTE_DAYS = 2; // 분봉은 최근 이틀치
+
+// 시세 시뮬레이션을 시작하기 전(since 이전)의 1분 봉: 작품 id 로 시드한 모의 값.
+// 시작가(basePrice)로 이어지도록 뒤에서 앞으로 만들고, 기준가 근처로 조금씩 되돌아오게 해서 이틀 동안 크게 벗어나지 않는다.
+// 분마다 일정 확률로 거래가 없는 분(거래대금 0, 가격 그대로)이 섞인다.
+function pastMinutes(l: Listing, since: number): MinuteBar[] {
+  const end = Math.floor(since / MINUTE) * MINUTE;
+  const count = MINUTE_DAYS * 24 * 60;
+  if (daysToListing(l) !== undefined) {
+    // 상장 전: 거래가 없으니 상장 예정가 그대로
+    return Array.from({ length: count }, (_, i) => {
+      const p = l.basePrice;
+      return { t: end - (count - i) * MINUTE, open: p, high: p, low: p, close: p, volume: 0 };
+    });
+  }
+  const rnd = mulberry32(seedOf(l.id) ^ Math.floor(end / MINUTE));
+  const vol = l.sigma * 0.35;
+  const pop = (l.info.booking ?? 1) + 1;
+  const quiet = Math.max(0.05, 0.35 - pop * 0.02); // 인기 작품일수록 거래 없는 분이 적다
+  const out: MinuteBar[] = [];
+  let close = l.basePrice;
+  for (let i = 1; i <= count; i++) {
+    const t = end - i * MINUTE;
+    if (rnd() < quiet) {
+      out.push({ t, open: close, high: close, low: close, close, volume: 0 });
+      continue;
+    }
+    // 뒤로 만들고 있으므로, 기준가보다 높으면 이전 값(시가)을 더 낮춰야 기준가 쪽으로 되돌아온다
+    const ret = gauss(rnd) * vol + 0.002 * Math.log(close / l.basePrice);
+    const open = close / (1 + ret);
+    out.push({
+      t,
+      open: Math.round(open),
+      close: Math.round(close),
+      high: Math.round(Math.max(open, close) * (1 + rnd() * vol * 0.4)),
+      low: Math.round(Math.min(open, close) * (1 - rnd() * vol * 0.4)),
+      volume: Math.round(close * pop * 40 * (0.4 + rnd())),
+    });
+    close = open;
+  }
+  return out.reverse();
+}
+
+function minuteLabel(t: number): string {
+  const d = new Date(t);
+  const hm = `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+  // 오늘이 아닌 날은 날짜를 붙인다 (이틀치라 같은 시각이 두 번 나온다)
+  return d.toDateString() === new Date().toDateString() ? hm : `${d.getMonth() + 1}/${d.getDate()} ${hm}`;
+}
+
+// N분 봉 (최근 이틀치): 시작 전은 모의 분봉, 시작 뒤는 실제 틱으로 만든 분봉.
+// 틱이 없던 분은 직전 종가 그대로 거래대금 0 인 봉으로 채운 뒤 N분씩 묶는다 (시각 기준으로 정렬)
+export function minuteSeries(l: Listing, live: Live, step: number): Point[] {
+  const since = live.since ?? Date.now();
+  const real = live.minutes ?? [];
+  const bars = pastMinutes(l, since).concat(real);
+  const byT = new Map(bars.map((b) => [b.t, b]));
+  const first = bars[0].t;
+  const last = Math.floor(Date.now() / MINUTE) * MINUTE;
+  const size = step * MINUTE;
+  const out: Point[] = [];
+  let prevClose = bars[0].open;
+  let cur: Point | null = null;
+  for (let t = first; t <= last; t += MINUTE) {
+    const b = byT.get(t) ?? { t, open: prevClose, high: prevClose, low: prevClose, close: prevClose, volume: 0 };
+    prevClose = b.close;
+    const start = Math.floor(t / size) * size;
+    if (cur && cur.t === start) {
+      cur.high = Math.max(cur.high, b.high);
+      cur.low = Math.min(cur.low, b.low);
+      cur.close = b.close;
+      cur.volume += b.volume;
+    } else {
+      cur = { label: minuteLabel(start), t: start, open: b.open, high: b.high, low: b.low, close: b.close, volume: b.volume };
+      out.push(cur);
+    }
+  }
+  return out;
 }
 
 export function seriesFor(l: Listing, live: Live, range: Range): Point[] {

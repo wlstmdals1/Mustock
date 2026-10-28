@@ -19,6 +19,7 @@ import type { Listing } from "@/app/lib/data";
 import type { Live } from "@/app/lib/market";
 import type { Range } from "@/app/lib/series";
 import {
+  buildIntervalRows,
   buildRows,
   CHART_KINDS,
   DEFAULT_INDICATORS,
@@ -26,8 +27,10 @@ import {
   isBarKind,
   MA_COLORS,
   MA_PERIODS,
+  minutesOf,
   type ChartKind,
   type Indicators,
+  type Interval,
   type Row,
   type Unit,
 } from "@/app/lib/chart";
@@ -53,6 +56,7 @@ interface Ohlc {
   high: number;
   low: number;
   close: number;
+  volume?: number;
 }
 
 // 봉 모양들: 범위 막대(저가~고가) 영역 안에 직접 그린다
@@ -64,8 +68,20 @@ function geometry(props: BarShapeProps) {
   return { x, y, width, height, open, close, cx: x + width / 2, yOf, up: close >= open };
 }
 
+// 거래가 없던 봉: 가격이 그대로라 몸통 대신 가로선 하나
+function isIdle(props: BarShapeProps): boolean {
+  const { volume, high, low } = props.payload as Ohlc;
+  return volume === 0 && high === low;
+}
+
+function IdleBar(props: BarShapeProps) {
+  const g = geometry(props);
+  return <line x1={g.x} x2={g.x + g.width} y1={g.y} y2={g.y} stroke="var(--muted)" strokeWidth={1.25} />;
+}
+
 // 캔들: 상승 빨강, 하락 파랑 (몸통 채움)
 export function Candle(props: BarShapeProps) {
+  if (isIdle(props)) return <IdleBar {...props} />;
   const g = geometry(props);
   const color = g.up ? UP : DOWN;
   const top = g.yOf(Math.max(g.open, g.close));
@@ -73,13 +89,14 @@ export function Candle(props: BarShapeProps) {
   return (
     <g>
       <line x1={g.cx} x2={g.cx} y1={g.y} y2={g.y + g.height} stroke={color} strokeWidth={1} />
-      <rect x={g.x + g.width * 0.15} y={top} width={g.width * 0.7} height={h} fill={color} rx={1} />
+      <rect x={g.x + g.width * 0.1} y={top} width={g.width * 0.8} height={h} fill={color} rx={0.5} />
     </g>
   );
 }
 
 // 속 빈 캔들: 상승 봉은 테두리만, 하락 봉은 채움
 function HollowCandle(props: BarShapeProps) {
+  if (isIdle(props)) return <IdleBar {...props} />;
   const g = geometry(props);
   const color = g.up ? UP : DOWN;
   const top = g.yOf(Math.max(g.open, g.close));
@@ -90,9 +107,9 @@ function HollowCandle(props: BarShapeProps) {
       <line x1={g.cx} x2={g.cx} y1={g.y} y2={top} stroke={color} strokeWidth={1} />
       <line x1={g.cx} x2={g.cx} y1={top + h} y2={g.y + g.height} stroke={color} strokeWidth={1} />
       <rect
-        x={g.x + g.width * 0.15}
+        x={g.x + g.width * 0.1}
         y={top}
-        width={g.width * 0.7}
+        width={g.width * 0.8}
         height={h}
         fill={g.up ? "var(--background)" : color}
         stroke={color}
@@ -105,6 +122,7 @@ function HollowCandle(props: BarShapeProps) {
 
 // OHLC 바: 세로선 = 고가~저가, 왼쪽 눈금 = 시가, 오른쪽 눈금 = 종가
 function OhlcBar(props: BarShapeProps) {
+  if (isIdle(props)) return <IdleBar {...props} />;
   const g = geometry(props);
   const color = g.up ? UP : DOWN;
   const tick = Math.max(2, g.width * 0.35);
@@ -265,6 +283,7 @@ export function ValueChart({
   live,
   range,
   unit,
+  interval,
   kind = "candle",
   indicators = DEFAULT_INDICATORS,
   height = 320,
@@ -276,6 +295,7 @@ export function ValueChart({
   live: Live;
   range: Range;
   unit?: Unit;
+  interval?: Interval; // 주면 range·unit 대신 봉 간격(N분봉·일·주·월·연봉)으로 그린다
   kind?: ChartKind;
   indicators?: Indicators;
   height?: number;
@@ -286,18 +306,19 @@ export function ValueChart({
   const gid = useId().replace(/:/g, "");
   const u = unit ?? defaultUnit(range);
   const { rows: all, initialSpan } = useMemo(
-    () => buildRows(listing, live, range, u, kind),
-    [listing, live, range, u, kind]
+    () => (interval ? buildIntervalRows(listing, live, interval, kind) : buildRows(listing, live, range, u, kind)),
+    [listing, live, range, u, interval, kind]
   );
   const ind: Indicators = compact
     ? { ma: false, bb: false, volume: false, hilo: false, st: false }
     : indicators;
-  const intraday = range === "live";
+  // 하루 안의 봉(실시간·N분봉): 어제 마감 가치를 기준선으로
+  const intraday = interval ? minutesOf(interval) !== undefined : range === "live";
   const bars = isBarKind(kind);
-  const showVolume = ind.volume && !intraday;
+  const showVolume = ind.volume && (interval !== undefined || !intraday); // 실시간 틱에는 거래대금이 없다
 
   // ── 확대·축소 ──
-  const viewKey = `${listing.id}|${range}|${u}`;
+  const viewKey = `${listing.id}|${interval ?? `${range}|${u}`}`;
   const [view, setView] = useState<View | null>(null);
   const [hoverIdx, setHoverIdx] = useState<number | null>(null);
   const total = all.length;
@@ -518,7 +539,7 @@ export function ValueChart({
       )}
 
       {showVolume && (
-        <Bar yAxisId="vol" dataKey="volume" isAnimationActive={false} maxBarSize={14}>
+        <Bar yAxisId="vol" dataKey="volume" isAnimationActive={false} maxBarSize={12}>
           {rows.map((r, i) => (
             <Cell key={i} fill={r.up ? UP : DOWN} fillOpacity={0.28} />
           ))}
@@ -538,7 +559,7 @@ export function ValueChart({
           yAxisId="price"
           dataKey={(d: Row) => [d.low, d.high]}
           shape={SHAPE[kind as keyof typeof SHAPE]}
-          maxBarSize={16}
+          maxBarSize={12}
           isAnimationActive={false}
         />
       ) : kind === "area" ? (

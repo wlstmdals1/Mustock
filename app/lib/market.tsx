@@ -45,6 +45,17 @@ export interface Live {
   volumeQty: number; // 오늘 거래량(주)
   heat: number; // 최근 거래 열기: 틱당 거래대금의 지수이동평균(원)
   trades: Trade[]; // 최근 체결 (오래된 것 → 최신)
+  since?: number; // 이 시세 시뮬레이션을 시작한 시각(ms) — 그 전의 분봉은 모의로 채운다
+  minutes?: MinuteBar[]; // since 뒤 실제 틱을 1분 단위로 묶은 봉 (틱이 없던 분은 빠져 있다)
+}
+
+export interface MinuteBar {
+  t: number; // 그 분의 시작 시각(ms)
+  open: number;
+  high: number;
+  low: number;
+  close: number;
+  volume: number; // 거래대금(원)
 }
 
 export interface Fundamental {
@@ -85,6 +96,25 @@ const LEGACY_STORAGE_KEY = "stage.portfolio.v1"; // 예전 버전(브라우저 �
 const TICK_MS = 4000;
 const MAX_HISTORY = 90;
 const MAX_TRADES = 60; // 실시간 시세에 보여줄 최근 체결 수
+const MAX_MINUTES = 2 * 24 * 60; // 분봉은 최근 이틀치까지
+
+// 이번 틱을 1분 봉에 더한다 (같은 분이면 고가·저가·종가·거래대금 갱신, 새 분이면 새 봉)
+function addToMinute(bars: MinuteBar[], at: number, price: number, turnover: number): MinuteBar[] {
+  const t = Math.floor(at / 60000) * 60000;
+  const last = bars[bars.length - 1];
+  if (last?.t === t) {
+    return bars.slice(0, -1).concat({
+      ...last,
+      high: Math.max(last.high, price),
+      low: Math.min(last.low, price),
+      close: price,
+      volume: last.volume + turnover,
+    });
+  }
+  const open = last?.close ?? price;
+  const next = bars.concat({ t, open, high: Math.max(open, price), low: Math.min(open, price), close: price, volume: turnover });
+  return next.length > MAX_MINUTES ? next.slice(-MAX_MINUTES) : next;
+}
 const EMPTY_LEDGER: Ledger = { cash: SEED_CASH, holdings: {}, orders: [] };
 
 function readLegacyLedger(): Ledger | null {
@@ -120,6 +150,7 @@ function seedTrades(l: Listing): Trade[] {
 
 function buildLives(listings: Listing[]): Record<string, Live> {
   const out: Record<string, Live> = {};
+  const now = Date.now();
   for (const l of listings) {
     const listed = daysToListing(l) === undefined; // 상장 전에는 거래가 없다
     const volume = listed ? seedVolume(l) : 0;
@@ -131,6 +162,8 @@ function buildLives(listings: Listing[]): Record<string, Live> {
       volumeQty: Math.round(volume / l.basePrice),
       heat: volume / 300,
       trades: listed ? seedTrades(l) : [],
+      since: now,
+      minutes: [],
     };
   }
   return out;
@@ -377,6 +410,7 @@ export function MarketProvider({ children }: { children: ReactNode }) {
         const qty = tickQty(l, price / cur.price - 1);
         const turnover = price * qty;
         next[l.id] = {
+          ...cur,
           price,
           prevClose: cur.prevClose,
           history,
@@ -384,6 +418,7 @@ export function MarketProvider({ children }: { children: ReactNode }) {
           volumeQty: cur.volumeQty + qty,
           heat: cur.heat * (1 - HEAT_ALPHA) + turnover * HEAT_ALPHA,
           trades: pushTrade(cur.trades, { price, qty, at: Date.now() }),
+          minutes: addToMinute(cur.minutes ?? [], Date.now(), price, turnover),
         };
       }
       const { ledger: matched, fills } = matchOrders(ledgerRef.current, (id) => next[id]?.price);

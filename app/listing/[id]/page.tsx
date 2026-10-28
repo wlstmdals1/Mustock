@@ -5,8 +5,7 @@ import { Maximize2, Minimize2 } from "lucide-react";
 import { useParams } from "next/navigation";
 import { useMarket } from "@/app/lib/market";
 import type { Listing } from "@/app/lib/data";
-import type { Range } from "@/app/lib/series";
-import { defaultUnit, MA_COLORS, SUPERTREND, UNIT_LABEL, unitsFor, type Unit } from "@/app/lib/chart";
+import { intervalLabel, MA_COLORS, minutesOf, SUPERTREND, type Interval } from "@/app/lib/chart";
 import { useChartPrefs } from "@/app/lib/chart-prefs";
 import { usePanelPrefs } from "@/app/lib/panel-prefs";
 import { OrderPanel } from "@/app/components/OrderPanel";
@@ -148,8 +147,7 @@ export default function ListingPage() {
 function ChartCard({ listing }: { listing: Listing }) {
   const { lives } = useMarket();
   const live = lives[listing.id];
-  const [range, setRangeState] = useState<Range>("live");
-  const [unit, setUnit] = useState<Unit>("tick");
+  const [interval, setChartInterval] = useState<Interval>("1m");
   const [prefs, setPrefs] = useChartPrefs();
   const { kind, indicators } = prefs;
   const [expanded, setExpanded] = useState(false);
@@ -167,12 +165,6 @@ function ChartCard({ listing }: { listing: Listing }) {
     };
   }, [expanded]);
 
-  // 기간을 바꾸면 그 기간에 맞는 봉 단위로 (예: 1년 → 주봉)
-  function setRange(r: Range) {
-    setRangeState(r);
-    if (!unitsFor(r).includes(unit)) setUnit(defaultUnit(r));
-  }
-
   // 크게 보기는 같은 카드를 화면 전체로 띄운다 (기간·봉·지표·확대 상태가 그대로 이어진다)
   return (
     <>
@@ -188,10 +180,8 @@ function ChartCard({ listing }: { listing: Listing }) {
         <div className="flex items-start gap-2">
           <div className="min-w-0 flex-1">
             <ChartToolbar
-              range={range}
-              onRange={setRange}
-              unit={unit}
-              onUnit={setUnit}
+              interval={interval}
+              onInterval={setChartInterval}
               kind={kind}
               onKind={(k) => setPrefs({ kind: k })}
               indicators={indicators}
@@ -232,8 +222,8 @@ function ChartCard({ listing }: { listing: Listing }) {
           <ValueChart
             listing={listing}
             live={live}
-            range={range}
-            unit={unit}
+            range="live"
+            interval={interval}
             kind={kind}
             indicators={indicators}
             height={300}
@@ -241,9 +231,9 @@ function ChartCard({ listing }: { listing: Listing }) {
           />
         </div>
         <p className={`mt-1 text-[11px] text-muted ${expanded ? "" : "@page-xl:hidden"}`}>
-          {range === "live"
-            ? `오늘 실시간 가치예요. 점선은 어제 마감 가치, 봉 하나는 12초(${UNIT_LABEL.tick})예요.`
-            : `${UNIT_LABEL[unit]} 차트예요. 마지막 봉은 오늘 실시간 값을 반영해요. 차트 모양과 지표는 다른 작품에서도 그대로 유지돼요.`}
+          {minutesOf(interval)
+            ? `봉 하나는 ${intervalLabel(interval)}, 최근 이틀치예요. 점선은 어제 마감 가치, 가로선 봉은 거래가 없던 구간이에요.`
+            : `봉 하나는 ${intervalLabel(interval)}이에요. 마지막 봉은 오늘 실시간 값을 반영해요. 차트 모양과 지표는 다른 작품에서도 그대로 유지돼요.`}
           <br />
           마우스 휠로 확대·축소, 확대한 뒤에는 좌우로 끌어서 이동, 더블클릭하면 원래대로 돌아와요.
         </p>

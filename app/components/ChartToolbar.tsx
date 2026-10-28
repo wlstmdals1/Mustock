@@ -4,41 +4,51 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Check, ChevronDown, SlidersHorizontal } from "lucide-react";
 import { RANGES, type Range } from "@/app/lib/series";
 import {
+  CALENDAR_INTERVALS,
   CHART_KINDS,
   MA_COLORS,
+  MINUTE_INTERVALS,
+  minutesOf,
   SUPERTREND,
   UNIT_LABEL,
   unitsFor,
   type ChartKind,
   type Indicators,
+  type Interval,
   type Unit,
 } from "@/app/lib/chart";
 
 // 토스증권 차트처럼: 기간 · 봉 단위 · 차트 모양 · 보조지표를 한 줄에서 고른다
+// interval 을 주면 기간 대신 봉 간격(N분 · 일 · 주 · 월 · 년)을 고른다
 export function ChartToolbar({
   range,
   onRange,
   unit,
   onUnit,
+  interval,
+  onInterval,
   kind,
   onKind,
   indicators,
   onIndicators,
 }: {
-  range: Range;
-  onRange: (r: Range) => void;
+  range?: Range;
+  onRange?: (r: Range) => void;
   unit?: Unit;
   onUnit?: (u: Unit) => void;
+  interval?: Interval;
+  onInterval?: (i: Interval) => void;
   kind?: ChartKind;
   onKind?: (k: ChartKind) => void; // 없으면 차트 모양 메뉴를 숨긴다 (예: 겹쳐 보기)
   indicators?: Indicators;
   onIndicators?: (patch: Partial<Indicators>) => void;
 }) {
-  const units = unitsFor(range);
+  const units = range ? unitsFor(range) : [];
   return (
     <div className="flex flex-wrap items-center justify-between gap-2">
       <div className="flex flex-wrap items-center gap-1">
-        {RANGES.map((r) => (
+        {interval && onInterval && <IntervalPicker interval={interval} onInterval={onInterval} />}
+        {onRange && RANGES.map((r) => (
           <button
             key={r.key}
             type="button"
@@ -155,6 +165,58 @@ export function ChartToolbar({
   );
 }
 
+const tabClass = (on: boolean) =>
+  `rounded-lg px-3 py-1.5 text-sm font-semibold transition-colors ${
+    on ? "bg-foreground/[0.08] text-foreground" : "text-muted hover:text-foreground"
+  }`;
+
+// 분봉 간격은 세로로 펼치는 메뉴(1·3·5·10·15·30·60분), 일·주·월·년은 바로 누르는 탭
+function IntervalPicker({ interval, onInterval }: { interval: Interval; onInterval: (i: Interval) => void }) {
+  const minute = minutesOf(interval);
+  return (
+    <>
+      <Menu
+        ariaLabel="분봉 간격"
+        buttonClass={`flex items-center gap-1 ${tabClass(minute !== undefined)}`}
+        label={minute ? `${minute}분` : "분"}
+      >
+        {(close) => (
+          <ul className="w-28">
+            {MINUTE_INTERVALS.map((m) => (
+              <li key={m.key}>
+                <button
+                  type="button"
+                  onClick={() => {
+                    onInterval(m.key);
+                    close();
+                  }}
+                  aria-pressed={interval === m.key}
+                  className={`w-full rounded-lg px-3 py-2.5 text-left text-[15px] font-semibold ${
+                    interval === m.key ? "bg-foreground/[0.08]" : "hover:bg-foreground/[0.05]"
+                  }`}
+                >
+                  {m.minutes}분
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </Menu>
+      {CALENDAR_INTERVALS.map((c) => (
+        <button
+          key={c.key}
+          type="button"
+          onClick={() => onInterval(c.key)}
+          aria-pressed={interval === c.key}
+          className={tabClass(interval === c.key)}
+        >
+          {c.label}
+        </button>
+      ))}
+    </>
+  );
+}
+
 function Toggle({ on, onClick, title, children }: { on: boolean; onClick: () => void; title: string; children: ReactNode }) {
   return (
     <li>
@@ -180,10 +242,12 @@ function Toggle({ on, onClick, title, children }: { on: boolean; onClick: () => 
 function Menu({
   label,
   ariaLabel,
+  buttonClass = "flex h-8 items-center gap-1.5 rounded-lg border border-foreground/10 px-2.5 text-xs font-medium hover:bg-accent/[0.06]",
   children,
 }: {
   label: ReactNode;
   ariaLabel: string;
+  buttonClass?: string;
   children: (close: () => void) => ReactNode;
 }) {
   const [open, setOpen] = useState(false);
@@ -221,7 +285,7 @@ function Menu({
         onClick={toggle}
         aria-expanded={open}
         aria-label={ariaLabel}
-        className="flex h-8 items-center gap-1.5 rounded-lg border border-foreground/10 px-2.5 text-xs font-medium hover:bg-accent/[0.06]"
+        className={buttonClass}
       >
         {label}
         <ChevronDown className={`h-3.5 w-3.5 transition-transform ${open ? "rotate-180" : ""}`} />
