@@ -5,7 +5,7 @@ import { headers } from "next/headers";
 
 export const SITE_NAME = "뮤즈증권";
 // 검색 결과·링크 미리보기에 나오는 제목과 설명
-export const SITE_TITLE = "뮤즈증권: 무대 위의 주식시장";
+export const SITE_TITLE = "뮤즈증권 : 무대 위의 주식시장";
 export const SITE_DESCRIPTION =
   "뮤지컬, 영화, 연극에 투자하는 모의 주식시장. 흥행을 읽는 안목으로 수익을 올려보세요.";
 
