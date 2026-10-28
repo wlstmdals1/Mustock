@@ -33,8 +33,10 @@ export default async function NewsIndexPage() {
         {articles.map((a) => (
           <li key={a.id} className="border-b border-foreground/10 py-4 last:border-0">
             <div className="flex items-center gap-1.5 text-xs">
-              <span className="h-2 w-2 rounded-full" style={{ backgroundColor: CATEGORY_COLOR[a.listing.category] }} />
-              <span className="font-medium">{a.listing.title}</span>
+              {a.listing && (
+                <span className="h-2 w-2 rounded-full" style={{ backgroundColor: CATEGORY_COLOR[a.listing.category] }} />
+              )}
+              <span className="font-medium">{a.listing?.title ?? "뮤즈증권 공지"}</span>
               <span className="rounded bg-foreground/[0.06] px-1.5 py-0.5">{a.kind}</span>
               <span className={`rounded px-1.5 py-0.5 font-semibold ${IMPACT_CLASS[a.impact]}`}>{a.impact}</span>
               <time className="ml-auto text-muted" dateTime={a.publishedAt.toISOString()}>

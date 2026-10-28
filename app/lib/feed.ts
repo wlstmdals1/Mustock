@@ -5,7 +5,7 @@
 import { mulberry32, type Listing } from "./data";
 import type { Live } from "./market";
 import type { NewsLink } from "./naver-news";
-import type { Notice } from "./notices";
+import type { Notice } from "./data";
 
 // ── 뉴스·공시 ──────────────────────────────────────────
 

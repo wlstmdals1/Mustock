@@ -27,11 +27,11 @@ export async function GET() {
     .map((a) => {
       const url = `${base}/news/${a.id}`;
       return `    <item>
-      <title>${esc(`[${a.listing.title}] ${a.title}`)}</title>
+      <title>${esc(`[${a.listing?.title ?? "뮤즈증권 공지"}] ${a.title}`)}</title>
       <link>${esc(url)}</link>
       <guid isPermaLink="true">${esc(url)}</guid>
       <description>${esc(a.body)}</description>
-      <category>${esc(a.listing.category)}</category>
+      <category>${esc(a.listing?.category ?? "공지")}</category>
       <category>${esc(a.kind)}</category>
       <pubDate>${a.publishedAt.toUTCString()}</pubDate>
     </item>`;

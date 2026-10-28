@@ -17,6 +17,13 @@ export interface Disclosure {
   body?: string;
   impact: "호재" | "악재" | "중립";
 }
+
+// 관리자가 쓴 공시 (Firestore notices). listingId 가 ALL_LISTINGS 면 모든 작품 공시(사이트 공지)
+export const ALL_LISTINGS = "all";
+export interface Notice extends Disclosure {
+  listingId: string;
+  author: string;
+}
 export type Rating = "전체" | "12세" | "15세" | "19세";
 export type Tag = "화제" | "마니아";
 

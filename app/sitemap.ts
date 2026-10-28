@@ -1,5 +1,6 @@
 import type { MetadataRoute } from "next";
 import { currentListings } from "./lib/live";
+import { loadNotices } from "./lib/notices-server";
 import { articlesFor } from "./lib/news";
 import { THEMES } from "./lib/explore";
 import { siteUrl } from "./lib/site";
@@ -8,8 +9,8 @@ import { siteUrl } from "./lib/site";
 // (로그인·내 계정·내 계좌는 개인 화면이라 넣지 않는다)
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const base = await siteUrl();
-  const { listings } = await currentListings();
-  const articles = articlesFor(listings);
+  const [{ listings }, notices] = await Promise.all([currentListings(), loadNotices()]);
+  const articles = articlesFor(listings, notices);
   const now = new Date();
 
   return [

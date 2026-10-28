@@ -3,14 +3,15 @@
 // - 발행 시각은 고정: 시드 작품은 기준 시각, 실데이터 작품은 그날 집계 시각에서 '몇 시간 전'
 //   (요청할 때마다·날마다 발행일이 바뀌면 검색 엔진이 같은 글을 새 글로 오인한다)
 
-import type { Listing } from "./data";
+import { ALL_LISTINGS, type Listing, type Notice } from "./data";
 import type { Live } from "./market";
 import { newsFor, type Impact, type NewsKind } from "./feed";
 import { currentListings } from "./live";
+import { loadNotices } from "./notices-server";
 
 export interface Article {
   id: string; // {작품 id}-{소식 id}
-  listing: Listing;
+  listing?: Listing; // 없으면 모든 작품 공시(사이트 공지)
   kind: NewsKind;
   impact: Impact;
   title: string;
@@ -51,9 +52,28 @@ function bodyFor(l: Listing, kind: NewsKind, body: string | undefined): string {
   return `${what} ‘${l.title}’ 관련 ${kind} 소식이에요. ${context}`;
 }
 
-export function articlesFor(listings: Listing[]): Article[] {
+// 관리자 공시 → 기사. 지금 거래하지 않는 작품의 공시는 뺀다 (작품 화면으로 이어지지 않아서)
+function noticeArticles(notices: Notice[], listings: Listing[]): Article[] {
+  return notices.flatMap((n) => {
+    const listing = n.listingId === ALL_LISTINGS ? undefined : listings.find((l) => l.id === n.listingId);
+    if (n.listingId !== ALL_LISTINGS && !listing) return [];
+    return [
+      {
+        id: `notice-${n.id}`,
+        listing,
+        kind: "공시" as const,
+        impact: n.impact,
+        title: n.title.startsWith("[공시]") ? n.title : `[공시] ${n.title}`,
+        body: n.body ?? n.title,
+        publishedAt: new Date(n.at),
+      },
+    ];
+  });
+}
+
+export function articlesFor(listings: Listing[], notices: Notice[] = []): Article[] {
   const liveAnchor = todayKst9();
-  return listings
+  const fromListings = listings
     .flatMap((l) => {
       // 기사 내용은 시세와 무관하게 고정되도록 기준가로 만든다
       const live: Live = {
@@ -77,13 +97,15 @@ export function articlesFor(listings: Listing[]): Article[] {
           body: bodyFor(l, n.kind, n.body),
           publishedAt: new Date(n.at ?? anchor - n.hoursAgo * 3600_000),
         }));
-    })
-    .sort((a, b) => b.publishedAt.getTime() - a.publishedAt.getTime() || a.id.localeCompare(b.id));
+    });
+  return [...noticeArticles(notices, listings), ...fromListings].sort(
+    (a, b) => b.publishedAt.getTime() - a.publishedAt.getTime() || a.id.localeCompare(b.id)
+  );
 }
 
 export async function getArticles(): Promise<Article[]> {
-  const { listings } = await currentListings();
-  return articlesFor(listings);
+  const [{ listings }, notices] = await Promise.all([currentListings(), loadNotices()]);
+  return articlesFor(listings, notices);
 }
 
 export async function getArticle(id: string): Promise<Article | undefined> {

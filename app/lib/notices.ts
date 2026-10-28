@@ -20,18 +20,14 @@ import {
   type DocumentData,
   type QueryDocumentSnapshot,
 } from "firebase/firestore";
-import type { Disclosure } from "./data";
+import { ALL_LISTINGS, type Disclosure, type Notice } from "./data";
 import { firestore } from "./firebase";
 
+export { ALL_LISTINGS, type Notice };
+
 const NOTICES = "notices";
-export const ALL_LISTINGS = "all";
 export const NOTICE_TITLE_MAX = 60;
 export const NOTICE_BODY_MAX = 500;
-
-export interface Notice extends Disclosure {
-  listingId: string;
-  author: string;
-}
 
 function toNotice(d: QueryDocumentSnapshot<DocumentData>): Notice {
   const v = d.data();
