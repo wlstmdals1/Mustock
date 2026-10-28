@@ -15,7 +15,7 @@ import { ThemeToggle } from "@/app/theme-toggle";
 const NAV = [
   { href: "/", label: "홈" },
   { href: "/feed", label: "피드" },
-  { href: "/explore", label: "작품 둘러보기", short: "둘러보기" },
+  { href: "/explore", label: "작품 둘러보기" },
   { href: "/portfolio", label: "내 계좌" },
 ];
 
@@ -25,45 +25,40 @@ export function Header() {
   const onLogin = pathname.startsWith("/login");
 
   return (
-    <header className="sticky top-0 z-20 border-b border-foreground/10 bg-background/80 backdrop-blur">
-      <div className="mx-auto flex h-16 w-full max-w-[1600px] items-center gap-4 px-4 sm:gap-8 sm:px-8">
-        <Link href="/" className="flex shrink-0 items-center gap-1.5 text-lg font-extrabold tracking-tight">
-          <Logo className="h-[0.95em] w-[0.97em] translate-y-[0.04em]" />
+    <header className="@container sticky top-0 z-20 border-b border-foreground/10 bg-background/80 backdrop-blur">
+      {/* 배치는 화면이 아니라 헤더 폭 기준 (사이드 탭을 펼쳐 좁아져도 넘치지 않게)
+          헤더 768px 미만: 첫 줄 로고·버튼, 둘째 줄 메뉴 / 1152px 이상: 긴 검색창·내 이름 */}
+      <div className="mx-auto flex w-full max-w-[1600px] flex-wrap items-center gap-x-4 px-4 @3xl:h-16 @3xl:flex-nowrap @3xl:gap-8 @3xl:px-8">
+        <Link href="/" className="flex h-14 shrink-0 items-center gap-1.5 text-lg font-extrabold tracking-tight @3xl:h-auto @3xl:gap-2 @3xl:text-[26px]">
+          {/* 로고 높이 = 제목 글자 높이 (글자 크기를 바꾸면 로고도 따라 바뀐다) */}
+          <Logo className="h-[0.96em] w-[0.98em] translate-y-[0.04em] @3xl:translate-y-0" />
           뮤즈증권
         </Link>
-        <nav className="flex items-center gap-3 whitespace-nowrap text-sm sm:gap-6 sm:text-[15px]">
+        {/* 한글이 줄 상자 안에서 살짝 위에 그려져서, 제목과 같은 높이(헤더 가운데)로 조금 내린다 */}
+        <nav className="order-last flex h-10 w-full translate-y-[0.05em] items-center gap-5 whitespace-nowrap text-sm @3xl:order-none @3xl:h-auto @3xl:w-auto @3xl:gap-6 @3xl:text-[15px]">
           {NAV.map((n) => {
             const active = n.href === "/" ? pathname === "/" : pathname.startsWith(n.href);
             return (
               <Link
                 key={n.href}
                 href={n.href}
-                className={`${
-                  active ? "font-bold text-foreground" : "text-muted hover:text-foreground"
-                } ${n.href === "/" ? "hidden sm:inline" : ""}`}
+                className={active ? "font-bold text-foreground" : "text-muted hover:text-foreground"}
               >
-                {"short" in n ? (
-                  <>
-                    <span className="sm:hidden">{n.short}</span>
-                    <span className="hidden sm:inline">{n.label}</span>
-                  </>
-                ) : (
-                  n.label
-                )}
+                {n.label}
               </Link>
             );
           })}
         </nav>
 
-        <div className="ml-auto flex items-center gap-1.5 sm:gap-2">
-          <div className="hidden md:block">
+        <div className="ml-auto flex items-center gap-1.5 @3xl:gap-2">
+          <div className="hidden @6xl:block">
             <HeaderSearch />
           </div>
-          {/* 좁은 화면: 검색은 작품 둘러보기의 검색으로 */}
+          {/* 좁은 헤더: 검색은 작품 둘러보기의 검색으로 */}
           <Link
             href="/explore"
             aria-label="작품 검색"
-            className="flex h-8 w-8 items-center justify-center rounded-full border border-foreground/10 text-muted hover:bg-accent/10 hover:text-foreground md:hidden"
+            className="flex h-8 w-8 items-center justify-center rounded-full border border-foreground/10 text-muted hover:bg-accent/10 hover:text-foreground @6xl:hidden"
           >
             <Search className="h-4 w-4" />
           </Link>
@@ -71,7 +66,7 @@ export function Header() {
             href="/guide"
             title="용어 사전"
             aria-label="용어 사전"
-            className="hidden h-8 w-8 items-center justify-center rounded-full border border-foreground/10 text-muted hover:bg-accent/10 hover:text-foreground sm:flex"
+            className="hidden h-8 w-8 items-center justify-center rounded-full border border-foreground/10 text-muted hover:bg-accent/10 hover:text-foreground @md:flex"
           >
             <BookOpen className="h-4 w-4" />
           </Link>
@@ -79,19 +74,19 @@ export function Header() {
           {ready && user && (
             <Link
               href="/account"
-              className="flex h-9 items-center gap-1.5 rounded-full border border-foreground/10 p-1 text-sm hover:bg-accent/10 sm:pr-3"
+              className="flex h-9 items-center gap-1.5 rounded-full border border-foreground/10 p-1 text-sm hover:bg-accent/10 @6xl:pr-3"
               title="내 계정"
             >
               <span className="flex h-7 w-7 items-center justify-center rounded-full bg-accent/15 text-xs font-bold">
                 {user.name.slice(0, 1)}
               </span>
-              <span className="hidden max-w-24 truncate sm:inline">{user.name}</span>
+              <span className="hidden max-w-24 truncate @6xl:inline">{user.name}</span>
             </Link>
           )}
           {ready && !user && !onLogin && (
             <Link
               href={`/login?next=${encodeURIComponent(pathname)}`}
-              className="shrink-0 rounded-full bg-accent px-3 py-2 text-sm font-semibold text-background hover:opacity-90 sm:px-4"
+              className="shrink-0 rounded-full bg-accent px-3 py-2 text-sm font-semibold text-background hover:opacity-90 @3xl:px-4"
             >
               로그인
             </Link>
