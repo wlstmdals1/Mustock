@@ -32,8 +32,10 @@ import {
   allotSubscription,
   cancelSubscription,
   matchOrders,
+  payDividends,
   reconcileHoldings,
   subscribe,
+  type Dividend,
   type Subscription,
   parseLedger,
   placeOrder as placeInLedger,
@@ -46,6 +48,7 @@ import {
 } from "./orders";
 import { recordTrade, subscribeTrades } from "./trades";
 import { loadIpoDemand, putIpo, removeIpo } from "./ipo";
+import { DIVIDEND_DAYS, dividendOf } from "./dividends";
 
 export type { Holding, Order, OrderRequest } from "./orders";
 
@@ -102,6 +105,8 @@ interface MarketState {
   lastSettled: Order[]; // 이번 접속에서 상장 폐지로 정산한 회수 (알림용)
   subs: Subscription[]; // 공모주 청약 (최신순)
   lastAllotted: Subscription[]; // 이번 접속에서 배정받은 공모주 (알림용)
+  dividends: Dividend[]; // 받은 흥행 배당 (최신순)
+  lastDividends: Dividend[]; // 이번 접속에서 받은 흥행 배당 (알림용)
   subscribeIpo: (listingId: string, qty: number) => TradeResult;
   cancelIpo: (listingId: string) => void;
   ready: boolean; // 내 포트폴리오 불러오기 완료 여부 (로그인 전에는 바로 true)
@@ -211,6 +216,7 @@ export function MarketProvider({ children }: { children: ReactNode }) {
   const [lastFill, setLastFill] = useState<Order | null>(null);
   const [lastSettled, setLastSettled] = useState<Order[]>([]); // 방금 상장 폐지로 정산한 회수
   const [lastAllotted, setLastAllotted] = useState<Subscription[]>([]); // 방금 배정받은 공모주
+  const [lastDividends, setLastDividends] = useState<Dividend[]>([]); // 방금 받은 흥행 배당
   const [granted, setGranted] = useState(0); // 관리자가 더 준 투자금 (수익률 계산 때 원금으로 본다)
   const [ready, setReady] = useState(false);
   const [live, setLive] = useState(false);
@@ -592,6 +598,22 @@ export function MarketProvider({ children }: { children: ReactNode }) {
     if (r.settled.length) setLastSettled(r.settled);
   }, [ready, live, listings, commitLedger]);
 
+  // 흥행 배당: 최근 DIVIDEND_DAYS 일 안의 흥행 공시(누적 관객 돌파·1위 등극) 중 아직 안 받은 것을 받는다 (dividends.ts)
+  useEffect(() => {
+    if (!ready || !live || !loadedUid.current || !rawListingsRef.current) return;
+    const since = Date.now() - DIVIDEND_DAYS * 86400000;
+    const events = listings.flatMap((l) =>
+      (l.disclosures ?? []).flatMap((d) => {
+        const div = d.at >= since ? dividendOf(d) : undefined;
+        return div ? [{ key: `${l.id}:${d.id}`, listingId: l.id, title: l.title, at: d.at, ...div }] : [];
+      })
+    );
+    const r = payDividends(ledgerRef.current, events);
+    if (!r.paid.length) return;
+    commitLedger(r.ledger);
+    setLastDividends(r.paid);
+  }, [ready, live, listings, commitLedger]);
+
   // ── 공모주 청약 ──
   // 청약: 상장 전날까지 공모가(상장 예정가)로. 청약금은 묶어 두고, 수량은 공개 기록에도 남긴다 (경쟁률)
   const subscribeIpo = useCallback(
@@ -664,6 +686,8 @@ export function MarketProvider({ children }: { children: ReactNode }) {
         lastSettled,
         subs: ledger.subs ?? [],
         lastAllotted,
+        dividends: ledger.dividends ?? [],
+        lastDividends,
         subscribeIpo,
         cancelIpo,
         ready,

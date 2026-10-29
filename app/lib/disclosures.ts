@@ -4,6 +4,7 @@
 // 같은 일은 늘 같은 id·시각으로 나온다 (기사·RSS 가 같은 공시를 새 글로 오인하지 않게)
 
 import { ACTIVE_TRADING, type Disclosure, type MovieStatus, type TradeActivity } from "./data";
+import { dividendNote } from "./dividends";
 
 const DAY_MS = 86400000;
 
@@ -66,7 +67,8 @@ export function boxOfficeDisclosures(movieCd: string, history: DayChart[], minMo
       const from = Number(prev.rank);
       const to = Number(cur.rank);
       if (to === 1 && from !== 1) {
-        out.push({ id: `top-${day.ymd}`, at, title: "[공시] 박스오피스 1위 등극", body: `${when} 1위에 올랐어요. (전날 ${from}위)`, impact: "호재" });
+        const id = `top-${day.ymd}`;
+        out.push({ id, at, title: "[공시] 박스오피스 1위 등극", body: `${when} 1위에 올랐어요. (전날 ${from}위)${dividendNote(id)}`, impact: "호재" });
       } else if (Math.abs(from - to) >= minMove) {
         out.push({
           id: `rank-${day.ymd}`,
@@ -84,7 +86,7 @@ export function boxOfficeDisclosures(movieCd: string, history: DayChart[], minMo
             id: `aud-${m}`,
             at,
             title: `[공시] 누적 관객 ${manText(m)} 명 돌파`,
-            body: `${md(day.ymd)}까지 누적 관객은 ${b.toLocaleString("ko-KR")}명이에요.`,
+            body: `${md(day.ymd)}까지 누적 관객은 ${b.toLocaleString("ko-KR")}명이에요.${dividendNote(`aud-${m}`)}`,
             impact: "호재",
           });
         }

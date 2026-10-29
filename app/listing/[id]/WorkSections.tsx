@@ -389,6 +389,14 @@ function NewsTab({ l, live }: { l: Listing; live: Live }) {
                     {Math.round(Math.abs(n.shock) * 100)}%
                   </span>
                 ) : null}
+                {n.dividend ? (
+                  <span
+                    title="이 공시가 나올 때 보유한 회원은 1주당 배당금을 받아요."
+                    className="whitespace-nowrap rounded bg-amber-500/15 px-1.5 py-0.5 font-semibold text-amber-600"
+                  >
+                    배당 1주당 {groupDigits(n.dividend)}원
+                  </span>
+                ) : null}
                 {n.source && <span className="truncate text-muted">{n.source}</span>}
                 <span className="ml-auto shrink-0 text-muted">{agoText(n.hoursAgo)}</span>
               </div>

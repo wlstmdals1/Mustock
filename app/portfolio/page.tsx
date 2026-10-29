@@ -24,7 +24,7 @@ export default function PortfolioPage() {
 const SETTLED_SHOWN_DAYS = 30; // 상장 폐지 정산 내역은 최근 30일만
 
 function Portfolio() {
-  const { listings, lives, holdings, orders, subs, cancelIpo, reset } = useMarket();
+  const { listings, lives, holdings, orders, subs, dividends, cancelIpo, reset } = useMarket();
   const openSubs = subs.filter((s) => s.status === "open");
   const { cash, stockValue, total, totalReturn, evalPL } = usePortfolioTotals();
 
@@ -228,6 +228,35 @@ function Portfolio() {
             </tbody>
           </table>
         </div>
+      )}
+
+      {/* 흥행 배당 내역 */}
+      {dividends.length > 0 && (
+        <>
+          <h2 className="mb-3 mt-8 flex items-baseline gap-2 font-semibold">
+            흥행 배당
+            <span className="text-sm font-normal text-muted">
+              모두 {won(dividends.reduce((s, d) => s + d.perShare * d.qty, 0))}
+            </span>
+          </h2>
+          <ul className="divide-y divide-foreground/5 rounded-xl border border-foreground/10">
+            {dividends.slice(0, 20).map((d) => (
+              <li key={d.key} className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5 px-4 py-3 text-sm">
+                <Link href={`/listing/${d.listingId}`} className="font-medium hover:underline">
+                  {d.title}
+                </Link>
+                <span className="text-muted">{d.reason}</span>
+                <span className="ml-auto tabular-nums text-muted">
+                  1주당 {won(d.perShare)} × {d.qty}주 = <span className="font-semibold text-red-600">+{won(d.perShare * d.qty)}</span> ·{" "}
+                  {new Date(d.at).toLocaleDateString("ko-KR")}
+                </span>
+              </li>
+            ))}
+          </ul>
+          <p className="mt-1.5 text-xs text-muted">
+            누적 관객 돌파·박스오피스 1위 등극 공시가 나올 때 갖고 있던 작품은 1주당 배당금을 받아요.
+          </p>
+        </>
       )}
     </>
   );

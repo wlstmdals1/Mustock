@@ -16,6 +16,7 @@ export type Trigger = "above" | "below"; // 감시 가격 이상이 되면 / 이
 export interface Holding {
   qty: number;
   avg: number;
+  since?: number; // 처음 산 시각 (그 뒤에 나온 흥행 공시만 배당을 받는다). 없으면 예전부터 갖고 있던 것
   // 상장 폐지 정산용: 목록에 있을 때 마지막으로 본 가치·제목, 목록에서 사라진 시각
   last?: number;
   title?: string;
@@ -46,6 +47,17 @@ export interface Ledger {
   holdings: Record<string, Holding>;
   orders: Order[]; // 최신순
   subs?: Subscription[]; // 공모주 청약 (최신순)
+  dividends?: Dividend[]; // 받은 흥행 배당 (최신순) — 같은 배당을 두 번 받지 않게 key 로 확인한다
+}
+
+export interface Dividend {
+  key: string; // 작품id:공시id
+  listingId: string;
+  title: string;
+  reason: string; // "누적 관객 100만 돌파"
+  perShare: number;
+  qty: number;
+  at: number; // 받은 시각
 }
 
 // 공모주 청약: 상장 전 작품을 공모가(상장 예정가)에 미리 신청하고, 상장일에 경쟁률에 따라 배정받는다
@@ -125,7 +137,7 @@ function settle(l: Ledger, o: Order, price: number, now: number): Ledger {
   if (o.side === "buy") {
     const qty = (cur?.qty ?? 0) + o.qty;
     const avg = Math.round(((cur?.qty ?? 0) * (cur?.avg ?? 0) + o.qty * price) / qty);
-    holdings[o.listingId] = { ...cur, qty, avg, last: price, missingSince: undefined };
+    holdings[o.listingId] = { ...cur, qty, avg, last: price, missingSince: undefined, since: cur?.since ?? now };
     cash -= o.type === "limit" ? (price - (o.limit ?? price)) * o.qty : price * o.qty;
   } else {
     const remain = (cur?.qty ?? 0) - o.qty;
@@ -324,6 +336,29 @@ export function allotSubscription(l: Ledger, listingId: string, total: number, n
   return { ledger, sub: done };
 }
 
+// ── 흥행 배당 ──────────────────────────────────────────
+const KEEP_DIVIDENDS = 100;
+
+// 배당 지급: 공시(at) 전부터 갖고 있던 작품이면 지금 보유 수량 × 1주당 배당금을 현금으로. 같은 key 는 한 번만
+export function payDividends(
+  l: Ledger,
+  events: { key: string; listingId: string; title: string; reason: string; perShare: number; at: number }[],
+  now = Date.now()
+): { ledger: Ledger; paid: Dividend[] } {
+  const done = new Set((l.dividends ?? []).map((d) => d.key));
+  const paid: Dividend[] = [];
+  let cash = l.cash;
+  for (const e of events) {
+    const h = l.holdings[e.listingId];
+    if (done.has(e.key) || !h || (h.since !== undefined && h.since > e.at)) continue;
+    done.add(e.key);
+    cash += e.perShare * h.qty;
+    paid.push({ key: e.key, listingId: e.listingId, title: e.title, reason: e.reason, perShare: e.perShare, qty: h.qty, at: now });
+  }
+  if (!paid.length) return { ledger: l, paid };
+  return { ledger: { ...l, cash, dividends: [...paid, ...(l.dividends ?? [])].slice(0, KEEP_DIVIDENDS) }, paid };
+}
+
 // ── 상장 폐지 정산 ─────────────────────────────────────
 // 보유한 작품이 목록에서 사라지면 DELIST_GRACE_MS 동안 기다렸다가(작품 데이터 서버가 잠깐 응답하지 않은 것일 수 있다)
 // 그래도 없으면 미체결 주문을 취소하고, 마지막으로 본 가치(없으면 평균 단가)로 전량 회수한다.
@@ -342,7 +377,7 @@ export function reconcileHoldings(
     if (seen) {
       const moved = !h.last || Math.abs(seen.price / h.last - 1) > MARK_MOVE;
       if (moved || h.title !== seen.title || h.missingSince) {
-        ledger = { ...ledger, holdings: { ...ledger.holdings, [id]: { qty: h.qty, avg: h.avg, last: seen.price, title: seen.title } } };
+        ledger = { ...ledger, holdings: { ...ledger.holdings, [id]: { ...h, last: seen.price, title: seen.title, missingSince: undefined } } };
       }
       continue;
     }
@@ -402,5 +437,6 @@ export function parseLedger(raw: unknown, fallbackCash: number): Ledger {
     holdings: v.holdings && typeof v.holdings === "object" ? v.holdings : {},
     orders: Array.isArray(v.orders) ? v.orders : [],
     ...(Array.isArray(v.subs) && { subs: v.subs }),
+    ...(Array.isArray(v.dividends) && { dividends: v.dividends }),
   };
 }

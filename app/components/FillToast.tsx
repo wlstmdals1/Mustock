@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { CheckCircle2, PartyPopper, TriangleAlert } from "lucide-react";
+import { CheckCircle2, Coins, PartyPopper, TriangleAlert } from "lucide-react";
 import { useMarket } from "@/app/lib/market";
 import { won } from "@/app/lib/format";
 import { IPO_OFFER, rateText } from "@/app/lib/orders";
@@ -10,9 +10,9 @@ import { IPO_OFFER, rateText } from "@/app/lib/orders";
 const SHOW_MS = 5000;
 
 // 가격 지정(지정가)·조건 주문이 시세에 닿아 자동 체결되면 어느 화면에서든 알려준다.
-// 상장 폐지로 보유 작품을 정산했을 때도 알려준다 (그쪽이 먼저, 직접 닫을 때까지)
+// 상장 폐지 정산·공모주 배정·흥행 배당도 알려준다 (이 순서로 하나씩, 직접 닫을 때까지)
 export function FillToast() {
-  const { lastFill, lastSettled, lastAllotted, listings } = useMarket();
+  const { lastFill, lastSettled, lastAllotted, lastDividends, listings } = useMarket();
   const [dismissed, setDismissed] = useState<string | null>(null);
 
   useEffect(() => {
@@ -73,6 +73,37 @@ export function FillToast() {
             <p className="mt-1 text-xs text-muted">배정받지 못한 청약금은 돌려받았어요.</p>
           </div>
           <button type="button" onClick={() => setDismissed(allottedKey)} className="text-xs text-muted hover:text-foreground">
+            닫기
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  // 흥행 배당 (직접 닫을 때까지)
+  const dividendKey = lastDividends.map((d) => d.key).join(",");
+  if (dividendKey && dividendKey !== dismissed) {
+    const sum = lastDividends.reduce((s, d) => s + d.perShare * d.qty, 0);
+    return (
+      <div
+        role="status"
+        className="fixed left-1/2 z-50 w-[calc(100%-2rem)] max-w-sm -translate-x-1/2 rounded-2xl border border-foreground/10 bg-background p-4 shadow-2xl"
+        style={{ bottom: "calc(env(safe-area-inset-bottom, 0px) + 96px)" }}
+      >
+        <div className="flex items-start gap-3">
+          <Coins className="mt-0.5 h-5 w-5 shrink-0 text-amber-500" />
+          <div className="min-w-0 flex-1 text-sm">
+            <p className="font-semibold">흥행 배당금 {won(sum)}이 들어왔어요</p>
+            {lastDividends.map((d) => (
+              <p key={d.key} className="mt-0.5 text-muted">
+                <Link href={`/listing/${d.listingId}`} className="font-medium text-foreground hover:underline">
+                  {d.title}
+                </Link>{" "}
+                {d.reason} · 1주당 {won(d.perShare)} × {d.qty}주
+              </p>
+            ))}
+          </div>
+          <button type="button" onClick={() => setDismissed(dividendKey)} className="text-xs text-muted hover:text-foreground">
             닫기
           </button>
         </div>
