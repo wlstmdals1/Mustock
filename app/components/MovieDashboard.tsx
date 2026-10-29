@@ -31,14 +31,15 @@ const INDICES: IndexDef[] = [
   { name: "뮤지컬 지수", match: (l) => l.category === "뮤지컬" },
 ];
 
-const TABS = ["전체", "국내 영화", "해외 영화", "연극/뮤지컬"] as const;
+const TABS = ["전체", "국내 영화", "해외 영화", "뮤지컬", "연극"] as const;
 type Tab = (typeof TABS)[number];
 
 const TAB_MATCH: Record<Tab, (l: Listing) => boolean> = {
   전체: () => true,
   "국내 영화": (l) => l.category === "영화" && l.info.origin === "국내",
   "해외 영화": (l) => l.category === "영화" && l.info.origin === "해외",
-  "연극/뮤지컬": (l) => l.category !== "영화",
+  뮤지컬: (l) => l.category === "뮤지컬",
+  연극: (l) => l.category === "연극",
 };
 
 const SORTS = [
