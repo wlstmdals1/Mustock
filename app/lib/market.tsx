@@ -26,6 +26,7 @@ import {
   type Order,
   type OrderRequest,
 } from "./orders";
+import { recordTrade } from "./trades";
 
 export type { Holding, Order, OrderRequest } from "./orders";
 
@@ -423,7 +424,10 @@ export function MarketProvider({ children }: { children: ReactNode }) {
       }
       const { ledger: matched, fills } = matchOrders(ledgerRef.current, (id) => next[id]?.price);
       if (fills.length) {
-        for (const f of fills) next = withMyFill(next, f.listingId, f.fillPrice!, f.qty);
+        for (const f of fills) {
+          next = withMyFill(next, f.listingId, f.fillPrice!, f.qty);
+          if (loadedUid.current) recordTrade(loadedUid.current, f);
+        }
         commitLedger(matched);
         setLastFill(fills[fills.length - 1]);
       } else if (matched !== ledgerRef.current) {
@@ -445,6 +449,8 @@ export function MarketProvider({ children }: { children: ReactNode }) {
       commitLedger(r.ledger);
       if (r.order.status === "filled") {
         commitLives(withMyFill(livesRef.current, req.listingId, r.order.fillPrice!, r.order.qty));
+        // 실거래 기록 (작품별로 세어 거래가 활발하면 상장 폐지하지 않는다)
+        if (loadedUid.current) recordTrade(loadedUid.current, r.order);
       }
       return { ok: true, order: r.order };
     },

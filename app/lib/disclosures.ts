@@ -3,7 +3,7 @@
 // - 상장 상태: 신규 상장(개봉·개막일), 상영 종료 지정, 상장 폐지 예고, 상장 예정(개봉 전)
 // 같은 일은 늘 같은 id·시각으로 나온다 (기사·RSS 가 같은 공시를 새 글로 오인하지 않게)
 
-import type { Disclosure, MovieStatus } from "./data";
+import { ACTIVE_TRADING, type Disclosure, type MovieStatus, type TradeActivity } from "./data";
 
 const DAY_MS = 86400000;
 
@@ -202,6 +202,17 @@ export function showDisclosures(s: {
     if (s.delistIn !== undefined && s.delistIn <= 14) out.push(delistWarning(s.delistIn, `막을 내린 공연은 ${keep} 뒤 상장 폐지돼요.`));
   }
   return out;
+}
+
+// 실거래가 활발해 상장 폐지를 미룬 상영·공연 종료 작품 (id 를 고정해 매일 새 공시로 쌓이지 않게)
+export function keptDisclosure(a: TradeActivity): Disclosure {
+  return {
+    id: "kept",
+    at: kstAt(todayYmd(), 8),
+    title: "[공시] 실거래 활발 · 상장 유지",
+    body: `최근 ${ACTIVE_TRADING.days}일 동안 회원 ${a.traders}명이 ${a.trades}번 거래해서 상장 폐지 없이 계속 거래돼요. 거래가 줄면 원래 기준대로 상장 폐지될 수 있어요.`,
+    impact: "호재",
+  };
 }
 
 function delistWarning(days: number, body: string): Disclosure {

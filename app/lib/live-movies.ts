@@ -1,12 +1,22 @@
 // 서버 전용: 영화 종목 목록 (키가 브라우저에 나가지 않는다)
 // - 상영 중: KOBIS 어제 박스오피스 10위
 // - 상영 종료: 최근 주간 박스오피스 10위 안에 들었던 영화. 흥행할수록 오래 남고, 기준을 넘기면 상장 폐지
+//   (실거래가 활발하면 상장 폐지하지 않는다)
 // - 개봉 예정: TMDB 한국 개봉 예정작 중 인기순
 // - 명작: 아래 CLASSICS 고정 목록
 // 작품 정보는 KOBIS(장르·감독·출연·등급·배급), 포스터·줄거리·평점은 TMDB.
 
-import type { Category, Disclosure, MovieStatus, Origin, Rating, WorkInfo } from "./data";
-import { boxOfficeDisclosures, debutDisclosures, statusDisclosures, type DayChart } from "./disclosures";
+import {
+  realListingId,
+  type Category,
+  type Disclosure,
+  type MovieStatus,
+  type Origin,
+  type Rating,
+  type TradeActivity,
+  type WorkInfo,
+} from "./data";
+import { boxOfficeDisclosures, debutDisclosures, keptDisclosure, statusDisclosures, type DayChart } from "./disclosures";
 
 const KOBIS = "https://www.kobis.or.kr/kobisopenapi/webservice/rest";
 const TMDB = "https://api.themoviedb.org/3";
@@ -22,6 +32,7 @@ export interface RealEntry {
   bestRank?: number; // 공연만: 상위권에 들었던 가장 높은 순위 (공연 종료·개막 예정의 가치 기준)
   weeksOff?: number; // 상영 종료: 마지막으로 주간 10위 안에 든 뒤 지난 주 수 (1 = 지난주)
   delistIn?: number; // 상장 폐지까지 남은 일수 (상영 종료·박스오피스에 아직 못 든 새 개봉작)
+  tradeActive?: TradeActivity; // 상영·공연 종료 작품: 실거래가 활발해 상장 폐지를 미뤘다
   popularity?: number; // TMDB 에서 온 영화(개봉 예정·개봉 첫 주): TMDB 인기도
   origin?: Origin;
   openDay?: number;
@@ -288,13 +299,15 @@ interface KobisFilm {
   rank?: number;
   weeksOff?: number;
   delistIn?: number;
+  tradeActive?: TradeActivity;
   origin?: Origin;
   audience?: number;
   revenue?: number;
 }
 
 // 상영 중 → 상영 종료 → 명작 → 개봉 예정 순서 (같은 영화가 겹치면 앞의 것이 남는다)
-export async function fetchMovies(dt: string): Promise<RealEntry[]> {
+// activity: 실거래가 활발한 종목 (상영 종료 영화는 기준이 지나도 상장 폐지하지 않는다, 최대 SCAN_WEEKS 주)
+export async function fetchMovies(dt: string, activity = new Map<string, TradeActivity>()): Promise<RealEntry[]> {
   const key = process.env.KOBIS_API_KEY;
   if (!key) return [];
   const tmdbKey = process.env.TMDB_API_KEY;
@@ -337,15 +350,18 @@ export async function fetchMovies(dt: string): Promise<RealEntry[]> {
     for (const r of rows) if (!charted.has(r.movieCd)) charted.set(r.movieCd, { ...r, weeksOff: i + 1 });
   });
   const showing = new Set(films.map((f) => f.movieCd));
+  const tradeOf = (r: BoxOfficeRow) => activity.get(realListingId("영화", "KOBIS", r.movieNm.trim()));
   const ended = [...charted.values()]
     .filter((r) => !showing.has(r.movieCd))
-    .filter((r) => KEEP_RULES.some((k) => r.weeksOff <= k.weeks && Number(r.audiAcc) >= k.audience))
+    .filter((r) => tradeOf(r) || KEEP_RULES.some((k) => r.weeksOff <= k.weeks && Number(r.audiAcc) >= k.audience))
     .sort((a, b) => Number(b.audiAcc) - Number(a.audiAcc));
   for (const r of ended) {
     const acc = Number(r.audiAcc || 0);
     const sales = Number(r.salesAcc || 0);
     // 이 관객 수로 버틸 수 있는 가장 긴 기간이 지나는 월요일에 상장 폐지 (다시 10위 안에 들면 연장)
+    // 실거래가 활발하면 상장 폐지 일정이 없다
     const keepWeeks = Math.max(...KEEP_RULES.filter((k) => acc >= k.audience).map((k) => k.weeks));
+    const tradeActive = tradeOf(r);
     films.push({
       movieCd: r.movieCd,
       title: r.movieNm.trim(),
@@ -353,7 +369,8 @@ export async function fetchMovies(dt: string): Promise<RealEntry[]> {
       status: "상영 종료",
       info: `상영 종료 · 누적 ${manText(acc)} 관객`,
       weeksOff: r.weeksOff,
-      delistIn: (keepWeeks - r.weeksOff) * 7 + daysToMonday(),
+      tradeActive,
+      delistIn: tradeActive ? undefined : (keepWeeks - r.weeksOff) * 7 + daysToMonday(),
       audience: acc || undefined,
       revenue: sales ? Math.round(sales / 1e8) : undefined,
     });
@@ -387,6 +404,7 @@ export async function fetchMovies(dt: string): Promise<RealEntry[]> {
     rank: f.rank,
     weeksOff: f.weeksOff,
     delistIn: f.delistIn,
+    tradeActive: f.tradeActive,
     origin: f.origin,
     openDay: f.openDt ? daysFromToday(f.openDt) : undefined,
     audience: f.audience,
@@ -394,7 +412,11 @@ export async function fetchMovies(dt: string): Promise<RealEntry[]> {
     poster: tmdb[i].poster,
     synopsis: tmdb[i].overview,
     detail: { ...details[i], ...(f.origin && { origin: f.origin }), score: tmdb[i].score },
-    disclosures: [...boxOfficeDisclosures(f.movieCd, history), ...statusDisclosures(f)],
+    disclosures: [
+      ...boxOfficeDisclosures(f.movieCd, history),
+      ...statusDisclosures(f),
+      ...(f.tradeActive ? [keptDisclosure(f.tradeActive)] : []),
+    ],
   }));
 
   // TMDB 영화가 KOBIS 에 이미 있으면 (박스오피스에 들었으면) KOBIS 쪽만 남긴다

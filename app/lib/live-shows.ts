@@ -1,14 +1,15 @@
 // 서버 전용: KOPIS(공연예술통합전산망)로 공연 종목을 만든다. 영화(live-movies.ts)와 같은 구성:
-// - 공연 중(상영 중): 최근 7일 예매 순위 상위 + 최근 8주 안에 상위권에 든 적 있는, 아직 공연 중인 작품
-// - 공연 종료(상영 종료): 상위권에 들었던 작품이 막을 내리면 4주 동안 거래하다 상장 폐지
+// - 공연 중(상영 중): 최근 7일 예매 순위 상위 + 최근 13주 안에 상위권에 든 적 있는, 아직 공연 중인 작품
+// - 공연 종료(상영 종료): 상위권에 들었던 작품이 막을 내리면 흥행(최고 예매 순위)에 따라 4~12주 거래하다 상장 폐지
+//   (실거래가 활발하면 상장 폐지하지 않는다)
 // - 개막 예정(개봉 예정): 예매 상위 기대작, 개막일에 상장 (그 전엔 거래 불가)
 // - 명작은 없다: KOPIS 에 누적 관객 수가 없어 영화처럼 흥행 규모로 값을 매길 수 없다
 // 지역 순회 공연("[서울]", "[대구]")은 제목 하나로 묶는다.
 // 작품 정보(출연·제작·공연 시간·관람 연령·공연장)는 KOPIS 공연 상세.
 // 화면에는 상태를 "공연 중 / 공연 종료 / 개막 예정"으로 보여 준다 (data.ts statusText)
 
-import type { Category, MovieStatus, WorkInfo } from "./data";
-import { boxOfficeDisclosures, showDisclosures, type DayChart } from "./disclosures";
+import { realListingId, type Category, type MovieStatus, type TradeActivity, type WorkInfo } from "./data";
+import { boxOfficeDisclosures, keptDisclosure, showDisclosures, type DayChart } from "./disclosures";
 import { daysFromToday, kstYmd, type RealEntry } from "./live-movies";
 
 const KOPIS = "https://kopis.or.kr/openApi/restful";
@@ -19,10 +20,21 @@ const SHOW_RULES: { category: Category; code: string; top: number; upcoming: num
   { category: "뮤지컬", code: "GGGA", top: 15, upcoming: 6 },
   { category: "연극", code: "AAAA", top: 10, upcoming: 4 },
 ];
+// 막을 내린 뒤 공연 종료 종목으로 거래하는 기간: 상위권에서 가장 높았던 순위에 따라 (영화의 관객 수 기준처럼)
+//   1~3위 12주, 4~10위 8주, 그 아래 4주. 바꾸면 ListingShell 의 상장 폐지 안내 문구도 같이
+const SHOW_KEEP_RULES = [
+  { bestRank: 3, weeks: 12 },
+  { bestRank: 10, weeks: 8 },
+  { bestRank: Infinity, weeks: 4 },
+];
+export function showKeepDays(bestRank = Infinity): number {
+  return SHOW_KEEP_RULES.find((k) => bestRank <= k.bestRank)!.weeks * 7;
+}
 // 상위권에 든 적 있는지 돌아보는 주 수 (지난 월~일 주 단위)
-const SCAN_WEEKS = 8;
-// 막을 내린 뒤 공연 종료 종목으로 거래하는 기간 (일)
-export const SHOW_KEEP_DAYS = 28;
+//   RECENT_WEEKS: 공연 중·공연 종료 작품을 고르는 범위 (가장 긴 유지 기간 동안 막을 내린 작품까지)
+//   SCAN_WEEKS: 실거래가 활발한 공연 종료 작품을 이어 가는 한계 (영화와 같은 26주)
+const RECENT_WEEKS = Math.max(...SHOW_KEEP_RULES.map((k) => k.weeks)) + 1;
+const SCAN_WEEKS = 26;
 // 이 안에 개막하는 작품만 개막 예정으로
 const UPCOMING_DAYS = 60;
 // 공시를 만들려고 비교하는 일별 순위 일수 (어제 포함)
@@ -205,9 +217,11 @@ interface ShowPick {
   rank?: number; // 지금 공연 중인 작품 중 예매 순위
   bestRank: number; // 상위권에 들었던 가장 높은 순위 (개막 예정은 기대 순위)
   closedAgo?: number; // 공연 종료: 막을 내린 지 며칠
+  tradeActive?: TradeActivity; // 공연 종료: 실거래가 활발해 상장 폐지를 미뤘다
 }
 
-export async function fetchShows(dt: string): Promise<RealEntry[]> {
+// activity: 실거래가 활발한 종목 (공연 종료 작품은 기준이 지나도 상장 폐지하지 않는다, 최대 SCAN_WEEKS 주)
+export async function fetchShows(dt: string, activity = new Map<string, TradeActivity>()): Promise<RealEntry[]> {
   const key = process.env.KOPIS_API_KEY;
   if (!key) return [];
 
@@ -247,7 +261,7 @@ export async function fetchShows(dt: string): Promise<RealEntry[]> {
       }
 
       // 2) 지난 몇 주 동안 주마다 상위권(그 주까지 개막한 작품 중 top)에 든 작품
-      const charted = new Map<string, { r: BoxRow; bestRank: number }>();
+      const charted = new Map<string, { r: BoxRow; bestRank: number; recent: boolean }>();
       weeks.forEach((rows, i) => {
         const weekEnd = daysFromToday(pastWeek(i)[1]) ?? 0;
         const seen = new Set<string>();
@@ -261,25 +275,36 @@ export async function fetchShows(dt: string): Promise<RealEntry[]> {
           // 같은 작품의 여러 공연(지역·시즌) 중 가장 늦게 끝나는 공연을 남긴다
           const prev = charted.get(k);
           const keepPrev = prev && (span(prev.r).close ?? -Infinity) >= (close ?? -Infinity);
-          charted.set(k, { r: keepPrev ? prev.r : r, bestRank: Math.min(prev?.bestRank ?? seen.size, seen.size) });
+          charted.set(k, {
+            r: keepPrev ? prev.r : r,
+            bestRank: Math.min(prev?.bestRank ?? seen.size, seen.size),
+            recent: (prev?.recent ?? false) || i < RECENT_WEEKS,
+          });
         }
       });
 
-      // 3) 상태: 지금 상위권이거나 한 번이라도 상위권에 든 작품은 공연이 끝날 때까지 공연 중,
-      //    막을 내리면 SHOW_KEEP_DAYS 동안 공연 종료, 그 뒤 상장 폐지
+      // 3) 상태: 지금 상위권이거나 최근 RECENT_WEEKS 주 안에 상위권에 든 작품은 공연이 끝날 때까지 공연 중,
+      //    막을 내리면 흥행에 따라 4~12주(showKeepDays) 동안 공연 종료, 그 뒤 상장 폐지
+      //    단, 실거래가 활발한 공연 종료 작품은 상장 폐지하지 않는다
       const picks: ShowPick[] = [];
       for (const [k, c] of running) {
-        const before = charted.get(k)?.bestRank;
-        if (c.rank <= s.top || before !== undefined) {
-          picks.push({ r: c.r, status: "상영 중", rank: c.rank, bestRank: Math.min(c.rank, before ?? c.rank) });
+        const before = charted.get(k);
+        if (c.rank <= s.top || before?.recent) {
+          picks.push({ r: c.r, status: "상영 중", rank: c.rank, bestRank: Math.min(c.rank, before?.bestRank ?? c.rank) });
         }
       }
       for (const [k, c] of charted) {
         if (running.has(k)) continue;
         const { open, close } = span(c.r);
         if (open === undefined || close === undefined || open > 0) continue;
-        if (close >= 0) picks.push({ r: c.r, status: "상영 중", bestRank: c.bestRank }); // 이번 주 예매 집계에만 빠진 경우
-        else if (-close <= SHOW_KEEP_DAYS) picks.push({ r: c.r, status: "상영 종료", bestRank: c.bestRank, closedAgo: -close });
+        if (close >= 0) {
+          if (c.recent) picks.push({ r: c.r, status: "상영 중", bestRank: c.bestRank }); // 이번 주 예매 집계에만 빠진 경우
+          continue;
+        }
+        const tradeActive = activity.get(realListingId(s.category, "KOPIS", c.r.title));
+        if (tradeActive || (c.recent && -close <= showKeepDays(c.bestRank))) {
+          picks.push({ r: c.r, status: "상영 종료", bestRank: c.bestRank, closedAgo: -close, tradeActive });
+        }
       }
       const listed = new Set(picks.map((p) => keyOf(p.r.title)));
       for (const r of upcoming) {
@@ -301,7 +326,9 @@ export async function fetchShows(dt: string): Promise<RealEntry[]> {
   return entries.map((p, i): RealEntry => {
     const d = details[i];
     const { open, start, end } = span(p.r);
-    const delistIn = p.closedAgo !== undefined ? SHOW_KEEP_DAYS - p.closedAgo + 1 : undefined;
+    const keepDays = showKeepDays(p.bestRank);
+    // 실거래가 활발하면 상장 폐지 일정이 없다
+    const delistIn = p.closedAgo !== undefined && !p.tradeActive ? keepDays - p.closedAgo + 1 : undefined;
     const venue = d.detail.venue ?? p.r.venue;
     // KOPIS 는 줄거리를 대개 비워 둔다 → 공연장·기간·형태로 한 줄 소개 (뮤지컬·연극 모두 받침이 있어 "이에요")
     const kind = d.detail.genres?.find((g) => g === "라이선스" || g === "창작" || g === "내한");
@@ -324,13 +351,15 @@ export async function fetchShows(dt: string): Promise<RealEntry[]> {
       rank: p.rank,
       bestRank: p.bestRank,
       delistIn,
+      tradeActive: p.tradeActive,
       openDay: open,
       poster: d.poster ?? p.r.poster,
       synopsis: d.synopsis ?? about,
       detail: { ...d.detail, venue },
       disclosures: [
         ...(p.status === "개봉 예정" ? [] : boxOfficeDisclosures(p.r.id, p.history, SHOW_RANK_MOVE)),
-        ...showDisclosures({ status: p.status, start, end, openDay: open, delistIn, keepDays: SHOW_KEEP_DAYS }),
+        ...showDisclosures({ status: p.status, start, end, openDay: open, delistIn, keepDays }),
+        ...(p.tradeActive ? [keptDisclosure(p.tradeActive)] : []),
       ],
     };
   });

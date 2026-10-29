@@ -3,9 +3,9 @@
 import { useEffect, useMemo } from "react";
 import Link from "next/link";
 import { useParams, useRouter, useSelectedLayoutSegment } from "next/navigation";
-import { CalendarClock, ChevronLeft, Columns2, Heart, TriangleAlert } from "lucide-react";
+import { Activity, CalendarClock, ChevronLeft, Columns2, Heart, TriangleAlert } from "lucide-react";
 import { useMarket, type Live } from "@/app/lib/market";
-import { CATEGORY_COLOR, daysToListing, statusText, type Listing } from "@/app/lib/data";
+import { ACTIVE_TRADING, CATEGORY_COLOR, daysToListing, statusText, type Listing } from "@/app/lib/data";
 import { groupDigits, won } from "@/app/lib/format";
 import { dailySeries } from "@/app/lib/series";
 import { compareHref, loadCompare, saveCompare, withAdded } from "@/app/lib/compare";
@@ -151,15 +151,24 @@ function ListingHeader({ listing, live, segment }: { listing: Listing; live: Liv
                 <span
                   title={
                     listing.category !== "영화"
-                      ? "막을 내린 공연은 4주 동안 거래된 뒤 상장 폐지돼요."
+                      ? "막을 내린 공연은 최고 예매 순위에 따라 1~3위 12주, 4~10위 8주, 그 아래 4주 동안 거래된 뒤 상장 폐지돼요. 실거래가 활발하면 상장이 유지돼요."
                       : listing.status === "상영 종료"
-                        ? "박스오피스 10위 밖으로 밀려나 관객 수 기준에 못 미치면 상장 폐지돼요. 다시 10위 안에 들면 연장돼요."
+                        ? "박스오피스 10위 밖으로 밀려나 관객 수 기준에 못 미치면 상장 폐지돼요. 다시 10위 안에 들거나 실거래가 활발하면 상장이 유지돼요."
                         : "개봉 첫 주 안에 박스오피스 10위에 들지 못하면 상장 폐지돼요."
                   }
                   className="flex items-center gap-1 rounded-full bg-red-600/10 px-2 py-0.5 text-xs font-bold text-red-600"
                 >
                   <TriangleAlert className="h-3.5 w-3.5" />
                   {listing.category === "영화" ? "흥행 부진 시 " : ""}상장 폐지 D-{listing.delistIn}
+                </span>
+              )}
+              {listing.tradeActive && (
+                <span
+                  title={`최근 ${ACTIVE_TRADING.days}일 동안 회원 ${listing.tradeActive.traders}명이 ${listing.tradeActive.trades}번 거래해서 상장 폐지 없이 계속 거래돼요. 거래가 줄면 원래 기준대로 상장 폐지될 수 있어요.`}
+                  className="flex items-center gap-1 rounded-full bg-green-600/10 px-2 py-0.5 text-xs font-bold text-green-600"
+                >
+                  <Activity className="h-3.5 w-3.5" />
+                  실거래 활발 · 상장 유지
                 </span>
               )}
             </div>

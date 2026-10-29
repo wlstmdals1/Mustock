@@ -68,6 +68,7 @@ export interface Listing {
   source?: "KOBIS" | "KOPIS" | "TMDB";
   status?: MovieStatus; // 영화만
   delistIn?: number; // 상장 폐지까지 남은 일수 (상영 종료·박스오피스 집계 전 새 개봉작)
+  tradeActive?: TradeActivity; // 상영·공연 종료 작품이 실거래가 활발해 상장 폐지를 미룬 경우
   disclosures?: Disclosure[]; // 실데이터 공시 (시드 작품은 없음)
   bias?: number; // 틱당 방향성
   poster?: string; // 포스터 이미지 주소 (영화: TMDB, 공연: KOPIS)
@@ -87,6 +88,20 @@ export function hashId(s: string): string {
     h = Math.imul(h, 16777619);
   }
   return "lv_" + (h >>> 0).toString(36);
+}
+
+// 실데이터 작품의 종목 id. 영화는 출처와 상관없이 같은 제목이면 같은 종목 (개봉 예정 → 상영 중 → 상영 종료로 이어진다)
+export function realListingId(category: Category, source: string, title: string): string {
+  return hashId((category === "영화" ? "KOBIS" : source) + "|" + title.replace(/\s+/g, ""));
+}
+
+// 실거래가 활발한 작품은 상장 폐지하지 않는다: 최근 days 일 동안 회원 traders 명 이상이 trades 번 이상 체결
+// (한 사람이 여러 번 사고팔아서는 넘을 수 없게 회원 수도 본다)
+export const ACTIVE_TRADING = { days: 7, traders: 3, trades: 10 };
+
+export interface TradeActivity {
+  trades: number; // 최근 체결 건수
+  traders: number; // 거래한 회원 수
 }
 
 // 분야별 액센트 색(라이트/다크 공통으로 무난한 톤)

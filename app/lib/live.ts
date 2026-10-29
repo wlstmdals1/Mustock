@@ -3,9 +3,10 @@
 // - 공연: live-shows.ts (공연 중 · 공연 종료 · 개막 예정, KOPIS 예매 순위)
 // 키가 없거나 실패하면 빈 배열 → 라우트가 시드 종목으로 폴백.
 
-import { genHistory, hashId, LISTINGS, SIGMA, type Listing } from "./data";
+import { genHistory, LISTINGS, realListingId, SIGMA, type Listing } from "./data";
 import { fetchMovies, kstYmd, type RealEntry } from "./live-movies";
-import { fetchShows, SHOW_KEEP_DAYS } from "./live-shows";
+import { fetchShows, showKeepDays } from "./live-shows";
+import { loadTradeActivity } from "./trades-server";
 
 // 순위 → 초기가 (상위일수록 높게), 하한 20,000
 function priceFromRank(rank: number): number {
@@ -39,7 +40,7 @@ function priceFromShowRank(rank: number): number {
 // 공연: 영화와 같은 상태별 모델을 예매 순위로 (관객 수 집계가 없다)
 function showPricing(e: RealEntry, sigma: number): Pricing {
   if (e.status === "상영 종료") {
-    const fresh = (e.delistIn ?? 0) / SHOW_KEEP_DAYS; // 막 내린 다음 날 1 → 상장 폐지 직전 0
+    const fresh = (e.delistIn ?? 0) / showKeepDays(e.bestRank); // 막 내린 다음 날 1 → 상장 폐지 직전 0
     return {
       base: Math.round((priceFromShowRank(e.bestRank ?? 15) * (0.6 + 0.25 * fresh)) / 100) * 100,
       sigma: sigma * (0.35 + 0.65 * fresh),
@@ -108,8 +109,7 @@ const SHOW_TICKER_PREFIX: Record<string, Record<string, string>> = {
 
 // seq = 같은 상태 안에서의 순번 (종목 코드용)
 function toListing(e: RealEntry, seq: number): Listing {
-  // 영화는 출처와 상관없이 같은 제목이면 같은 종목 (개봉 예정 → 상영 중 → 상영 종료로 이어진다)
-  const id = hashId((e.category === "영화" ? "KOBIS" : e.source) + "|" + e.title.replace(/\s+/g, ""));
+  const id = realListingId(e.category, e.source, e.title);
   const seed = Math.abs(
     [...id].reduce((a, c) => (a * 31 + c.charCodeAt(0)) | 0, 7)
   );
@@ -152,6 +152,7 @@ function toListing(e: RealEntry, seq: number): Listing {
     source: e.source,
     status: e.status,
     delistIn: e.delistIn,
+    tradeActive: e.tradeActive,
     disclosures: e.disclosures,
     bias: preListed ? 0 : p.bias,
     poster: e.poster,
@@ -160,7 +161,9 @@ function toListing(e: RealEntry, seq: number): Listing {
 
 export async function getLiveListings(): Promise<Listing[]> {
   const dt = kstYmd(1); // 박스오피스는 전일 집계
-  const [movies, shows] = await Promise.all([fetchMovies(dt), fetchShows(dt)]);
+  // 실거래가 활발한 종목은 상영·공연 종료여도 상장 폐지하지 않는다
+  const activity = await loadTradeActivity();
+  const [movies, shows] = await Promise.all([fetchMovies(dt, activity), fetchShows(dt, activity)]);
   const real = [...movies, ...shows];
   if (real.length === 0) return [];
   // 중복 제목 제거, 상태별 순번 매기기

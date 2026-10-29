@@ -102,6 +102,21 @@ service cloud.firestore {
       allow delete: if isAdmin();
     }
 
+    // 실거래 기록: 체결될 때 본인 uid 로 한 건씩 남기고, 누구나 읽는다 (서버가 작품별 거래를 세어 상장 폐지 판단에 쓴다)
+    // 고치거나 지울 수 없다
+    match /trades/{tradeId} {
+      allow read: if true;
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['listingId', 'uid', 'side', 'qty', 'createdAt'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.listingId is string
+        && request.resource.data.listingId.size() <= 40
+        && request.resource.data.side in ['buy', 'sell']
+        && request.resource.data.qty is int
+        && request.resource.data.qty > 0
+        && request.resource.data.createdAt == request.time;
+    }
+
     // 그 밖의 문서는 모두 막는다 (규칙이 없으면 거부)
   }
 }
