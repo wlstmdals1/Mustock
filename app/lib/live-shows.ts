@@ -1,0 +1,337 @@
+// 서버 전용: KOPIS(공연예술통합전산망)로 공연 종목을 만든다. 영화(live-movies.ts)와 같은 구성:
+// - 공연 중(상영 중): 최근 7일 예매 순위 상위 + 최근 8주 안에 상위권에 든 적 있는, 아직 공연 중인 작품
+// - 공연 종료(상영 종료): 상위권에 들었던 작품이 막을 내리면 4주 동안 거래하다 상장 폐지
+// - 개막 예정(개봉 예정): 예매 상위 기대작, 개막일에 상장 (그 전엔 거래 불가)
+// - 명작은 없다: KOPIS 에 누적 관객 수가 없어 영화처럼 흥행 규모로 값을 매길 수 없다
+// 지역 순회 공연("[서울]", "[대구]")은 제목 하나로 묶는다.
+// 작품 정보(출연·제작·공연 시간·관람 연령·공연장)는 KOPIS 공연 상세.
+// 화면에는 상태를 "공연 중 / 공연 종료 / 개막 예정"으로 보여 준다 (data.ts statusText)
+
+import type { Category, MovieStatus, WorkInfo } from "./data";
+import { boxOfficeDisclosures, showDisclosures, type DayChart } from "./disclosures";
+import { daysFromToday, kstYmd, type RealEntry } from "./live-movies";
+
+const KOPIS = "https://kopis.or.kr/openApi/restful";
+const DAY = 86400;
+
+// 분야별 상장 수: 예매 상위 몇 위까지를 "상위권"으로 볼지, 개막 예정 몇 편을 미리 보여 줄지
+const SHOW_RULES: { category: Category; code: string; top: number; upcoming: number }[] = [
+  { category: "뮤지컬", code: "GGGA", top: 15, upcoming: 6 },
+  { category: "연극", code: "AAAA", top: 10, upcoming: 4 },
+];
+// 상위권에 든 적 있는지 돌아보는 주 수 (지난 월~일 주 단위)
+const SCAN_WEEKS = 8;
+// 막을 내린 뒤 공연 종료 종목으로 거래하는 기간 (일)
+export const SHOW_KEEP_DAYS = 28;
+// 이 안에 개막하는 작품만 개막 예정으로
+const UPCOMING_DAYS = 60;
+// 공시를 만들려고 비교하는 일별 순위 일수 (어제 포함)
+const HISTORY_DAYS = 8;
+// 공연 예매 순위는 하루하루 출렁임이 커서, 이만큼 움직일 때만 순위 변동 공시
+const SHOW_RANK_MOVE = 3;
+
+interface BoxRow {
+  id: string; // mt20id
+  rank: number;
+  title: string;
+  period: string; // "2026.08.13~2027.03.01"
+  venue: string;
+  poster?: string;
+}
+
+function pick(block: string, tag: string): string | null {
+  const m = block.match(new RegExp(`<${tag}>([\\s\\S]*?)</${tag}>`));
+  if (!m) return null;
+  return (
+    m[1]
+      .replace(/<!\[CDATA\[([\s\S]*?)\]\]>/, "$1")
+      .replace(/&lt;/g, "<")
+      .replace(/&gt;/g, ">")
+      .replace(/&quot;/g, '"')
+      .replace(/&#39;/g, "'")
+      .replace(/&amp;/g, "&")
+      .trim() || null
+  );
+}
+
+async function getXml(url: string, revalidate: number): Promise<string> {
+  try {
+    const res = await fetch(url, { next: { revalidate } });
+    return res.ok ? await res.text() : "";
+  } catch {
+    return "";
+  }
+}
+
+// KOPIS 포스터는 "/upload/..." 처럼 사이트 경로로 오기도 하고, http://www. 로 오기도 한다
+// (www 주소는 리다이렉트되므로) https://kopis.or.kr 절대 주소로
+function kopisImage(raw: string | null): string | undefined {
+  if (!raw) return undefined;
+  if (raw.startsWith("/")) return `https://kopis.or.kr${raw}`;
+  return raw.replace(/^https?:\/\/(www\.)?kopis\.or\.kr/, "https://kopis.or.kr");
+}
+
+// "레베카 [서울]" → "레베카", "스위니토드 (SWEENEY TODD)" → "스위니토드"
+function cleanTitle(t: string): string {
+  return t
+    .replace(/\s*\[[^\]]*\]\s*$/, "")
+    .replace(/\s*\([^가-힣]*\)\s*$/, "")
+    .trim();
+}
+
+// 뮤지컬 분류에 섞여 오는 콘서트·음악회는 뺀다
+const NOT_A_SHOW = /콘서트|음악회|갈라|페스티벌/;
+
+// 기간 순위 (stdate~eddate). 결과는 순위순
+async function boxOffice(key: string, code: string, from: string, to: string, revalidate: number): Promise<BoxRow[]> {
+  const xml = await getXml(`${KOPIS}/boxoffice?service=${key}&stdate=${from}&eddate=${to}&catecode=${code}`, revalidate);
+  const blocks = xml.match(/<boxof>[\s\S]*?<\/boxof>/g) ?? [];
+  return blocks.flatMap((b) => {
+    const id = pick(b, "mt20id");
+    const title = pick(b, "prfnm");
+    const rank = Number(pick(b, "rnum"));
+    if (!id || !title || !rank) return [];
+    return [{ id, rank, title, period: pick(b, "prfpd") ?? "", venue: pick(b, "prfplcnm") ?? "", poster: kopisImage(pick(b, "poster")) }];
+  });
+}
+
+// "2시간 30분" / "100분" → 분
+function toMinutes(text: string | null): number | undefined {
+  if (!text) return undefined;
+  const h = Number(text.match(/(\d+)\s*시간/)?.[1] ?? 0);
+  const m = Number(text.match(/(\d+)\s*분/)?.[1] ?? 0);
+  return h * 60 + m || undefined;
+}
+
+// "만 7세 이상" → 영화 등급과 정확히 같은 경우만 등급으로 (나머지는 관람 연령 원문만)
+function toRating(age: string | null): WorkInfo["rating"] {
+  if (!age) return undefined;
+  if (/전체/.test(age)) return "전체";
+  if (/청소년\s*관람\s*불가|19세/.test(age)) return "19세";
+  const n = Number(age.match(/(\d+)\s*세/)?.[1]);
+  return n === 12 ? "12세" : n === 15 ? "15세" : undefined;
+}
+
+// "정선아, 정유지, 민경아 등" → ["정선아", "정유지", "민경아"]
+const names = (text: string | null) =>
+  (text ?? "")
+    .replace(/\s*등\s*$/, "")
+    .split(/\s*,\s*/)
+    .filter(Boolean);
+
+// 공연장 원문은 "시설 (관)" 이고 양쪽에 옛 이름·영문·지역이 괄호로 붙기도 한다
+//   "샤롯데씨어터 (샤롯데씨어터)" → "샤롯데씨어터"
+//   "블루스퀘어 (우리은행홀 (구. 인터파크홀, 구. 신한카드홀) )" → "블루스퀘어 우리은행홀"
+//   "링크더스페이스(LINK THE SPACE) (1관)" → "링크더스페이스 1관"
+function venueName(raw: string | null): string | undefined {
+  if (!raw) return undefined;
+  const tidy = (s: string) =>
+    s
+      .replace(/\s*\(구[.\s][^()]*\)/g, "")
+      .replace(/\s*\[[^\]]*\]/g, "")
+      .replace(/\s*\([^가-힣()]*\)/g, "")
+      .replace(/\s+/g, " ")
+      .trim();
+  // 맨 끝 괄호 묶음(안에 괄호가 또 있어도)이 관 이름
+  let name = raw;
+  let hall = "";
+  if (raw.endsWith(")")) {
+    let depth = 0;
+    for (let i = raw.length - 1; i >= 0; i--) {
+      if (raw[i] === ")") depth++;
+      else if (raw[i] === "(" && --depth === 0) {
+        name = raw.slice(0, i);
+        hall = raw.slice(i + 1, -1);
+        break;
+      }
+    }
+  }
+  name = tidy(name);
+  hall = tidy(hall);
+  return !hall || hall === name ? name : `${name} ${hall}`;
+}
+
+// 공연 상세: 출연·연출·제작·공연 시간·관람 연령·줄거리·라이선스/창작 등
+async function showDetail(key: string, id: string): Promise<{ detail: Partial<WorkInfo>; synopsis?: string; poster?: string }> {
+  const xml = await getXml(`${KOPIS}/pblprfr/${id}?service=${key}`, DAY);
+  const db = xml.match(/<db>[\s\S]*?<\/db>/)?.[0];
+  if (!db) return { detail: {} };
+  const flag = (tag: string) => pick(db, tag) === "Y";
+  const genres = [
+    flag("musicallicense") && "라이선스",
+    flag("musicalcreate") && "창작",
+    flag("visit") && "내한",
+    flag("openrun") && "오픈런",
+    flag("daehakro") && "대학로",
+    flag("child") && "아동",
+  ].filter((g): g is string => !!g);
+  const age = pick(db, "prfage") ?? undefined;
+  const from = pick(db, "prfpdfrom");
+  const to = pick(db, "prfpdto");
+  return {
+    detail: {
+      genres,
+      director: names(pick(db, "prfcrew")).join(", ") || undefined,
+      cast: names(pick(db, "prfcast")).slice(0, 8),
+      producer: pick(db, "entrpsnmP") ?? pick(db, "entrpsnmA") ?? pick(db, "entrpsnm") ?? undefined,
+      rating: toRating(age ?? null),
+      age,
+      runtime: toMinutes(pick(db, "prfruntime")),
+      venue: venueName(pick(db, "fcltynm")),
+      period: from && to ? `${from} ~ ${to}` : undefined,
+    },
+    synopsis: pick(db, "sty") ?? undefined,
+    poster: kopisImage(pick(db, "poster")),
+  };
+}
+
+const keyOf = (title: string) => title.replace(/\s+/g, "");
+
+// 공연 기간 → 오늘 기준 개막·폐막까지 일수 (음수 = 지난 날)
+function span(r: BoxRow): { open?: number; close?: number; start: string; end: string } {
+  const [start = "", end = ""] = r.period.split("~");
+  return { open: daysFromToday(start), close: daysFromToday(end), start, end };
+}
+
+// 지난 월~일 주. i = 0 이 지난주 (같은 주는 같은 주소라 1주일 캐시가 된다)
+function pastWeek(i: number): [string, string] {
+  const dow = new Date(Date.now() + 9 * 3600000).getUTCDay() || 7; // 일요일 = 7
+  return [kstYmd(dow + 7 * i + 6), kstYmd(dow + 7 * i)];
+}
+
+interface ShowPick {
+  r: BoxRow;
+  status: MovieStatus;
+  rank?: number; // 지금 공연 중인 작품 중 예매 순위
+  bestRank: number; // 상위권에 들었던 가장 높은 순위 (개막 예정은 기대 순위)
+  closedAgo?: number; // 공연 종료: 막을 내린 지 며칠
+}
+
+export async function fetchShows(dt: string): Promise<RealEntry[]> {
+  const key = process.env.KOPIS_API_KEY;
+  if (!key) return [];
+
+  const lists = await Promise.all(
+    SHOW_RULES.map(async (s) => {
+      const [week, weeks, days] = await Promise.all([
+        boxOffice(key, s.code, kstYmd(7), dt, 3600),
+        Promise.all(Array.from({ length: SCAN_WEEKS }, (_, i) => boxOffice(key, s.code, ...pastWeek(i), 7 * DAY))),
+        // 공시용 일별 순위: 어제는 1시간, 지난날은 하루 캐시
+        Promise.all(
+          Array.from({ length: HISTORY_DAYS }, (_, i) => kstYmd(i + 1)).map((d, i) =>
+            boxOffice(key, s.code, d, d, i === 0 ? 3600 : DAY)
+          )
+        ),
+      ]);
+      // 하루 순위는 10위까지만 "순위권"으로 본다 (영화와 같은 기준)
+      const history: DayChart[] = days
+        .map((rows, i) => ({
+          ymd: kstYmd(i + 1),
+          rows: rows.filter((r) => r.rank <= 10).map((r) => ({ movieCd: r.id, rank: String(r.rank), audiAcc: "0" })),
+        }))
+        .reverse();
+
+      // 1) 최근 7일 예매 순위: 공연 중인 작품은 순위를 다시 매기고, 개막 전 작품은 따로
+      const running = new Map<string, { r: BoxRow; rank: number }>();
+      const upcoming: BoxRow[] = [];
+      for (const row of week) {
+        const r = { ...row, title: cleanTitle(row.title) };
+        const { open, close } = span(r);
+        if (NOT_A_SHOW.test(r.title) || open === undefined || close === undefined) continue;
+        const k = keyOf(r.title);
+        if (open <= 0 && close >= 0) {
+          if (!running.has(k)) running.set(k, { r, rank: running.size + 1 });
+        } else if (open > 0 && open <= UPCOMING_DAYS) {
+          upcoming.push(r);
+        }
+      }
+
+      // 2) 지난 몇 주 동안 주마다 상위권(그 주까지 개막한 작품 중 top)에 든 작품
+      const charted = new Map<string, { r: BoxRow; bestRank: number }>();
+      weeks.forEach((rows, i) => {
+        const weekEnd = daysFromToday(pastWeek(i)[1]) ?? 0;
+        const seen = new Set<string>();
+        for (const row of rows) {
+          const r = { ...row, title: cleanTitle(row.title) };
+          const { open, close } = span(r);
+          const k = keyOf(r.title);
+          if (NOT_A_SHOW.test(r.title) || open === undefined || open > weekEnd || seen.has(k)) continue;
+          seen.add(k);
+          if (seen.size > s.top) break;
+          // 같은 작품의 여러 공연(지역·시즌) 중 가장 늦게 끝나는 공연을 남긴다
+          const prev = charted.get(k);
+          const keepPrev = prev && (span(prev.r).close ?? -Infinity) >= (close ?? -Infinity);
+          charted.set(k, { r: keepPrev ? prev.r : r, bestRank: Math.min(prev?.bestRank ?? seen.size, seen.size) });
+        }
+      });
+
+      // 3) 상태: 지금 상위권이거나 한 번이라도 상위권에 든 작품은 공연이 끝날 때까지 공연 중,
+      //    막을 내리면 SHOW_KEEP_DAYS 동안 공연 종료, 그 뒤 상장 폐지
+      const picks: ShowPick[] = [];
+      for (const [k, c] of running) {
+        const before = charted.get(k)?.bestRank;
+        if (c.rank <= s.top || before !== undefined) {
+          picks.push({ r: c.r, status: "상영 중", rank: c.rank, bestRank: Math.min(c.rank, before ?? c.rank) });
+        }
+      }
+      for (const [k, c] of charted) {
+        if (running.has(k)) continue;
+        const { open, close } = span(c.r);
+        if (open === undefined || close === undefined || open > 0) continue;
+        if (close >= 0) picks.push({ r: c.r, status: "상영 중", bestRank: c.bestRank }); // 이번 주 예매 집계에만 빠진 경우
+        else if (-close <= SHOW_KEEP_DAYS) picks.push({ r: c.r, status: "상영 종료", bestRank: c.bestRank, closedAgo: -close });
+      }
+      const listed = new Set(picks.map((p) => keyOf(p.r.title)));
+      for (const r of upcoming) {
+        const k = keyOf(r.title);
+        if (listed.has(k)) continue;
+        listed.add(k);
+        const order = picks.filter((p) => p.status === "개봉 예정").length + 1;
+        if (order > s.upcoming) break;
+        picks.push({ r, status: "개봉 예정", bestRank: order });
+      }
+      return picks.map((p) => ({ ...p, category: s.category, history }));
+    })
+  );
+
+  const entries = lists.flat();
+  // 작품 정보: 하루 캐시라 KOPIS 를 하루 한 번 정도만 부른다
+  const details = await Promise.all(entries.map((e) => showDetail(key, e.r.id)));
+
+  return entries.map((p, i): RealEntry => {
+    const d = details[i];
+    const { open, start, end } = span(p.r);
+    const delistIn = p.closedAgo !== undefined ? SHOW_KEEP_DAYS - p.closedAgo + 1 : undefined;
+    const venue = d.detail.venue ?? p.r.venue;
+    // KOPIS 는 줄거리를 대개 비워 둔다 → 공연장·기간·형태로 한 줄 소개 (뮤지컬·연극 모두 받침이 있어 "이에요")
+    const kind = d.detail.genres?.find((g) => g === "라이선스" || g === "창작" || g === "내한");
+    const verb = p.status === "상영 종료" ? "공연한" : p.status === "개봉 예정" ? "공연할" : "공연하는";
+    const about = `${venue}에서 ${start} ~ ${end} ${verb} ${kind ? `${kind} ` : ""}${p.category}이에요.`;
+    const info =
+      p.status === "상영 종료"
+        ? `${end} 폐막 · 최고 예매 ${p.bestRank}위`
+        : p.status === "개봉 예정"
+          ? `${start} 개막 예정 · ${venue}`
+          : p.rank
+            ? `공연 중인 ${p.category} 예매 ${p.rank}위 · ${venue}`
+            : `공연 중 · ${venue}`;
+    return {
+      title: p.r.title,
+      category: p.category,
+      source: "KOPIS",
+      status: p.status,
+      info,
+      rank: p.rank,
+      bestRank: p.bestRank,
+      delistIn,
+      openDay: open,
+      poster: d.poster ?? p.r.poster,
+      synopsis: d.synopsis ?? about,
+      detail: { ...d.detail, venue },
+      disclosures: [
+        ...(p.status === "개봉 예정" ? [] : boxOfficeDisclosures(p.r.id, p.history, SHOW_RANK_MOVE)),
+        ...showDisclosures({ status: p.status, start, end, openDay: open, delistIn, keepDays: SHOW_KEEP_DAYS }),
+      ],
+    };
+  });
+}

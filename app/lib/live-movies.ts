@@ -16,9 +16,10 @@ export interface RealEntry {
   title: string;
   category: Category;
   source: "KOBIS" | "KOPIS" | "TMDB";
-  status?: MovieStatus; // 영화만
+  status?: MovieStatus; // 공연도 같은 값 (화면에는 공연 중·공연 종료·개막 예정으로)
   info: string; // 한 줄 요약 (줄거리가 없을 때 시놉시스로도 쓴다)
-  rank?: number; // 박스오피스 순위 (상영 중·공연)
+  rank?: number; // 박스오피스 순위 (상영 중·공연 중)
+  bestRank?: number; // 공연만: 상위권에 들었던 가장 높은 순위 (공연 종료·개막 예정의 가치 기준)
   weeksOff?: number; // 상영 종료: 마지막으로 주간 10위 안에 든 뒤 지난 주 수 (1 = 지난주)
   delistIn?: number; // 상장 폐지까지 남은 일수 (상영 종료·박스오피스에 아직 못 든 새 개봉작)
   popularity?: number; // TMDB 에서 온 영화(개봉 예정·개봉 첫 주): TMDB 인기도

@@ -1,6 +1,6 @@
-// 서버 전용: 실제 데이터로 만드는 영화 공시
-// - 박스오피스: 최근 며칠의 KOBIS 일별 순위를 하루씩 비교 → 10위권 진입·이탈, 1위 등극, 순위 급변, 누적 관객 돌파
-// - 상장 상태: 신규 상장(개봉일), 상영 종료 지정, 상장 폐지 예고, 상장 예정(개봉 전)
+// 서버 전용: 실제 데이터로 만드는 영화·공연 공시
+// - 박스오피스: 최근 며칠의 KOBIS·KOPIS 일별 순위를 하루씩 비교 → 10위권 진입·이탈, 1위 등극, 순위 급변, 누적 관객 돌파(영화)
+// - 상장 상태: 신규 상장(개봉·개막일), 상영 종료 지정, 상장 폐지 예고, 상장 예정(개봉 전)
 // 같은 일은 늘 같은 id·시각으로 나온다 (기사·RSS 가 같은 공시를 새 글로 오인하지 않게)
 
 import type { Disclosure, MovieStatus } from "./data";
@@ -35,7 +35,8 @@ export interface DayChart {
 }
 
 // 하루씩 비교한 박스오피스 공시. history 는 오래된 날 → 최근 날 순서
-export function boxOfficeDisclosures(movieCd: string, history: DayChart[]): Disclosure[] {
+// minMove: 이만큼 이상 움직여야 순위 변동 공시
+export function boxOfficeDisclosures(movieCd: string, history: DayChart[], minMove = 2): Disclosure[] {
   const out: Disclosure[] = [];
   for (let i = 1; i < history.length; i++) {
     const before = history[i - 1];
@@ -66,7 +67,7 @@ export function boxOfficeDisclosures(movieCd: string, history: DayChart[]): Disc
       const to = Number(cur.rank);
       if (to === 1 && from !== 1) {
         out.push({ id: `top-${day.ymd}`, at, title: "[공시] 박스오피스 1위 등극", body: `${when} 1위에 올랐어요. (전날 ${from}위)`, impact: "호재" });
-      } else if (Math.abs(from - to) >= 2) {
+      } else if (Math.abs(from - to) >= minMove) {
         out.push({
           id: `rank-${day.ymd}`,
           at,
@@ -148,6 +149,59 @@ export function debutDisclosures(releaseDate: string, openDay: number, delistIn?
     { id: "listed", at: kstAt(open, 9), title: "[공시] 신규 상장 · 개봉일 거래 시작", body: `${md(open)} 개봉과 함께 상장됐어요.`, impact: "중립" },
     ...(delistIn !== undefined ? [delistWarning(delistIn, "개봉 첫 주 안에 일별 박스오피스 10위에 들면 상장이 유지돼요.")] : []),
   ];
+}
+
+// KOPIS 공연의 상장 상태 공시: 상장 예정(개막 전), 개막일 상장, 폐막 예정, 공연 종료 지정, 상장 폐지 예고
+export function showDisclosures(s: {
+  status: MovieStatus;
+  start: string;
+  end: string;
+  openDay?: number;
+  delistIn?: number;
+  keepDays: number; // 막을 내린 뒤 거래하는 기간
+}): Disclosure[] {
+  const open = ymdOf(s.start);
+  const end = ymdOf(s.end);
+  const keep = `${Math.round(s.keepDays / 7)}주`;
+  if (s.status === "개봉 예정") {
+    return [
+      {
+        id: "prelist",
+        at: kstAt(todayYmd(), 8),
+        title: `[공시] 상장 예정 · ${md(open)} 개막일 상장 (D-${s.openDay})`,
+        body: "개막 전에는 거래할 수 없어요. 상장 예정가는 예매 순위로 정해져요.",
+        impact: "중립",
+      },
+    ];
+  }
+  const out: Disclosure[] = [];
+  const sinceOpen = open ? (Date.now() - kstAt(open, 9)) / DAY_MS : Infinity;
+  if (sinceOpen >= 0 && sinceOpen <= 14) {
+    out.push({ id: "listed", at: kstAt(open, 9), title: "[공시] 신규 상장 · 개막일 거래 시작", body: `${md(open)} 개막과 함께 상장됐어요.`, impact: "중립" });
+  }
+  // kstAt 은 미래 시각을 지금으로 자르므로 날짜끼리 직접 뺀다
+  const dayNum = (ymd: string) => Date.UTC(Number(ymd.slice(0, 4)), Number(ymd.slice(4, 6)) - 1, Number(ymd.slice(6, 8))) / DAY_MS;
+  const closeIn = end ? dayNum(end) - dayNum(todayYmd()) : undefined;
+  if (s.status === "상영 중" && closeIn !== undefined && closeIn >= 0 && closeIn <= 14) {
+    out.push({
+      id: "closing",
+      at: kstAt(addDays(end, -14), 8), // 폐막 2주 전에 안내
+      title: `[공시] 폐막 예정 안내 (${md(end)})`,
+      body: `${md(end)} 마지막 공연 뒤에는 공연 종료 종목이 되고, ${keep} 동안 거래된 뒤 상장 폐지돼요.`,
+      impact: "악재",
+    });
+  }
+  if (s.status === "상영 종료") {
+    out.push({
+      id: "ended",
+      at: kstAt(addDays(end, 1), 8),
+      title: "[공시] 공연 종료 종목 지정",
+      body: `${md(end)} 마지막 공연으로 막을 내렸어요. ${keep} 동안 거래된 뒤 상장 폐지돼요.`,
+      impact: "악재",
+    });
+    if (s.delistIn !== undefined && s.delistIn <= 14) out.push(delistWarning(s.delistIn, `막을 내린 공연은 ${keep} 뒤 상장 폐지돼요.`));
+  }
+  return out;
 }
 
 function delistWarning(days: number, body: string): Disclosure {

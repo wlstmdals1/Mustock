@@ -36,7 +36,10 @@ export interface WorkInfo {
   cast: string[];
   producer?: string; // 제작·배급사
   rating?: Rating; // 관람 등급
-  runtime?: number; // 상영 시간(분)
+  runtime?: number; // 상영·공연 시간(분)
+  age?: string; // 공연만: 관람 연령 원문 ("만 7세 이상")
+  venue?: string; // 공연만: 공연장
+  period?: string; // 공연만: 공연 기간 ("2026.08.13 ~ 2027.03.01")
   score?: number; // 관람객 평점(10점 만점, 실데이터 영화: TMDB 이용자 평점)
   openDay?: number; // 오늘 기준 개봉·개막일 (음수 = n일 전, 양수 = n일 후 예정)
   audience?: number; // 누적 관객 수
@@ -250,6 +253,12 @@ export const LISTINGS: Listing[] = RAW.map((r, i) => {
 
 export function getListing(id: string): Listing | undefined {
   return LISTINGS.find((l) => l.id === id);
+}
+
+// 화면에 보이는 상태 이름: 공연은 같은 상태를 "공연 중 / 공연 종료 / 개막 예정"으로
+export function statusText(l: Listing): string | undefined {
+  if (!l.status || l.category === "영화") return l.status;
+  return l.status.replace("상영", "공연").replace("개봉", "개막");
 }
 
 // 상장까지 남은 일수 (개봉 예정 영화는 개봉일에 상장, 그 전엔 거래 불가). 상장된 작품이면 undefined

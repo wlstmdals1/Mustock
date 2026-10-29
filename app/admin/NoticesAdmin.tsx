@@ -6,7 +6,7 @@ import { ExternalLink, RefreshCw, Trash2 } from "lucide-react";
 import { useAuth } from "@/app/lib/auth-context";
 import { useMarket } from "@/app/lib/market";
 import { timeAgo } from "@/app/lib/feed";
-import type { Disclosure } from "@/app/lib/data";
+import { statusText, type Disclosure } from "@/app/lib/data";
 import {
   ALL_LISTINGS,
   createNotice,
@@ -105,7 +105,7 @@ export function NoticesAdmin() {
             <option value={ALL_LISTINGS}>사이트 공지 (공지사항에만)</option>
             {options.map((l) => (
               <option key={l.id} value={l.id}>
-                {l.title} · {l.status ?? l.category}
+                {l.title} · {statusText(l) ?? l.category}
               </option>
             ))}
           </select>

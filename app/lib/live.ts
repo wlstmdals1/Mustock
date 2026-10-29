@@ -1,10 +1,11 @@
 // 서버 전용: 실제 작품 데이터를 종목으로 만든다.
 // - 영화: live-movies.ts (상영 중 · 상영 종료 · 개봉 예정 · 명작)
-// - KOPIS: 공연 박스오피스 (XML) → 뮤지컬/연극만 채택
+// - 공연: live-shows.ts (공연 중 · 공연 종료 · 개막 예정, KOPIS 예매 순위)
 // 키가 없거나 실패하면 빈 배열 → 라우트가 시드 종목으로 폴백.
 
-import { genHistory, hashId, LISTINGS, SIGMA, type Category, type Listing } from "./data";
-import { daysFromToday, fetchMovies, kstYmd, type RealEntry } from "./live-movies";
+import { genHistory, hashId, LISTINGS, SIGMA, type Listing } from "./data";
+import { fetchMovies, kstYmd, type RealEntry } from "./live-movies";
+import { fetchShows, SHOW_KEEP_DAYS } from "./live-shows";
 
 // 순위 → 초기가 (상위일수록 높게), 하한 20,000
 function priceFromRank(rank: number): number {
@@ -30,6 +31,32 @@ interface Pricing {
   jitter: number; // 어제 마감 대비 최대 등락 폭
 }
 
+// 공연 예매 순위 → 초기가. 공연 중인 작품이 20편이 넘어 영화보다 순위당 차이를 줄였다
+function priceFromShowRank(rank: number): number {
+  return Math.max(20000, 120000 - (rank - 1) * 4000);
+}
+
+// 공연: 영화와 같은 상태별 모델을 예매 순위로 (관객 수 집계가 없다)
+function showPricing(e: RealEntry, sigma: number): Pricing {
+  if (e.status === "상영 종료") {
+    const fresh = (e.delistIn ?? 0) / SHOW_KEEP_DAYS; // 막 내린 다음 날 1 → 상장 폐지 직전 0
+    return {
+      base: Math.round((priceFromShowRank(e.bestRank ?? 15) * (0.6 + 0.25 * fresh)) / 100) * 100,
+      sigma: sigma * (0.35 + 0.65 * fresh),
+      bias: -0.0003 * fresh,
+      booking: 0.2 + 1.3 * fresh,
+      jitter: 0.01 + 0.03 * fresh,
+    };
+  }
+  if (e.status === "개봉 예정") {
+    const rank = e.bestRank ?? 10;
+    return { base: priceFromShowRank(rank), sigma: sigma * 1.6, bias: 0.0002, booking: Math.max(0.5, 8 - rank), jitter: 0.06 };
+  }
+  // 이번 주 예매 순위에 없는 공연 중 작품은 예전 최고 순위보다 한참 아래로
+  const rank = e.rank ?? (e.bestRank ?? 15) + 10;
+  return { base: priceFromShowRank(rank), sigma, bias: rankToBias(rank) * 0.5, booking: Math.max(0.3, 13 - rank * 0.6), jitter: 0.06 };
+}
+
 // 상태별 가격 모델:
 //   상영 중  = 순위가 방향을 정하는 성장주
 //   상영 종료 = 막 내려간 직후엔 출렁이다가 8주에 걸쳐 차분해진다
@@ -37,6 +64,7 @@ interface Pricing {
 //   개봉 예정 = 기대감으로 크게 출렁이는 테마주
 function pricing(e: RealEntry): Pricing {
   const sigma = SIGMA[e.category];
+  if (e.source === "KOPIS") return showPricing(e, sigma);
   if (e.status === "상영 종료") {
     const fresh = Math.max(0, 1 - ((e.weeksOff ?? 1) - 1) / 8); // 지난주 1 → 9주 전 0
     return {
@@ -72,60 +100,11 @@ const TICKER_PREFIX: Record<string, string> = {
   "명작": "C",
   "개봉 예정": "U",
 };
-
-function pick(block: string, tag: string): string | null {
-  const m = block.match(new RegExp(`<${tag}>([\\s\\S]*?)</${tag}>`));
-  if (!m) return null;
-  return m[1].replace(/<!\[CDATA\[([\s\S]*?)\]\]>/, "$1").trim();
-}
-
-// KOPIS 포스터는 "/upload/..." 처럼 사이트 경로로 오기도 하고, http 로 오기도 한다 → https 절대 주소로
-function kopisPoster(raw: string | null): string | undefined {
-  if (!raw) return undefined;
-  if (raw.startsWith("/")) return `https://www.kopis.or.kr${raw}`;
-  return raw.replace(/^http:\/\//, "https://");
-}
-
-function kopisCategory(cate: string): Category | null {
-  if (cate.includes("뮤지컬")) return "뮤지컬";
-  if (cate.includes("연극")) return "연극";
-  return null;
-}
-
-async function fetchKopis(dt: string): Promise<RealEntry[]> {
-  const key = process.env.KOPIS_API_KEY;
-  if (!key) return [];
-  try {
-    const url = `https://www.kopis.or.kr/openApi/restful/boxoffice?service=${key}&ststype=day&date=${dt}`;
-    const res = await fetch(url, { next: { revalidate: 3600 } });
-    if (!res.ok) return [];
-    const xml = await res.text();
-    const blocks = xml.match(/<boxof>[\s\S]*?<\/boxof>/g) ?? [];
-    const out: RealEntry[] = [];
-    for (const b of blocks) {
-      const title = pick(b, "prfnm");
-      const rnum = pick(b, "rnum");
-      const cate = pick(b, "cate") ?? "";
-      const area = pick(b, "area") ?? "";
-      const period = pick(b, "prfpd") ?? ""; // "2024.01.01~2024.03.31"
-      const category = kopisCategory(cate);
-      if (title && rnum && category) {
-        out.push({
-          title,
-          rank: Number(rnum),
-          category,
-          source: "KOPIS",
-          info: `${cate} 박스오피스 ${rnum}위${area ? ` · ${area}` : ""}`,
-          openDay: daysFromToday(period),
-          poster: kopisPoster(pick(b, "poster")),
-        });
-      }
-    }
-    return out;
-  } catch {
-    return [];
-  }
-}
+// 공연은 분야·상태마다 따로: 뮤지컬 P·Q·R, 연극 D·F·G (공연 중·공연 종료·개막 예정)
+const SHOW_TICKER_PREFIX: Record<string, Record<string, string>> = {
+  뮤지컬: { "상영 중": "P", "상영 종료": "Q", "개봉 예정": "R" },
+  연극: { "상영 중": "D", "상영 종료": "F", "개봉 예정": "G" },
+};
 
 // seq = 같은 상태 안에서의 순번 (종목 코드용)
 function toListing(e: RealEntry, seq: number): Listing {
@@ -138,10 +117,14 @@ function toListing(e: RealEntry, seq: number): Listing {
   // 상장 전(개봉 예정)에는 거래가 없으니 가격이 움직인 기록도 없다 → 상장 예정가로 평평하게
   const preListed = e.status === "개봉 예정";
   const jitter = preListed ? 0 : ((seed % 100) / 100 - 0.5) * p.jitter;
-  const prefix = e.category === "영화" ? TICKER_PREFIX[e.status ?? "상영 중"] : "P";
+  const movie = e.category === "영화";
+  const prefix = movie ? TICKER_PREFIX[e.status ?? "상영 중"] : SHOW_TICKER_PREFIX[e.category][e.status ?? "상영 중"];
+  // 대학로·오픈런 연극 = 재관람 관객이 지키는 마니아 연극
+  const mania = e.category === "연극" && e.detail?.genres?.some((g) => g === "대학로" || g === "오픈런");
   return {
     id,
-    ticker: `${prefix}${String(e.rank ?? seq).padStart(2, "0")}`,
+    // 공연은 순위 없이 이어지는 작품(공연 종료 등)이 섞여 있어 순번으로
+    ticker: `${prefix}${String(movie ? (e.rank ?? seq) : seq).padStart(2, "0")}`,
     title: e.title,
     category: e.category,
     basePrice: p.base,
@@ -159,7 +142,10 @@ function toListing(e: RealEntry, seq: number): Listing {
       revenue: e.revenue,
       ...e.detail,
       booking: p.booking,
-      tags: (e.rank !== undefined && e.rank <= 3) || (e.status === "개봉 예정" && seq <= 2) ? ["화제"] : [],
+      tags: [
+        ...((e.rank !== undefined && e.rank <= 3) || (e.status === "개봉 예정" && seq <= 2) ? (["화제"] as const) : []),
+        ...(mania ? (["마니아"] as const) : []),
+      ],
       news: [e.info],
     },
     rank: e.rank,
@@ -174,15 +160,15 @@ function toListing(e: RealEntry, seq: number): Listing {
 
 export async function getLiveListings(): Promise<Listing[]> {
   const dt = kstYmd(1); // 박스오피스는 전일 집계
-  const [movies, kopis] = await Promise.all([fetchMovies(dt), fetchKopis(dt)]);
-  const real = [...movies, ...kopis];
+  const [movies, shows] = await Promise.all([fetchMovies(dt), fetchShows(dt)]);
+  const real = [...movies, ...shows];
   if (real.length === 0) return [];
   // 중복 제목 제거, 상태별 순번 매기기
   const seen = new Set<string>();
   const seqs = new Map<string, number>();
   const out: Listing[] = [];
   for (const e of real) {
-    const group = e.status ?? e.source;
+    const group = `${e.category}|${e.status ?? e.source}`;
     const seq = (seqs.get(group) ?? 0) + 1;
     const l = toListing(e, seq);
     if (seen.has(l.id)) continue;

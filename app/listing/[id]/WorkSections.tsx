@@ -63,7 +63,8 @@ function InfoTab({ l, live }: { l: Listing; live: Live }) {
           )}
         </Stat>
         <Stat label="예매율">{i.booking !== undefined ? `${i.booking.toFixed(1)}%` : "-"}</Stat>
-        <Stat label="관람 등급">{i.rating ? RATING_LABEL[i.rating] : "-"}</Stat>
+        {/* 공연은 "만 7세 이상"처럼 연령이 제각각이라 원문 그대로 */}
+        <Stat label={i.age ? "관람 연령" : "관람 등급"}>{i.age ?? (i.rating ? RATING_LABEL[i.rating] : "-")}</Stat>
       </div>
 
       <div>
@@ -90,11 +91,13 @@ function InfoTab({ l, live }: { l: Listing; live: Live }) {
       </div>
 
       <dl className="grid grid-cols-2 gap-x-4 gap-y-3 text-sm">
-        <Info label="감독·연출" value={i.director} />
+        <Info label={l.source === "KOPIS" ? "창작진" : "감독·연출"} value={i.director} />
         <Info label="제작·배급" value={i.producer !== "미정" ? i.producer : undefined} />
         <Info label="장르" value={i.genres.join(", ")} />
         <Info label="개봉·개막" value={openLabel(l)} />
-        <Info label="상영 시간" value={i.runtime ? `${i.runtime}분` : undefined} />
+        <Info label={l.category === "영화" ? "상영 시간" : "공연 시간"} value={i.runtime ? `${i.runtime}분` : undefined} />
+        <Info label="공연장" value={i.venue} />
+        <Info label="공연 기간" value={i.period} />
         <Info label={<Term k="ticker" align="left" />} value={l.ticker} />
         <Info label={<Term k="shares" align="left" />} value={`${groupDigits(l.sharesTotal)}주`} />
         <Info label={<Term k="prevClose" align="left" />} value={won(live.prevClose)} />
@@ -104,8 +107,10 @@ function InfoTab({ l, live }: { l: Listing; live: Live }) {
           ? "작품 정보는 KOBIS, 줄거리·평점은 TMDB 이용자 평가(10표 이상일 때)예요. 예매율은 흥행 순위·상영 상태로 어림한 모의 값이에요."
           : l.source === "TMDB"
             ? "작품 정보·줄거리·평점은 TMDB(평점은 10표 이상일 때)예요. 예매율은 기대 인기도로 어림한 모의 값이에요."
-            : l.source
-              ? "예매율은 박스오피스 순위로 어림한 모의 값이에요."
+            : l.source === "KOPIS"
+              ? "작품 정보는 KOPIS(공연예술통합전산망)예요. 공연은 공식 평점이 없어 비워 두고, 예매율은 예매 순위로 어림한 모의 값이에요."
+              : l.source
+                ? "예매율은 박스오피스 순위로 어림한 모의 값이에요."
               : "평점·예매율은 모의 데이터예요."}
       </p>
     </div>

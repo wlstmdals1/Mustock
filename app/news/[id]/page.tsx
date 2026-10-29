@@ -29,11 +29,12 @@ export default async function NewsArticlePage({ params }: PageProps<"/news/[id]"
   const facts: [string, string | undefined][] = !l ? [] : [
     ["분야", [l.info.origin, l.category].filter(Boolean).join(" ")],
     ["장르", l.info.genres.join(", ") || undefined],
-    ["감독·연출", l.info.director],
+    [l.source === "KOPIS" ? "창작진" : "감독·연출", l.info.director],
     ["출연", l.info.cast.join(", ") || undefined],
     ["제작·배급", l.info.producer !== "미정" ? l.info.producer : undefined],
-    ["관람 등급", l.info.rating && RATING_LABEL[l.info.rating]],
+    l.info.age ? ["관람 연령", l.info.age] : ["관람 등급", l.info.rating && RATING_LABEL[l.info.rating]],
     ["개봉·개막", openLabel(l) !== "-" ? openLabel(l) : undefined],
+    ["공연장", l.info.venue],
   ];
 
   return (

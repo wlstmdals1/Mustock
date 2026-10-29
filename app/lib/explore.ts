@@ -1,6 +1,6 @@
 // 작품 탐색 규칙: 테마 큐레이션, 상세 필터, 검색. 화면과 분리된 순수 함수 모음.
 
-import { daysToListing, type Listing, type Rating } from "./data";
+import { daysToListing, statusText, type Listing, type Rating } from "./data";
 import type { Live } from "./market";
 
 // ── 상태·표시 ──────────────────────────────────────────
@@ -9,15 +9,14 @@ export function isUpcoming(l: Listing): boolean {
   return (l.info.openDay ?? 0) > 0;
 }
 
-// 영화 상태가 정해진 실데이터는 그 상태로, 샘플 작품은 개봉일로 판단
-const isShowing = (l: Listing) =>
-  l.category === "영화" && (l.status ? l.status === "상영 중" : !isUpcoming(l));
+// 지금 극장·무대에서 볼 수 있는 작품. 상태가 정해진 실데이터는 그 상태로, 샘플 작품은 개봉·개막일로 판단
+const isShowing = (l: Listing) => (l.status ? l.status === "상영 중" : !isUpcoming(l));
 
-// 목록의 작은 상태 글씨: "상장 D-9" / "상영 종료" / "명작" (상영 중·공연은 없음)
+// 목록의 작은 상태 글씨: "상장 D-9" / "상영 종료" / "공연 종료" / "명작" (상영 중·공연 중은 없음)
 export function statusLabel(l: Listing): string | undefined {
   const dday = daysToListing(l);
   if (dday !== undefined) return `상장 D-${dday}`;
-  return l.status && l.status !== "상영 중" ? l.status : undefined;
+  return l.status && l.status !== "상영 중" ? statusText(l) : undefined;
 }
 
 // "D-9" / "개봉 41일째" / "개막 6일째" / 1년 넘은 작품은 "2014년 개봉"
@@ -73,20 +72,20 @@ export const THEMES: Theme[] = [
   { key: "all", label: "전체 작품", desc: "지금 거래할 수 있는 모든 작품", match: () => true },
   {
     key: "now",
-    label: "현재 상영작",
-    desc: "극장에서 지금 만날 수 있는 영화",
+    label: "현재 상영·공연작",
+    desc: "극장·무대에서 지금 만날 수 있는 작품",
     match: isShowing,
   },
   {
     key: "upcoming",
-    label: "개봉 예정작",
-    desc: "개봉일에 상장하는 기대작 (그 전엔 거래 불가)",
+    label: "개봉·개막 예정작",
+    desc: "개봉·개막일에 상장하는 기대작 (그 전엔 거래 불가)",
     match: isUpcoming,
   },
   {
     key: "ended",
-    label: "상영 종료작",
-    desc: "극장에서 내려와 서서히 차분해지는 영화",
+    label: "상영·공연 종료작",
+    desc: "극장·무대에서 내려와 서서히 차분해지는 작품",
     match: (l) => l.status === "상영 종료",
   },
   {
@@ -106,6 +105,7 @@ export const THEMES: Theme[] = [
     label: "천만 관객 도전작",
     desc: "누적 300만 관객을 넘어 천만을 향해 가는 영화",
     match: (l) =>
+      l.category === "영화" &&
       isShowing(l) &&
       (l.info.audience ?? 0) >= 3_000_000 &&
       (l.info.audience ?? 0) < TEN_MILLION,
