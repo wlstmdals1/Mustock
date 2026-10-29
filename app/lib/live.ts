@@ -9,7 +9,9 @@ import { SHOCK_FADE_HOURS } from "./impact";
 import { newsFor } from "./naver-news";
 import { fetchMovies, kstYmd, manualMovie, type RealEntry } from "./live-movies";
 import { fetchShows, manualShow, showKeepDays } from "./live-shows";
-import { loadManual } from "./manual-server";
+import { unstable_cache } from "next/cache";
+import { PHASE_PRODUCTION_BUILD } from "next/constants";
+import { loadManual, MANUAL_TAG } from "./manual-server";
 import { loadTrades } from "./trades-server";
 
 // 순위 → 초기가 (상위일수록 높게), 하한 20,000
@@ -217,8 +219,29 @@ async function attachNewsImpacts(listings: Listing[]): Promise<void> {
   await Promise.all(Array.from({ length: NEWS_CONCURRENCY }, worker));
 }
 
-// 지금 사이트에 보이는 작품: 실데이터가 있으면 실데이터, 없으면 시드 작품
+// 실데이터 목록은 1시간 저장해 두고 모든 화면이 같이 쓴다.
+// 하나도 못 받으면(KOBIS·KOPIS 장애) 던져서 저장하지 않는다 → 직전에 저장된 정상 목록을 계속 쓰고, 다음 요청 때 다시 시도한다.
+// 관리자가 직접 상장·상장 폐지를 바꾸면 MANUAL_TAG 로 바로 비운다 (/api/admin/refresh)
+const cachedLiveListings = unstable_cache(
+  async () => {
+    const listings = await getLiveListings();
+    if (listings.length === 0) throw new Error("실데이터를 받지 못했어요");
+    return listings;
+  },
+  ["live-listings"],
+  { revalidate: 3600, tags: [MANUAL_TAG] }
+);
+
+// 실데이터 키가 있는지 (없으면 처음부터 시드 작품으로 운영)
+export const liveConfigured = Boolean(process.env.KOBIS_API_KEY || process.env.KOPIS_API_KEY);
+
+// 지금 사이트에 보이는 작품: 실데이터가 있으면 실데이터, 없으면 시드 작품.
+// 배포(빌드) 중에는 외부 API 를 부르지 않는다 — 빌드 때 요청 수백 건이 한꺼번에 나가 거절당하고 시드 목록이 저장된 적이 있다
 export async function currentListings(): Promise<{ live: boolean; listings: Listing[] }> {
-  const live = await getLiveListings();
-  return live.length > 0 ? { live: true, listings: live } : { live: false, listings: LISTINGS };
+  if (!liveConfigured || process.env.NEXT_PHASE === PHASE_PRODUCTION_BUILD) return { live: false, listings: LISTINGS };
+  try {
+    return { live: true, listings: await cachedLiveListings() };
+  } catch {
+    return { live: false, listings: LISTINGS };
+  }
 }

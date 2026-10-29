@@ -12,6 +12,7 @@ import { realListingId, type Category, type MovieStatus, type TradeActivity, typ
 import { boxOfficeDisclosures, keptDisclosure, manualDisclosure, showDisclosures, type DayChart } from "./disclosures";
 import { daysFromToday, kstYmd, type RealEntry } from "./live-movies";
 import type { ManualAdd } from "./manual-server";
+import { politeFetch } from "./fetch-limit";
 
 const KOPIS = "https://kopis.or.kr/openApi/restful";
 const DAY = 86400;
@@ -69,10 +70,11 @@ function pick(block: string, tag: string): string | null {
   );
 }
 
+// KOPIS 는 동시에 2건까지만 (fetch-limit.ts)
 async function getXml(url: string, revalidate: number): Promise<string> {
   try {
-    const res = await fetch(url, { next: { revalidate } });
-    return res.ok ? await res.text() : "";
+    const res = await politeFetch(url, { next: { revalidate } });
+    return res?.ok ? await res.text() : "";
   } catch {
     return "";
   }

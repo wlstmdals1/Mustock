@@ -1,0 +1,47 @@
+// 서버 전용: 공공 API(KOPIS·KOBIS) 요청을 한 번에 몇 건씩만 보내고, 거절되면 잠깐 쉬었다 다시 보낸다.
+// KOPIS 는 같은 키로 3건 이상이 동시에 오면 400 Bad Request 로 거절한다 — 캐시가 빈 배포 직후에 요청 수백 건이
+// 한꺼번에 나가 공연 목록이 통째로 비고 시드 작품이 보인 적이 있다. (저장된 응답은 Next 캐시가 바로 돌려줘서 금방 지나간다)
+
+const LIMITS: Record<string, number> = {
+  "kopis.or.kr": 2,
+  "www.kobis.or.kr": 3,
+};
+const TRIES = 3;
+const BACKOFF_MS = 500;
+
+const slots = new Map<string, { active: number; waiting: (() => void)[] }>();
+
+async function acquire(host: string, max: number): Promise<void> {
+  const s = slots.get(host) ?? { active: 0, waiting: [] };
+  slots.set(host, s);
+  if (s.active >= max) await new Promise<void>((r) => s.waiting.push(r));
+  s.active++;
+}
+
+function release(host: string): void {
+  const s = slots.get(host)!;
+  s.active--;
+  s.waiting.shift()?.();
+}
+
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+// 실패하면(연결 끊김·거절·서버 오류) 최대 TRIES 번까지. 끝내 못 받으면 null
+export async function politeFetch(url: string, init?: RequestInit): Promise<Response | null> {
+  const host = new URL(url).host;
+  const max = LIMITS[host];
+  for (let attempt = 0; attempt < TRIES; attempt++) {
+    if (attempt) await sleep(BACKOFF_MS * attempt);
+    if (max) await acquire(host, max);
+    try {
+      const res = await fetch(url, init);
+      // 400(동시 요청 거절)·429·5xx 는 다시, 그 밖의 실패는 다시 보내도 같다
+      if (res.ok || (res.status !== 400 && res.status !== 429 && res.status < 500)) return res;
+    } catch {
+      // 연결이 끊겼다 → 다시
+    } finally {
+      if (max) release(host);
+    }
+  }
+  return null;
+}

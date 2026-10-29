@@ -25,6 +25,7 @@ import {
   type DayChart,
 } from "./disclosures";
 import type { ManualAdd } from "./manual-server";
+import { politeFetch } from "./fetch-limit";
 
 const KOBIS = "https://www.kobis.or.kr/kobisopenapi/webservice/rest";
 const TMDB = "https://api.themoviedb.org/3";
@@ -121,13 +122,22 @@ const CLASSICS: { movieCd: string; title: string; openDt: string; audience: numb
 
 // ── KOBIS ──────────────────────────────────────────────
 
+// KOBIS 는 동시에 3건까지만 (fetch-limit.ts).
+// KOBIS 는 하루 이용량을 넘기면 정상(200) 응답에 오류(faultInfo)를 담아 보내서 그대로 캐시에 저장된다 (주간 순위는 7일까지).
+// 저장된 값이 그 오류면 저장 없이 한 번 더 받아 본다 — 이용량이 풀린 뒤에는 이걸로 바로 정상 값을 쓰고, 캐시도 기한이 지나면 새로 바뀐다
 async function getJson(url: string, revalidate: number): Promise<unknown> {
-  try {
-    const res = await fetch(url, { next: { revalidate } });
-    return res.ok ? await res.json() : null;
-  } catch {
-    return null;
-  }
+  const read = async (init: RequestInit) => {
+    try {
+      const res = await politeFetch(url, init);
+      return res?.ok ? ((await res.json()) as { faultInfo?: unknown } | null) : null;
+    } catch {
+      return null;
+    }
+  };
+  const json = await read({ next: { revalidate } });
+  if (!json?.faultInfo) return json;
+  const again = await read({ cache: "no-store" });
+  return again?.faultInfo ? null : again;
 }
 
 interface BoxOfficeRow {
