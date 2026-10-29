@@ -16,9 +16,11 @@ const KOPIS = "https://kopis.or.kr/openApi/restful";
 const DAY = 86400;
 
 // 분야별 상장 수: 예매 상위 몇 위까지를 "상위권"으로 볼지, 개막 예정 몇 편을 미리 보여 줄지
-const SHOW_RULES: { category: Category; code: string; top: number; upcoming: number }[] = [
-  { category: "뮤지컬", code: "GGGA", top: 15, upcoming: 6 },
-  { category: "연극", code: "AAAA", top: 10, upcoming: 4 },
+// areas: 예매 순위를 받을 지역 ("" = 전국). KOPIS 는 한 번에 50위까지만 주므로, 뮤지컬은 주요 지역 순위를 이어 붙여
+// 더 많은 작품을 찾는다 (전국 순위가 먼저, 그다음 지역 순위 — 같은 작품은 한 번만)
+const SHOW_RULES: { category: Category; code: string; top: number; upcoming: number; areas: string[] }[] = [
+  { category: "뮤지컬", code: "GGGA", top: 40, upcoming: 15, areas: ["", "11", "41", "26", "27", "28", "30"] }, // 전국·서울·경기·부산·대구·인천·대전
+  { category: "연극", code: "AAAA", top: 10, upcoming: 4, areas: [""] },
 ];
 // 막을 내린 뒤 공연 종료 종목으로 거래하는 기간: 상위권에서 가장 높았던 순위에 따라 (영화의 관객 수 기준처럼)
 //   1~3위 12주, 4~10위 8주, 그 아래 4주. 바꾸면 ListingShell 의 상장 폐지 안내 문구도 같이
@@ -91,12 +93,13 @@ function cleanTitle(t: string): string {
     .trim();
 }
 
-// 뮤지컬 분류에 섞여 오는 콘서트·음악회는 뺀다
-const NOT_A_SHOW = /콘서트|음악회|갈라|페스티벌/;
+// 뮤지컬 분류에 섞여 오는 콘서트·음악회·축제 행사는 뺀다
+const NOT_A_SHOW = /콘서트|음악회|갈라|페스티벌|축제|연극제/;
 
 // 기간 순위 (stdate~eddate). 결과는 순위순
-async function boxOffice(key: string, code: string, from: string, to: string, revalidate: number): Promise<BoxRow[]> {
-  const xml = await getXml(`${KOPIS}/boxoffice?service=${key}&stdate=${from}&eddate=${to}&catecode=${code}`, revalidate);
+async function boxOffice(key: string, code: string, from: string, to: string, revalidate: number, area = ""): Promise<BoxRow[]> {
+  const where = area ? `&area=${area}` : "";
+  const xml = await getXml(`${KOPIS}/boxoffice?service=${key}&stdate=${from}&eddate=${to}&catecode=${code}${where}`, revalidate);
   const blocks = xml.match(/<boxof>[\s\S]*?<\/boxof>/g) ?? [];
   return blocks.flatMap((b) => {
     const id = pick(b, "mt20id");
@@ -228,7 +231,8 @@ export async function fetchShows(dt: string, activity = new Map<string, TradeAct
   const lists = await Promise.all(
     SHOW_RULES.map(async (s) => {
       const [week, weeks, days] = await Promise.all([
-        boxOffice(key, s.code, kstYmd(7), dt, 3600),
+        // 최근 7일 예매 순위: 전국 → 지역 순서로 이어 붙인다 (같은 작품은 아래에서 한 번만 센다)
+        Promise.all(s.areas.map((area) => boxOffice(key, s.code, kstYmd(7), dt, 3600, area))).then((charts) => charts.flat()),
         Promise.all(Array.from({ length: SCAN_WEEKS }, (_, i) => boxOffice(key, s.code, ...pastWeek(i), 7 * DAY))),
         // 공시용 일별 순위: 어제는 1시간, 지난날은 하루 캐시
         Promise.all(
