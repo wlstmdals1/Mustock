@@ -55,6 +55,16 @@ export function subscribeNotices(
   return onSnapshot(q, (s) => onData(s.docs.map(toNotice).sort((a, b) => b.at - a.at)), onError);
 }
 
+// 작품을 고른 최근 공시 전체 (실시간) — 시세에 공시 효과를 반영하는 데 쓴다
+export function subscribeRecentNotices(onData: (notices: Notice[]) => void): () => void {
+  const q = query(collection(firestore(), NOTICES), orderBy("createdAt", "desc"), limit(50));
+  return onSnapshot(
+    q,
+    (s) => onData(s.docs.map(toNotice).filter((n) => n.listingId !== ALL_LISTINGS)),
+    () => onData([])
+  );
+}
+
 export async function createNotice(
   author: string,
   n: { listingId: string; title: string; body: string; impact: Disclosure["impact"] }

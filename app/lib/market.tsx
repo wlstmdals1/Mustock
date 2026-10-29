@@ -13,7 +13,9 @@ import {
 import { doc, onSnapshot, serverTimestamp, setDoc } from "firebase/firestore";
 import { useAuth } from "./auth-context";
 import { daysToListing, LISTINGS, mulberry32, SEED_CASH, type Listing } from "./data";
-import { firestore, PORTFOLIOS } from "./firebase";
+import { firebaseConfigured, firestore, PORTFOLIOS } from "./firebase";
+import { shockOf, withNews } from "./impact";
+import { subscribeRecentNotices, type Notice } from "./notices";
 import {
   cancelOrder as cancelInLedger,
   matchOrders,
@@ -245,6 +247,58 @@ export function MarketProvider({ children }: { children: ReactNode }) {
     setLedger(next);
   }, []);
 
+  // 공시 효과: 서버에서 받은 작품(raw)에 자동 공시·관리자 공시의 충격을 반영해 시세를 새로 만든다 (impact.ts)
+  const rawListingsRef = useRef<Listing[] | null>(null); // 실데이터를 받기 전에는 null (시드 작품엔 공시가 없다)
+  const noticesRef = useRef<Notice[]>([]); // 작품을 고른 최근 관리자 공시
+  const appliedNoticesRef = useRef<Set<string>>(new Set()); // 지금 시세에 반영한 관리자 공시
+  const appliedAtRef = useRef(0); // 마지막으로 시세를 새로 만든 시각
+
+  const applyListings = useCallback(
+    (raw: Listing[]) => {
+      const now = Date.now();
+      const adjusted = raw.map((l) => withNews(l, noticesRef.current, now));
+      appliedNoticesRef.current = new Set(noticesRef.current.map((n) => n.id));
+      appliedAtRef.current = now;
+      listingsRef.current = adjusted;
+      setListings(adjusted);
+      commitLives(buildLives(adjusted));
+    },
+    [commitLives]
+  );
+
+  // 관리자 공시 (실시간): 새로 올라온 공시는 그 자리에서 가치를 움직이고,
+  // 처음 받아 온 지난 공시들은 작품 시세를 다시 만들 때 같이 반영한다
+  useEffect(() => {
+    if (!firebaseConfigured) return;
+    return subscribeRecentNotices((notices) => {
+      noticesRef.current = notices;
+      const raw = rawListingsRef.current;
+      const fresh = notices.filter((n) => !appliedNoticesRef.current.has(n.id));
+      if (!raw || fresh.length === 0) return; // 실데이터를 받을 때 같이 반영된다
+      if (fresh.some((n) => n.at < appliedAtRef.current)) {
+        applyListings(raw);
+        return;
+      }
+      const now = Date.now();
+      const next = { ...livesRef.current };
+      for (const n of fresh) {
+        appliedNoticesRef.current.add(n.id);
+        const l = listingsRef.current.find((x) => x.id === n.listingId);
+        const cur = next[n.listingId];
+        const shock = shockOf(n, true);
+        if (!l || !cur || shock === 0 || daysToListing(l) !== undefined) continue;
+        const price = Math.round(cur.price * (1 + shock));
+        next[n.listingId] = {
+          ...cur,
+          price,
+          history: cur.history.concat(price),
+          minutes: addToMinute(cur.minutes ?? [], now, price, 0),
+        };
+      }
+      commitLives(next);
+    });
+  }, [applyListings, commitLives]);
+
   // 실데이터로 방향이 정해진 종목 맵
   const fundamentals = useMemo(() => {
     const out: Record<string, Fundamental> = {};
@@ -268,10 +322,9 @@ export function MarketProvider({ children }: { children: ReactNode }) {
           listings: Listing[];
         };
         if (!alive || !json.listings?.length) return;
-        listingsRef.current = json.listings;
-        setListings(json.listings);
+        rawListingsRef.current = json.listings;
+        applyListings(json.listings);
         setLive(Boolean(json.live));
-        commitLives(buildLives(json.listings));
         const biases: Record<string, number> = {};
         for (const l of json.listings) if (l.bias) biases[l.id] = l.bias;
         biasRef.current = biases;
@@ -286,7 +339,7 @@ export function MarketProvider({ children }: { children: ReactNode }) {
       alive = false;
       clearInterval(t);
     };
-  }, [commitLives]);
+  }, [applyListings]);
 
   // 포트폴리오: 로그인한 계정(게스트 포함)마다 Firestore 의 portfolios/{uid} 문서에 저장한다.
   // 로그인 전에는 저장하지 않는 빈 포트폴리오. 불러오기에 실패하면 서버의 기록을 덮어쓰지 않도록 저장도 멈춘다.

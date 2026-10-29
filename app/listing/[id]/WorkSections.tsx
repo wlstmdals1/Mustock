@@ -9,6 +9,7 @@ import type { Listing } from "@/app/lib/data";
 import { useMarket, type Live } from "@/app/lib/market";
 import { openLabel, RATING_LABEL, TEN_MILLION } from "@/app/lib/explore";
 import { agoText, newsFor, newsLinkItems, noticeItems, type Impact } from "@/app/lib/feed";
+import { SHOCK_FADE_HOURS } from "@/app/lib/impact";
 import { subscribeNotices, type Notice } from "@/app/lib/notices";
 import { firebaseConfigured } from "@/app/lib/firebase";
 import type { NewsLink } from "@/app/lib/naver-news";
@@ -336,6 +337,16 @@ function NewsTab({ l, live }: { l: Listing; live: Live }) {
                 <span className={`rounded px-1.5 py-0.5 font-semibold ${IMPACT_CLASS[n.impact]}`}>
                   {n.impact}
                 </span>
+                {/* 가치에 반영 중인 공시: 나온 순간의 충격 (사흘에 걸쳐 사라진다) */}
+                {n.shock && n.hoursAgo < SHOCK_FADE_HOURS ? (
+                  <span
+                    title={`공시가 나온 순간 가치가 ${n.shock > 0 ? "올랐어요" : "내렸어요"}. 효과는 ${SHOCK_FADE_HOURS / 24}일에 걸쳐 서서히 사라져요.`}
+                    className={`whitespace-nowrap font-semibold tabular-nums ${n.shock > 0 ? "text-red-600" : "text-blue-600"}`}
+                  >
+                    가치 {n.shock > 0 ? "▲" : "▼"}
+                    {Math.round(Math.abs(n.shock) * 100)}%
+                  </span>
+                ) : null}
                 {n.source && <span className="truncate text-muted">{n.source}</span>}
                 <span className="ml-auto shrink-0 text-muted">{agoText(n.hoursAgo)}</span>
               </div>

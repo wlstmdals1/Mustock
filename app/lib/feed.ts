@@ -6,6 +6,7 @@ import { mulberry32, type Listing } from "./data";
 import type { Live } from "./market";
 import type { NewsLink } from "./naver-news";
 import type { Notice } from "./data";
+import { shockOf } from "./impact";
 
 // ── 뉴스·공시 ──────────────────────────────────────────
 
@@ -22,6 +23,7 @@ export interface NewsItem {
   at?: number; // 실데이터 공시·실제 뉴스의 시각(ms)
   url?: string; // 실제 뉴스: 언론사 원문
   source?: string; // 실제 뉴스: 언론사 주소
+  shock?: number; // 공시: 나온 순간 가치에 준 충격 (impact.ts)
 }
 
 function classify(text: string): NewsKind {
@@ -67,6 +69,7 @@ export function newsFor(l: Listing, live: Live): NewsItem[] {
       impact: d.impact,
       hoursAgo: Math.max(0, Math.floor((Date.now() - d.at) / 3600000)),
       at: d.at,
+      shock: shockOf(d),
     });
   }
 
@@ -132,6 +135,7 @@ export function noticeItems(notices: Notice[]): NewsItem[] {
     hoursAgo: Math.max(0, Math.floor((Date.now() - n.at) / 3600000)),
     at: n.at,
     source: "운영자",
+    shock: shockOf(n, true),
   }));
 }
 
