@@ -195,7 +195,7 @@ export default function MovieDashboard() {
                   <ColHead main="등락률" />
                   <ColHead main="예매율" sub="거래대금" />
                   <ColHead main="누적매출" sub="시가총액" />
-                  <th className="py-3 pl-6 text-left font-medium">
+                  <th className="whitespace-nowrap py-3 pl-6 text-left font-medium">
                     장르<span className="ml-1 text-[11px] opacity-70">산업</span>
                   </th>
                 </tr>
@@ -233,7 +233,8 @@ export default function MovieDashboard() {
                         <Link
                           href={`/listing/${l.id}`}
                           onClick={(e) => e.stopPropagation()}
-                          className="group/title flex w-fit max-w-full items-center gap-3"
+                          // 긴 부제목(출연진)이 작품명 칸을 넓혀 장르 칸을 밀어내지 않게 폭을 묶고 말줄임
+                          className="group/title flex w-fit max-w-[300px] items-center gap-3"
                         >
                           <PosterThumb l={l} />
                           <div className="min-w-0">
@@ -256,7 +257,8 @@ export default function MovieDashboard() {
                         {l.info.booking !== undefined ? `${l.info.booking.toFixed(1)}%` : "-"}
                       </td>
                       <td className="py-3 text-right tabular-nums">{revenueText(revenueOf(l))}</td>
-                      <td className="rounded-r-xl py-3 pl-6 text-sm text-muted">
+                      {/* 한글은 글자마다 줄이 바뀔 수 있어서, 표가 좁아지면 이 칸이 한 글자 폭까지 줄어 세로로 쌓였다 */}
+                      <td className="whitespace-nowrap rounded-r-xl py-3 pl-6 text-sm text-muted">
                         {l.info.genres.slice(0, 2).join("·") || "-"}
                       </td>
                     </tr>
