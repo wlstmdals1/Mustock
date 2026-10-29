@@ -19,6 +19,7 @@ const NAV = [
   { href: "/news", label: "작품 소식" },
   { href: "/explore", label: "작품 둘러보기" },
   { href: "/portfolio", label: "내 계좌" },
+  { href: "/ranking", label: "랭킹" },
 ];
 
 export function Header() {

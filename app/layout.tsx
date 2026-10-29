@@ -4,6 +4,7 @@ import { MarketProvider } from "./lib/market";
 import { AuthProvider } from "./lib/auth-context";
 import { Header } from "./components/Header";
 import { FillToast } from "./components/FillToast";
+import { RankingSync } from "./components/RankingSync";
 import { Footer } from "./components/Footer";
 import { SideDock } from "./components/SideDock";
 import { themeInitScript } from "./theme-toggle";
@@ -61,6 +62,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             <div className="@container flex min-w-0 flex-1 flex-col">{children}</div>
             <Footer />
             <FillToast />
+            <RankingSync />
             <SideDock />
           </MarketProvider>
         </AuthProvider>

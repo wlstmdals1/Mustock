@@ -1,0 +1,249 @@
+"use client";
+
+import { useState } from "react";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { Medal, RefreshCw, Trophy } from "lucide-react";
+import { useAuth } from "@/app/lib/auth-context";
+import { usePortfolioTotals } from "@/app/lib/market";
+import { leaveRanking, NAME_MAX, periodReturn, saveRanking, useMyRanking, useRankings, type Period } from "@/app/lib/ranking";
+import { compactWon, pct } from "@/app/lib/format";
+
+const PERIODS: { key: Period; label: string; desc: string }[] = [
+  { key: "week", label: "주간", desc: "이번 주(월요일부터) 수익률" },
+  { key: "month", label: "월간", desc: "이번 달 수익률" },
+  { key: "all", label: "전체", desc: "처음 투자금 대비 수익률" },
+];
+const SHOWN = 50;
+const MEDAL = ["text-amber-400", "text-slate-400", "text-amber-700"];
+
+// 수익률 랭킹: 참여한 회원만, 기간별로. 내 순위는 위에 따로
+export function RankingView() {
+  const pathname = usePathname();
+  const { user } = useAuth();
+  const [period, setPeriod] = useState<Period>("week");
+  const [reloadKey, setReloadKey] = useState(0);
+  const [openedAt, setOpenedAt] = useState(() => Date.now());
+  const entries = useRankings(reloadKey);
+  const mine = useMyRanking(user?.id);
+
+  const ranked = (entries ?? [])
+    .flatMap((e) => {
+      const r = periodReturn(e, period, openedAt);
+      return r === undefined ? [] : [{ e, r }];
+    })
+    .sort((a, b) => b.r - a.r || b.e.total - a.e.total);
+  const myIndex = ranked.findIndex((x) => x.e.uid === user?.id);
+  const desc = PERIODS.find((p) => p.key === period)!.desc;
+
+  return (
+    <>
+      <div className="flex items-center gap-3">
+        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-amber-500/15 text-amber-600">
+          <Trophy className="h-5 w-5" />
+        </span>
+        <div>
+          <h1 className="text-2xl font-bold tracking-tight">수익률 랭킹</h1>
+          <p className="mt-0.5 text-[15px] text-muted">참여한 회원끼리 모의투자 수익률을 겨뤄요.</p>
+        </div>
+      </div>
+
+      <MyCard
+        signedIn={!!user}
+        defaultName={user?.name ?? ""}
+        uid={user?.id}
+        mine={mine}
+        rank={myIndex >= 0 ? myIndex + 1 : undefined}
+        loginHref={`/login?next=${encodeURIComponent(pathname)}`}
+        onChanged={() => {
+          setOpenedAt(Date.now());
+          setReloadKey((k) => k + 1);
+        }}
+      />
+
+      <div className="mt-8 flex items-center gap-2">
+        <div className="flex rounded-xl bg-foreground/[0.05] p-1 text-sm">
+          {PERIODS.map((p) => (
+            <button
+              key={p.key}
+              type="button"
+              onClick={() => setPeriod(p.key)}
+              aria-pressed={period === p.key}
+              className={`rounded-lg px-4 py-1.5 font-semibold ${period === p.key ? "bg-background shadow-sm" : "text-muted hover:text-foreground"}`}
+            >
+              {p.label}
+            </button>
+          ))}
+        </div>
+        <button
+          type="button"
+          onClick={() => {
+            setOpenedAt(Date.now());
+            setReloadKey((k) => k + 1);
+          }}
+          className="ml-auto flex h-9 items-center gap-1.5 rounded-lg border border-foreground/10 px-3 text-sm text-muted hover:text-foreground"
+        >
+          <RefreshCw className="h-4 w-4" />
+          새로고침
+        </button>
+      </div>
+      <p className="mt-2 text-xs text-muted">{desc} · 참여자 {ranked.length}명</p>
+
+      {entries === null ? (
+        <p className="mt-6 py-16 text-center text-sm text-muted">불러오는 중…</p>
+      ) : ranked.length === 0 ? (
+        <p className="mt-6 rounded-2xl bg-foreground/[0.04] py-16 text-center text-sm text-muted">
+          {period === "all" ? "아직 참여한 회원이 없어요." : "이 기간에 기록된 회원이 아직 없어요."}
+        </p>
+      ) : (
+        <ol className="mt-3 divide-y divide-foreground/5 rounded-2xl border border-foreground/10">
+          {ranked.slice(0, SHOWN).map(({ e, r }, i) => {
+            const me = e.uid === user?.id;
+            return (
+              <li key={e.uid} className={`flex items-center gap-3 px-4 py-3 ${me ? "bg-amber-500/[0.07]" : ""}`}>
+                <span className="w-8 shrink-0 text-center font-bold tabular-nums">
+                  {i < 3 ? <Medal className={`mx-auto h-5 w-5 ${MEDAL[i]}`} aria-label={`${i + 1}위`} /> : i + 1}
+                </span>
+                <span className="min-w-0 flex-1 truncate font-medium">
+                  {e.name}
+                  {me && <span className="ml-1.5 rounded bg-amber-500/15 px-1.5 py-0.5 text-[11px] font-semibold text-amber-600">나</span>}
+                </span>
+                <span className="hidden text-sm tabular-nums text-muted sm:block">{compactWon(e.total)}원</span>
+                <span className={`w-20 text-right font-bold tabular-nums ${r > 0 ? "text-red-600" : r < 0 ? "text-blue-600" : ""}`}>
+                  {pct(r)}
+                </span>
+              </li>
+            );
+          })}
+        </ol>
+      )}
+
+      <p className="mt-4 text-[11px] leading-relaxed text-muted">
+        주간·월간 수익률은 그 기간에 처음 기록된 수익률과의 차이예요. 관리자가 더 준 투자금은 수익이 아니라 원금으로 봐요. 순위는 참여한 회원이
+        사이트를 열어 둔 동안 10분마다, 거래할 때마다 갱신돼요.
+      </p>
+    </>
+  );
+}
+
+function MyCard({
+  signedIn,
+  defaultName,
+  uid,
+  mine,
+  rank,
+  loginHref,
+  onChanged,
+}: {
+  signedIn: boolean;
+  defaultName: string;
+  uid?: string;
+  mine: ReturnType<typeof useMyRanking>;
+  rank?: number;
+  loginHref: string;
+  onChanged: () => void;
+}) {
+  const { total, totalReturn } = usePortfolioTotals();
+  const [name, setName] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  if (!signedIn) {
+    return (
+      <div className="mt-6 flex flex-wrap items-center gap-3 rounded-2xl border border-foreground/10 p-4">
+        <p className="text-sm text-muted">로그인하면 랭킹에 참여할 수 있어요.</p>
+        <Link href={loginHref} className="ml-auto rounded-lg bg-foreground px-4 py-2 text-sm font-semibold text-background">
+          로그인하고 참여하기
+        </Link>
+      </div>
+    );
+  }
+  if (mine === undefined) return <div className="mt-6 h-[84px] rounded-2xl bg-foreground/[0.03]" />;
+
+  const editing = name !== null || !mine;
+  const value = name ?? mine?.name ?? defaultName.slice(0, NAME_MAX);
+
+  async function save() {
+    if (!uid || !value.trim() || busy) return;
+    setBusy(true);
+    setError(null);
+    try {
+      await saveRanking(uid, value, totalReturn, total, mine ?? null);
+      setName(null);
+      onChanged();
+    } catch {
+      setError("저장하지 못했어요. 잠시 후 다시 시도해 주세요.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function leave() {
+    if (!uid || !confirm("랭킹에서 빠질까요? 닉네임과 수익률 기록이 지워져요.")) return;
+    setBusy(true);
+    try {
+      await leaveRanking(uid);
+      onChanged();
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="mt-6 rounded-2xl border border-foreground/10 p-4">
+      {mine && !editing ? (
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+          <div>
+            <div className="text-xs text-muted">내 순위</div>
+            <div className="text-xl font-bold tabular-nums">{rank ? `${rank}위` : "-"}</div>
+          </div>
+          <div>
+            <div className="text-xs text-muted">닉네임</div>
+            <div className="font-semibold">{mine.name}</div>
+          </div>
+          <div>
+            <div className="text-xs text-muted">전체 수익률</div>
+            <div className={`font-semibold tabular-nums ${totalReturn >= 0 ? "text-red-600" : "text-blue-600"}`}>{pct(totalReturn)}</div>
+          </div>
+          <div className="ml-auto flex gap-2 text-sm">
+            <button type="button" onClick={() => setName(mine.name)} className="rounded-lg border border-foreground/10 px-3 py-1.5 text-muted hover:text-foreground">
+              닉네임 바꾸기
+            </button>
+            <button type="button" onClick={leave} disabled={busy} className="rounded-lg border border-foreground/10 px-3 py-1.5 text-muted hover:text-foreground">
+              빠지기
+            </button>
+          </div>
+        </div>
+      ) : (
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            save();
+          }}
+          className="flex flex-wrap items-center gap-2"
+        >
+          <label className="flex min-w-0 flex-1 flex-col gap-1 text-sm">
+            <span className="text-muted">{mine ? "새 닉네임" : "랭킹에 보일 닉네임 (다른 회원에게 공개돼요)"}</span>
+            <input
+              value={value}
+              maxLength={NAME_MAX}
+              onChange={(e) => setName(e.target.value)}
+              className="h-10 rounded-lg border border-foreground/15 bg-transparent px-3 outline-none focus:border-foreground/40"
+            />
+          </label>
+          <div className="flex gap-2 self-end">
+            {mine && (
+              <button type="button" onClick={() => setName(null)} className="h-10 rounded-lg border border-foreground/10 px-3 text-sm text-muted">
+                취소
+              </button>
+            )}
+            <button type="submit" disabled={!value.trim() || busy} className="h-10 rounded-lg bg-foreground px-4 text-sm font-semibold text-background disabled:opacity-40">
+              {mine ? "바꾸기" : "랭킹 참여하기"}
+            </button>
+          </div>
+          {error && <p className="w-full text-sm text-red-600">{error}</p>}
+        </form>
+      )}
+    </div>
+  );
+}
