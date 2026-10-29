@@ -78,13 +78,23 @@ function pastDaily(l: Listing): Omit<Point, "label">[] {
 // 일별 시세 (마지막 = 오늘, 실시간 반영)
 export function dailySeries(l: Listing, live: Live, days: number): Point[] {
   const past = pastDaily(l);
-  const today: Omit<Point, "label"> = {
-    open: live.history[0] ?? live.prevClose,
-    close: live.price,
-    high: Math.max(live.price, ...live.history),
-    low: Math.min(live.price, ...live.history),
-    volume: live.volume,
-  };
+  // 오늘 봉: 오늘 0시부터의 분봉으로 (분봉이 없으면 최근 틱으로)
+  const bars = live.minutes ?? [];
+  const today: Omit<Point, "label"> = bars.length
+    ? {
+        open: bars[0].open,
+        close: live.price,
+        high: Math.max(live.price, ...bars.map((b) => b.high)),
+        low: Math.min(live.price, ...bars.map((b) => b.low)),
+        volume: live.volume,
+      }
+    : {
+        open: live.history[0] ?? live.prevClose,
+        close: live.price,
+        high: Math.max(live.price, ...live.history),
+        low: Math.min(live.price, ...live.history),
+        volume: live.volume,
+      };
   const all = [...past, today];
   const shown = all.slice(-Math.min(days, all.length));
   return shown.map((p, i) => ({
@@ -115,8 +125,8 @@ export function intradaySeries(live: Live): Point[] {
 const MINUTE = 60000;
 const MINUTE_DAYS = 2; // 분봉은 최근 이틀치
 
-// 시세 시뮬레이션을 시작하기 전(since 이전)의 1분 봉: 작품 id 로 시드한 모의 값.
-// 시작가(basePrice)로 이어지도록 뒤에서 앞으로 만들고, 기준가 근처로 조금씩 되돌아오게 해서 이틀 동안 크게 벗어나지 않는다.
+// 오늘 0시(since) 이전의 1분 봉: 작품 id 로 시드한 모의 값 (오늘 분봉은 sim.ts 가 모든 화면에 같게 계산한다).
+// 어제 마감가(prevClose)로 이어지도록 뒤에서 앞으로 만들고, 그 근처로 조금씩 되돌아오게 해서 이틀 동안 크게 벗어나지 않는다.
 // 분마다 일정 확률로 거래가 없는 분(거래대금 0, 가격 그대로)이 섞인다.
 function pastMinutes(l: Listing, since: number): MinuteBar[] {
   const end = Math.floor(since / MINUTE) * MINUTE;
@@ -133,7 +143,7 @@ function pastMinutes(l: Listing, since: number): MinuteBar[] {
   const pop = (l.info.booking ?? 1) + 1;
   const quiet = Math.max(0.05, 0.35 - pop * 0.02); // 인기 작품일수록 거래 없는 분이 적다
   const out: MinuteBar[] = [];
-  let close = l.basePrice;
+  let close = l.prevClose;
   for (let i = 1; i <= count; i++) {
     const t = end - i * MINUTE;
     if (rnd() < quiet) {
@@ -141,7 +151,7 @@ function pastMinutes(l: Listing, since: number): MinuteBar[] {
       continue;
     }
     // 뒤로 만들고 있으므로, 기준가보다 높으면 이전 값(시가)을 더 낮춰야 기준가 쪽으로 되돌아온다
-    const ret = gauss(rnd) * vol + 0.002 * Math.log(close / l.basePrice);
+    const ret = gauss(rnd) * vol + 0.002 * Math.log(close / l.prevClose);
     const open = close / (1 + ret);
     out.push({
       t,

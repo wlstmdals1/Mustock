@@ -2,15 +2,16 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { CheckCircle2 } from "lucide-react";
+import { CheckCircle2, TriangleAlert } from "lucide-react";
 import { useMarket } from "@/app/lib/market";
 import { won } from "@/app/lib/format";
 
 const SHOW_MS = 5000;
 
-// 가격 지정(지정가)·조건 주문이 시세에 닿아 자동 체결되면 어느 화면에서든 알려준다
+// 가격 지정(지정가)·조건 주문이 시세에 닿아 자동 체결되면 어느 화면에서든 알려준다.
+// 상장 폐지로 보유 작품을 정산했을 때도 알려준다 (그쪽이 먼저, 직접 닫을 때까지)
 export function FillToast() {
-  const { lastFill, listings } = useMarket();
+  const { lastFill, lastSettled, listings } = useMarket();
   const [dismissed, setDismissed] = useState<string | null>(null);
 
   useEffect(() => {
@@ -18,6 +19,34 @@ export function FillToast() {
     const t = setTimeout(() => setDismissed(lastFill.id), SHOW_MS);
     return () => clearTimeout(t);
   }, [lastFill]);
+
+  const settledKey = lastSettled.map((o) => o.id).join(",");
+  if (settledKey && settledKey !== dismissed) {
+    const amount = lastSettled.reduce((s, o) => s + o.fillPrice! * o.qty, 0);
+    return (
+      <div
+        role="status"
+        className="fixed left-1/2 z-50 w-[calc(100%-2rem)] max-w-sm -translate-x-1/2 rounded-2xl border border-amber-500/30 bg-background p-4 shadow-2xl"
+        style={{ bottom: "calc(env(safe-area-inset-bottom, 0px) + 96px)" }}
+      >
+        <div className="flex items-start gap-3">
+          <TriangleAlert className="mt-0.5 h-5 w-5 shrink-0 text-amber-600" />
+          <div className="min-w-0 flex-1 text-sm">
+            <p className="font-semibold">상장 폐지된 작품을 정산했어요</p>
+            <p className="mt-0.5 text-muted">
+              {lastSettled.map((o) => o.title ?? "작품").join(", ")} · 마지막 가치로 {won(amount)} 회수
+            </p>
+            <Link href="/portfolio" className="mt-1 inline-block text-xs font-medium text-foreground hover:underline">
+              내 계좌에서 보기
+            </Link>
+          </div>
+          <button type="button" onClick={() => setDismissed(settledKey)} className="text-xs text-muted hover:text-foreground">
+            닫기
+          </button>
+        </div>
+      </div>
+    );
+  }
 
   if (!lastFill || lastFill.id === dismissed) return null;
   const title = listings.find((l) => l.id === lastFill.listingId)?.title ?? "작품";

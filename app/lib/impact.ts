@@ -56,7 +56,7 @@ export function newsFactor(l: Listing, notices: Notice[], at: number): number {
 }
 
 // 오늘(한국 시간) 0시
-function kstDayStart(now: number): number {
+export function kstDayStart(now: number): number {
   const day = 24 * HOUR;
   return Math.floor((now + 9 * HOUR) / day) * day - 9 * HOUR;
 }

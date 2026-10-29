@@ -16,6 +16,10 @@ export type Trigger = "above" | "below"; // 감시 가격 이상이 되면 / 이
 export interface Holding {
   qty: number;
   avg: number;
+  // 상장 폐지 정산용: 목록에 있을 때 마지막으로 본 가치·제목, 목록에서 사라진 시각
+  last?: number;
+  title?: string;
+  missingSince?: number;
 }
 
 export interface Order {
@@ -31,6 +35,9 @@ export interface Order {
   createdAt: number;
   filledAt?: number;
   fillPrice?: number;
+  delisted?: boolean; // 상장 폐지로 마지막 가치에 정산한 회수
+  missingSince?: number; // 대기 주문의 작품이 목록에서 사라진 시각 (DELIST_GRACE_MS 뒤 취소)
+  title?: string; // 상장 폐지 정산: 작품이 목록에서 사라져도 이름을 보여 주려고
 }
 
 export interface Ledger {
@@ -101,11 +108,11 @@ function settle(l: Ledger, o: Order, price: number, now: number): Ledger {
   if (o.side === "buy") {
     const qty = (cur?.qty ?? 0) + o.qty;
     const avg = Math.round(((cur?.qty ?? 0) * (cur?.avg ?? 0) + o.qty * price) / qty);
-    holdings[o.listingId] = { qty, avg };
+    holdings[o.listingId] = { ...cur, qty, avg, last: price, missingSince: undefined };
     cash -= o.type === "limit" ? (price - (o.limit ?? price)) * o.qty : price * o.qty;
   } else {
     const remain = (cur?.qty ?? 0) - o.qty;
-    if (remain > 0) holdings[o.listingId] = { qty: remain, avg: cur!.avg };
+    if (remain > 0) holdings[o.listingId] = { ...cur!, qty: remain, last: price };
     else delete holdings[o.listingId];
     cash += price * o.qty;
   }
@@ -222,6 +229,62 @@ export function matchOrders(
     fills.push(ledger.orders.find((x) => x.id === o.id)!);
   }
   return { ledger, fills };
+}
+
+// ── 상장 폐지 정산 ─────────────────────────────────────
+// 보유한 작품이 목록에서 사라지면 DELIST_GRACE_MS 동안 기다렸다가(작품 데이터 서버가 잠깐 응답하지 않은 것일 수 있다)
+// 그래도 없으면 미체결 주문을 취소하고, 마지막으로 본 가치(없으면 평균 단가)로 전량 회수한다.
+export const DELIST_GRACE_MS = 6 * 3600000;
+const MARK_MOVE = 0.005; // 마지막 가치는 0.5% 넘게 달라졌을 때만 새로 적는다 (저장을 자주 하지 않게)
+
+export function reconcileHoldings(
+  l: Ledger,
+  listed: (listingId: string) => { price: number; title: string } | undefined,
+  now = Date.now()
+): { ledger: Ledger; settled: Order[] } {
+  let ledger = l;
+  const settled: Order[] = [];
+  for (const [id, h] of Object.entries(l.holdings)) {
+    const seen = listed(id);
+    if (seen) {
+      const moved = !h.last || Math.abs(seen.price / h.last - 1) > MARK_MOVE;
+      if (moved || h.title !== seen.title || h.missingSince) {
+        ledger = { ...ledger, holdings: { ...ledger.holdings, [id]: { qty: h.qty, avg: h.avg, last: seen.price, title: seen.title } } };
+      }
+      continue;
+    }
+    if (!h.missingSince) {
+      ledger = { ...ledger, holdings: { ...ledger.holdings, [id]: { ...h, missingSince: now } } };
+      continue;
+    }
+    if (now - h.missingSince < DELIST_GRACE_MS) continue;
+    for (const o of ledger.orders) if (o.status === "open" && o.listingId === id) ledger = cancelOrder(ledger, o.id);
+    const order: Order = {
+      id: newId(now),
+      listingId: id,
+      side: "sell",
+      type: "market",
+      qty: h.qty,
+      status: "open",
+      createdAt: now,
+      delisted: true,
+      title: h.title,
+    };
+    ledger = settle(ledger, order, h.last ?? h.avg, now);
+    settled.push(ledger.orders.find((x) => x.id === order.id)!);
+  }
+  // 보유하지 않은 작품에 걸어 둔 대기 주문(지정가 매수 등): 같은 기준으로 기다렸다가 취소해서 묶인 돈을 돌려준다
+  for (const o of ledger.orders) {
+    if (o.status !== "open" || ledger.holdings[o.listingId]) continue;
+    if (listed(o.listingId)) {
+      if (o.missingSince) ledger = { ...ledger, orders: ledger.orders.map((x) => (x.id === o.id ? { ...x, missingSince: undefined } : x)) };
+    } else if (!o.missingSince) {
+      ledger = { ...ledger, orders: ledger.orders.map((x) => (x.id === o.id ? { ...x, missingSince: now } : x)) };
+    } else if (now - o.missingSince >= DELIST_GRACE_MS) {
+      ledger = cancelOrder(ledger, o.id);
+    }
+  }
+  return { ledger, settled };
 }
 
 // 저장된 원장 검증 (이전 버전 { cash, holdings } 도 받아들인다)

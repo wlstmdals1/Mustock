@@ -1,7 +1,10 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
+import { TriangleAlert } from "lucide-react";
 import { useMarket, usePortfolioTotals } from "@/app/lib/market";
+import { DELIST_GRACE_MS } from "@/app/lib/orders";
 import { won, pct, signed } from "@/app/lib/format";
 import { ChangeBadge } from "@/app/components/ChangeBadge";
 import { AuthGate } from "@/app/components/AuthGate";
@@ -18,23 +21,29 @@ export default function PortfolioPage() {
   );
 }
 
+const SETTLED_SHOWN_DAYS = 30; // 상장 폐지 정산 내역은 최근 30일만
+
 function Portfolio() {
-  const { listings, lives, holdings, reset } = useMarket();
+  const { listings, lives, holdings, orders, reset } = useMarket();
   const { cash, stockValue, total, totalReturn, evalPL } = usePortfolioTotals();
 
   const byId = new Map(listings.map((l) => [l.id, l]));
 
+  // 목록에서 사라진 작품(상장 폐지 정산 대기)은 마지막으로 본 가치로 보여 준다
   const rows = Object.entries(holdings)
     .map(([id, h]) => {
       const listing = byId.get(id);
-      const live = lives[id];
-      if (!listing || !live) return null;
-      const value = live.price * h.qty;
+      const price = lives[id]?.price ?? h.last ?? h.avg;
+      const value = price * h.qty;
       const cost = h.avg * h.qty;
-      return { id, listing, live, h, value, pl: value - cost };
+      return { id, title: listing?.title ?? h.title ?? "상장 폐지된 작품", missing: !listing, price, h, value, pl: value - cost };
     })
-    .filter((r): r is NonNullable<typeof r> => r !== null)
     .sort((a, b) => b.value - a.value);
+
+  const [openedAt] = useState(() => Date.now());
+  const recentSettled = orders.filter(
+    (o) => o.delisted && o.status === "filled" && (o.filledAt ?? 0) > openedAt - SETTLED_SHOWN_DAYS * 86400000
+  );
 
   return (
     <>
@@ -50,6 +59,28 @@ function Portfolio() {
           연습 초기화
         </button>
       </div>
+
+      {/* 상장 폐지 정산 알림 */}
+      {recentSettled.length > 0 && (
+        <div className="mb-6 rounded-xl border border-amber-500/30 bg-amber-500/[0.06] p-4">
+          <p className="flex items-center gap-1.5 font-semibold">
+            <TriangleAlert className="h-4 w-4 text-amber-600" />
+            상장 폐지된 작품을 정산했어요
+          </p>
+          <ul className="mt-2 flex flex-col gap-1 text-sm">
+            {recentSettled.map((o) => (
+              <li key={o.id} className="flex flex-wrap justify-between gap-x-3 tabular-nums">
+                <span className="font-medium">{o.title ?? "상장 폐지된 작품"}</span>
+                <span className="text-muted">
+                  {o.qty}주 × {won(o.fillPrice!)} = <span className="font-semibold text-foreground">{won(o.fillPrice! * o.qty)}</span> 회수 ·{" "}
+                  {new Date(o.filledAt!).toLocaleDateString("ko-KR")}
+                </span>
+              </li>
+            ))}
+          </ul>
+          <p className="mt-2 text-xs text-muted">마지막으로 거래된 가치로 전량 회수해서 투자 가능 금액에 넣었어요.</p>
+        </div>
+      )}
 
       {/* 자산 요약 */}
       <div className="grid gap-3 rounded-xl border border-foreground/10 p-5 sm:grid-cols-4">
@@ -122,19 +153,31 @@ function Portfolio() {
               </tr>
             </thead>
             <tbody>
-              {rows.map(({ id, listing, live, h, pl }) => (
+              {rows.map(({ id, title, missing, price, h, pl }) => (
                 <tr
                   key={id}
                   className="border-b border-foreground/5 last:border-0 hover:bg-accent/[0.06]"
                 >
                   <td className="px-4 py-3">
-                    <Link href={`/listing/${id}`} className="font-medium hover:underline">
-                      {listing.title}
-                    </Link>
+                    {missing ? (
+                      <>
+                        <span className="font-medium text-muted">{title}</span>
+                        <span
+                          title={`목록에서 사라진 작품이에요. ${DELIST_GRACE_MS / 3600000}시간 넘게 돌아오지 않으면 마지막 가치로 전량 회수돼요.`}
+                          className="ml-1.5 whitespace-nowrap rounded bg-amber-500/15 px-1.5 py-0.5 text-[11px] font-semibold text-amber-600"
+                        >
+                          상장 폐지 · 정산 대기
+                        </span>
+                      </>
+                    ) : (
+                      <Link href={`/listing/${id}`} className="font-medium hover:underline">
+                        {title}
+                      </Link>
+                    )}
                   </td>
                   <td className="px-4 py-3 text-right tabular-nums">{h.qty}</td>
                   <td className="px-4 py-3 text-right tabular-nums">{won(h.avg)}</td>
-                  <td className="px-4 py-3 text-right tabular-nums">{won(live.price)}</td>
+                  <td className="px-4 py-3 text-right tabular-nums">{won(price)}</td>
                   <td className="px-4 py-3 text-right">
                     <div className="tabular-nums">
                       <span className={pl >= 0 ? "text-red-600" : "text-blue-600"}>
@@ -142,7 +185,7 @@ function Portfolio() {
                       </span>
                     </div>
                     <div className="text-xs">
-                      <ChangeBadge current={live.price} base={h.avg} />
+                      <ChangeBadge current={price} base={h.avg} />
                     </div>
                   </td>
                 </tr>

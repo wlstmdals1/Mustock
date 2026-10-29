@@ -77,10 +77,11 @@ function Holdings({ id }: { id: string }) {
   // 내 보유 작품 전체 (평가금액 큰 순)
   const all = Object.entries(holdings)
     .map(([lid, h]) => {
-      const p = lives[lid]?.price ?? h.avg;
+      // 목록에서 사라진(상장 폐지 정산을 기다리는) 작품은 마지막으로 본 가치·제목으로
+      const p = lives[lid]?.price ?? h.last ?? h.avg;
       return {
         id: lid,
-        title: listings.find((l) => l.id === lid)?.title ?? lid,
+        title: listings.find((l) => l.id === lid)?.title ?? h.title ?? lid,
         qty: h.qty,
         value: p * h.qty,
         pl: (p - h.avg) * h.qty,
@@ -177,7 +178,7 @@ function OrderHistory({ id }: { id: string }) {
     stop: scoped.filter((o) => o.status === "open" && o.type === "stop"),
   };
   const rows = groups[tab];
-  const titleOf = (lid: string) => listings.find((l) => l.id === lid)?.title ?? lid;
+  const titleOf = (o: Order) => listings.find((l) => l.id === o.listingId)?.title ?? o.title ?? o.listingId;
 
   return (
     <div className="flex flex-col gap-3">
@@ -212,7 +213,7 @@ function OrderHistory({ id }: { id: string }) {
             <HistoryRow
               key={o.id}
               o={o}
-              title={everyWork ? titleOf(o.listingId) : undefined}
+              title={everyWork ? titleOf(o) : undefined}
               today={today}
               onCancel={o.status === "open" ? () => cancelOrder(o.id) : undefined}
             />
@@ -229,8 +230,13 @@ function HistoryRow({ o, title, today, onCancel }: { o: Order; title?: string; t
   const at = o.filledAt ?? o.createdAt;
   const isToday = dateText(at) === today;
   const price = o.status === "filled" ? o.fillPrice! : o.type === "stop" ? o.trigger! : o.limit!;
-  const kind =
-    o.type === "limit" ? "지정가" : o.type === "stop" ? `조건 ${o.when === "above" ? "이상" : "이하"}` : "시장가";
+  const kind = o.delisted
+    ? "상장 폐지 정산"
+    : o.type === "limit"
+      ? "지정가"
+      : o.type === "stop"
+        ? `조건 ${o.when === "above" ? "이상" : "이하"}`
+        : "시장가";
   const status = o.status === "filled" ? "체결" : o.status === "cancelled" ? "취소" : "대기";
 
   return (

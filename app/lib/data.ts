@@ -72,7 +72,7 @@ export interface Listing {
   orderFlow?: TradeFlow[]; // 최근 회원 체결 (FLOW_FADE_HOURS 안) — 순매수만큼 가치가 오른다
   disclosures?: Disclosure[]; // 실데이터 공시 (시드 작품은 없음)
   newsImpacts?: Disclosure[]; // 최근 실제 뉴스(네이버) 중 호재·악재 기사 — 공시처럼 가치에 반영 (impact.ts)
-  bias?: number; // 틱당 방향성
+  bias?: number; // 방향성 (1위 0.0018 ≈ 하루 +3%, sim.ts)
   poster?: string; // 포스터 이미지 주소 (영화: TMDB, 공연: KOPIS)
 }
 

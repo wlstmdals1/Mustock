@@ -16,7 +16,7 @@ function priceFromRank(rank: number): number {
   return Math.max(20000, 130000 - (rank - 1) * 8000);
 }
 
-// 순위 → 틱당 방향성 (상위 상승 압력, 하위 하락)
+// 순위 → 방향성 (상위 상승 압력, 하위 하락). 시세는 이 값으로 하루 동안 ±3% 안팎 움직인다 (sim.ts)
 function rankToBias(rank: number): number {
   const c = Math.min(Math.max(rank, 1), 10);
   return (5.5 - c) * 0.0004;
@@ -30,7 +30,7 @@ function priceFromAudience(audience: number): number {
 interface Pricing {
   base: number;
   sigma: number; // 변동성
-  bias: number; // 틱당 방향성
+  bias: number; // 방향성 (1위 0.0018 ≈ 하루 +3%, sim.ts)
   booking: number; // 예매율 근사(%) — 거래량에도 쓰인다
   jitter: number; // 어제 마감 대비 최대 등락 폭
 }
