@@ -48,6 +48,19 @@ export interface Ledger {
   orders: Order[]; // 최신순
   subs?: Subscription[]; // 공모주 청약 (최신순)
   dividends?: Dividend[]; // 받은 흥행 배당 (최신순) — 같은 배당을 두 번 받지 않게 key 로 확인한다
+  alerts?: PriceAlert[]; // 목표가 알림 (최신순)
+}
+
+// 목표가 알림: 가치가 정한 가격 이상/이하가 되면 한 번 알린다 (주문은 하지 않는다)
+export interface PriceAlert {
+  id: string;
+  listingId: string;
+  title: string;
+  when: Trigger; // above = 이상이 되면, below = 이하가 되면
+  price: number;
+  createdAt: number;
+  triggeredAt?: number; // 알린 시각 (알린 뒤에는 다시 알리지 않는다)
+  hitPrice?: number; // 그때의 가치
 }
 
 export interface Dividend {
@@ -336,6 +349,53 @@ export function allotSubscription(l: Ledger, listingId: string, total: number, n
   return { ledger, sub: done };
 }
 
+// ── 목표가 알림 ────────────────────────────────────────
+export const MAX_ALERTS = 30; // 대기 중인 알림은 30개까지
+const KEEP_FIRED_ALERTS = 30; // 알린 것은 최근 30개만 보관
+
+function trimAlerts(alerts: PriceAlert[]): PriceAlert[] {
+  const waiting = alerts.filter((a) => !a.triggeredAt);
+  const fired = alerts.filter((a) => a.triggeredAt).slice(0, KEEP_FIRED_ALERTS);
+  return [...waiting, ...fired].sort((a, b) => b.createdAt - a.createdAt);
+}
+
+// 지금 가치보다 높으면 "이상이 되면", 낮으면 "이하가 되면"
+export function addAlert(
+  l: Ledger,
+  a: { listingId: string; title: string; price: number },
+  current: number,
+  now = Date.now()
+): { ok: true; ledger: Ledger } | { ok: false; error: string } {
+  if (!Number.isInteger(a.price) || a.price < 1) return { ok: false, error: "알림 가격을 입력해 주세요." };
+  if (a.price === current) return { ok: false, error: "지금 가치와 다른 가격으로 정해 주세요." };
+  if ((l.alerts ?? []).filter((x) => !x.triggeredAt).length >= MAX_ALERTS)
+    return { ok: false, error: `목표가 알림은 ${MAX_ALERTS}개까지 걸 수 있어요.` };
+  const alert: PriceAlert = { id: newId(now), ...a, when: a.price > current ? "above" : "below", createdAt: now };
+  return { ok: true, ledger: { ...l, alerts: trimAlerts([alert, ...(l.alerts ?? [])]) } };
+}
+
+export function removeAlert(l: Ledger, id: string): Ledger {
+  return { ...l, alerts: (l.alerts ?? []).filter((a) => a.id !== id) };
+}
+
+// 시세가 움직일 때마다: 목표가에 닿은 알림을 표시하고 돌려준다
+export function checkAlerts(
+  l: Ledger,
+  priceOf: (listingId: string) => number | undefined,
+  now = Date.now()
+): { ledger: Ledger; fired: PriceAlert[] } {
+  const fired: PriceAlert[] = [];
+  const alerts = (l.alerts ?? []).map((a) => {
+    if (a.triggeredAt) return a;
+    const p = priceOf(a.listingId);
+    if (p === undefined || (a.when === "above" ? p < a.price : p > a.price)) return a;
+    const done = { ...a, triggeredAt: now, hitPrice: p };
+    fired.push(done);
+    return done;
+  });
+  return fired.length ? { ledger: { ...l, alerts }, fired } : { ledger: l, fired };
+}
+
 // ── 흥행 배당 ──────────────────────────────────────────
 const KEEP_DIVIDENDS = 100;
 
@@ -438,5 +498,6 @@ export function parseLedger(raw: unknown, fallbackCash: number): Ledger {
     orders: Array.isArray(v.orders) ? v.orders : [],
     ...(Array.isArray(v.subs) && { subs: v.subs }),
     ...(Array.isArray(v.dividends) && { dividends: v.dividends }),
+    ...(Array.isArray(v.alerts) && { alerts: v.alerts }),
   };
 }

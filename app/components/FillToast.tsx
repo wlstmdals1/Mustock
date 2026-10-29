@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { CheckCircle2, Coins, PartyPopper, TriangleAlert } from "lucide-react";
+import { BellRing, CheckCircle2, Coins, PartyPopper, TriangleAlert } from "lucide-react";
 import { useMarket } from "@/app/lib/market";
 import { won } from "@/app/lib/format";
 import { IPO_OFFER, rateText } from "@/app/lib/orders";
@@ -12,7 +12,7 @@ const SHOW_MS = 5000;
 // 가격 지정(지정가)·조건 주문이 시세에 닿아 자동 체결되면 어느 화면에서든 알려준다.
 // 상장 폐지 정산·공모주 배정·흥행 배당도 알려준다 (이 순서로 하나씩, 직접 닫을 때까지)
 export function FillToast() {
-  const { lastFill, lastSettled, lastAllotted, lastDividends, listings } = useMarket();
+  const { lastFill, lastSettled, lastAllotted, lastDividends, lastFired, listings } = useMarket();
   const [dismissed, setDismissed] = useState<string | null>(null);
 
   useEffect(() => {
@@ -73,6 +73,36 @@ export function FillToast() {
             <p className="mt-1 text-xs text-muted">배정받지 못한 청약금은 돌려받았어요.</p>
           </div>
           <button type="button" onClick={() => setDismissed(allottedKey)} className="text-xs text-muted hover:text-foreground">
+            닫기
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  // 목표가 알림 (직접 닫을 때까지)
+  const firedKey = lastFired.map((a) => a.id).join(",");
+  if (firedKey && firedKey !== dismissed) {
+    return (
+      <div
+        role="status"
+        className="fixed left-1/2 z-50 w-[calc(100%-2rem)] max-w-sm -translate-x-1/2 rounded-2xl border border-amber-500/30 bg-background p-4 shadow-2xl"
+        style={{ bottom: "calc(env(safe-area-inset-bottom, 0px) + 96px)" }}
+      >
+        <div className="flex items-start gap-3">
+          <BellRing className="mt-0.5 h-5 w-5 shrink-0 text-amber-500" />
+          <div className="min-w-0 flex-1 text-sm">
+            <p className="font-semibold">목표가에 닿았어요</p>
+            {lastFired.map((a) => (
+              <p key={a.id} className="mt-0.5 text-muted">
+                <Link href={`/listing/${a.listingId}`} className="font-medium text-foreground hover:underline">
+                  {a.title}
+                </Link>{" "}
+                {won(a.price)} {a.when === "above" ? "이상" : "이하"} · 지금 {won(a.hitPrice ?? a.price)}
+              </p>
+            ))}
+          </div>
+          <button type="button" onClick={() => setDismissed(firedKey)} className="text-xs text-muted hover:text-foreground">
             닫기
           </button>
         </div>

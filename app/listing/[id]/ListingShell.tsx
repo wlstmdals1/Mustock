@@ -18,6 +18,7 @@ import { OrderPanel } from "@/app/components/OrderPanel";
 import { HoldingsPanel, OrdersPanel } from "@/app/components/MyPanel";
 import { OrderBar } from "@/app/components/OrderBar";
 import { PosterThumb } from "@/app/components/PosterThumb";
+import { PriceAlertButton } from "@/app/components/PriceAlertButton";
 import { SECTIONS } from "./sections";
 import { PanelEditor } from "./PanelEditor";
 
@@ -213,6 +214,7 @@ function ListingHeader({ listing, live, segment }: { listing: Listing; live: Liv
               <Columns2 className="h-4 w-4" />
             </button>
             <WatchButton listing={listing} />
+            {dday === undefined && <PriceAlertButton id={listing.id} />}
             <CurrencyToggle />
           </div>
         </div>

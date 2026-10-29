@@ -29,9 +29,13 @@ import {
 import { subscribeRecentNotices, type Notice } from "./notices";
 import {
   cancelOrder as cancelInLedger,
+  addAlert,
   allotSubscription,
   cancelSubscription,
+  checkAlerts,
   matchOrders,
+  removeAlert,
+  type PriceAlert,
   payDividends,
   reconcileHoldings,
   subscribe,
@@ -107,6 +111,11 @@ interface MarketState {
   lastAllotted: Subscription[]; // 이번 접속에서 배정받은 공모주 (알림용)
   dividends: Dividend[]; // 받은 흥행 배당 (최신순)
   lastDividends: Dividend[]; // 이번 접속에서 받은 흥행 배당 (알림용)
+  alerts: PriceAlert[]; // 목표가 알림 (최신순)
+  lastFired: PriceAlert[]; // 이번 접속에서 목표가에 닿은 알림 (알림용)
+  notices: Notice[]; // 작품을 고른 최근 관리자 공시 (알림함용)
+  addPriceAlert: (listingId: string, price: number) => TradeResult;
+  removePriceAlert: (id: string) => void;
   subscribeIpo: (listingId: string, qty: number) => TradeResult;
   cancelIpo: (listingId: string) => void;
   ready: boolean; // 내 포트폴리오 불러오기 완료 여부 (로그인 전에는 바로 true)
@@ -217,6 +226,8 @@ export function MarketProvider({ children }: { children: ReactNode }) {
   const [lastSettled, setLastSettled] = useState<Order[]>([]); // 방금 상장 폐지로 정산한 회수
   const [lastAllotted, setLastAllotted] = useState<Subscription[]>([]); // 방금 배정받은 공모주
   const [lastDividends, setLastDividends] = useState<Dividend[]>([]); // 방금 받은 흥행 배당
+  const [lastFired, setLastFired] = useState<PriceAlert[]>([]); // 방금 목표가에 닿은 알림
+  const [notices, setNotices] = useState<Notice[]>([]); // 작품을 고른 최근 관리자 공시
   const [granted, setGranted] = useState(0); // 관리자가 더 준 투자금 (수익률 계산 때 원금으로 본다)
   const [ready, setReady] = useState(false);
   const [live, setLive] = useState(false);
@@ -327,6 +338,7 @@ export function MarketProvider({ children }: { children: ReactNode }) {
     if (!firebaseConfigured) return;
     return subscribeRecentNotices((notices) => {
       noticesRef.current = notices;
+      setNotices(notices);
       const raw = rawListingsRef.current;
       const fresh = notices.filter((n) => !appliedNoticesRef.current.has(n.id));
       if (!raw || fresh.length === 0) return; // 실데이터를 받을 때 같이 반영된다
@@ -555,6 +567,14 @@ export function MarketProvider({ children }: { children: ReactNode }) {
       } else if (matched !== ledgerRef.current) {
         commitLedger(matched); // 지분이 사라져 취소된 매도 주문
       }
+      // 목표가 알림 (내 계좌를 불러온 뒤에만)
+      if (loadedUid.current) {
+        const alerted = checkAlerts(ledgerRef.current, (id) => next[id]?.price);
+        if (alerted.fired.length) {
+          commitLedger(alerted.ledger);
+          setLastFired(alerted.fired);
+        }
+      }
       commitLives(next);
     }, POLL_MS);
     return () => clearInterval(timer);
@@ -661,6 +681,23 @@ export function MarketProvider({ children }: { children: ReactNode }) {
     }
   }, [ready, ledger.subs, listings, commitLedger]);
 
+  // ── 목표가 알림 ──
+  const addPriceAlert = useCallback(
+    (listingId: string, price: number): TradeResult => {
+      const l = listingsRef.current.find((x) => x.id === listingId);
+      const current = livesRef.current[listingId]?.price;
+      if (!l || !current) return { ok: false, error: "존재하지 않는 작품이에요." };
+      if (!loadedUid.current) return { ok: false, error: "로그인하고 알림을 걸어 주세요." };
+      const r = addAlert(ledgerRef.current, { listingId, title: l.title, price }, current);
+      if (!r.ok) return { ok: false, error: r.error };
+      commitLedger(r.ledger);
+      return { ok: true };
+    },
+    [commitLedger]
+  );
+
+  const removePriceAlert = useCallback((id: string) => commitLedger(removeAlert(ledgerRef.current, id)), [commitLedger]);
+
   const sellable = useCallback((id: string) => sellableQty(ledger, id), [ledger]);
 
   // 연습 초기화: 처음 투자금으로 돌아가므로 관리자가 줬던 투자금 기록도 지운다
@@ -688,6 +725,11 @@ export function MarketProvider({ children }: { children: ReactNode }) {
         lastAllotted,
         dividends: ledger.dividends ?? [],
         lastDividends,
+        alerts: ledger.alerts ?? [],
+        lastFired,
+        notices,
+        addPriceAlert,
+        removePriceAlert,
         subscribeIpo,
         cancelIpo,
         ready,

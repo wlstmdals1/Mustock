@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { BookOpen, Megaphone, Search, ShieldCheck } from "lucide-react";
 import { Logo } from "./Logo";
+import { AlertBell } from "./AlertBell";
 import { useAuth } from "@/app/lib/auth-context";
 import { useUnreadNotices } from "@/app/lib/notices";
 import { useMarket } from "@/app/lib/market";
@@ -72,6 +73,7 @@ export function Header() {
               <span aria-hidden className="absolute right-0 top-0 h-2.5 w-2.5 rounded-full bg-red-500 ring-2 ring-background" />
             )}
           </Link>
+          {ready && user && <AlertBell />}
           <Link
             href="/guide"
             title="용어 사전"
