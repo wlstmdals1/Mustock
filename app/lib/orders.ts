@@ -36,14 +36,29 @@ export interface Order {
   filledAt?: number;
   fillPrice?: number;
   delisted?: boolean; // 상장 폐지로 마지막 가치에 정산한 회수
+  ipo?: boolean; // 공모주 배정 (공모가로 투자)
   missingSince?: number; // 대기 주문의 작품이 목록에서 사라진 시각 (DELIST_GRACE_MS 뒤 취소)
   title?: string; // 상장 폐지 정산: 작품이 목록에서 사라져도 이름을 보여 주려고
 }
 
 export interface Ledger {
-  cash: number; // 투자 가능 금액 (지정가 매수로 묶인 돈 제외)
+  cash: number; // 투자 가능 금액 (지정가 매수·공모주 청약으로 묶인 돈 제외)
   holdings: Record<string, Holding>;
   orders: Order[]; // 최신순
+  subs?: Subscription[]; // 공모주 청약 (최신순)
+}
+
+// 공모주 청약: 상장 전 작품을 공모가(상장 예정가)에 미리 신청하고, 상장일에 경쟁률에 따라 배정받는다
+export interface Subscription {
+  listingId: string;
+  title: string;
+  qty: number; // 청약 수량
+  price: number; // 공모가
+  at: number;
+  status: "open" | "allotted" | "cancelled";
+  allotted?: number; // 배정받은 수량
+  rate?: number; // 경쟁률 (청약 수량 합 ÷ 공모 물량)
+  missingSince?: number; // 상장 전에 작품이 목록에서 사라진 시각 (DELIST_GRACE_MS 뒤 청약 취소)
 }
 
 export interface OrderRequest {
@@ -78,11 +93,13 @@ export function roundToStep(price: number): number {
   return Math.max(s, Math.round(price / s) * s);
 }
 
-// 지정가 매수로 묶여 있는 돈
+// 지정가 매수·공모주 청약으로 묶여 있는 돈
 export function reservedCash(l: Ledger): number {
-  return l.orders
+  const orders = l.orders
     .filter((o) => o.status === "open" && o.side === "buy" && o.type === "limit")
     .reduce((s, o) => s + (o.limit ?? 0) * o.qty, 0);
+  const subs = (l.subs ?? []).filter((s) => s.status === "open").reduce((s, x) => s + x.price * x.qty, 0);
+  return orders + subs;
 }
 
 // 지정가 매도로 묶이지 않은, 지금 팔 수 있는 지분 (조건 주문은 묶지 않는다)
@@ -120,7 +137,7 @@ function settle(l: Ledger, o: Order, price: number, now: number): Ledger {
   const orders = l.orders.some((x) => x.id === o.id)
     ? l.orders.map((x) => (x.id === o.id ? filled : x))
     : [filled, ...l.orders];
-  return { cash, holdings, orders: trimOrders(orders) };
+  return { ...l, cash, holdings, orders: trimOrders(orders) };
 }
 
 let seq = 0;
@@ -231,6 +248,82 @@ export function matchOrders(
   return { ledger, fills };
 }
 
+// ── 공모주 청약 ────────────────────────────────────────
+// 공모 물량은 발행 지분의 10%. 청약 수량이 물량보다 많으면 비율대로 나누되 1주는 꼭 배정한다 (균등 배정)
+export const IPO_OFFER = 10_000;
+export const IPO_MAX_QTY = 1_000; // 한 사람이 청약할 수 있는 수량
+const KEEP_SUBS = 30; // 끝난 청약은 최근 30건만 보관
+
+function trimSubs(subs: Subscription[]): Subscription[] {
+  const open = subs.filter((s) => s.status === "open");
+  const closed = subs.filter((s) => s.status !== "open").slice(0, KEEP_SUBS);
+  return [...open, ...closed].sort((a, b) => b.at - a.at);
+}
+
+// 경쟁률 표시: 청약이 물량보다 적으면 "미달" (모두 전량 배정)
+export function rateText(total: number): string {
+  return total <= IPO_OFFER ? "미달 (전량 배정)" : `${(total / IPO_OFFER).toFixed(2)} : 1`;
+}
+
+// 내 청약에 배정될 수량 (total = 모든 회원의 청약 수량 합, 내 것 포함)
+export function allotmentOf(qty: number, total: number): number {
+  if (total <= IPO_OFFER) return qty;
+  return Math.max(1, Math.floor((qty * IPO_OFFER) / total));
+}
+
+// 청약 (같은 작품에 이미 청약했으면 수량을 바꾼다: 먼저 낸 청약금을 돌려받고 새로 낸다)
+export function subscribe(
+  l: Ledger,
+  s: { listingId: string; title: string; qty: number; price: number },
+  now = Date.now()
+): { ok: true; ledger: Ledger } | { ok: false; error: string } {
+  if (!Number.isInteger(s.qty) || s.qty < 1) return { ok: false, error: "수량은 1주 이상의 정수여야 해요." };
+  if (s.qty > IPO_MAX_QTY) return { ok: false, error: `한 사람이 ${IPO_MAX_QTY.toLocaleString("ko-KR")}주까지 청약할 수 있어요.` };
+  const prev = (l.subs ?? []).find((x) => x.listingId === s.listingId && x.status === "open");
+  const cash = l.cash + (prev ? prev.price * prev.qty : 0);
+  if (s.price * s.qty > cash) return { ok: false, error: "투자 가능 금액이 부족해요." };
+  const others = (l.subs ?? []).filter((x) => x !== prev);
+  const sub: Subscription = { ...s, at: now, status: "open" };
+  return { ok: true, ledger: { ...l, cash: cash - s.price * s.qty, subs: trimSubs([sub, ...others]) } };
+}
+
+export function cancelSubscription(l: Ledger, listingId: string): Ledger {
+  const sub = (l.subs ?? []).find((x) => x.listingId === listingId && x.status === "open");
+  if (!sub) return l;
+  return {
+    ...l,
+    cash: l.cash + sub.price * sub.qty,
+    subs: trimSubs((l.subs ?? []).map((x) => (x === sub ? { ...x, status: "cancelled" as const } : x))),
+  };
+}
+
+// 상장일 배정: 배정 수량만큼 공모가로 투자하고, 남은 청약금은 돌려받는다
+export function allotSubscription(l: Ledger, listingId: string, total: number, now = Date.now()): { ledger: Ledger; sub?: Subscription } {
+  const sub = (l.subs ?? []).find((x) => x.listingId === listingId && x.status === "open");
+  if (!sub) return { ledger: l };
+  const allotted = allotmentOf(sub.qty, total);
+  const done: Subscription = { ...sub, status: "allotted", allotted, rate: total / IPO_OFFER };
+  // 청약금 전체를 돌려받은 뒤 배정 수량만큼 공모가로 사는 것과 같다
+  let ledger: Ledger = {
+    ...l,
+    cash: l.cash + sub.price * sub.qty,
+    subs: trimSubs((l.subs ?? []).map((x) => (x === sub ? done : x))),
+  };
+  const order: Order = {
+    id: newId(now),
+    listingId,
+    side: "buy",
+    type: "market",
+    qty: allotted,
+    status: "open",
+    createdAt: now,
+    ipo: true,
+    title: sub.title,
+  };
+  ledger = settle(ledger, order, sub.price, now);
+  return { ledger, sub: done };
+}
+
 // ── 상장 폐지 정산 ─────────────────────────────────────
 // 보유한 작품이 목록에서 사라지면 DELIST_GRACE_MS 동안 기다렸다가(작품 데이터 서버가 잠깐 응답하지 않은 것일 수 있다)
 // 그래도 없으면 미체결 주문을 취소하고, 마지막으로 본 가치(없으면 평균 단가)로 전량 회수한다.
@@ -284,6 +377,20 @@ export function reconcileHoldings(
       ledger = cancelOrder(ledger, o.id);
     }
   }
+  // 상장 전에 작품이 목록에서 사라진 공모주 청약: 같은 기준으로 기다렸다가 취소하고 청약금을 돌려준다
+  for (const s of ledger.subs ?? []) {
+    if (s.status !== "open") continue;
+    const mark = (missingSince: number | undefined) => {
+      ledger = { ...ledger, subs: (ledger.subs ?? []).map((x) => (x === s ? { ...x, missingSince } : x)) };
+    };
+    if (listed(s.listingId)) {
+      if (s.missingSince) mark(undefined);
+    } else if (!s.missingSince) {
+      mark(now);
+    } else if (now - s.missingSince >= DELIST_GRACE_MS) {
+      ledger = cancelSubscription(ledger, s.listingId);
+    }
+  }
   return { ledger, settled };
 }
 
@@ -294,5 +401,6 @@ export function parseLedger(raw: unknown, fallbackCash: number): Ledger {
     cash: typeof v.cash === "number" && Number.isFinite(v.cash) ? v.cash : fallbackCash,
     holdings: v.holdings && typeof v.holdings === "object" ? v.holdings : {},
     orders: Array.isArray(v.orders) ? v.orders : [],
+    ...(Array.isArray(v.subs) && { subs: v.subs }),
   };
 }

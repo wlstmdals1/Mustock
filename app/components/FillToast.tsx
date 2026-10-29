@@ -2,16 +2,17 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { CheckCircle2, TriangleAlert } from "lucide-react";
+import { CheckCircle2, PartyPopper, TriangleAlert } from "lucide-react";
 import { useMarket } from "@/app/lib/market";
 import { won } from "@/app/lib/format";
+import { IPO_OFFER, rateText } from "@/app/lib/orders";
 
 const SHOW_MS = 5000;
 
 // 가격 지정(지정가)·조건 주문이 시세에 닿아 자동 체결되면 어느 화면에서든 알려준다.
 // 상장 폐지로 보유 작품을 정산했을 때도 알려준다 (그쪽이 먼저, 직접 닫을 때까지)
 export function FillToast() {
-  const { lastFill, lastSettled, listings } = useMarket();
+  const { lastFill, lastSettled, lastAllotted, listings } = useMarket();
   const [dismissed, setDismissed] = useState<string | null>(null);
 
   useEffect(() => {
@@ -41,6 +42,37 @@ export function FillToast() {
             </Link>
           </div>
           <button type="button" onClick={() => setDismissed(settledKey)} className="text-xs text-muted hover:text-foreground">
+            닫기
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  // 공모주 배정 결과 (직접 닫을 때까지)
+  const allottedKey = lastAllotted.map((s) => `${s.listingId}:${s.at}`).join(",");
+  if (allottedKey && allottedKey !== dismissed) {
+    return (
+      <div
+        role="status"
+        className="fixed left-1/2 z-50 w-[calc(100%-2rem)] max-w-sm -translate-x-1/2 rounded-2xl border border-foreground/10 bg-background p-4 shadow-2xl"
+        style={{ bottom: "calc(env(safe-area-inset-bottom, 0px) + 96px)" }}
+      >
+        <div className="flex items-start gap-3">
+          <PartyPopper className="mt-0.5 h-5 w-5 shrink-0 text-red-600" />
+          <div className="min-w-0 flex-1 text-sm">
+            <p className="font-semibold">공모주가 배정됐어요</p>
+            {lastAllotted.map((s) => (
+              <p key={s.listingId} className="mt-0.5 text-muted">
+                <Link href={`/listing/${s.listingId}`} className="font-medium text-foreground hover:underline">
+                  {s.title}
+                </Link>{" "}
+                {s.allotted}주 (청약 {s.qty}주 · 경쟁률 {rateText((s.rate ?? 0) * IPO_OFFER)})
+              </p>
+            ))}
+            <p className="mt-1 text-xs text-muted">배정받지 못한 청약금은 돌려받았어요.</p>
+          </div>
+          <button type="button" onClick={() => setDismissed(allottedKey)} className="text-xs text-muted hover:text-foreground">
             닫기
           </button>
         </div>

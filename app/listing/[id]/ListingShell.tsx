@@ -133,7 +133,7 @@ function ListingHeader({ listing, live, segment }: { listing: Listing; live: Liv
               )}
               {dday !== undefined ? (
                 <span
-                  title={`${listing.category === "영화" ? "개봉일" : "개막일"}에 상장돼요. 그 전에는 거래할 수 없어요.`}
+                  title={`${listing.category === "영화" ? "개봉일" : "개막일"}에 상장돼요. 그 전날까지 공모가로 청약할 수 있어요.`}
                   className="flex items-center gap-1 rounded-full bg-amber-500/15 px-2 py-0.5 text-xs font-bold text-amber-600 dark:text-amber-400"
                 >
                   <CalendarClock className="h-3.5 w-3.5" />

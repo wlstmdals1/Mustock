@@ -232,7 +232,9 @@ function HistoryRow({ o, title, today, onCancel }: { o: Order; title?: string; t
   const price = o.status === "filled" ? o.fillPrice! : o.type === "stop" ? o.trigger! : o.limit!;
   const kind = o.delisted
     ? "상장 폐지 정산"
-    : o.type === "limit"
+    : o.ipo
+      ? "공모주 배정"
+      : o.type === "limit"
       ? "지정가"
       : o.type === "stop"
         ? `조건 ${o.when === "above" ? "이상" : "이하"}`

@@ -24,7 +24,8 @@ export default function PortfolioPage() {
 const SETTLED_SHOWN_DAYS = 30; // 상장 폐지 정산 내역은 최근 30일만
 
 function Portfolio() {
-  const { listings, lives, holdings, orders, reset } = useMarket();
+  const { listings, lives, holdings, orders, subs, cancelIpo, reset } = useMarket();
+  const openSubs = subs.filter((s) => s.status === "open");
   const { cash, stockValue, total, totalReturn, evalPL } = usePortfolioTotals();
 
   const byId = new Map(listings.map((l) => [l.id, l]));
@@ -117,6 +118,40 @@ function Portfolio() {
           </div>
         </div>
       </div>
+
+      {/* 청약 중인 공모주 */}
+      {openSubs.length > 0 && (
+        <>
+          <h2 className="mb-3 mt-8 font-semibold">청약 중인 공모주</h2>
+          <ul className="divide-y divide-foreground/5 rounded-xl border border-foreground/10">
+            {openSubs.map((s) => {
+              const l = byId.get(s.listingId);
+              const dday = l?.info.openDay;
+              return (
+                <li key={s.listingId} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-3 text-sm">
+                  <Link href={`/listing/${s.listingId}`} className="font-medium hover:underline">
+                    {s.title}
+                  </Link>
+                  {dday !== undefined && dday > 0 && (
+                    <span className="rounded bg-amber-500/15 px-1.5 py-0.5 text-[11px] font-semibold text-amber-600">상장 D-{dday}</span>
+                  )}
+                  <span className="ml-auto tabular-nums text-muted">
+                    {s.qty}주 × 공모가 {won(s.price)} = <span className="font-semibold text-foreground">{won(s.qty * s.price)}</span>
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => cancelIpo(s.listingId)}
+                    className="text-xs text-muted underline-offset-2 hover:text-foreground hover:underline"
+                  >
+                    청약 취소
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+          <p className="mt-1.5 text-xs text-muted">청약금은 상장일까지 묶여 있고, 배정받지 못한 만큼 돌려받아요.</p>
+        </>
+      )}
 
       {/* 보유 종목 */}
       <h2 className="mb-3 mt-8 font-semibold">{TERMS.holdings.label}</h2>

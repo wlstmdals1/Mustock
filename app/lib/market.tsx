@@ -29,8 +29,12 @@ import {
 import { subscribeRecentNotices, type Notice } from "./notices";
 import {
   cancelOrder as cancelInLedger,
+  allotSubscription,
+  cancelSubscription,
   matchOrders,
   reconcileHoldings,
+  subscribe,
+  type Subscription,
   parseLedger,
   placeOrder as placeInLedger,
   reservedCash,
@@ -41,6 +45,7 @@ import {
   type OrderRequest,
 } from "./orders";
 import { recordTrade, subscribeTrades } from "./trades";
+import { loadIpoDemand, putIpo, removeIpo } from "./ipo";
 
 export type { Holding, Order, OrderRequest } from "./orders";
 
@@ -95,6 +100,10 @@ interface MarketState {
   orders: Order[]; // 최신순
   lastFill: Order | null; // 마지막으로 자동 체결된 지정가 주문
   lastSettled: Order[]; // 이번 접속에서 상장 폐지로 정산한 회수 (알림용)
+  subs: Subscription[]; // 공모주 청약 (최신순)
+  lastAllotted: Subscription[]; // 이번 접속에서 배정받은 공모주 (알림용)
+  subscribeIpo: (listingId: string, qty: number) => TradeResult;
+  cancelIpo: (listingId: string) => void;
   ready: boolean; // 내 포트폴리오 불러오기 완료 여부 (로그인 전에는 바로 true)
   live: boolean; // 실데이터 라이브 모드 여부
   listingsLoaded: boolean; // 종목 로드 시도 완료 여부
@@ -201,6 +210,7 @@ export function MarketProvider({ children }: { children: ReactNode }) {
   const [ledger, setLedger] = useState<Ledger>(EMPTY_LEDGER);
   const [lastFill, setLastFill] = useState<Order | null>(null);
   const [lastSettled, setLastSettled] = useState<Order[]>([]); // 방금 상장 폐지로 정산한 회수
+  const [lastAllotted, setLastAllotted] = useState<Subscription[]>([]); // 방금 배정받은 공모주
   const [granted, setGranted] = useState(0); // 관리자가 더 준 투자금 (수익률 계산 때 원금으로 본다)
   const [ready, setReady] = useState(false);
   const [live, setLive] = useState(false);
@@ -582,6 +592,53 @@ export function MarketProvider({ children }: { children: ReactNode }) {
     if (r.settled.length) setLastSettled(r.settled);
   }, [ready, live, listings, commitLedger]);
 
+  // ── 공모주 청약 ──
+  // 청약: 상장 전날까지 공모가(상장 예정가)로. 청약금은 묶어 두고, 수량은 공개 기록에도 남긴다 (경쟁률)
+  const subscribeIpo = useCallback(
+    (listingId: string, qty: number): TradeResult => {
+      const l = listingsRef.current.find((x) => x.id === listingId);
+      const uid = loadedUid.current;
+      if (!l || daysToListing(l) === undefined) return { ok: false, error: "청약 기간이 아니에요." };
+      if (!uid) return { ok: false, error: "로그인하고 청약해 주세요." };
+      const r = subscribe(ledgerRef.current, { listingId, title: l.title, qty, price: l.basePrice });
+      if (!r.ok) return { ok: false, error: r.error };
+      commitLedger(r.ledger);
+      putIpo(uid, listingId, qty);
+      return { ok: true };
+    },
+    [commitLedger]
+  );
+
+  const cancelIpo = useCallback(
+    (listingId: string) => {
+      commitLedger(cancelSubscription(ledgerRef.current, listingId));
+      if (loadedUid.current) removeIpo(loadedUid.current, listingId);
+    },
+    [commitLedger]
+  );
+
+  // 상장일 배정: 청약한 작품이 상장되면 마감(상장일 0시) 전 청약 수량을 모아 경쟁률대로 배정한다
+  const allottingRef = useRef<Set<string>>(new Set());
+  useEffect(() => {
+    if (!ready || !loadedUid.current || !rawListingsRef.current) return;
+    for (const s of ledger.subs ?? []) {
+      if (s.status !== "open" || allottingRef.current.has(s.listingId)) continue;
+      const l = listings.find((x) => x.id === s.listingId);
+      if (!l || daysToListing(l) !== undefined) continue; // 아직 상장 전 (사라진 작품은 상장 폐지 정산 쪽에서 환불)
+      allottingRef.current.add(s.listingId);
+      const now = Date.now();
+      const listedAt = kstDayStart(now) + Math.min(0, l.info.openDay ?? 0) * 86400000;
+      loadIpoDemand(s.listingId, listedAt).then((total) => {
+        // 못 읽으면 내 청약만으로 (물량 안이면 전량 배정)
+        const r = allotSubscription(ledgerRef.current, s.listingId, Math.max(total ?? 0, s.qty));
+        allottingRef.current.delete(s.listingId);
+        if (!r.sub) return;
+        commitLedger(r.ledger);
+        setLastAllotted((cur) => [...cur, r.sub!]);
+      });
+    }
+  }, [ready, ledger.subs, listings, commitLedger]);
+
   const sellable = useCallback((id: string) => sellableQty(ledger, id), [ledger]);
 
   // 연습 초기화: 처음 투자금으로 돌아가므로 관리자가 줬던 투자금 기록도 지운다
@@ -605,6 +662,10 @@ export function MarketProvider({ children }: { children: ReactNode }) {
         orders: ledger.orders,
         lastFill,
         lastSettled,
+        subs: ledger.subs ?? [],
+        lastAllotted,
+        subscribeIpo,
+        cancelIpo,
         ready,
         live,
         listingsLoaded,

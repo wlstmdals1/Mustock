@@ -119,6 +119,23 @@ service cloud.firestore {
         && request.resource.data.createdAt == request.time;
     }
 
+    // 공모주 청약 수량: 작품마다 한 사람이 한 건(문서 id = 작품id_uid), 누구나 읽는다 (경쟁률·배정 계산)
+    // 본인만 쓰고(수량 1~1,000주) 지운다. 청약금·배정 결과는 각자의 포트폴리오에 있다
+    match /ipo/{subId} {
+      allow read: if true;
+      allow create, update: if signedIn()
+        && subId == request.resource.data.listingId + '_' + request.auth.uid
+        && request.resource.data.keys().hasOnly(['listingId', 'uid', 'qty', 'updatedAt'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.listingId is string
+        && request.resource.data.listingId.size() <= 40
+        && request.resource.data.qty is int
+        && request.resource.data.qty > 0
+        && request.resource.data.qty <= 1000
+        && request.resource.data.updatedAt == request.time;
+      allow delete: if signedIn() && resource.data.uid == request.auth.uid;
+    }
+
     // 그 밖의 문서는 모두 막는다 (규칙이 없으면 거부)
   }
 }

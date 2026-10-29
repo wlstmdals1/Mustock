@@ -8,6 +8,7 @@ import { TERMS } from "@/app/lib/terms";
 import type { Side } from "@/app/lib/orders";
 import { ChangeBadge } from "./ChangeBadge";
 import { TradePanel } from "./TradePanel";
+import { IpoPanel } from "./IpoPanel";
 import { PICK_PRICE_EVENT, type PickPriceDetail } from "./OrderBook";
 
 // 좁은 화면용: 화면 하단에 항상 떠 있는 투자하기/투자금 회수 버튼 → 주문 시트
@@ -16,6 +17,7 @@ export function OrderBar({ id }: { id: string }) {
   const { lives, listings } = useMarket();
   const [open, setOpen] = useState<Side | null>(null);
   const [pickedLimit, setPickedLimit] = useState<number | undefined>(undefined);
+  const [ipoOpen, setIpoOpen] = useState(false);
   const live = lives[id];
   const listing = listings.find((l) => l.id === id);
   const dday = listing && daysToListing(listing);
@@ -63,10 +65,14 @@ export function OrderBar({ id }: { id: string }) {
             </div>
           </div>
           {dday !== undefined ? (
-            // 상장 전: 주문 버튼 대신 상장일 안내
-            <div className="ml-auto whitespace-nowrap rounded-xl bg-amber-500/15 px-4 py-3 text-sm font-bold text-amber-600 dark:text-amber-400">
-              개봉일 상장 · D-{dday}
-            </div>
+            // 상장 전: 주문 버튼 대신 공모주 청약
+            <button
+              type="button"
+              onClick={() => setIpoOpen(true)}
+              className="ml-auto whitespace-nowrap rounded-xl bg-red-600 px-5 py-3 font-bold text-white hover:opacity-90"
+            >
+              공모주 청약 · D-{dday}
+            </button>
           ) : (
             <>
               <button
@@ -87,6 +93,21 @@ export function OrderBar({ id }: { id: string }) {
           )}
         </div>
       </div>
+
+      {ipoOpen && (
+        <div className="fixed inset-0 z-40 flex items-end justify-center bg-black/50 @page-lg:hidden" onClick={() => setIpoOpen(false)}>
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="공모주 청약"
+            onClick={(e) => e.stopPropagation()}
+            className="max-h-[90vh] w-full max-w-md overflow-y-auto rounded-t-2xl"
+            style={{ paddingBottom: "env(safe-area-inset-bottom, 0px)" }}
+          >
+            <IpoPanel id={id} />
+          </div>
+        </div>
+      )}
 
       {open && (
         <div className="fixed inset-0 z-40 flex items-end justify-center bg-black/50 @page-lg:hidden" onClick={close}>

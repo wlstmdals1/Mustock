@@ -4,7 +4,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { PICK_PRICE_EVENT, type PickPriceDetail } from "./OrderBook";
 import { parseNum, Row, SIDE_STYLE, TradePanel } from "./TradePanel";
-import { CalendarClock } from "lucide-react";
+import { IpoPanel } from "./IpoPanel";
 import { useMarket } from "@/app/lib/market";
 import { daysToListing } from "@/app/lib/data";
 import { useAuth } from "@/app/lib/auth-context";
@@ -38,24 +38,8 @@ export function OrderPanel({ id, controls }: { id: string; controls?: ReactNode 
     return () => window.removeEventListener(PICK_PRICE_EVENT, onPick);
   }, [id]);
 
-  if (dday !== undefined) {
-    return (
-      <section className="group/panel flex flex-col items-center rounded-2xl border border-foreground/10 bg-background px-5 pb-10 text-center">
-        {controls && (
-          <div className="-mx-5 mb-8 flex items-center gap-1 self-stretch border-b border-foreground/10 px-4 py-2.5">
-            <span className="text-sm font-semibold">주문</span>
-            {controls}
-          </div>
-        )}
-        <CalendarClock className={`h-8 w-8 text-amber-500 ${controls ? "" : "mt-10"}`} />
-        <p className="mt-3 text-lg font-bold">상장 D-{dday}</p>
-        <p className="mt-1 text-sm text-muted">
-          개봉일에 상장돼요.
-          <br />그 전에는 투자할 수 없어요.
-        </p>
-      </section>
-    );
-  }
+  // 상장 전: 주문 대신 공모주 청약
+  if (dday !== undefined) return <IpoPanel id={id} controls={controls} />;
 
   return (
     <section className="group/panel rounded-2xl border border-foreground/10 bg-background">
