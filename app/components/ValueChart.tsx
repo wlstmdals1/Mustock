@@ -5,7 +5,6 @@ import { Minus, Plus, RotateCcw } from "lucide-react";
 import {
   Area,
   Bar,
-  Cell,
   ComposedChart,
   Line,
   ReferenceDot,
@@ -136,6 +135,13 @@ function OhlcBar(props: BarShapeProps) {
 }
 
 const SHAPE = { candle: Candle, heikin: Candle, hollow: HollowCandle, ohlc: OhlcBar } as const;
+
+// 거래대금 막대: 봉 색(상승 빨강·하락 파랑)을 그 봉의 값에서 바로 (봉마다 Cell 을 따로 두지 않아 4초마다 다시 그릴 때 가볍다)
+function VolumeBar(props: BarShapeProps) {
+  const { x, y, width, height, payload } = props;
+  if (!(height > 0)) return <g />;
+  return <rect x={x} y={y} width={width} height={height} fill={(payload as Row).up ? UP : DOWN} fillOpacity={0.28} />;
+}
 
 const AXIS_W = 60; // 오른쪽 가격 축 너비 (그림 영역 계산·현재가 꼬리표)
 
@@ -561,11 +567,7 @@ export function ValueChart({
       )}
 
       {showVolume && (
-        <Bar yAxisId="vol" dataKey="volume" isAnimationActive={false} maxBarSize={12}>
-          {rows.map((r, i) => (
-            <Cell key={i} fill={r.up ? UP : DOWN} fillOpacity={0.28} />
-          ))}
-        </Bar>
+        <Bar yAxisId="vol" dataKey="volume" shape={VolumeBar} isAnimationActive={false} maxBarSize={12} />
       )}
 
       {ind.bb && (

@@ -271,7 +271,9 @@ export function buildRows(l: Listing, live: Live, range: Range, unit: Unit, kind
   return { rows, initialSpan: rows.length - Math.max(0, first) };
 }
 
-const VISIBLE_BARS = 120; // 처음 화면에 보이는 봉 수 (촘촘하게, 더 앞은 축소·드래그로)
+// 처음 화면에 보이는 봉 수 (1분봉이면 최근 1시간, 더 앞은 축소·드래그로).
+// 4초마다 차트 전체를 다시 그리므로 봉이 많을수록 느린 기기에서 끊긴다 (120 → 60)
+const VISIBLE_BARS = 60;
 
 // 봉 간격으로 그릴 행: N분봉은 최근 이틀, 일·주·월·연봉은 거래 시작부터
 export function buildIntervalRows(l: Listing, live: Live, interval: Interval, kind: ChartKind): ChartRows {
