@@ -4,6 +4,10 @@
 import { headers } from "next/headers";
 
 export const SITE_NAME = "뮤즈증권";
+// 예전 이름 (검색엔진이 같은 사이트로 알아보도록 구조화 데이터에 다른 이름으로 싣는다)
+export const SITE_ALT_NAMES = ["MUSTOCK"];
+// 검색엔진에 알려 주는 대표 주소 (mustock.kr 은 www 로 넘어간다)
+export const SITE_HOME = (process.env.SITE_URL || "https://www.mustock.kr").replace(/\/$/, "") + "/";
 // 검색 결과·링크 미리보기에 나오는 제목과 설명
 export const SITE_TITLE = "뮤즈증권 : 무대 위의 주식시장";
 export const SITE_DESCRIPTION =
