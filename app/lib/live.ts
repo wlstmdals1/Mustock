@@ -9,7 +9,7 @@ import { SHOCK_FADE_HOURS } from "./impact";
 import { newsFor } from "./naver-news";
 import { fetchMovies, kstYmd, type RealEntry } from "./live-movies";
 import { fetchShows, showKeepDays } from "./live-shows";
-import { loadTradeActivity } from "./trades-server";
+import { loadTrades } from "./trades-server";
 
 // 순위 → 초기가 (상위일수록 높게), 하한 20,000
 function priceFromRank(rank: number): number {
@@ -164,8 +164,8 @@ function toListing(e: RealEntry, seq: number): Listing {
 
 export async function getLiveListings(): Promise<Listing[]> {
   const dt = kstYmd(1); // 박스오피스는 전일 집계
-  // 실거래가 활발한 종목은 상영·공연 종료여도 상장 폐지하지 않는다
-  const activity = await loadTradeActivity();
+  // 실거래가 활발한 종목은 상영·공연 종료여도 상장 폐지하지 않는다. 최근 회원 체결은 가치에 반영 (impact.ts)
+  const { activity, flows } = await loadTrades();
   const [movies, shows] = await Promise.all([fetchMovies(dt, activity), fetchShows(dt, activity)]);
   const real = [...movies, ...shows];
   if (real.length === 0) return [];
@@ -180,6 +180,8 @@ export async function getLiveListings(): Promise<Listing[]> {
     if (seen.has(l.id)) continue;
     seen.add(l.id);
     seqs.set(group, seq);
+    const flow = flows.get(l.id);
+    if (flow) l.orderFlow = flow;
     out.push(l);
   }
   await attachNewsImpacts(out);

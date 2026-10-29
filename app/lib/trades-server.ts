@@ -1,22 +1,35 @@
-// 서버 전용: 공개 거래 기록(trades)을 Firestore REST 로 읽어 작품별 최근 실거래를 센다.
-// 활발한 작품(ACTIVE_TRADING 기준)만 돌려준다. 10분 동안 저장해 두고 다시 쓴다.
-// 규칙을 아직 게시하지 않았으면 403 → 빈 결과 (원래 상장 폐지 기준 그대로)
+// 서버 전용: 공개 거래 기록(trades)을 Firestore REST 로 읽는다.
+// - activity: 최근 ACTIVE_TRADING.days 일 실거래가 활발한 작품 (상장 폐지 유예)
+// - flows: 최근 FLOW_FADE_HOURS 시간 회원 체결 (사고판 수량만큼 가치가 움직인다, impact.ts)
+// 30분 동안 저장해 두고 다시 쓴다 (Firestore 는 읽은 문서 수만큼 요금이 들어서 자주 읽지 않는다).
+// 그 사이 체결은 화면이 실시간으로 받아 반영한다 (market.tsx). 규칙을 아직 게시하지 않았으면 403 → 빈 결과
 
-import { ACTIVE_TRADING, type TradeActivity } from "./data";
+import { ACTIVE_TRADING, type TradeActivity, type TradeFlow } from "./data";
+import { FLOW_FADE_HOURS } from "./impact";
 
 const PAGE_SIZE = 300;
 const MAX_PAGES = 10; // 최근 기록 3,000건까지만 센다
 
 interface TradeDoc {
-  fields?: { listingId?: { stringValue?: string }; uid?: { stringValue?: string }; createdAt?: { timestampValue?: string } };
+  name: string;
+  fields?: {
+    listingId?: { stringValue?: string };
+    uid?: { stringValue?: string };
+    side?: { stringValue?: string };
+    qty?: { integerValue?: string };
+    createdAt?: { timestampValue?: string };
+  };
 }
 
-export async function loadTradeActivity(): Promise<Map<string, TradeActivity>> {
+export async function loadTrades(): Promise<{ activity: Map<string, TradeActivity>; flows: Map<string, TradeFlow[]> }> {
   const projectId = process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID;
   const apiKey = process.env.NEXT_PUBLIC_FIREBASE_API_KEY;
-  const out = new Map<string, TradeActivity>();
-  if (!projectId) return out;
-  const since = Date.now() - ACTIVE_TRADING.days * 86400000;
+  const activity = new Map<string, TradeActivity>();
+  const flows = new Map<string, TradeFlow[]>();
+  if (!projectId) return { activity, flows };
+  const now = Date.now();
+  const since = now - ACTIVE_TRADING.days * 86400000;
+  const flowSince = now - FLOW_FADE_HOURS * 3600000;
   const counts = new Map<string, { trades: number; traders: Set<string> }>();
   let pageToken = "";
   try {
@@ -25,10 +38,10 @@ export async function loadTradeActivity(): Promise<Map<string, TradeActivity>> {
       const url =
         `https://firestore.googleapis.com/v1/projects/${projectId}/databases/(default)/documents/trades` +
         `?pageSize=${PAGE_SIZE}&orderBy=createdAt%20desc` +
-        `&mask.fieldPaths=listingId&mask.fieldPaths=uid&mask.fieldPaths=createdAt` +
+        ["listingId", "uid", "side", "qty", "createdAt"].map((f) => `&mask.fieldPaths=${f}`).join("") +
         (pageToken ? `&pageToken=${encodeURIComponent(pageToken)}` : "") +
         (apiKey ? `&key=${apiKey}` : "");
-      const res = await fetch(url, { next: { revalidate: 600 } });
+      const res = await fetch(url, { next: { revalidate: 1800 } });
       if (!res.ok) break;
       const json = (await res.json()) as { documents?: TradeDoc[]; nextPageToken?: string };
       let old = false;
@@ -46,6 +59,13 @@ export async function loadTradeActivity(): Promise<Map<string, TradeActivity>> {
         c.trades++;
         c.traders.add(uid);
         counts.set(id, c);
+        const side = f.side?.stringValue;
+        const qty = Number(f.qty?.integerValue);
+        if (at >= flowSince && (side === "buy" || side === "sell") && qty > 0) {
+          const list = flows.get(id) ?? [];
+          list.push({ id: d.name.split("/").pop()!, at, side, qty });
+          flows.set(id, list);
+        }
       }
       if (old || !json.nextPageToken) break;
       pageToken = json.nextPageToken;
@@ -55,8 +75,8 @@ export async function loadTradeActivity(): Promise<Map<string, TradeActivity>> {
   }
   for (const [id, c] of counts) {
     if (c.trades >= ACTIVE_TRADING.trades && c.traders.size >= ACTIVE_TRADING.traders) {
-      out.set(id, { trades: c.trades, traders: c.traders.size });
+      activity.set(id, { trades: c.trades, traders: c.traders.size });
     }
   }
-  return out;
+  return { activity, flows };
 }

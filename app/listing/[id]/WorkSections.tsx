@@ -9,7 +9,7 @@ import type { Listing } from "@/app/lib/data";
 import { useMarket, type Live } from "@/app/lib/market";
 import { openLabel, RATING_LABEL, TEN_MILLION } from "@/app/lib/explore";
 import { agoText, newsFor, newsLinkItems, noticeItems, type Impact } from "@/app/lib/feed";
-import { SHOCK_FADE_HOURS } from "@/app/lib/impact";
+import { FLOW_CAP, FLOW_FADE_HOURS, flowFactor, mergeFlows, SHOCK_FADE_HOURS } from "@/app/lib/impact";
 import { subscribeNotices, type Notice } from "@/app/lib/notices";
 import { firebaseConfigured } from "@/app/lib/firebase";
 import type { NewsLink } from "@/app/lib/naver-news";
@@ -249,6 +249,48 @@ function MetricsTab({ l, live }: { l: Listing; live: Live }) {
         <Info label="3개월 최고" value={won(hi)} />
         <Info label="3개월 최저" value={won(lo)} />
       </dl>
+
+      <MemberFlow l={l} />
+    </div>
+  );
+}
+
+// 회원 거래: 최근 24시간 실제 회원들이 사고판 수량과, 그 때문에 움직인 가치
+function MemberFlow({ l }: { l: Listing }) {
+  const { liveFlows } = useMarket();
+  const [mountedAt] = useState(() => Date.now());
+  const flows = mergeFlows(l.orderFlow, liveFlows[l.id]);
+  // 화면을 연 뒤 들어온 체결까지 보이도록 가장 최근 체결 시각 기준
+  const now = Math.max(mountedAt, ...flows.map((t) => t.at));
+  const recent = flows.filter((t) => now - t.at < FLOW_FADE_HOURS * 3600000);
+  const qty = (side: "buy" | "sell") => recent.filter((t) => t.side === side).reduce((s, t) => s + t.qty, 0);
+  const buy = qty("buy");
+  const sell = qty("sell");
+  const effect = (flowFactor(l, recent, now) - 1) * 100;
+  return (
+    <div className="rounded-xl bg-foreground/[0.04] p-4">
+      <h3 className="text-sm font-semibold">회원 거래 · 최근 {FLOW_FADE_HOURS}시간</h3>
+      <dl className="mt-3 grid grid-cols-3 gap-x-4 text-sm">
+        <div>
+          <dt className="text-muted">매수</dt>
+          <dd className="mt-0.5 font-semibold tabular-nums text-red-600">{groupDigits(buy)}주</dd>
+        </div>
+        <div>
+          <dt className="text-muted">매도</dt>
+          <dd className="mt-0.5 font-semibold tabular-nums text-blue-600">{groupDigits(sell)}주</dd>
+        </div>
+        <div>
+          <dt className="text-muted">가치 영향</dt>
+          <dd className={`mt-0.5 font-semibold tabular-nums ${effect > 0 ? "text-red-600" : effect < 0 ? "text-blue-600" : ""}`}>
+            {effect > 0 ? "+" : ""}
+            {effect.toFixed(1)}%
+          </dd>
+        </div>
+      </dl>
+      <p className="mt-3 text-[11px] text-muted">
+        회원이 사면 오르고 팔면 내려요. 발행 지분의 1%(1,000주)를 순매수하면 약 +2%이고, 효과는 {FLOW_FADE_HOURS}시간에 걸쳐
+        사라져요. 회원 거래로 움직이는 폭은 모두 합쳐 ±{FLOW_CAP * 100}%까지예요.
+      </p>
     </div>
   );
 }

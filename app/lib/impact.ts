@@ -1,10 +1,10 @@
-// 공시·뉴스가 가치에 주는 영향 (서버·브라우저 공용, 순수 함수).
+// 공시·뉴스·회원 거래가 가치에 주는 영향 (서버·브라우저 공용, 순수 함수).
 // 공시·호재/악재 뉴스가 나온 순간 가치가 한 번 뛰거나 떨어지고(충격), 그 효과가 SHOCK_FADE_HOURS 동안 서서히 사라진다.
 // 같은 시각이면 누가 계산해도 같은 값이라, 모든 화면에서 같은 가격이 나온다.
 //   지금 가치   = 기본 가치 × 지금 남아 있는 공시 효과
 //   어제 마감가 = 기본 마감가 × 오늘 0시에 남아 있던 공시 효과  → "어제보다" 등락에 오늘 나온 공시가 보인다
 
-import { daysToListing, type Disclosure, type Listing, type Notice } from "./data";
+import { daysToListing, type Disclosure, type Listing, type Notice, type TradeFlow } from "./data";
 
 export const SHOCK_FADE_HOURS = 72;
 const HOUR = 3600000;
@@ -61,11 +61,44 @@ function kstDayStart(now: number): number {
   return Math.floor((now + 9 * HOUR) / day) * day - 9 * HOUR;
 }
 
-// 공시 효과를 반영한 작품 (상장 전 작품은 거래가 없으니 그대로)
-export function withNews(l: Listing, notices: Notice[], now = Date.now()): Listing {
+// ── 회원 거래 ─────────────────────────────────────────
+// 회원이 사면 오르고 팔면 내린다: 발행 지분의 1% 를 순매수하면 +2% (100주 = 0.1% → +0.2%).
+// 체결 순간 바로 움직이고, 그 효과가 FLOW_FADE_HOURS 동안 서서히 사라진다.
+// 한 건은 FLOW_MAX_QTY 주까지만 세고, 회원 거래 효과는 모두 합쳐 ±10% 까지 (몇 명이 시세를 마음대로 끌고 가지 못하게)
+export const FLOW_FADE_HOURS = 24;
+const FLOW_IMPACT = 2;
+const FLOW_MAX_QTY = 2000;
+export const FLOW_CAP = 0.1;
+
+// 체결 한 건이 그 순간 가치에 주는 충격
+export function flowShock(t: TradeFlow, sharesTotal: number): number {
+  return ((t.side === "buy" ? 1 : -1) * FLOW_IMPACT * Math.min(t.qty, FLOW_MAX_QTY)) / sharesTotal;
+}
+
+// 서버에서 받은 체결과 실시간으로 받은 체결을 합친다 (같은 기록은 한 번만)
+export function mergeFlows(a: TradeFlow[] = [], b: TradeFlow[] = []): TradeFlow[] {
+  const seen = new Set(a.map((t) => t.id));
+  return a.concat(b.filter((t) => !seen.has(t.id)));
+}
+
+// at 시점에 회원 거래가 가치에 주는 배율
+export function flowFactor(l: Listing, flows: TradeFlow[], at: number): number {
+  let s = 0;
+  for (const t of flows) {
+    const age = (at - t.at) / HOUR;
+    if (age < 0 || age >= FLOW_FADE_HOURS) continue;
+    s += flowShock(t, l.sharesTotal) * (1 - age / FLOW_FADE_HOURS);
+  }
+  return 1 + Math.min(FLOW_CAP, Math.max(-FLOW_CAP, s));
+}
+
+// 공시·뉴스·회원 거래 효과를 반영한 작품 (상장 전 작품은 거래가 없으니 그대로)
+// liveFlows: 서버 목록 이후 실시간으로 받은 회원 체결
+export function withNews(l: Listing, notices: Notice[], now = Date.now(), liveFlows: TradeFlow[] = []): Listing {
   if (daysToListing(l) !== undefined) return l;
-  const fNow = newsFactor(l, notices, now);
-  const fPrev = newsFactor(l, notices, kstDayStart(now));
+  const flows = mergeFlows(l.orderFlow, liveFlows);
+  const fNow = newsFactor(l, notices, now) * flowFactor(l, flows, now);
+  const fPrev = newsFactor(l, notices, kstDayStart(now)) * flowFactor(l, flows, kstDayStart(now));
   if (fNow === 1 && fPrev === 1) return l;
   const basePrice = Math.round(l.basePrice * fNow);
   return {

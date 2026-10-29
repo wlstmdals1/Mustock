@@ -102,8 +102,9 @@ service cloud.firestore {
       allow delete: if isAdmin();
     }
 
-    // 실거래 기록: 체결될 때 본인 uid 로 한 건씩 남기고, 누구나 읽는다 (서버가 작품별 거래를 세어 상장 폐지 판단에 쓴다)
-    // 고치거나 지울 수 없다
+    // 실거래 기록: 체결될 때 본인 uid 로 한 건씩 남기고, 누구나 읽는다
+    // (사고판 수량만큼 가치가 움직이고, 서버가 작품별 거래를 세어 상장 폐지 판단에 쓴다). 고치거나 지울 수 없다
+    // 한 건은 발행 지분(100,000주) 이하
     match /trades/{tradeId} {
       allow read: if true;
       allow create: if signedIn()
@@ -114,6 +115,7 @@ service cloud.firestore {
         && request.resource.data.side in ['buy', 'sell']
         && request.resource.data.qty is int
         && request.resource.data.qty > 0
+        && request.resource.data.qty <= 100000
         && request.resource.data.createdAt == request.time;
     }
 

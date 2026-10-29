@@ -12,9 +12,9 @@ import {
 } from "react";
 import { doc, onSnapshot, serverTimestamp, setDoc } from "firebase/firestore";
 import { useAuth } from "./auth-context";
-import { daysToListing, LISTINGS, mulberry32, SEED_CASH, type Listing } from "./data";
+import { daysToListing, LISTINGS, mulberry32, SEED_CASH, type Listing, type TradeFlow } from "./data";
 import { firebaseConfigured, firestore, PORTFOLIOS } from "./firebase";
-import { shockOf, withNews } from "./impact";
+import { FLOW_FADE_HOURS, flowShock, shockOf, withNews } from "./impact";
 import { subscribeRecentNotices, type Notice } from "./notices";
 import {
   cancelOrder as cancelInLedger,
@@ -28,7 +28,7 @@ import {
   type Order,
   type OrderRequest,
 } from "./orders";
-import { recordTrade } from "./trades";
+import { recordTrade, subscribeTrades } from "./trades";
 
 export type { Holding, Order, OrderRequest } from "./orders";
 
@@ -86,6 +86,7 @@ interface MarketState {
   live: boolean; // 실데이터 라이브 모드 여부
   listingsLoaded: boolean; // 종목 로드 시도 완료 여부
   fundamentals: Record<string, Fundamental>;
+  liveFlows: Record<string, TradeFlow[]>; // 서버 목록 이후 실시간으로 받은 회원 체결 (작품의 orderFlow 와 합쳐 본다)
   sellable: (id: string) => number;
   placeOrder: (req: OrderRequest) => TradeResult;
   cancelOrder: (orderId: string) => void;
@@ -221,6 +222,35 @@ function withMyFill(lives: Record<string, Live>, id: string, price: number, qty:
   };
 }
 
+// 공시·회원 거래 충격으로 지금 가치를 그 자리에서 움직인다
+function withShock(lives: Record<string, Live>, id: string, shock: number): Record<string, Live> {
+  const cur = lives[id];
+  if (!cur || shock === 0) return lives;
+  const price = Math.round(cur.price * (1 + shock));
+  return {
+    ...lives,
+    [id]: { ...cur, price, history: cur.history.concat(price), minutes: addToMinute(cur.minutes ?? [], Date.now(), price, 0) },
+  };
+}
+
+// 다른 회원의 체결: 체결 내역·거래대금에 넣고, 사고판 수량만큼 가치를 움직인다
+function withOtherFill(lives: Record<string, Live>, l: Listing, t: TradeFlow): Record<string, Live> {
+  const cur = lives[l.id];
+  if (!cur) return lives;
+  const amount = cur.price * t.qty;
+  const filled = {
+    ...lives,
+    [l.id]: {
+      ...cur,
+      volume: cur.volume + amount,
+      volumeQty: cur.volumeQty + t.qty,
+      heat: cur.heat + amount * HEAT_ALPHA,
+      trades: pushTrade(cur.trades, { price: cur.price, qty: t.qty, at: t.at }),
+    },
+  };
+  return withShock(filled, l.id, flowShock(t, l.sharesTotal));
+}
+
 export function MarketProvider({ children }: { children: ReactNode }) {
   const [listings, setListings] = useState<Listing[]>(LISTINGS);
   const [lives, setLives] = useState<Record<string, Live>>(() => buildLives(LISTINGS));
@@ -237,6 +267,7 @@ export function MarketProvider({ children }: { children: ReactNode }) {
   const ledgerRef = useRef(ledger);
   const listingsRef = useRef(listings);
   const biasRef = useRef<Record<string, number>>({});
+  const loadedUid = useRef<string | null>(null); // 지금 ledger 가 어느 계정 것인지 (포트폴리오 부분에서 정한다)
 
   const commitLives = useCallback((next: Record<string, Live>) => {
     livesRef.current = next;
@@ -252,11 +283,31 @@ export function MarketProvider({ children }: { children: ReactNode }) {
   const noticesRef = useRef<Notice[]>([]); // 작품을 고른 최근 관리자 공시
   const appliedNoticesRef = useRef<Set<string>>(new Set()); // 지금 시세에 반영한 관리자 공시
   const appliedAtRef = useRef(0); // 마지막으로 시세를 새로 만든 시각
+  // 회원 체결: 서버 목록(30분 저장) 이후 실시간으로 받은 것. 시세를 새로 만들 때도 같이 반영한다
+  const liveFlowsRef = useRef<Record<string, TradeFlow[]>>({});
+  const [liveFlows, setLiveFlows] = useState<Record<string, TradeFlow[]>>({});
+  const seenFlowsRef = useRef<Set<string>>(new Set()); // 이미 센 체결 (내 체결이 실시간으로 다시 와도 한 번만)
+
+  // 처음 보는 체결이면 기록하고 true
+  const registerFlow = useCallback((listingId: string, t: TradeFlow): boolean => {
+    if (seenFlowsRef.current.has(t.id)) return false;
+    seenFlowsRef.current.add(t.id);
+    liveFlowsRef.current = { ...liveFlowsRef.current, [listingId]: [...(liveFlowsRef.current[listingId] ?? []), t] };
+    setLiveFlows(liveFlowsRef.current);
+    return true;
+  }, []);
 
   const applyListings = useCallback(
     (raw: Listing[]) => {
       const now = Date.now();
-      const adjusted = raw.map((l) => withNews(l, noticesRef.current, now));
+      // 효과가 끝난 실시간 체결은 버린다
+      const cutoff = now - FLOW_FADE_HOURS * 3600000;
+      liveFlowsRef.current = Object.fromEntries(
+        Object.entries(liveFlowsRef.current).map(([id, list]) => [id, list.filter((t) => t.at >= cutoff)])
+      );
+      setLiveFlows(liveFlowsRef.current);
+      for (const l of raw) for (const t of l.orderFlow ?? []) seenFlowsRef.current.add(t.id);
+      const adjusted = raw.map((l) => withNews(l, noticesRef.current, now, liveFlowsRef.current[l.id]));
       appliedNoticesRef.current = new Set(noticesRef.current.map((n) => n.id));
       appliedAtRef.current = now;
       listingsRef.current = adjusted;
@@ -279,25 +330,40 @@ export function MarketProvider({ children }: { children: ReactNode }) {
         applyListings(raw);
         return;
       }
-      const now = Date.now();
-      const next = { ...livesRef.current };
+      let next = livesRef.current;
       for (const n of fresh) {
         appliedNoticesRef.current.add(n.id);
         const l = listingsRef.current.find((x) => x.id === n.listingId);
-        const cur = next[n.listingId];
-        const shock = shockOf(n, "admin");
-        if (!l || !cur || shock === 0 || daysToListing(l) !== undefined) continue;
-        const price = Math.round(cur.price * (1 + shock));
-        next[n.listingId] = {
-          ...cur,
-          price,
-          history: cur.history.concat(price),
-          minutes: addToMinute(cur.minutes ?? [], now, price, 0),
-        };
+        if (!l || daysToListing(l) !== undefined) continue;
+        next = withShock(next, n.listingId, shockOf(n, "admin"));
       }
       commitLives(next);
     });
   }, [applyListings, commitLives]);
+
+  // 회원 체결 (실시간): 다른 회원이 사거나 팔면 그 자리에서 가치가 움직인다.
+  // 서버 목록이 30분 저장이라 그만큼 지난 체결부터 받고, 서버에 이미 있던 체결은 건너뛴다
+  useEffect(() => {
+    return subscribeTrades(Date.now() - 30 * 60000, (listingId, t) => {
+      if (!registerFlow(listingId, t)) return;
+      if (!rawListingsRef.current) return; // 실데이터를 받을 때 같이 반영된다
+      const l = listingsRef.current.find((x) => x.id === listingId);
+      if (!l || daysToListing(l) !== undefined) return;
+      commitLives(withOtherFill(livesRef.current, l, t));
+    });
+  }, [registerFlow, commitLives]);
+
+  // 내 체결: 거래 기록을 남기고, 사고판 수량만큼 가치를 움직인다
+  const myFlow = useCallback(
+    (lives: Record<string, Live>, o: Order): Record<string, Live> => {
+      const uid = loadedUid.current;
+      const l = listingsRef.current.find((x) => x.id === o.listingId);
+      const t = uid ? recordTrade(uid, o) : null;
+      if (!t || !l || !registerFlow(o.listingId, t)) return lives;
+      return withShock(lives, o.listingId, flowShock(t, l.sharesTotal));
+    },
+    [registerFlow]
+  );
 
   // 실데이터로 방향이 정해진 종목 맵
   const fundamentals = useMemo(() => {
@@ -345,7 +411,6 @@ export function MarketProvider({ children }: { children: ReactNode }) {
   // 로그인 전에는 저장하지 않는 빈 포트폴리오. 불러오기에 실패하면 서버의 기록을 덮어쓰지 않도록 저장도 멈춘다.
   const { user, ready: authReady } = useAuth();
   const uid = user?.id ?? null;
-  const loadedUid = useRef<string | null>(null); // 지금 ledger 가 어느 계정 것인지
   const savedJson = useRef<string | null>(null); // 마지막으로 저장(또는 불러온) 내용 — 같으면 다시 쓰지 않는다
   const pending = useRef<{ uid: string; json: string } | null>(null);
 
@@ -477,10 +542,7 @@ export function MarketProvider({ children }: { children: ReactNode }) {
       }
       const { ledger: matched, fills } = matchOrders(ledgerRef.current, (id) => next[id]?.price);
       if (fills.length) {
-        for (const f of fills) {
-          next = withMyFill(next, f.listingId, f.fillPrice!, f.qty);
-          if (loadedUid.current) recordTrade(loadedUid.current, f);
-        }
+        for (const f of fills) next = myFlow(withMyFill(next, f.listingId, f.fillPrice!, f.qty), f);
         commitLedger(matched);
         setLastFill(fills[fills.length - 1]);
       } else if (matched !== ledgerRef.current) {
@@ -489,7 +551,7 @@ export function MarketProvider({ children }: { children: ReactNode }) {
       commitLives(next);
     }, TICK_MS);
     return () => clearInterval(timer);
-  }, [commitLedger, commitLives]);
+  }, [commitLedger, commitLives, myFlow]);
 
   const placeOrder = useCallback(
     (req: OrderRequest): TradeResult => {
@@ -501,13 +563,12 @@ export function MarketProvider({ children }: { children: ReactNode }) {
       if (!r.ok) return { ok: false, error: r.error };
       commitLedger(r.ledger);
       if (r.order.status === "filled") {
-        commitLives(withMyFill(livesRef.current, req.listingId, r.order.fillPrice!, r.order.qty));
-        // 실거래 기록 (작품별로 세어 거래가 활발하면 상장 폐지하지 않는다)
-        if (loadedUid.current) recordTrade(loadedUid.current, r.order);
+        // 실거래 기록도 남긴다 (사고판 수량만큼 가치가 움직이고, 거래가 활발하면 상장 폐지하지 않는다)
+        commitLives(myFlow(withMyFill(livesRef.current, req.listingId, r.order.fillPrice!, r.order.qty), r.order));
       }
       return { ok: true, order: r.order };
     },
-    [commitLedger, commitLives]
+    [commitLedger, commitLives, myFlow]
   );
 
   const cancelOrder = useCallback(
@@ -541,6 +602,7 @@ export function MarketProvider({ children }: { children: ReactNode }) {
         live,
         listingsLoaded,
         fundamentals,
+        liveFlows,
         sellable,
         placeOrder,
         cancelOrder,

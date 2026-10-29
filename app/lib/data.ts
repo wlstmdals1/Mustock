@@ -69,6 +69,7 @@ export interface Listing {
   status?: MovieStatus; // 영화만
   delistIn?: number; // 상장 폐지까지 남은 일수 (상영 종료·박스오피스 집계 전 새 개봉작)
   tradeActive?: TradeActivity; // 상영·공연 종료 작품이 실거래가 활발해 상장 폐지를 미룬 경우
+  orderFlow?: TradeFlow[]; // 최근 회원 체결 (FLOW_FADE_HOURS 안) — 순매수만큼 가치가 오른다
   disclosures?: Disclosure[]; // 실데이터 공시 (시드 작품은 없음)
   newsImpacts?: Disclosure[]; // 최근 실제 뉴스(네이버) 중 호재·악재 기사 — 공시처럼 가치에 반영 (impact.ts)
   bias?: number; // 틱당 방향성
@@ -103,6 +104,14 @@ export const ACTIVE_TRADING = { days: 7, traders: 3, trades: 10 };
 export interface TradeActivity {
   trades: number; // 최근 체결 건수
   traders: number; // 거래한 회원 수
+}
+
+// 회원 체결 한 건 (공개 거래 기록 trades) — 사고판 수량만큼 가치가 움직인다 (impact.ts)
+export interface TradeFlow {
+  id: string; // 거래 기록 문서 id (서버에서 받은 것과 실시간으로 받은 것을 겹치지 않게)
+  at: number;
+  side: "buy" | "sell";
+  qty: number;
 }
 
 // 분야별 액센트 색(라이트/다크 공통으로 무난한 톤)
