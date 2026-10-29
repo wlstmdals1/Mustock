@@ -2,6 +2,7 @@
 
 import {
   createContext,
+  startTransition,
   useCallback,
   useContext,
   useEffect,
@@ -12,7 +13,7 @@ import {
 } from "react";
 import { doc, onSnapshot, serverTimestamp, setDoc } from "firebase/firestore";
 import { useAuth } from "./auth-context";
-import { daysToListing, LISTINGS, SEED_CASH, type Listing, type TradeFlow } from "./data";
+import { CATEGORIES, daysToListing, LISTINGS, SEED_CASH, type Listing, type TradeFlow } from "./data";
 import { firebaseConfigured, firestore, PORTFOLIOS } from "./firebase";
 import { FLOW_FADE_HOURS, kstDayStart, withNews } from "./impact";
 import {
@@ -151,7 +152,8 @@ const MarketContext = createContext<MarketState | null>(null);
 const SAVE_DELAY_MS = 800;
 const LEGACY_STORAGE_KEY = "stage.portfolio.v1"; // 예전 버전(브라우저 저장)의 포트폴리오
 const POLL_MS = 1000; // 1초마다 새 틱(4초 간격, 모든 화면 공통 시각)이 왔는지 본다
-const CATCH_UP_MAX = 150; // 이보다 많은 틱이 밀렸으면(탭이 잠들어 있었으면) 오늘 시세를 처음부터 다시 계산
+const CATCH_UP_MAX = 900; // 이보다 많은 틱(1시간)이 밀렸으면(탭이 오래 잠들어 있었으면) 오늘 시세를 처음부터 다시 계산
+const SLICE_MS = 12; // 시세를 다시 계산할 때 이만큼마다 화면에 그릴 틈을 준다
 const MAX_MINUTES = 2 * 24 * 60; // 분봉은 최근 이틀치까지
 
 // 이번 틱을 1분 봉에 더한다 (같은 분이면 고가·저가·종가·거래대금 갱신, 새 분이면 새 봉)
@@ -170,6 +172,24 @@ function addToMinute(bars: MinuteBar[], at: number, price: number, turnover: num
   const open = last?.close ?? price;
   const next = bars.concat({ t, open, high: Math.max(open, price), low: Math.min(open, price), close: price, volume: turnover });
   return next.length > MAX_MINUTES ? next.slice(-MAX_MINUTES) : next;
+}
+
+// 같은 일을 배열에 바로 (틱 루프). 봉 객체는 새로 만들어 넣는다
+function addToMinuteInPlace(bars: MinuteBar[], at: number, price: number, turnover: number): void {
+  const t = Math.floor(at / 60000) * 60000;
+  const last = bars[bars.length - 1];
+  if (last?.t === t) {
+    bars[bars.length - 1] = {
+      ...last,
+      high: Math.max(last.high, price),
+      low: Math.min(last.low, price),
+      close: price,
+      volume: last.volume + turnover,
+    };
+    return;
+  }
+  const open = last?.close ?? price;
+  bars.push({ t, open, high: Math.max(open, price), low: Math.min(open, price), close: price, volume: turnover });
 }
 const EMPTY_LEDGER: Ledger = { cash: SEED_CASH, holdings: {}, orders: [] };
 const EMPTY_BADGES: Record<string, number> = {};
@@ -261,9 +281,11 @@ export function MarketProvider({ children }: { children: ReactNode }) {
   const listingsRef = useRef(listings);
   const loadedUid = useRef<string | null>(null); // 지금 ledger 가 어느 계정 것인지 (포트폴리오 부분에서 정한다)
 
+  // 시세 화면 갱신은 낮은 우선순위로: 4초마다 차트·표를 다시 그리는 동안에도 클릭·스크롤·입력이 먼저 처리되고,
+  // React 가 그리기를 잘게 나눠서 화면이 멈추지 않는다 (주문·잔고 계산은 ref 의 최신 시세로 바로 한다)
   const commitLives = useCallback((next: Record<string, Live>) => {
     livesRef.current = next;
-    setLives(next);
+    startTransition(() => setLives(next));
   }, []);
   const commitLedger = useCallback((next: Ledger) => {
     ledgerRef.current = next;
@@ -299,8 +321,17 @@ export function MarketProvider({ children }: { children: ReactNode }) {
   );
 
   // 오늘 0시부터 지금까지 시세를 다시 계산한다 (처음, 1시간마다 새 목록, 날이 바뀔 때, 탭이 오래 잠들었다 깨어날 때)
+  // 작품마다 하루치 틱(수만 번)을 다시 돌려서 무겁다 →
+  //   - 같은 날, 서버에서 받은 작품 정보가 그대로인 작품은 지금 시세를 그대로 쓴다 (force 면 모두 다시)
+  //   - 계산은 SLICE_MS 마다 끊어서 화면이 멈추지 않게 하고, 다 끝나면 한 번에 바꾼다
+  //   - 계산 도중 새로 시작하면 앞의 계산은 버린다
+  const applySeqRef = useRef(0);
+  const applyingRef = useRef(false); // 다시 계산하는 중 (틱 루프는 쉬고 기다린다)
+  const rawSigRef = useRef<Record<string, string>>({}); // 지금 시세를 만든 작품 정보
   const applyListings = useCallback(
-    (raw: Listing[]) => {
+    async (raw: Listing[], force = false) => {
+      const seq = ++applySeqRef.current;
+      applyingRef.current = true;
       const now = Date.now();
       // 효과가 끝난 실시간 체결은 버린다
       const cutoff = now - FLOW_FADE_HOURS * 3600000;
@@ -314,11 +345,33 @@ export function MarketProvider({ children }: { children: ReactNode }) {
       const inputs = simInputs();
       const lives: Record<string, Live> = {};
       const sims: Record<string, SimState> = {};
-      raw.forEach((l, i) => {
+      const sigs: Record<string, string> = {};
+      const kept: string[] = [];
+      const sameDay = dayRef.current === kstDayStart(now);
+      let sliceStart = performance.now();
+      for (let i = 0; i < raw.length; i++) {
+        const l = raw[i];
+        sigs[l.id] = JSON.stringify(l);
+        if (!force && sameDay && simRef.current[l.id] && livesRef.current[l.id] && rawSigRef.current[l.id] === sigs[l.id]) {
+          kept.push(l.id); // 바꿀 때의 최신 시세를 쓴다 (계산하는 동안 틱이 지나갔을 수 있다)
+          continue;
+        }
         const s = simulateToday(l, adjusted[i].prevClose, inputs, now);
         lives[l.id] = s.live;
         sims[l.id] = s.state;
-      });
+        if (performance.now() - sliceStart > SLICE_MS) {
+          await new Promise((r) => setTimeout(r, 0)); // 화면이 그릴 틈
+          if (seq !== applySeqRef.current) return; // 더 새 계산이 시작됐다
+          sliceStart = performance.now();
+        }
+      }
+      if (seq !== applySeqRef.current) return;
+      for (const id of kept) {
+        lives[id] = livesRef.current[id];
+        sims[id] = simRef.current[id];
+      }
+      applyingRef.current = false;
+      rawSigRef.current = sigs;
       simRef.current = sims;
       dayRef.current = kstDayStart(now);
       appliedNoticesRef.current = new Set(noticesRef.current.map((n) => n.id));
@@ -364,7 +417,7 @@ export function MarketProvider({ children }: { children: ReactNode }) {
       const fresh = notices.filter((n) => !appliedNoticesRef.current.has(n.id));
       if (!raw || fresh.length === 0) return; // 실데이터를 받을 때 같이 반영된다
       if (fresh.some((n) => n.at < appliedAtRef.current)) {
-        applyListings(raw);
+        applyListings(raw, true);
         return;
       }
       // 공시가 기준 가치에 들어갔으니 그 작품 가치만 다시 계산
@@ -546,11 +599,12 @@ export function MarketProvider({ children }: { children: ReactNode }) {
   // 시세: 모든 화면 공통인 4초 틱(시각 기준)마다 다음 가격을 계산하고, 지정가 주문을 자동 체결한다
   useEffect(() => {
     const timer = setInterval(() => {
+      if (applyingRef.current) return; // 시세를 다시 계산하는 중 (끝나면 밀린 틱부터 이어 간다)
       const now = Date.now();
       const raw = rawListingsRef.current ?? LISTINGS;
       // 날이 바뀌면 오늘 0시부터 새로
       if (dayRef.current && kstDayStart(now) !== dayRef.current) {
-        applyListings(raw);
+        applyListings(raw, true);
         return;
       }
       const n1 = Math.floor(now / TICK_MS);
@@ -559,28 +613,42 @@ export function MarketProvider({ children }: { children: ReactNode }) {
       let next = prev;
       for (const l of raw) {
         const st = simRef.current[l.id];
-        let cur = prev[l.id];
+        const cur = prev[l.id];
         if (!st || !cur || st.n >= n1 || daysToListing(l) !== undefined) continue;
         if (n1 - st.n > CATCH_UP_MAX) {
-          applyListings(raw); // 탭이 오래 잠들어 있었다: 밀린 틱을 하나씩 붙이는 대신 처음부터 다시
+          applyListings(raw, true); // 탭이 아주 오래 잠들어 있었다: 처음부터 다시
           return;
         }
+        // 밀린 틱(다른 탭에 있다 돌아오면 수백 개)을 이어 붙인다: 짧은 배열은 한 번만 복사해서 채우고 끝에서 자른다.
+        // 분봉(이틀치, 작품마다 수천 개)은 틱마다 모든 작품을 복사하면 버려지는 메모리가 많아 화면이 끊기므로 같은 배열에 바로 붙인다
+        // (분봉을 읽는 series.ts 는 시세(live)가 바뀔 때마다 새로 읽고 배열 자체를 비교하지 않는다)
+        const history = cur.history.slice();
+        const trades = cur.trades.slice();
+        const minutes = cur.minutes ?? [];
+        let { volume, volumeQty, heat, price } = cur;
         for (let n = st.n + 1; n <= n1; n++) {
           const t = advance(l, st, n, inputs);
           const turnover = t.price * t.qty;
-          cur = {
-            ...cur,
-            price: t.price,
-            history: pushHistory(cur.history, t.price),
-            volume: cur.volume + turnover,
-            volumeQty: cur.volumeQty + t.qty,
-            heat: cur.heat * (1 - HEAT_ALPHA) + turnover * HEAT_ALPHA,
-            trades: pushTrade(cur.trades, { price: t.price, qty: t.qty, at: t.at }),
-            minutes: addToMinute(cur.minutes ?? [], t.at, t.price, turnover),
-          };
+          price = t.price;
+          volume += turnover;
+          volumeQty += t.qty;
+          heat = heat * (1 - HEAT_ALPHA) + turnover * HEAT_ALPHA;
+          history.push(t.price);
+          trades.push({ price: t.price, qty: t.qty, at: t.at });
+          addToMinuteInPlace(minutes, t.at, t.price, turnover);
         }
+        if (minutes.length > MAX_MINUTES) minutes.splice(0, minutes.length - MAX_MINUTES);
         if (next === prev) next = { ...prev };
-        next[l.id] = cur;
+        next[l.id] = {
+          ...cur,
+          price,
+          volume,
+          volumeQty,
+          heat,
+          history: history.length > MAX_HISTORY ? history.slice(-MAX_HISTORY) : history,
+          trades: trades.length > MAX_TRADES ? trades.slice(-MAX_TRADES) : trades,
+          minutes,
+        };
       }
       if (next === prev) return; // 아직 새 틱이 아니다
       const { ledger: matched, fills } = matchOrders(ledgerRef.current, (id) => next[id]?.price);
@@ -629,8 +697,12 @@ export function MarketProvider({ children }: { children: ReactNode }) {
 
   // 상장 폐지 정산: 실데이터 목록을 받을 때마다(1시간마다) 보유 작품을 맞춰 본다.
   // 목록에 있으면 마지막 가치를 적어 두고, 6시간 넘게 사라져 있으면 그 가치로 전량 회수 (orders.ts reconcileHoldings)
+  // 단, 한 분야(영화·뮤지컬·연극)가 통째로 빠진 목록은 상장 폐지가 아니라 데이터 서버 장애(KOBIS·KOPIS 이용량 초과 등)로 보고
+  // 맞춰 보지 않는다 — 사라진 시각도 적지 않으니 장애가 풀리면 아무 일 없던 것처럼 이어진다
   useEffect(() => {
     if (!ready || !live || !loadedUid.current || !rawListingsRef.current) return;
+    const present = new Set(listings.map((l) => l.category));
+    if (CATEGORIES.some((c) => !present.has(c))) return;
     const byId = new Map(listings.map((l) => [l.id, l]));
     const r = reconcileHoldings(ledgerRef.current, (id) => {
       const l = byId.get(id);

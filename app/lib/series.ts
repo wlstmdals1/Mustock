@@ -166,11 +166,22 @@ function pastMinutes(l: Listing, since: number): MinuteBar[] {
   return out.reverse();
 }
 
-function minuteLabel(t: number): string {
+// today = 오늘 (new Date().toDateString()) — 봉마다 새로 만들지 않게 부르는 쪽에서 한 번
+function minuteLabel(t: number, today: string): string {
   const d = new Date(t);
   const hm = `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
   // 오늘이 아닌 날은 날짜를 붙인다 (이틀치라 같은 시각이 두 번 나온다)
-  return d.toDateString() === new Date().toDateString() ? hm : `${d.getMonth() + 1}/${d.getDate()} ${hm}`;
+  return d.toDateString() === today ? hm : `${d.getMonth() + 1}/${d.getDate()} ${hm}`;
+}
+
+// 지난 모의 분봉은 작품·시작 시각이 같으면 늘 같다 → 4초마다 차트를 다시 그릴 때 새로 만들지 않는다
+const pastCache = new WeakMap<Listing, { since: number; bars: MinuteBar[] }>();
+function pastMinutesCached(l: Listing, since: number): MinuteBar[] {
+  const hit = pastCache.get(l);
+  if (hit?.since === since) return hit.bars;
+  const bars = pastMinutes(l, since);
+  pastCache.set(l, { since, bars });
+  return bars;
 }
 
 // N분 봉 (최근 이틀치): 시작 전은 모의 분봉, 시작 뒤는 실제 틱으로 만든 분봉.
@@ -178,7 +189,8 @@ function minuteLabel(t: number): string {
 export function minuteSeries(l: Listing, live: Live, step: number): Point[] {
   const since = live.since ?? Date.now();
   const real = live.minutes ?? [];
-  const bars = pastMinutes(l, since).concat(real);
+  const today = new Date().toDateString();
+  const bars = pastMinutesCached(l, since).concat(real);
   const byT = new Map(bars.map((b) => [b.t, b]));
   const first = bars[0].t;
   const last = Math.floor(Date.now() / MINUTE) * MINUTE;
@@ -196,7 +208,7 @@ export function minuteSeries(l: Listing, live: Live, step: number): Point[] {
       cur.close = b.close;
       cur.volume += b.volume;
     } else {
-      cur = { label: minuteLabel(start), t: start, open: b.open, high: b.high, low: b.low, close: b.close, volume: b.volume };
+      cur = { label: minuteLabel(start, today), t: start, open: b.open, high: b.high, low: b.low, close: b.close, volume: b.volume };
       out.push(cur);
     }
   }

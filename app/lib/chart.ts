@@ -228,11 +228,10 @@ function addSupertrend(rows: Row[]) {
 
 function withIndicators(points: Point[]): Row[] {
   const closes = points.map((p) => p.close);
-  const avg = (from: number, to: number) => {
-    let s = 0;
-    for (let i = from; i < to; i++) s += closes[i];
-    return s / (to - from);
-  };
+  // 누적합으로 구간 평균 (분봉은 수천 개라 봉마다 다시 더하지 않게)
+  const sums = [0];
+  for (const c of closes) sums.push(sums[sums.length - 1] + c);
+  const avg = (from: number, to: number) => (sums[to] - sums[from]) / (to - from);
   return points.map((p, i) => {
     const row: Row = { ...p, up: p.close >= p.open };
     for (const n of MA_PERIODS) {
