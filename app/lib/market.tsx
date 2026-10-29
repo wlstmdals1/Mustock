@@ -285,7 +285,7 @@ export function MarketProvider({ children }: { children: ReactNode }) {
         appliedNoticesRef.current.add(n.id);
         const l = listingsRef.current.find((x) => x.id === n.listingId);
         const cur = next[n.listingId];
-        const shock = shockOf(n, true);
+        const shock = shockOf(n, "admin");
         if (!l || !cur || shock === 0 || daysToListing(l) !== undefined) continue;
         const price = Math.round(cur.price * (1 + shock));
         next[n.listingId] = {

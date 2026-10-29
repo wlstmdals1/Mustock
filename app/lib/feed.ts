@@ -33,8 +33,13 @@ function classify(text: string): NewsKind {
   return "흥행";
 }
 
+// "연기"는 일정이 미뤄질 때만 악재 (배우의 연기·연기력은 아니다)
+const POSTPONED = /(?:개봉|개막|공연|상영|일정|시사회|티켓\s*오픈)[^,.…]{0,8}연기|연기\s*(?:결정|됐|돼|된다|되어)/;
+// "마지막"은 막을 내릴 때만 ("10월 마지막 주"는 아니다)
+const LAST_SHOW = /마지막\s*(?:공연|무대|회차|상영)/;
+
 export function impactOf(text: string): Impact {
-  if (/감소|종료|하락|연기|마지막|취소|엇갈/.test(text)) return "악재";
+  if (/감소|종료|하락|취소|엇갈/.test(text) || POSTPONED.test(text) || LAST_SHOW.test(text)) return "악재";
   if (/매진|돌파|1위|추가|확대|확정|신기록|탈환|재개봉|재상영|앵콜|상위권|오픈/.test(text)) return "호재";
   return "중립";
 }
@@ -111,17 +116,22 @@ export function newsFor(l: Listing, live: Live): NewsItem[] {
 
 // 네이버에서 찾은 실제 기사 → 소식 목록 항목 (호재·악재는 제목 키워드로)
 export function newsLinkItems(links: NewsLink[]): NewsItem[] {
-  return links.map((n) => ({
-    id: `r-${n.id}`,
-    kind: "뉴스",
-    title: n.title,
-    body: n.summary,
-    impact: impactOf(n.title),
-    hoursAgo: Math.max(0, Math.floor((Date.now() - n.at) / 3600000)),
-    at: n.at,
-    url: n.url,
-    source: n.source,
-  }));
+  return links.map((n) => {
+    const impact = impactOf(n.title);
+    return {
+      id: `r-${n.id}`,
+      kind: "뉴스",
+      title: n.title,
+      body: n.summary,
+      impact,
+      hoursAgo: Math.max(0, Math.floor((Date.now() - n.at) / 3600000)),
+      at: n.at,
+      url: n.url,
+      source: n.source,
+      // 제목에 작품명이 있는 기사만 가치에 반영된다 (live.ts attachNewsImpacts 와 같은 기준)
+      shock: n.headline ? shockOf({ id: n.id, at: n.at, title: n.title, impact }, "news") : undefined,
+    };
+  });
 }
 
 // 관리자가 쓴 공시 → 소식 목록 항목
@@ -135,7 +145,7 @@ export function noticeItems(notices: Notice[]): NewsItem[] {
     hoursAgo: Math.max(0, Math.floor((Date.now() - n.at) / 3600000)),
     at: n.at,
     source: "운영자",
-    shock: shockOf(n, true),
+    shock: shockOf(n, "admin"),
   }));
 }
 

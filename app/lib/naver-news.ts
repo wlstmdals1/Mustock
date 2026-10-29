@@ -11,6 +11,7 @@ export interface NewsLink {
   url: string; // 언론사 원문 (없으면 네이버 뉴스)
   source: string; // 언론사 주소 (예: www.dailian.co.kr)
   at: number; // 기사 시각(ms)
+  headline: boolean; // 기사 제목에 작품명이 있다 → 이 작품 기사가 확실해서 가치에 반영한다 (impact.ts)
 }
 
 const ENDPOINT = "https://naverapihub.apigw.ntruss.com/search/v1/news";
@@ -37,7 +38,8 @@ const squash = (s: string) => s.toLowerCase().replace(/[\s:·\-–—,.!?'"()[\]
 
 const escapeRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
-// 기사가 이 작품 이야기인지: 0 = 아님, 1 = 요약에서만 언급, 2 = 기사 제목에 작품명, +1 = 감독·출연진 이름도 나옴
+// 기사가 이 작품 이야기인지: 0 = 아님, 1 = 요약에서만 언급, 2 = 기사 제목에 작품명, +0.5 = 감독·출연진 이름도 나옴
+// (2 이상이면 제목에 작품명이 있는 기사)
 // (같은 제목의 다른 작품 기사보다 이 작품 사람들이 나오는 기사를 앞에 둔다)
 // - 기사는 작품명을 따옴표·꺾쇠로 감싸 쓴다 (‘인턴’, '타짜4', 《명량》) → 감싼 이름이면 인정
 // - 감싸지 않은 이름은 기사 제목에 있고 3글자 이상일 때만 (짧은 이름은 '인턴십'·'명량 대첩' 같은 다른 뜻이 많다)
@@ -61,7 +63,7 @@ function relevance(l: Listing, title: string, summary: string): number {
   const people = [l.info.director, ...l.info.cast.slice(0, 4)].flatMap((p) => (p ? p.split(/,\s*/) : []));
   const withPeople = people.some((p) => text.includes(p));
   if (!withPeople && !CONTEXT[l.category].some((w) => text.includes(w))) return 0;
-  return (inTitle ? 2 : 1) + (withPeople ? 1 : 0);
+  return (inTitle ? 2 : 1) + (withPeople ? 0.5 : 0);
 }
 
 export async function newsFor(l: Listing): Promise<NewsLink[] | null> {
@@ -79,7 +81,7 @@ export async function newsFor(l: Listing): Promise<NewsLink[] | null> {
       items?: { title: string; description: string; originallink?: string; link: string; pubDate: string }[];
     };
     const seen = new Set<string>();
-    const found: (NewsLink & { score: number })[] = [];
+    const found: (Omit<NewsLink, "headline"> & { score: number })[] = [];
     for (const it of json.items ?? []) {
       const title = strip(it.title);
       const summary = strip(it.description);
@@ -96,7 +98,7 @@ export async function newsFor(l: Listing): Promise<NewsLink[] | null> {
     return found
       .sort((a, b) => b.score - a.score || b.at - a.at)
       .slice(0, MAX)
-      .map((n) => ({ id: n.id, title: n.title, summary: n.summary, url: n.url, source: n.source, at: n.at }));
+      .map((n) => ({ id: n.id, title: n.title, summary: n.summary, url: n.url, source: n.source, at: n.at, headline: n.score >= 2 }));
   } catch {
     return null;
   }

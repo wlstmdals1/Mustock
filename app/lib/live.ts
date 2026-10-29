@@ -3,7 +3,10 @@
 // - 공연: live-shows.ts (공연 중 · 공연 종료 · 개막 예정, KOPIS 예매 순위)
 // 키가 없거나 실패하면 빈 배열 → 라우트가 시드 종목으로 폴백.
 
-import { genHistory, LISTINGS, realListingId, SIGMA, type Listing } from "./data";
+import { daysToListing, genHistory, LISTINGS, realListingId, SIGMA, type Disclosure, type Listing } from "./data";
+import { impactOf } from "./feed";
+import { SHOCK_FADE_HOURS } from "./impact";
+import { newsFor } from "./naver-news";
 import { fetchMovies, kstYmd, type RealEntry } from "./live-movies";
 import { fetchShows, showKeepDays } from "./live-shows";
 import { loadTradeActivity } from "./trades-server";
@@ -179,7 +182,28 @@ export async function getLiveListings(): Promise<Listing[]> {
     seqs.set(group, seq);
     out.push(l);
   }
+  await attachNewsImpacts(out);
   return out;
+}
+
+// 동시에 몇 개씩만 (네이버 API 에 한꺼번에 150번 보내지 않게)
+const NEWS_CONCURRENCY = 6;
+
+// 실제 뉴스 영향: 거래 중인 작품마다 최근 기사 중 제목에 작품명이 있고, 제목이 호재·악재로 분류된 것만 붙인다
+// (기사 검색은 작품마다 1시간 저장)
+async function attachNewsImpacts(listings: Listing[]): Promise<void> {
+  const since = Date.now() - SHOCK_FADE_HOURS * 3600000;
+  const queue = listings.filter((l) => daysToListing(l) === undefined);
+  const worker = async () => {
+    for (let l = queue.shift(); l; l = queue.shift()) {
+      const hits = ((await newsFor(l)) ?? [])
+        .filter((n) => n.headline && n.at >= since)
+        .map((n): Disclosure => ({ id: `news-${n.id}`, at: n.at, title: n.title, impact: impactOf(n.title) }))
+        .filter((d) => d.impact !== "중립");
+      if (hits.length) l.newsImpacts = hits;
+    }
+  };
+  await Promise.all(Array.from({ length: NEWS_CONCURRENCY }, worker));
 }
 
 // 지금 사이트에 보이는 작품: 실데이터가 있으면 실데이터, 없으면 시드 작품
