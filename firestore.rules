@@ -141,7 +141,8 @@ service cloud.firestore {
     match /rankings/{uid} {
       allow read: if true;
       allow create, update: if isOwner(uid)
-        && request.resource.data.keys().hasOnly(['uid', 'name', 'ret', 'total', 'week', 'month', 'updatedAt'])
+        && request.resource.data.keys().hasOnly(['uid', 'name', 'ret', 'total', 'week', 'month', 'badges', 'updatedAt'])
+        && (!('badges' in request.resource.data) || (request.resource.data.badges is list && request.resource.data.badges.size() <= 30))
         && request.resource.data.uid == uid
         && request.resource.data.name is string
         && request.resource.data.name.size() > 0
@@ -152,6 +153,62 @@ service cloud.firestore {
         && request.resource.data.month is map
         && request.resource.data.updatedAt == request.time;
       allow delete: if isOwner(uid) || isAdmin();
+    }
+
+    // 고객센터 (버그 제보·문의·상장 건의): 쓴 사람과 관리자만 읽는다
+    // 회원은 본인 uid 로 새 글(접수 상태)만 쓰고 지울 수 있다. 답변·상태는 관리자만 바꾼다
+    match /support/{ticketId} {
+      allow read: if (signedIn() && resource.data.uid == request.auth.uid) || isAdmin();
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['uid', 'author', 'kind', 'title', 'body', 'category', 'where', 'ua', 'status', 'createdAt'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.author is string
+        && request.resource.data.author.size() <= 40
+        && request.resource.data.kind in ['bug', 'question', 'listing']
+        && request.resource.data.title is string
+        && request.resource.data.title.size() > 0
+        && request.resource.data.title.size() <= 60
+        && request.resource.data.body is string
+        && request.resource.data.body.size() <= 1000
+        && (!('category' in request.resource.data) || request.resource.data.category in ['영화', '뮤지컬', '연극'])
+        && (!('where' in request.resource.data) || (request.resource.data.where is string && request.resource.data.where.size() <= 100))
+        && (!('ua' in request.resource.data) || (request.resource.data.ua is string && request.resource.data.ua.size() <= 200))
+        && request.resource.data.status == 'open'
+        && request.resource.data.createdAt == request.time;
+      allow update: if isAdmin()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'reply', 'repliedAt'])
+        && request.resource.data.status in ['open', 'progress', 'answered']
+        && request.resource.data.reply is string
+        && request.resource.data.reply.size() <= 1000;
+      allow delete: if (signedIn() && resource.data.uid == request.auth.uid) || isAdmin();
+    }
+
+    // 흥행 예측 선택: 문제마다 한 사람이 한 건(문서 id = 문제id_uid), 누구나 읽는다 (회원 선택 비율)
+    // 본인만 쓰고 바꾼다. 채점·보상은 각자의 포트폴리오에 있다
+    match /picks/{pickId} {
+      allow read: if true;
+      allow create, update: if signedIn()
+        && pickId == request.resource.data.qid + '_' + request.auth.uid
+        && request.resource.data.keys().hasOnly(['qid', 'uid', 'pick', 'updatedAt'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.qid is string
+        && request.resource.data.qid.size() <= 40
+        && request.resource.data.pick is string
+        && request.resource.data.pick.size() <= 100
+        && request.resource.data.updatedAt == request.time;
+    }
+
+    // 운영자 직접 상장·상장 폐지: 누구나 읽고(서버가 작품 목록에 반영), 쓰기·지우기는 관리자만
+    match /manual/{docId} {
+      allow read: if true;
+      allow create, update: if isAdmin()
+        && request.resource.data.keys().hasOnly(['action', 'source', 'code', 'category', 'title', 'listingId', 'createdAt'])
+        && request.resource.data.action in ['list', 'delist']
+        && request.resource.data.title is string
+        && request.resource.data.title.size() > 0
+        && request.resource.data.title.size() <= 100
+        && request.resource.data.createdAt == request.time;
+      allow delete: if isAdmin();
     }
 
     // 그 밖의 문서는 모두 막는다 (규칙이 없으면 거부)

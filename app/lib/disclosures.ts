@@ -207,6 +207,17 @@ export function showDisclosures(s: {
 }
 
 // 실거래가 활발해 상장 폐지를 미룬 상영·공연 종료 작품 (id 를 고정해 매일 새 공시로 쌓이지 않게)
+// 운영자가 직접 상장한 작품 (박스오피스 순위와 무관하게)
+export function manualDisclosure(at: number): Disclosure {
+  return {
+    id: "manual",
+    at,
+    title: "[공시] 운영자 직접 상장",
+    body: "회원 건의 등을 반영해 운영자가 직접 상장한 작품이에요. 박스오피스·예매 순위권 밖이라 가치는 순위권 아래쪽에서 시작해요.",
+    impact: "중립",
+  };
+}
+
 export function keptDisclosure(a: TradeActivity): Disclosure {
   return {
     id: "kept",

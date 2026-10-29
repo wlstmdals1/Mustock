@@ -29,6 +29,12 @@ import {
 import { subscribeRecentNotices, type Notice } from "./notices";
 import {
   cancelOrder as cancelInLedger,
+  checkIn as checkInLedger,
+  placePrediction,
+  settlePredictions as settleInLedger,
+  unlockBadges as unlockInLedger,
+  type Checkin,
+  type Prediction,
   addAlert,
   allotSubscription,
   cancelSubscription,
@@ -114,6 +120,16 @@ interface MarketState {
   alerts: PriceAlert[]; // 목표가 알림 (최신순)
   lastFired: PriceAlert[]; // 이번 접속에서 목표가에 닿은 알림 (알림용)
   notices: Notice[]; // 작품을 고른 최근 관리자 공시 (알림함용)
+  bonus: number; // 받은 보상 합계 (출석·흥행 예측) — 원금으로 본다
+  checkin: Checkin | undefined;
+  badges: Record<string, number>; // 달성한 업적 → 시각
+  predictions: Prediction[]; // 흥행 예측 (최신순)
+  lastBadges: string[]; // 이번 접속에서 새로 달성한 업적 (알림용)
+  lastPredictions: Prediction[]; // 이번 접속에서 채점된 흥행 예측 (알림용)
+  checkIn: () => { ok: true; reward: number; streak: number } | { ok: false; error: string };
+  predict: (p: Omit<Prediction, "at" | "result" | "answer" | "settledAt">, deadline: number) => TradeResult;
+  settlePredictions: (resultOf: (qid: string) => { winner: string; answer: string } | undefined) => void;
+  unlockBadges: (ids: string[]) => void;
   addPriceAlert: (listingId: string, price: number) => TradeResult;
   removePriceAlert: (id: string) => void;
   subscribeIpo: (listingId: string, qty: number) => TradeResult;
@@ -121,6 +137,7 @@ interface MarketState {
   ready: boolean; // 내 포트폴리오 불러오기 완료 여부 (로그인 전에는 바로 true)
   live: boolean; // 실데이터 라이브 모드 여부
   listingsLoaded: boolean; // 종목 로드 시도 완료 여부
+  reloadListings: () => Promise<void>; // 작품 목록을 지금 다시 받는다 (관리자가 직접 상장·상장 폐지한 뒤)
   fundamentals: Record<string, Fundamental>;
   liveFlows: Record<string, TradeFlow[]>; // 서버 목록 이후 실시간으로 받은 회원 체결 (작품의 orderFlow 와 합쳐 본다)
   sellable: (id: string) => number;
@@ -155,6 +172,8 @@ function addToMinute(bars: MinuteBar[], at: number, price: number, turnover: num
   return next.length > MAX_MINUTES ? next.slice(-MAX_MINUTES) : next;
 }
 const EMPTY_LEDGER: Ledger = { cash: SEED_CASH, holdings: {}, orders: [] };
+const EMPTY_BADGES: Record<string, number> = {};
+const EMPTY_PREDICTIONS: Prediction[] = [];
 
 function readLegacyLedger(): Ledger | null {
   try {
@@ -228,6 +247,8 @@ export function MarketProvider({ children }: { children: ReactNode }) {
   const [lastDividends, setLastDividends] = useState<Dividend[]>([]); // 방금 받은 흥행 배당
   const [lastFired, setLastFired] = useState<PriceAlert[]>([]); // 방금 목표가에 닿은 알림
   const [notices, setNotices] = useState<Notice[]>([]); // 작품을 고른 최근 관리자 공시
+  const [lastBadges, setLastBadges] = useState<string[]>([]); // 방금 달성한 업적
+  const [lastPredictions, setLastPredictions] = useState<Prediction[]>([]); // 방금 채점된 흥행 예측
   const [granted, setGranted] = useState(0); // 관리자가 더 준 투자금 (수익률 계산 때 원금으로 본다)
   const [ready, setReady] = useState(false);
   const [live, setLive] = useState(false);
@@ -389,11 +410,12 @@ export function MarketProvider({ children }: { children: ReactNode }) {
   }, [listings]);
 
   // 라이브 종목 로드 (KOBIS/KOPIS → 없으면 시드 폴백)
+  const loadRef = useRef<() => Promise<void>>(async () => {});
   useEffect(() => {
     let alive = true;
     async function load() {
       try {
-        const res = await fetch("/api/listings");
+        const res = await fetch("/api/listings", { cache: "no-store" });
         if (!res.ok) return;
         const json = (await res.json()) as {
           live: boolean;
@@ -408,6 +430,7 @@ export function MarketProvider({ children }: { children: ReactNode }) {
         if (alive) setListingsLoaded(true);
       }
     }
+    loadRef.current = load;
     load();
     const t = setInterval(load, 60 * 60 * 1000); // 1시간마다 재확인
     return () => {
@@ -415,6 +438,7 @@ export function MarketProvider({ children }: { children: ReactNode }) {
       clearInterval(t);
     };
   }, [applyListings]);
+  const loadListings = useCallback(() => loadRef.current(), []);
 
   // 포트폴리오: 로그인한 계정(게스트 포함)마다 Firestore 의 portfolios/{uid} 문서에 저장한다.
   // 로그인 전에는 저장하지 않는 빈 포트폴리오. 불러오기에 실패하면 서버의 기록을 덮어쓰지 않도록 저장도 멈춘다.
@@ -698,6 +722,49 @@ export function MarketProvider({ children }: { children: ReactNode }) {
 
   const removePriceAlert = useCallback((id: string) => commitLedger(removeAlert(ledgerRef.current, id)), [commitLedger]);
 
+  // ── 출석 체크 · 흥행 예측 · 업적 (보상은 원금으로 본다) ──
+  const checkIn = useCallback(() => {
+    if (!loadedUid.current) return { ok: false as const, error: "로그인하고 출석해 주세요." };
+    const r = checkInLedger(ledgerRef.current);
+    if (!r.ok) return r;
+    commitLedger(r.ledger);
+    return { ok: true as const, reward: r.reward, streak: r.streak };
+  }, [commitLedger]);
+
+  const predict = useCallback(
+    (p: Omit<Prediction, "at" | "result" | "answer" | "settledAt">, deadline: number): TradeResult => {
+      if (!loadedUid.current) return { ok: false, error: "로그인하고 예측해 주세요." };
+      const r = placePrediction(ledgerRef.current, p, deadline);
+      if (!r.ok) return r;
+      commitLedger(r.ledger);
+      return { ok: true };
+    },
+    [commitLedger]
+  );
+
+  const settlePredictions = useCallback(
+    (resultOf: (qid: string) => { winner: string; answer: string } | undefined) => {
+      if (!loadedUid.current) return;
+      const r = settleInLedger(ledgerRef.current, resultOf);
+      if (!r.settled.length) return;
+      commitLedger(r.ledger);
+      setLastPredictions(r.settled);
+    },
+    [commitLedger]
+  );
+
+  const unlockBadges = useCallback(
+    (ids: string[]) => {
+      if (!loadedUid.current) return;
+      const next = unlockInLedger(ledgerRef.current, ids);
+      if (next === ledgerRef.current) return;
+      const fresh = ids.filter((id) => !ledgerRef.current.badges?.[id]);
+      commitLedger(next);
+      setLastBadges(fresh);
+    },
+    [commitLedger]
+  );
+
   const sellable = useCallback((id: string) => sellableQty(ledger, id), [ledger]);
 
   // 연습 초기화: 처음 투자금으로 돌아가므로 관리자가 줬던 투자금 기록도 지운다
@@ -728,6 +795,16 @@ export function MarketProvider({ children }: { children: ReactNode }) {
         alerts: ledger.alerts ?? [],
         lastFired,
         notices,
+        bonus: ledger.bonus ?? 0,
+        checkin: ledger.checkin,
+        badges: ledger.badges ?? EMPTY_BADGES,
+        predictions: ledger.predictions ?? EMPTY_PREDICTIONS,
+        lastBadges,
+        lastPredictions,
+        checkIn,
+        predict,
+        settlePredictions,
+        unlockBadges,
         addPriceAlert,
         removePriceAlert,
         subscribeIpo,
@@ -735,6 +812,7 @@ export function MarketProvider({ children }: { children: ReactNode }) {
         ready,
         live,
         listingsLoaded,
+        reloadListings: loadListings,
         fundamentals,
         liveFlows,
         sellable,
@@ -756,7 +834,7 @@ export function useMarket(): MarketState {
 
 // 총자산 계산 헬퍼 (지정가 매수로 묶인 돈도 내 자산)
 export function usePortfolioTotals() {
-  const { lives, cash, reserved, holdings, granted } = useMarket();
+  const { lives, cash, reserved, holdings, granted, bonus } = useMarket();
   let stockValue = 0;
   let costBasis = 0;
   for (const [id, h] of Object.entries(holdings)) {
@@ -766,7 +844,7 @@ export function usePortfolioTotals() {
     costBasis += h.avg * h.qty;
   }
   const total = cash + reserved + stockValue;
-  const principal = SEED_CASH + granted; // 관리자가 더 준 돈은 수익이 아니라 원금
+  const principal = SEED_CASH + granted + bonus; // 관리자가 더 준 돈·출석·예측 보상은 수익이 아니라 원금
   const totalReturn = ((total - principal) / principal) * 100;
   const evalPL = stockValue - costBasis;
   return { cash, reserved, stockValue, total, totalReturn, evalPL };

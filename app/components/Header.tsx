@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { BookOpen, Megaphone, Search, ShieldCheck } from "lucide-react";
+import { BookOpen, Headset, Megaphone, Search, ShieldCheck } from "lucide-react";
 import { Logo } from "./Logo";
 import { AlertBell } from "./AlertBell";
 import { useAuth } from "@/app/lib/auth-context";
@@ -12,6 +12,7 @@ import { useMarket } from "@/app/lib/market";
 import { changeRate, matchQuery, matchReason } from "@/app/lib/explore";
 import { CATEGORY_COLOR } from "@/app/lib/data";
 import { pct } from "@/app/lib/format";
+import { kstDate } from "@/app/lib/orders";
 import { ThemeToggle } from "@/app/theme-toggle";
 
 const NAV = [
@@ -21,6 +22,7 @@ const NAV = [
   { href: "/explore", label: "작품 둘러보기" },
   { href: "/portfolio", label: "내 계좌" },
   { href: "/ranking", label: "랭킹" },
+  { href: "/events", label: "이벤트" },
 ];
 
 export function Header() {
@@ -28,6 +30,10 @@ export function Header() {
   const { user, ready } = useAuth();
   const onLogin = pathname.startsWith("/login");
   const unread = useUnreadNotices();
+  // 로그인했는데 오늘 아직 출석 안 했으면 '이벤트'에 빨간 점
+  const { ready: ledgerReady, checkin } = useMarket();
+  const [today] = useState(() => kstDate());
+  const checkinDue = Boolean(user) && ledgerReady && checkin?.last !== today;
 
   return (
     <header className="@container sticky top-0 z-20 border-b border-foreground/10 bg-background/80 backdrop-blur">
@@ -47,9 +53,12 @@ export function Header() {
               <Link
                 key={n.href}
                 href={n.href}
-                className={active ? "font-bold text-foreground" : "text-muted hover:text-foreground"}
+                className={`relative ${active ? "font-bold text-foreground" : "text-muted hover:text-foreground"}`}
               >
                 {n.label}
+                {n.href === "/events" && checkinDue && (
+                  <span aria-label="오늘 출석 전" className="absolute -right-2 top-0 h-1.5 w-1.5 rounded-full bg-red-500" />
+                )}
               </Link>
             );
           })}
@@ -81,6 +90,16 @@ export function Header() {
             className="hidden h-8 w-8 items-center justify-center rounded-full border border-foreground/10 text-muted hover:bg-accent/10 hover:text-foreground @md:flex"
           >
             <BookOpen className="h-4 w-4" />
+          </Link>
+          <Link
+            href="/support"
+            title="고객센터"
+            aria-label="고객센터"
+            className={`hidden h-8 w-8 items-center justify-center rounded-full border border-foreground/10 hover:bg-accent/10 hover:text-foreground @md:flex ${
+              pathname.startsWith("/support") ? "bg-accent/10 text-foreground" : "text-muted"
+            }`}
+          >
+            <Headset className="h-4 w-4" />
           </Link>
           {user?.admin && (
             <Link

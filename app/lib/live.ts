@@ -7,8 +7,9 @@ import { daysToListing, genHistory, LISTINGS, realListingId, SIGMA, type Disclos
 import { impactOf } from "./feed";
 import { SHOCK_FADE_HOURS } from "./impact";
 import { newsFor } from "./naver-news";
-import { fetchMovies, kstYmd, type RealEntry } from "./live-movies";
-import { fetchShows, showKeepDays } from "./live-shows";
+import { fetchMovies, kstYmd, manualMovie, type RealEntry } from "./live-movies";
+import { fetchShows, manualShow, showKeepDays } from "./live-shows";
+import { loadManual } from "./manual-server";
 import { loadTrades } from "./trades-server";
 
 // 순위 → 초기가 (상위일수록 높게), 하한 20,000
@@ -157,6 +158,7 @@ function toListing(e: RealEntry, seq: number): Listing {
     status: e.status,
     delistIn: e.delistIn,
     tradeActive: e.tradeActive,
+    manual: e.manual,
     disclosures: e.disclosures,
     bias: preListed ? 0 : p.bias,
     poster: e.poster,
@@ -166,12 +168,18 @@ function toListing(e: RealEntry, seq: number): Listing {
 export async function getLiveListings(): Promise<Listing[]> {
   const dt = kstYmd(1); // 박스오피스는 전일 집계
   // 실거래가 활발한 종목은 상영·공연 종료여도 상장 폐지하지 않는다. 최근 회원 체결은 가치에 반영 (impact.ts)
-  const { activity, flows } = await loadTrades();
-  const [movies, shows] = await Promise.all([fetchMovies(dt, activity), fetchShows(dt, activity)]);
-  const real = [...movies, ...shows];
-  if (real.length === 0) return [];
+  // 운영자가 직접 상장한 작품은 뒤에 붙인다 (박스오피스로 이미 상장된 작품이면 그쪽이 남는다).
+  // 운영자가 상장 폐지한 작품은 어느 쪽이든 뺀다
+  const [{ activity, flows }, manual] = await Promise.all([loadTrades(), loadManual()]);
+  const [movies, shows, picked] = await Promise.all([
+    fetchMovies(dt, activity),
+    fetchShows(dt, activity),
+    Promise.all(manual.adds.map((m) => (m.source === "KOBIS" ? manualMovie(m) : manualShow(m, activity)))),
+  ]);
+  if (movies.length + shows.length === 0) return [];
+  const real = [...movies, ...shows, ...picked.filter((e): e is RealEntry => e !== null)];
   // 중복 제목 제거, 상태별 순번 매기기
-  const seen = new Set<string>();
+  const seen = new Set<string>(manual.delisted);
   const seqs = new Map<string, number>();
   const out: Listing[] = [];
   for (const e of real) {

@@ -9,8 +9,9 @@
 // 화면에는 상태를 "공연 중 / 공연 종료 / 개막 예정"으로 보여 준다 (data.ts statusText)
 
 import { realListingId, type Category, type MovieStatus, type TradeActivity, type WorkInfo } from "./data";
-import { boxOfficeDisclosures, keptDisclosure, showDisclosures, type DayChart } from "./disclosures";
+import { boxOfficeDisclosures, keptDisclosure, manualDisclosure, showDisclosures, type DayChart } from "./disclosures";
 import { daysFromToday, kstYmd, type RealEntry } from "./live-movies";
+import type { ManualAdd } from "./manual-server";
 
 const KOPIS = "https://kopis.or.kr/openApi/restful";
 const DAY = 86400;
@@ -86,7 +87,7 @@ function kopisImage(raw: string | null): string | undefined {
 }
 
 // "레베카 [서울]" → "레베카", "스위니토드 (SWEENEY TODD)" → "스위니토드"
-function cleanTitle(t: string): string {
+export function cleanTitle(t: string): string {
   return t
     .replace(/\s*\[[^\]]*\]\s*$/, "")
     .replace(/\s*\([^가-힣]*\)\s*$/, "")
@@ -167,7 +168,10 @@ function venueName(raw: string | null): string | undefined {
 }
 
 // 공연 상세: 출연·연출·제작·공연 시간·관람 연령·줄거리·라이선스/창작 등
-async function showDetail(key: string, id: string): Promise<{ detail: Partial<WorkInfo>; synopsis?: string; poster?: string }> {
+async function showDetail(
+  key: string,
+  id: string
+): Promise<{ detail: Partial<WorkInfo>; synopsis?: string; poster?: string; from?: string; to?: string }> {
   const xml = await getXml(`${KOPIS}/pblprfr/${id}?service=${key}`, DAY);
   const db = xml.match(/<db>[\s\S]*?<\/db>/)?.[0];
   if (!db) return { detail: {} };
@@ -197,6 +201,8 @@ async function showDetail(key: string, id: string): Promise<{ detail: Partial<Wo
     },
     synopsis: pick(db, "sty") ?? undefined,
     poster: kopisImage(pick(db, "poster")),
+    from: from ?? undefined,
+    to: to ?? undefined,
   };
 }
 
@@ -367,4 +373,107 @@ export async function fetchShows(dt: string, activity = new Map<string, TradeAct
       ],
     };
   });
+}
+
+// ── 운영자 직접 상장 (manual-server.ts) ──────────────────
+
+// 운영자가 고른 공연 하나를 종목으로: 공연 기간으로 상태를 정한다 (예매 순위가 없어 가치는 순위권 아래쪽으로 시작)
+//   막을 내린 뒤에는 순위권 밖 작품과 같은 기간(showKeepDays()) 동안 거래하다 상장 폐지 (실거래가 활발하면 유지)
+export async function manualShow(m: ManualAdd, activity = new Map<string, TradeActivity>()): Promise<RealEntry | null> {
+  const key = process.env.KOPIS_API_KEY;
+  if (!key) return null;
+  const d = await showDetail(key, m.code);
+  if (!d.from || !d.to) return null;
+  const open = daysFromToday(d.from);
+  const close = daysFromToday(d.to);
+  if (open === undefined || close === undefined) return null;
+  const keepDays = showKeepDays();
+  const tradeActive = close < 0 ? activity.get(realListingId(m.category, "KOPIS", m.title)) : undefined;
+  if (close < 0 && !tradeActive && -close > keepDays) return null;
+  const status: MovieStatus = open > 0 ? "개봉 예정" : close >= 0 ? "상영 중" : "상영 종료";
+  const delistIn = status === "상영 종료" && !tradeActive ? keepDays + close + 1 : undefined;
+  const venue = d.detail.venue ?? "";
+  return {
+    title: m.title,
+    category: m.category,
+    source: "KOPIS",
+    status,
+    manual: true,
+    info:
+      status === "상영 종료" ? `${d.to} 폐막 · 운영자 상장` : status === "개봉 예정" ? `${d.from} 개막 예정 · ${venue}` : `공연 중 · ${venue}`,
+    delistIn,
+    tradeActive,
+    openDay: open,
+    poster: d.poster,
+    synopsis: d.synopsis ?? `${venue}에서 ${d.from} ~ ${d.to} 공연하는 ${m.category}이에요.`,
+    detail: { ...d.detail, venue },
+    disclosures: [
+      manualDisclosure(m.at),
+      ...showDisclosures({ status, start: d.from, end: d.to, openDay: open, delistIn, keepDays }),
+      ...(tradeActive ? [keptDisclosure(tradeActive)] : []),
+    ],
+  };
+}
+
+export interface ShowHit {
+  code: string; // mt20id
+  title: string; // 종목 이름 (지역 표시 등을 뺀 것)
+  rawTitle: string;
+  category: Category;
+  listingId: string; // 상장하면 붙을 종목 id (이미 상장됐는지 비교용)
+  period: string;
+  venue: string;
+  area: string;
+  state: string; // 공연예정 · 공연중 · 공연완료
+  poster?: string;
+}
+
+// 관리자 검색: 공연명으로 앞뒤 1년 안의 뮤지컬·연극
+export async function searchShows(q: string): Promise<ShowHit[]> {
+  const key = process.env.KOPIS_API_KEY;
+  if (!key || !q.trim()) return [];
+  const xml = await getXml(
+    `${KOPIS}/pblprfr?service=${key}&stdate=${kstYmd(365)}&eddate=${kstYmd(-365)}&cpage=1&rows=40&shprfnm=${encodeURIComponent(q.trim())}`,
+    3600
+  );
+  const blocks = xml.match(/<db>[\s\S]*?<\/db>/g) ?? [];
+  return blocks.flatMap((b) => {
+    const code = pick(b, "mt20id");
+    const rawTitle = pick(b, "prfnm");
+    const genre = pick(b, "genrenm");
+    const category: Category | null = genre === "뮤지컬" ? "뮤지컬" : genre === "연극" ? "연극" : null;
+    if (!code || !rawTitle || !category) return [];
+    const title = cleanTitle(rawTitle);
+    return [
+      {
+        code,
+        title,
+        rawTitle,
+        category,
+        listingId: realListingId(category, "KOPIS", title),
+        period: `${pick(b, "prfpdfrom") ?? ""} ~ ${pick(b, "prfpdto") ?? ""}`,
+        venue: pick(b, "fcltynm") ?? "",
+        area: pick(b, "area") ?? "",
+        state: pick(b, "prfstate") ?? "",
+        poster: kopisImage(pick(b, "poster")),
+      },
+    ];
+  });
+}
+
+// 흥행 예측(predict-server.ts)용: 그날 예매 순위 (지역 공연은 제목 하나로, 행사성 공연은 빼고 다시 순위를 매긴다)
+export async function showDayChart(category: Category, ymd: string): Promise<{ title: string; rank: number }[]> {
+  const key = process.env.KOPIS_API_KEY;
+  const rule = SHOW_RULES.find((s) => s.category === category);
+  if (!key || !rule) return [];
+  const rows = await boxOffice(key, rule.code, ymd, ymd, ymd < kstYmd(1) ? 7 * DAY : 1800);
+  const seen = new Set<string>();
+  const out: { title: string; rank: number }[] = [];
+  for (const row of rows) {
+    const title = cleanTitle(row.title);
+    if (NOT_A_SHOW.test(title) || seen.has(keyOf(title))) continue;
+    seen.add(keyOf(title));
+    out.push({ title, rank: out.length + 1 });
+  }
+  return out;
 }

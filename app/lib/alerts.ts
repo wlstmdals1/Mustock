@@ -4,13 +4,18 @@
 //   - 관심 작품(하트)의 자동 공시·운영자 공시
 //   - 목표가 알림이 닿은 것
 //   - 내 계좌: 가격 지정·조건 주문 체결, 공모주 배정, 흥행 배당, 상장 폐지 정산
+//   - 고객센터: 내 글에 달린 운영자 답변
+//   - 이벤트: 새 업적, 흥행 예측 결과
 
 import { useCallback, useMemo, useState, useSyncExternalStore } from "react";
+import { useAuth } from "./auth-context";
 import { useMarket } from "./market";
+import { KIND_LABEL, useMyTickets } from "./support";
+import { badgeOf } from "./badges";
 import { useWatchlist } from "./lists";
 import { won } from "./format";
 
-export type AlertKind = "관심 작품" | "목표가" | "체결" | "공모주" | "배당" | "정산";
+export type AlertKind = "관심 작품" | "목표가" | "체결" | "공모주" | "배당" | "정산" | "고객센터" | "업적" | "예측";
 
 export interface AlertItem {
   id: string;
@@ -30,8 +35,10 @@ const SEEN_EVENT = "mustock:alerts-seen";
 const strip = (t: string) => t.replace(/^\[공시\]\s*/, "");
 
 export function useAlertItems(): AlertItem[] {
-  const { listings, orders, dividends, alerts, notices } = useMarket();
+  const { listings, orders, dividends, alerts, notices, badges, predictions } = useMarket();
   const [watch] = useWatchlist();
+  const { user } = useAuth();
+  const tickets = useMyTickets(user?.id);
   const [openedAt] = useState(() => Date.now());
 
   return useMemo(() => {
@@ -107,11 +114,35 @@ export function useAlertItems(): AlertItem[] {
       items.push({ id: `v:${d.key}`, at: d.at, kind: "배당", title: `흥행 배당 ${won(d.perShare * d.qty)}`, body: `${d.title} · ${d.reason}`, href: "/portfolio", tone: "up" });
     }
 
+    // 이벤트
+    for (const [id, at] of Object.entries(badges)) {
+      const b = badgeOf(id);
+      if (b) items.push({ id: `b:${id}`, at, kind: "업적", title: `${b.icon} ${b.name} 달성`, body: b.desc, href: "/events", tone: "up" });
+    }
+    for (const p of predictions) {
+      if (!p.result || !p.settledAt) continue;
+      const win = p.result === "win";
+      items.push({
+        id: `p:${p.qid}`,
+        at: p.settledAt,
+        kind: "예측",
+        title: win ? `흥행 예측 적중 · 상금 ${won(p.reward)}` : "흥행 예측이 빗나갔어요",
+        body: `${p.date.slice(5).replace("-", "/")} ${p.category} 1위 예측: ${p.pick}${!win && p.answer ? ` (1위 ${p.answer})` : ""}`,
+        href: "/events",
+        tone: win ? "up" : "neutral",
+      });
+    }
+
+    for (const t of tickets ?? []) {
+      if (!t.reply || !t.repliedAt) continue;
+      items.push({ id: `s:${t.id}:${t.repliedAt}`, at: t.repliedAt, kind: "고객센터", title: `${KIND_LABEL[t.kind]}에 답변이 달렸어요`, body: t.title, href: "/support", tone: "neutral" });
+    }
+
     return items
       .filter((i) => i.at >= since && i.at <= openedAt + 86400000)
       .sort((a, b) => b.at - a.at)
       .slice(0, MAX);
-  }, [listings, orders, dividends, alerts, notices, watch, openedAt]);
+  }, [listings, orders, dividends, alerts, notices, badges, predictions, watch, tickets, openedAt]);
 }
 
 // ── 어디까지 봤는지 (이 브라우저) ──

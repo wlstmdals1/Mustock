@@ -12,6 +12,8 @@ import { reservedCash, type Ledger } from "@/app/lib/orders";
 import { compactWon, groupDigits, pct, won } from "@/app/lib/format";
 import { PostsAdmin } from "./PostsAdmin";
 import { NoticesAdmin } from "./NoticesAdmin";
+import { SupportAdmin } from "./SupportAdmin";
+import { ListingsAdmin } from "./ListingsAdmin";
 
 // 관리자 화면: 회원 목록·투자 현황, 수익률 랭킹·통계, 투자금 지급·포트폴리오 초기화
 // 보이는 것은 user.admin 으로 거르고, 실제 데이터 접근은 firestore.rules 가 관리자 이메일로 막는다
@@ -47,7 +49,8 @@ export function AdminView() {
 }
 
 function AdminHome({ adminEmail }: { adminEmail: string }) {
-  const [tab, setTab] = useState<"members" | "posts" | "notices">("members");
+  const [tab, setTab] = useState<"members" | "posts" | "notices" | "listings" | "support">("members");
+  const [findQuery, setFindQuery] = useState(""); // 고객센터 상장 건의 → 상장 관리에서 바로 찾기
   return (
     <div className="flex flex-col gap-5">
       <div>
@@ -60,6 +63,8 @@ function AdminHome({ adminEmail }: { adminEmail: string }) {
             ["members", "회원·투자"],
             ["posts", "글 관리"],
             ["notices", "공시"],
+            ["listings", "상장 관리"],
+            ["support", "고객센터"],
           ] as const
         ).map(([k, label]) => (
           <button
@@ -75,7 +80,22 @@ function AdminHome({ adminEmail }: { adminEmail: string }) {
           </button>
         ))}
       </div>
-      {tab === "members" ? <Dashboard /> : tab === "posts" ? <PostsAdmin /> : <NoticesAdmin />}
+      {tab === "members" ? (
+        <Dashboard />
+      ) : tab === "posts" ? (
+        <PostsAdmin />
+      ) : tab === "notices" ? (
+        <NoticesAdmin />
+      ) : tab === "listings" ? (
+        <ListingsAdmin initialQuery={findQuery} />
+      ) : (
+        <SupportAdmin
+          onFindListing={(title) => {
+            setFindQuery(title);
+            setTab("listings");
+          }}
+        />
+      )}
     </div>
   );
 }
@@ -110,7 +130,7 @@ function toRow(m: Member, lives: Record<string, Live>): Row {
   }
   const reserved = reservedCash(l);
   const total = l.cash + reserved + stock;
-  const principal = SEED_CASH + m.granted;
+  const principal = SEED_CASH + m.granted + (l.bonus ?? 0); // 출석·예측 보상도 원금
   return {
     ...m,
     total,

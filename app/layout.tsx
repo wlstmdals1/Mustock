@@ -5,6 +5,7 @@ import { AuthProvider } from "./lib/auth-context";
 import { Header } from "./components/Header";
 import { FillToast } from "./components/FillToast";
 import { RankingSync } from "./components/RankingSync";
+import { RewardsSync } from "./components/RewardsSync";
 import { Footer } from "./components/Footer";
 import { SideDock } from "./components/SideDock";
 import { themeInitScript } from "./theme-toggle";
@@ -63,6 +64,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             <Footer />
             <FillToast />
             <RankingSync />
+            <RewardsSync />
             <SideDock />
           </MarketProvider>
         </AuthProvider>

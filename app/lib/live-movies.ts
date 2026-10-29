@@ -16,7 +16,15 @@ import {
   type TradeActivity,
   type WorkInfo,
 } from "./data";
-import { boxOfficeDisclosures, debutDisclosures, keptDisclosure, statusDisclosures, type DayChart } from "./disclosures";
+import {
+  boxOfficeDisclosures,
+  debutDisclosures,
+  keptDisclosure,
+  manualDisclosure,
+  statusDisclosures,
+  type DayChart,
+} from "./disclosures";
+import type { ManualAdd } from "./manual-server";
 
 const KOBIS = "https://www.kobis.or.kr/kobisopenapi/webservice/rest";
 const TMDB = "https://api.themoviedb.org/3";
@@ -33,6 +41,7 @@ export interface RealEntry {
   weeksOff?: number; // 상영 종료: 마지막으로 주간 10위 안에 든 뒤 지난 주 수 (1 = 지난주)
   delistIn?: number; // 상장 폐지까지 남은 일수 (상영 종료·박스오피스에 아직 못 든 새 개봉작)
   tradeActive?: TradeActivity; // 상영·공연 종료 작품: 실거래가 활발해 상장 폐지를 미뤘다
+  manual?: boolean; // 운영자가 직접 상장한 작품
   popularity?: number; // TMDB 에서 온 영화(개봉 예정·개봉 첫 주): TMDB 인기도
   origin?: Origin;
   openDay?: number;
@@ -156,22 +165,28 @@ function toRating(grade: string | undefined): Rating | undefined {
   return undefined;
 }
 
+interface KobisMovieInfo {
+  movieNm?: string;
+  openDt?: string;
+  showTm?: string;
+  nations?: { nationNm: string }[];
+  genres?: { genreNm: string }[];
+  directors?: { peopleNm: string }[];
+  actors?: { peopleNm: string }[];
+  audits?: { watchGradeNm: string }[];
+  companys?: { companyNm: string; companyPartNm: string }[];
+}
+
+async function kobisInfo(key: string, movieCd: string): Promise<KobisMovieInfo | undefined> {
+  const json = (await getJson(`${KOBIS}/movie/searchMovieInfo.json?key=${key}&movieCd=${movieCd}`, DAY)) as {
+    movieInfoResult?: { movieInfo?: KobisMovieInfo };
+  } | null;
+  return json?.movieInfoResult?.movieInfo;
+}
+
 // KOBIS 영화 상세: 장르·감독·출연·관람등급·배급사·상영시간·국가
 async function kobisDetail(key: string, movieCd: string): Promise<Partial<WorkInfo>> {
-  const json = (await getJson(`${KOBIS}/movie/searchMovieInfo.json?key=${key}&movieCd=${movieCd}`, DAY)) as {
-    movieInfoResult?: {
-      movieInfo?: {
-        showTm?: string;
-        nations?: { nationNm: string }[];
-        genres?: { genreNm: string }[];
-        directors?: { peopleNm: string }[];
-        actors?: { peopleNm: string }[];
-        audits?: { watchGradeNm: string }[];
-        companys?: { companyNm: string; companyPartNm: string }[];
-      };
-    };
-  } | null;
-  const m = json?.movieInfoResult?.movieInfo;
+  const m = await kobisInfo(key, movieCd);
   if (!m) return {};
   const company = (part: string) => m.companys?.find((c) => c.companyPartNm === part)?.companyNm;
   return {
@@ -422,4 +437,88 @@ export async function fetchMovies(dt: string, activity = new Map<string, TradeAc
   // TMDB 영화가 KOBIS 에 이미 있으면 (박스오피스에 들었으면) KOBIS 쪽만 남긴다
   const titles = new Set(kobisEntries.map((e) => e.title.replace(/\s+/g, "")));
   return [...kobisEntries, ...coming.filter((e) => !titles.has(e.title.replace(/\s+/g, "")))];
+}
+
+// ── 운영자 직접 상장 (manual-server.ts) ──────────────────
+
+// 개봉한 지 이 안이면 상영 중, 더 오래됐으면 명작으로
+const MANUAL_RECENT_DAYS = 90;
+
+// 운영자가 고른 영화 하나를 종목으로: 개봉일로 상태를 정한다 (박스오피스 순위·누적 관객이 없어 가치는 낮게 시작)
+// 개봉일이 정해지지 않은 영화는 상장할 수 없다
+export async function manualMovie(m: ManualAdd): Promise<RealEntry | null> {
+  const key = process.env.KOBIS_API_KEY;
+  if (!key) return null;
+  const [info, detail] = await Promise.all([kobisInfo(key, m.code), kobisDetail(key, m.code)]);
+  const openDt = info?.openDt?.replace(/(\d{4})(\d{2})(\d{2})/, "$1-$2-$3");
+  const openDay = openDt ? daysFromToday(openDt) : undefined;
+  if (!openDt || openDay === undefined) return null;
+  const tmdb = await tmdbMovie(process.env.TMDB_API_KEY, m.title, openDt);
+  const status: MovieStatus = openDay > 0 ? "개봉 예정" : openDay >= -MANUAL_RECENT_DAYS ? "상영 중" : "명작";
+  const [y, mm, dd] = openDt.split("-").map(Number);
+  return {
+    title: m.title,
+    category: "영화",
+    source: "KOBIS",
+    status,
+    manual: true,
+    info: status === "개봉 예정" ? `${mm}월 ${dd}일 개봉 예정 · 운영자 상장` : `${y}년 ${mm}월 개봉 · 운영자 상장`,
+    origin: detail.origin,
+    openDay,
+    poster: tmdb.poster,
+    synopsis: tmdb.overview,
+    detail: { ...detail, score: tmdb.score },
+    disclosures: [manualDisclosure(m.at), ...(openDay > 0 ? debutDisclosures(openDt, openDay) : [])],
+  };
+}
+
+export interface MovieHit {
+  code: string; // movieCd
+  title: string;
+  listingId: string; // 상장하면 붙을 종목 id (이미 상장됐는지 비교용)
+  openDt?: string; // "2026-11-20" (없으면 개봉일 미정 → 상장 불가)
+  year: string;
+  nation: string;
+  genre: string;
+  director: string;
+  state: string; // 개봉 · 개봉예정 · 기타 …
+}
+
+// 관리자 검색: 영화 이름으로 (KOBIS 영화 목록)
+export async function searchMovies(q: string): Promise<MovieHit[]> {
+  const key = process.env.KOBIS_API_KEY;
+  if (!key || !q.trim()) return [];
+  const json = (await getJson(`${KOBIS}/movie/searchMovieList.json?key=${key}&itemPerPage=40&movieNm=${encodeURIComponent(q.trim())}`, 3600)) as {
+    movieListResult?: {
+      movieList?: {
+        movieCd: string;
+        movieNm: string;
+        openDt: string;
+        prdtYear: string;
+        prdtStatNm: string;
+        repNationNm: string;
+        repGenreNm: string;
+        directors?: { peopleNm: string }[];
+      }[];
+    };
+  } | null;
+  return (json?.movieListResult?.movieList ?? []).map((m) => ({
+    code: m.movieCd,
+    title: m.movieNm.trim(),
+    listingId: realListingId("영화", "KOBIS", m.movieNm.trim()),
+    openDt: m.openDt ? m.openDt.replace(/(\d{4})(\d{2})(\d{2})/, "$1-$2-$3") : undefined,
+    year: m.prdtYear,
+    nation: m.repNationNm,
+    genre: m.repGenreNm,
+    director: m.directors?.map((d) => d.peopleNm).join(", ") ?? "",
+    state: m.prdtStatNm,
+  }));
+}
+
+// 흥행 예측(predict-server.ts)용: 그날 박스오피스 순위 (지난 날은 바뀌지 않아 길게 저장)
+export async function movieDayChart(ymd: string): Promise<{ title: string; rank: number }[]> {
+  const key = process.env.KOBIS_API_KEY;
+  if (!key) return [];
+  const rows = await dailyBoxOffice(key, ymd, false, ymd < kstYmd(1) ? 7 * DAY : 1800);
+  return rows.map((r) => ({ title: r.movieNm.trim(), rank: Number(r.rank) })).sort((a, b) => a.rank - b.rank);
 }

@@ -2,6 +2,7 @@
 //   rankings/{uid}  { uid, name, ret, total, week: { key, base }, month: { key, base }, updatedAt }
 //   - ret: 전체 수익률(%) — 관리자가 더 준 투자금은 원금으로 본다
 //   - week/month: 그 주(월)에 처음 기록한 수익률 → 주간·월간 수익률 = 지금 ret - base (%p)
+//   - badges: 달성한 업적 id (이름 옆에 뱃지로)
 // 참여는 직접 (닉네임이 공개된다). 빠지면 문서를 지운다.
 
 import { useEffect, useState } from "react";
@@ -20,6 +21,7 @@ export interface RankEntry {
   total: number; // 총자산(원)
   week: { key: string; base: number };
   month: { key: string; base: number };
+  badges: string[]; // 달성한 업적 id (badges.ts)
   updatedAt: number;
 }
 
@@ -47,11 +49,19 @@ function toEntry(uid: string, v: Record<string, unknown>, updatedAt: number): Ra
   const week = v.week as RankEntry["week"] | undefined;
   const month = v.month as RankEntry["month"] | undefined;
   if (typeof v.name !== "string" || typeof v.ret !== "number" || typeof v.total !== "number" || !week || !month) return null;
-  return { uid, name: v.name, ret: v.ret, total: v.total, week, month, updatedAt };
+  const badges = Array.isArray(v.badges) ? v.badges.filter((b): b is string => typeof b === "string") : [];
+  return { uid, name: v.name, ret: v.ret, total: v.total, week, month, badges, updatedAt };
 }
 
 // 참여·갱신: 주(월)가 바뀌었으면 지금 수익률을 새 기준으로
-export async function saveRanking(uid: string, name: string, ret: number, total: number, prev: RankEntry | null): Promise<void> {
+export async function saveRanking(
+  uid: string,
+  name: string,
+  ret: number,
+  total: number,
+  prev: RankEntry | null,
+  badges: string[] = []
+): Promise<void> {
   if (!firebaseConfigured) return;
   const now = Date.now();
   const wk = weekKey(now);
@@ -64,6 +74,7 @@ export async function saveRanking(uid: string, name: string, ret: number, total:
     total: Math.round(total),
     week: prev?.week.key === wk ? prev.week : { key: wk, base: round(ret) },
     month: prev?.month.key === mk ? prev.month : { key: mk, base: round(ret) },
+    badges: badges.slice(0, 30),
     updatedAt: serverTimestamp(),
   });
 }

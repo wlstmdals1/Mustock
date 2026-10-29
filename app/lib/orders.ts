@@ -49,6 +49,29 @@ export interface Ledger {
   subs?: Subscription[]; // 공모주 청약 (최신순)
   dividends?: Dividend[]; // 받은 흥행 배당 (최신순) — 같은 배당을 두 번 받지 않게 key 로 확인한다
   alerts?: PriceAlert[]; // 목표가 알림 (최신순)
+  checkin?: Checkin; // 출석 체크
+  bonus?: number; // 받은 보상 합계 (출석·흥행 예측) — 관리자 지급처럼 원금으로 본다 (수익률이 부풀려지지 않게)
+  badges?: Record<string, number>; // 달성한 업적 → 달성 시각 (badges.ts)
+  predictions?: Prediction[]; // 흥행 예측 (최신순)
+}
+
+export interface Checkin {
+  last: string; // 마지막으로 출석한 날 (한국 시간 "2026-10-29")
+  streak: number; // 연속 출석 일수
+  days: number; // 모두 출석한 일수
+}
+
+// 흥행 예측: "내일 박스오피스 1위는?" 같은 문제에 한 작품을 골라 두고, 결과가 나오면 맞힌 만큼 보상 (predict-server.ts)
+export interface Prediction {
+  qid: string; // 문제 id ("movie-2026-10-30")
+  category: "영화" | "뮤지컬";
+  date: string; // 맞힐 날 ("2026-10-30")
+  pick: string; // 고른 작품 제목
+  reward: number; // 맞히면 받는 돈 (고를 때의 배당)
+  at: number;
+  result?: "win" | "lose";
+  answer?: string; // 실제 1위
+  settledAt?: number;
 }
 
 // 목표가 알림: 가치가 정한 가격 이상/이하가 되면 한 번 알린다 (주문은 하지 않는다)
@@ -489,6 +512,83 @@ export function reconcileHoldings(
   return { ledger, settled };
 }
 
+// ── 출석 체크 ──────────────────────────────────────────
+// 하루 한 번 (한국 시간 기준). 매일 1만 원, 7일 연속마다 5만 원 더
+export const CHECKIN_REWARD = 10_000;
+export const STREAK_DAYS = 7;
+export const STREAK_BONUS = 50_000;
+
+// 한국 시간 날짜 "2026-10-29"
+export function kstDate(now = Date.now()): string {
+  return new Date(now + 9 * 3600000).toISOString().slice(0, 10);
+}
+
+export function checkedInToday(l: Ledger, now = Date.now()): boolean {
+  return l.checkin?.last === kstDate(now);
+}
+
+export function checkIn(
+  l: Ledger,
+  now = Date.now()
+): { ok: true; ledger: Ledger; reward: number; streak: number } | { ok: false; error: string } {
+  const today = kstDate(now);
+  const c = l.checkin;
+  if (c?.last === today) return { ok: false, error: "오늘은 이미 출석했어요." };
+  const streak = c?.last === kstDate(now - 86400000) ? c.streak + 1 : 1;
+  const reward = CHECKIN_REWARD + (streak % STREAK_DAYS === 0 ? STREAK_BONUS : 0);
+  return {
+    ok: true,
+    reward,
+    streak,
+    ledger: { ...l, cash: l.cash + reward, bonus: (l.bonus ?? 0) + reward, checkin: { last: today, streak, days: (c?.days ?? 0) + 1 } },
+  };
+}
+
+// ── 흥행 예측 ──────────────────────────────────────────
+const KEEP_PREDICTIONS = 60;
+
+// 마감(맞힐 날 0시) 전까지 고르고, 다시 고르면 바꾼다
+export function placePrediction(
+  l: Ledger,
+  p: Omit<Prediction, "at" | "result" | "answer" | "settledAt">,
+  deadline: number,
+  now = Date.now()
+): { ok: true; ledger: Ledger } | { ok: false; error: string } {
+  if (now >= deadline) return { ok: false, error: "마감된 문제예요." };
+  const rest = (l.predictions ?? []).filter((x) => x.qid !== p.qid);
+  return { ok: true, ledger: { ...l, predictions: [{ ...p, at: now }, ...rest].slice(0, KEEP_PREDICTIONS) } };
+}
+
+// 결과가 나온 문제를 채점: 맞히면 보상을 현금으로 (원금으로 본다)
+//   winner = 맞힌 선택지 (후보 제목, 또는 1위가 후보 밖이면 "그 밖의 작품"), answer = 실제 1위
+export function settlePredictions(
+  l: Ledger,
+  resultOf: (qid: string) => { winner: string; answer: string } | undefined,
+  now = Date.now()
+): { ledger: Ledger; settled: Prediction[] } {
+  const settled: Prediction[] = [];
+  let won = 0;
+  const key = (t: string) => t.replace(/\s+/g, "");
+  const predictions = (l.predictions ?? []).map((p) => {
+    const r = p.result ? undefined : resultOf(p.qid);
+    if (!r) return p;
+    const win = key(r.winner) === key(p.pick);
+    if (win) won += p.reward;
+    const done: Prediction = { ...p, result: win ? "win" : "lose", answer: r.answer, settledAt: now };
+    settled.push(done);
+    return done;
+  });
+  if (!settled.length) return { ledger: l, settled };
+  return { ledger: { ...l, predictions, cash: l.cash + won, bonus: (l.bonus ?? 0) + won }, settled };
+}
+
+// ── 업적 ───────────────────────────────────────────────
+export function unlockBadges(l: Ledger, ids: string[], now = Date.now()): Ledger {
+  const fresh = ids.filter((id) => !l.badges?.[id]);
+  if (!fresh.length) return l;
+  return { ...l, badges: { ...l.badges, ...Object.fromEntries(fresh.map((id) => [id, now])) } };
+}
+
 // 저장된 원장 검증 (이전 버전 { cash, holdings } 도 받아들인다)
 export function parseLedger(raw: unknown, fallbackCash: number): Ledger {
   const v = (raw && typeof raw === "object" ? raw : {}) as Partial<Ledger>;
@@ -499,5 +599,9 @@ export function parseLedger(raw: unknown, fallbackCash: number): Ledger {
     ...(Array.isArray(v.subs) && { subs: v.subs }),
     ...(Array.isArray(v.dividends) && { dividends: v.dividends }),
     ...(Array.isArray(v.alerts) && { alerts: v.alerts }),
+    ...(v.checkin && typeof v.checkin === "object" && { checkin: v.checkin }),
+    ...(typeof v.bonus === "number" && Number.isFinite(v.bonus) && { bonus: v.bonus }),
+    ...(v.badges && typeof v.badges === "object" && { badges: v.badges }),
+    ...(Array.isArray(v.predictions) && { predictions: v.predictions }),
   };
 }

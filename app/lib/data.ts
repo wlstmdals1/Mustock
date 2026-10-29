@@ -69,6 +69,7 @@ export interface Listing {
   status?: MovieStatus; // 영화만
   delistIn?: number; // 상장 폐지까지 남은 일수 (상영 종료·박스오피스 집계 전 새 개봉작)
   tradeActive?: TradeActivity; // 상영·공연 종료 작품이 실거래가 활발해 상장 폐지를 미룬 경우
+  manual?: boolean; // 박스오피스 순위가 아니라 운영자가 직접 상장한 작품 (manual-server.ts)
   orderFlow?: TradeFlow[]; // 최근 회원 체결 (FLOW_FADE_HOURS 안) — 순매수만큼 가치가 오른다
   disclosures?: Disclosure[]; // 실데이터 공시 (시드 작품은 없음)
   newsImpacts?: Disclosure[]; // 최근 실제 뉴스(네이버) 중 호재·악재 기사 — 공시처럼 가치에 반영 (impact.ts)

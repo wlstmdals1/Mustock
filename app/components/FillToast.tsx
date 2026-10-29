@@ -2,17 +2,18 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { BellRing, CheckCircle2, Coins, PartyPopper, TriangleAlert } from "lucide-react";
+import { BellRing, CheckCircle2, Coins, Medal, PartyPopper, Sparkles, TriangleAlert } from "lucide-react";
 import { useMarket } from "@/app/lib/market";
+import { badgeOf } from "@/app/lib/badges";
 import { won } from "@/app/lib/format";
 import { IPO_OFFER, rateText } from "@/app/lib/orders";
 
 const SHOW_MS = 5000;
 
 // 가격 지정(지정가)·조건 주문이 시세에 닿아 자동 체결되면 어느 화면에서든 알려준다.
-// 상장 폐지 정산·공모주 배정·흥행 배당도 알려준다 (이 순서로 하나씩, 직접 닫을 때까지)
+// 상장 폐지 정산·공모주 배정·목표가·흥행 배당·흥행 예측 결과·새 업적도 알려준다 (이 순서로 하나씩, 직접 닫을 때까지)
 export function FillToast() {
-  const { lastFill, lastSettled, lastAllotted, lastDividends, lastFired, listings } = useMarket();
+  const { lastFill, lastSettled, lastAllotted, lastDividends, lastFired, lastBadges, lastPredictions, listings } = useMarket();
   const [dismissed, setDismissed] = useState<string | null>(null);
 
   useEffect(() => {
@@ -134,6 +135,72 @@ export function FillToast() {
             ))}
           </div>
           <button type="button" onClick={() => setDismissed(dividendKey)} className="text-xs text-muted hover:text-foreground">
+            닫기
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  // 흥행 예측 결과 (직접 닫을 때까지)
+  const predictKey = lastPredictions.map((p) => `${p.qid}:${p.settledAt}`).join(",");
+  if (predictKey && predictKey !== dismissed) {
+    const wins = lastPredictions.filter((p) => p.result === "win");
+    const prize = wins.reduce((s, p) => s + p.reward, 0);
+    return (
+      <div
+        role="status"
+        className="fixed left-1/2 z-50 w-[calc(100%-2rem)] max-w-sm -translate-x-1/2 rounded-2xl border border-foreground/10 bg-background p-4 shadow-2xl"
+        style={{ bottom: "calc(env(safe-area-inset-bottom, 0px) + 96px)" }}
+      >
+        <div className="flex items-start gap-3">
+          <Sparkles className="mt-0.5 h-5 w-5 shrink-0 text-amber-500" />
+          <div className="min-w-0 flex-1 text-sm">
+            <p className="font-semibold">{wins.length ? `흥행 예측 적중! 상금 ${won(prize)}` : "흥행 예측 결과가 나왔어요"}</p>
+            {lastPredictions.map((p) => (
+              <p key={p.qid} className="mt-0.5 text-muted">
+                {p.result === "win" ? "✅" : "❌"} {p.category} {p.date.slice(5).replace("-", "/")} · {p.pick}
+                {p.result === "lose" && p.answer && ` (1위 ${p.answer})`}
+              </p>
+            ))}
+            <Link href="/events" className="mt-1 inline-block text-xs font-medium text-foreground hover:underline">
+              이벤트에서 보기
+            </Link>
+          </div>
+          <button type="button" onClick={() => setDismissed(predictKey)} className="text-xs text-muted hover:text-foreground">
+            닫기
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  // 새 업적 (직접 닫을 때까지)
+  const badgeKey = lastBadges.join(",");
+  if (badgeKey && badgeKey !== dismissed) {
+    return (
+      <div
+        role="status"
+        className="fixed left-1/2 z-50 w-[calc(100%-2rem)] max-w-sm -translate-x-1/2 rounded-2xl border border-amber-500/30 bg-background p-4 shadow-2xl"
+        style={{ bottom: "calc(env(safe-area-inset-bottom, 0px) + 96px)" }}
+      >
+        <div className="flex items-start gap-3">
+          <Medal className="mt-0.5 h-5 w-5 shrink-0 text-amber-500" />
+          <div className="min-w-0 flex-1 text-sm">
+            <p className="font-semibold">새 업적을 달성했어요</p>
+            {lastBadges.map((id) => {
+              const b = badgeOf(id);
+              return b ? (
+                <p key={id} className="mt-0.5 text-muted">
+                  {b.icon} <span className="font-medium text-foreground">{b.name}</span> · {b.desc}
+                </p>
+              ) : null;
+            })}
+            <Link href="/events" className="mt-1 inline-block text-xs font-medium text-foreground hover:underline">
+              업적 모두 보기
+            </Link>
+          </div>
+          <button type="button" onClick={() => setDismissed(badgeKey)} className="text-xs text-muted hover:text-foreground">
             닫기
           </button>
         </div>

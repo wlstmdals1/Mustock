@@ -5,7 +5,8 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Medal, RefreshCw, Trophy } from "lucide-react";
 import { useAuth } from "@/app/lib/auth-context";
-import { usePortfolioTotals } from "@/app/lib/market";
+import { useMarket, usePortfolioTotals } from "@/app/lib/market";
+import { badgeOf, earnedIds } from "@/app/lib/badges";
 import { leaveRanking, NAME_MAX, periodReturn, saveRanking, useMyRanking, useRankings, type Period } from "@/app/lib/ranking";
 import { compactWon, pct } from "@/app/lib/format";
 
@@ -107,6 +108,19 @@ export function RankingView() {
                 <span className="min-w-0 flex-1 truncate font-medium">
                   {e.name}
                   {me && <span className="ml-1.5 rounded bg-amber-500/15 px-1.5 py-0.5 text-[11px] font-semibold text-amber-600">나</span>}
+                  {e.badges.length > 0 && (
+                    <span
+                      className="ml-1.5 text-sm"
+                      title={e.badges.map((b) => badgeOf(b)?.name).filter(Boolean).join(", ")}
+                      aria-label={`업적 ${e.badges.length}개`}
+                    >
+                      {e.badges
+                        .slice(-4)
+                        .map((b) => badgeOf(b)?.icon)
+                        .join("")}
+                      {e.badges.length > 4 && <span className="ml-0.5 text-[11px] text-muted">+{e.badges.length - 4}</span>}
+                    </span>
+                  )}
                 </span>
                 <span className="hidden text-sm tabular-nums text-muted sm:block">{compactWon(e.total)}원</span>
                 <span className={`w-20 text-right font-bold tabular-nums ${r > 0 ? "text-red-600" : r < 0 ? "text-blue-600" : ""}`}>
@@ -119,7 +133,7 @@ export function RankingView() {
       )}
 
       <p className="mt-4 text-[11px] leading-relaxed text-muted">
-        주간·월간 수익률은 그 기간에 처음 기록된 수익률과의 차이예요. 관리자가 더 준 투자금은 수익이 아니라 원금으로 봐요. 순위는 참여한 회원이
+        주간·월간 수익률은 그 기간에 처음 기록된 수익률과의 차이예요. 관리자가 더 준 투자금과 출석·흥행 예측 보상은 수익이 아니라 원금으로 봐요. 순위는 참여한 회원이
         사이트를 열어 둔 동안 10분마다, 거래할 때마다 갱신돼요.
       </p>
     </>
@@ -144,6 +158,7 @@ function MyCard({
   onChanged: () => void;
 }) {
   const { total, totalReturn } = usePortfolioTotals();
+  const { badges } = useMarket();
   const [name, setName] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -168,7 +183,7 @@ function MyCard({
     setBusy(true);
     setError(null);
     try {
-      await saveRanking(uid, value, totalReturn, total, mine ?? null);
+      await saveRanking(uid, value, totalReturn, total, mine ?? null, earnedIds(badges));
       setName(null);
       onChanged();
     } catch {
