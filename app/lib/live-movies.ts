@@ -124,19 +124,20 @@ const CLASSICS: { movieCd: string; title: string; openDt: string; audience: numb
 
 // KOBIS 는 동시에 3건까지만 (fetch-limit.ts).
 // KOBIS 는 하루 이용량을 넘기면 정상(200) 응답에 오류(faultInfo)를 담아 보내서 그대로 캐시에 저장된다 (주간 순위는 7일까지).
-// 저장된 값이 그 오류면 저장 없이 한 번 더 받아 본다 — 이용량이 풀린 뒤에는 이걸로 바로 정상 값을 쓰고, 캐시도 기한이 지나면 새로 바뀐다
+// 저장된 값이 그 오류면 오늘 날짜를 붙인 다른 주소로 한 번 더 받아 그것도 저장한다 → 오염된 주소마다 하루에 한 번만 다시 부른다
+// (저장 없이 다시 받으면 목록을 만들 때마다 매번 불러서 이용량을 또 다 쓸 수 있다). KOBIS 는 모르는 값(retry)을 무시한다
 async function getJson(url: string, revalidate: number): Promise<unknown> {
-  const read = async (init: RequestInit) => {
+  const read = async (u: string) => {
     try {
-      const res = await politeFetch(url, init);
+      const res = await politeFetch(u, { next: { revalidate } });
       return res?.ok ? ((await res.json()) as { faultInfo?: unknown } | null) : null;
     } catch {
       return null;
     }
   };
-  const json = await read({ next: { revalidate } });
+  const json = await read(url);
   if (!json?.faultInfo) return json;
-  const again = await read({ cache: "no-store" });
+  const again = await read(`${url}&retry=${kstYmd(0)}`);
   return again?.faultInfo ? null : again;
 }
 

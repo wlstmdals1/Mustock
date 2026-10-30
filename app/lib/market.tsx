@@ -192,6 +192,8 @@ function addToMinuteInPlace(bars: MinuteBar[], at: number, price: number, turnov
   bars.push({ t, open, high: Math.max(open, price), low: Math.min(open, price), close: price, volume: turnover });
 }
 const EMPTY_LEDGER: Ledger = { cash: SEED_CASH, holdings: {}, orders: [] };
+// 이 탭(접속)을 가리키는 id: 계좌를 저장할 때 적어 두고, 다른 탭·기기가 저장한 기록과 구별한다 (보안용이 아니라 구별용)
+const SESSION = `s${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
 const EMPTY_BADGES: Record<string, number> = {};
 const EMPTY_PREDICTIONS: Prediction[] = [];
 
@@ -508,14 +510,14 @@ export function MarketProvider({ children }: { children: ReactNode }) {
     // ledger 등 내 필드만 바꾼다 (관리자가 남긴 granted 는 그대로)
     setDoc(
       doc(firestore(), PORTFOLIOS, p.uid),
-      { ledger: JSON.parse(p.json), updatedAt: serverTimestamp(), updatedBy: "self" },
+      { ledger: JSON.parse(p.json), updatedAt: serverTimestamp(), updatedBy: SESSION },
       { mergeFields: ["ledger", "updatedAt", "updatedBy"] }
     ).catch(() => {
       savedJson.current = null; // 다음 변경 때 다시 저장
     });
   }, []);
 
-  // 처음 한 번 불러오고, 이후에는 관리자가 고친 기록(초기화·투자금 지급)만 받아서 바로 반영한다
+  // 처음 한 번 불러오고, 이후에는 다른 곳이 바꾼 기록(관리자의 초기화·투자금 지급, 같은 계정의 다른 탭·기기)을 받아서 바로 반영한다
   useEffect(() => {
     if (!authReady) return;
     flush(); // 계정이 바뀌기 전 계정의 저장 안 된 변경
@@ -546,7 +548,7 @@ export function MarketProvider({ children }: { children: ReactNode }) {
                 await setDoc(ref, {
                   ledger: JSON.parse(JSON.stringify(local)),
                   updatedAt: serverTimestamp(),
-                  updatedBy: "self",
+                  updatedBy: SESSION,
                 });
                 localStorage.removeItem(LEGACY_STORAGE_KEY);
                 next = local;
@@ -561,12 +563,17 @@ export function MarketProvider({ children }: { children: ReactNode }) {
           setReady(true);
           return;
         }
-        if (data?.updatedBy !== "admin") return;
+        // 관리자가 고쳤거나 같은 계정의 다른 탭·기기가 저장한 기록: 받아들인다
+        // (받지 않으면 이 화면이 다음에 저장할 때 옛 계좌로 덮어써서 다른 곳에서 한 거래가 사라진다)
+        if (!data || data.updatedBy === SESSION) return;
+        const admin = data.updatedBy === "admin";
         setGranted(typeof data.granted === "number" ? data.granted : 0);
         const next = parseLedger(data.ledger, SEED_CASH);
         const json = JSON.stringify(next);
         if (json === savedJson.current) return;
-        pending.current = null; // 관리자가 고친 기록이 우선
+        // 이 화면에도 아직 저장하지 않은 변경이 있으면(0.8초 안에 양쪽에서 바꾼 경우) 관리자 기록만 이기고, 아니면 곧 이 화면 것이 저장된다
+        if (pending.current && !admin) return;
+        pending.current = null;
         savedJson.current = json;
         commitLedger(next);
       },
