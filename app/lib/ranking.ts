@@ -6,7 +6,7 @@
 // 참여는 직접 (닉네임이 공개된다). 빠지면 문서를 지운다.
 
 import { useEffect, useState } from "react";
-import { collection, deleteDoc, doc, getDocs, limit, onSnapshot, query, serverTimestamp, setDoc } from "firebase/firestore";
+import { collection, deleteDoc, doc, getDoc, getDocs, limit, onSnapshot, query, serverTimestamp, setDoc } from "firebase/firestore";
 import { firebaseConfigured, firestore } from "./firebase";
 
 const RANKINGS = "rankings";
@@ -82,6 +82,49 @@ export async function saveRanking(
 export async function leaveRanking(uid: string): Promise<void> {
   if (!firebaseConfigured) return;
   await deleteDoc(doc(firestore(), RANKINGS, uid));
+}
+
+// ── 관리자: 조작이 의심되는 랭킹 정리 ──
+// 랭킹 요약은 회원 브라우저가 계산해 쓰므로 고쳐 쓸 수 있다. 관리자는 계좌로 다시 계산한 수익률과 비교해 보고,
+// 랭킹에서 빼면서 다시 못 올리게 막는다 (rankingBans/{uid} — firestore.rules 가 막힌 회원의 랭킹 쓰기를 거부한다)
+const BANS = "rankingBans";
+const FLAG_GAP = 5; // 랭킹 수익률과 계좌 수익률이 이만큼(%p) 넘게 다르면 의심
+const FLAG_RET = 100; // 수익률이 이보다 높으면 의심 (계좌 숫자를 고쳤을 수 있다)
+
+export function rankingFlag(entry: RankEntry, accountRet: number): string | undefined {
+  if (Math.abs(entry.ret - accountRet) > FLAG_GAP) return `랭킹 수익률(${entry.ret.toFixed(1)}%)이 계좌(${accountRet.toFixed(1)}%)와 달라요`;
+  if (entry.ret > FLAG_RET) return `수익률이 ${FLAG_RET}%를 넘어요`;
+  return undefined;
+}
+
+export async function loadRankingAdmin(): Promise<{ entries: Map<string, RankEntry>; bans: Set<string> }> {
+  const db = firestore();
+  const [r, b] = await Promise.all([getDocs(query(collection(db, RANKINGS), limit(500))), getDocs(collection(db, BANS))]);
+  const entries = new Map<string, RankEntry>();
+  for (const d of r.docs) {
+    const e = toEntry(d.id, d.data(), d.get("updatedAt")?.toMillis?.() ?? 0);
+    if (e) entries.set(d.id, e);
+  }
+  return { entries, bans: new Set(b.docs.map((d) => d.id)) };
+}
+
+export async function banFromRanking(uid: string): Promise<void> {
+  const db = firestore();
+  await setDoc(doc(db, BANS, uid), { at: serverTimestamp() });
+  await deleteDoc(doc(db, RANKINGS, uid));
+}
+
+export async function unbanRanking(uid: string): Promise<void> {
+  await deleteDoc(doc(firestore(), BANS, uid));
+}
+
+// 내가 랭킹 참여가 막혔는지 (참여가 거부됐을 때 이유를 보여 주려고)
+export async function isRankingBanned(uid: string): Promise<boolean> {
+  try {
+    return (await getDoc(doc(firestore(), BANS, uid))).exists();
+  } catch {
+    return false;
+  }
 }
 
 // 내 랭킹 기록 (실시간). undefined = 아직 모름, null = 참여하지 않음

@@ -64,11 +64,13 @@ export function kstDayStart(now: number): number {
 // ── 회원 거래 ─────────────────────────────────────────
 // 회원이 사면 오르고 팔면 내린다: 발행 지분의 1% 를 순매수하면 +2% (100주 = 0.1% → +0.2%).
 // 체결 순간 바로 움직이고, 그 효과가 FLOW_FADE_HOURS 동안 서서히 사라진다.
-// 한 건은 FLOW_MAX_QTY 주까지만 세고, 회원 거래 효과는 모두 합쳐 ±10% 까지 (몇 명이 시세를 마음대로 끌고 가지 못하게)
+// 한 건은 FLOW_MAX_QTY 주까지만 세고, 한 회원은 ±3% 까지, 회원 거래 효과는 모두 합쳐 ±10% 까지
+// (거래 기록은 회원이 직접 쓰므로, 한 사람이 가짜 체결을 쌓아 시세를 끌고 가지 못하게)
 export const FLOW_FADE_HOURS = 24;
 const FLOW_IMPACT = 2;
 const FLOW_MAX_QTY = 2000;
 export const FLOW_CAP = 0.1;
+export const FLOW_MEMBER_CAP = 0.03;
 
 // 체결 한 건이 그 순간 가치에 주는 충격
 export function flowShock(t: TradeFlow, sharesTotal: number): number {
@@ -83,13 +85,18 @@ export function mergeFlows(a: TradeFlow[] = [], b: TradeFlow[] = []): TradeFlow[
 
 // at 시점에 회원 거래가 가치에 주는 배율
 export function flowFactor(l: Listing, flows: TradeFlow[], at: number): number {
-  let s = 0;
+  if (flows.length === 0) return 1; // 틱마다 모든 작품에 불리므로 거래 없는 작품은 바로
+  const clamp = (v: number, cap: number) => Math.min(cap, Math.max(-cap, v));
+  const byMember = new Map<string, number>();
   for (const t of flows) {
     const age = (at - t.at) / HOUR;
     if (age < 0 || age >= FLOW_FADE_HOURS) continue;
-    s += flowShock(t, l.sharesTotal) * (1 - age / FLOW_FADE_HOURS);
+    const who = t.uid ?? t.id;
+    byMember.set(who, (byMember.get(who) ?? 0) + flowShock(t, l.sharesTotal) * (1 - age / FLOW_FADE_HOURS));
   }
-  return 1 + Math.min(FLOW_CAP, Math.max(-FLOW_CAP, s));
+  let s = 0;
+  for (const v of byMember.values()) s += clamp(v, FLOW_MEMBER_CAP);
+  return 1 + clamp(s, FLOW_CAP);
 }
 
 // 공시·뉴스·회원 거래 효과를 반영한 작품 (상장 전 작품은 거래가 없으니 그대로)

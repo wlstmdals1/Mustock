@@ -110,6 +110,7 @@ export interface TradeActivity {
 // 회원 체결 한 건 (공개 거래 기록 trades) — 사고판 수량만큼 가치가 움직인다 (impact.ts)
 export interface TradeFlow {
   id: string; // 거래 기록 문서 id (서버에서 받은 것과 실시간으로 받은 것을 겹치지 않게)
+  uid?: string; // 거래한 회원 — 한 사람이 움직일 수 있는 폭을 묶는 데 쓴다 (impact.ts)
   at: number;
   side: "buy" | "sell";
   qty: number;

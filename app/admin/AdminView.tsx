@@ -10,6 +10,7 @@ import { ADMIN_EMAILS, grantCash, loadMembers, MAX_GRANT, resetPortfolio, type M
 import { SEED_CASH } from "@/app/lib/data";
 import { reservedCash, type Ledger } from "@/app/lib/orders";
 import { compactWon, groupDigits, pct, won } from "@/app/lib/format";
+import { banFromRanking, loadRankingAdmin, rankingFlag, unbanRanking, type RankEntry } from "@/app/lib/ranking";
 import { PostsAdmin } from "./PostsAdmin";
 import { NoticesAdmin } from "./NoticesAdmin";
 import { SupportAdmin } from "./SupportAdmin";
@@ -162,9 +163,14 @@ function Dashboard() {
   const [selected, setSelected] = useState<string | null>(null);
   const [query, setQuery] = useState("");
   const [sort, setSort] = useState<SortKey>("ret");
+  const [ranking, setRanking] = useState<{ entries: Map<string, RankEntry>; bans: Set<string> } | null>(null);
 
   useEffect(() => {
     let alive = true;
+    // 랭킹 기록·막힌 회원 (못 읽어도 회원 목록은 그대로)
+    loadRankingAdmin()
+      .then((r) => alive && setRanking(r))
+      .catch(() => alive && setRanking(null));
     loadMembers()
       .then((m) => {
         if (!alive) return;
@@ -188,6 +194,10 @@ function Dashboard() {
   const reload = () => setReloadKey((k) => k + 1);
 
   const rows = useMemo(() => (members ?? []).map((m) => toRow(m, lives)), [members, lives]);
+  const flagOf = (r: Row) => {
+    const e = ranking?.entries.get(r.id);
+    return e ? rankingFlag(e, r.ret) : undefined;
+  };
 
   const stats = useMemo(() => {
     const day = now - 24 * 60 * 60 * 1000;
@@ -318,6 +328,14 @@ function Dashboard() {
                       <div className="flex min-w-0 items-center gap-2">
                         <span className="truncate font-semibold">{r.name}</span>
                         <ProviderBadge provider={r.provider} />
+                        {flagOf(r) && (
+                          <span title={flagOf(r)} className="shrink-0 rounded-full bg-red-600/10 px-1.5 py-0.5 text-[10px] font-semibold text-red-600">
+                            랭킹 의심
+                          </span>
+                        )}
+                        {ranking?.bans.has(r.id) && (
+                          <span className="shrink-0 rounded-full bg-foreground/10 px-1.5 py-0.5 text-[10px] font-medium text-muted">랭킹 막힘</span>
+                        )}
                       </div>
                       {r.email && <div className="truncate text-xs text-muted">{r.email}</div>}
                     </td>
@@ -336,7 +354,15 @@ function Dashboard() {
         {/* 선택한 회원 */}
         <section className="min-w-0 rounded-2xl border border-foreground/10 p-4 @page-split:sticky @page-split:top-20">
           {current ? (
-            <MemberDetail key={current.id} row={current} now={now} onChanged={reload} />
+            <MemberDetail
+              key={current.id}
+              row={current}
+              now={now}
+              onChanged={reload}
+              rank={ranking?.entries.get(current.id)}
+              banned={ranking?.bans.has(current.id) ?? false}
+              flag={flagOf(current)}
+            />
           ) : (
             <p className="py-10 text-center text-sm text-muted">목록에서 회원을 고르면 투자 현황과 관리 메뉴가 보여요.</p>
           )}
@@ -369,7 +395,21 @@ const SIDE_LABEL = { buy: "매수", sell: "매도" };
 const TYPE_LABEL = { market: "시장가", limit: "지정가", stop: "조건" };
 const STATUS_LABEL = { open: "대기", filled: "체결", cancelled: "취소" };
 
-function MemberDetail({ row, now, onChanged }: { row: Row; now: number; onChanged: () => void }) {
+function MemberDetail({
+  row,
+  now,
+  onChanged,
+  rank,
+  banned,
+  flag,
+}: {
+  row: Row;
+  now: number;
+  onChanged: () => void;
+  rank?: RankEntry; // 이 회원의 공개 랭킹 기록 (참여했으면)
+  banned: boolean; // 랭킹 참여가 막혔는지
+  flag?: string; // 조작이 의심되는 이유
+}) {
   const { listings, lives } = useMarket();
   const [amountText, setAmountText] = useState("");
   const [busy, setBusy] = useState(false);
@@ -406,6 +446,11 @@ function MemberDetail({ row, now, onChanged }: { row: Row; now: number; onChange
     }
     if (!window.confirm(`${row.name}님에게 투자금 ${won(amount)}을 지급할까요?`)) return;
     run(() => grantCash(row.id, amount), `${won(amount)}을 지급했어요.`);
+  }
+
+  function onBan() {
+    if (!window.confirm(`${row.name}님을 랭킹에서 빼고 다시 참여하지 못하게 할까요?\n계좌는 그대로예요.`)) return;
+    run(() => banFromRanking(row.id), "랭킹에서 빼고 참여를 막았어요.");
   }
 
   function onReset() {
@@ -507,6 +552,41 @@ function MemberDetail({ row, now, onChanged }: { row: Row; now: number; onChange
             ))}
           </ul>
         )}
+      </div>
+
+      {/* 랭킹 */}
+      <div className="flex flex-col gap-2 border-t border-foreground/10 pt-4 text-sm">
+        <h3 className="font-semibold">랭킹</h3>
+        {rank ? (
+          <p className="text-muted">
+            &lsquo;{rank.name}&rsquo; · 랭킹 수익률 {pct(rank.ret)} (계좌로 계산 {pct(row.ret)}) · 총자산 {compactWon(rank.total)}
+          </p>
+        ) : (
+          <p className="text-muted">{banned ? "랭킹 참여가 막혀 있어요." : "랭킹에 참여하지 않았어요."}</p>
+        )}
+        {flag && <p className="rounded-lg bg-red-600/10 px-3 py-2 text-red-600">의심: {flag}</p>}
+        <div className="flex gap-2">
+          {!banned && (
+            <button
+              type="button"
+              onClick={onBan}
+              disabled={busy}
+              className="h-9 flex-1 rounded-lg border border-red-600/40 font-semibold text-red-600 hover:bg-red-600/10 disabled:opacity-40"
+            >
+              랭킹에서 빼고 막기
+            </button>
+          )}
+          {banned && (
+            <button
+              type="button"
+              onClick={() => run(() => unbanRanking(row.id), "랭킹 참여 막기를 풀었어요.")}
+              disabled={busy}
+              className="h-9 flex-1 rounded-lg border border-foreground/15 font-semibold hover:bg-accent/10 disabled:opacity-40"
+            >
+              막기 풀기
+            </button>
+          )}
+        </div>
       </div>
 
       {/* 관리 */}

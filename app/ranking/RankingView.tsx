@@ -7,7 +7,7 @@ import { Medal, RefreshCw, Trophy } from "lucide-react";
 import { useAuth } from "@/app/lib/auth-context";
 import { useMarket, usePortfolioTotals } from "@/app/lib/market";
 import { badgeOf, earnedIds } from "@/app/lib/badges";
-import { leaveRanking, NAME_MAX, periodReturn, saveRanking, useMyRanking, useRankings, type Period } from "@/app/lib/ranking";
+import { isRankingBanned, leaveRanking, NAME_MAX, periodReturn, saveRanking, useMyRanking, useRankings, type Period } from "@/app/lib/ranking";
 import { compactWon, pct } from "@/app/lib/format";
 
 const PERIODS: { key: Period; label: string; desc: string }[] = [
@@ -187,7 +187,11 @@ function MyCard({
       setName(null);
       onChanged();
     } catch {
-      setError("저장하지 못했어요. 잠시 후 다시 시도해 주세요.");
+      setError(
+        (await isRankingBanned(uid))
+          ? "운영자가 이 계정의 랭킹 참여를 막았어요. 이유가 궁금하면 고객센터로 문의해 주세요."
+          : "저장하지 못했어요. 잠시 후 다시 시도해 주세요."
+      );
     } finally {
       setBusy(false);
     }

@@ -63,7 +63,7 @@ export async function loadTrades(): Promise<{ activity: Map<string, TradeActivit
         const qty = Number(f.qty?.integerValue);
         if (at >= flowSince && (side === "buy" || side === "sell") && qty > 0) {
           const list = flows.get(id) ?? [];
-          list.push({ id: d.name.split("/").pop()!, at, side, qty });
+          list.push({ id: d.name.split("/").pop()!, uid, at, side, qty });
           flows.set(id, list);
         }
       }

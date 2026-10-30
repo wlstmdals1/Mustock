@@ -25,7 +25,7 @@ export function recordTrade(uid: string, t: { listingId: string; side: "buy" | "
   if (!firebaseConfigured) return null;
   const ref = doc(collection(firestore(), TRADES));
   setDoc(ref, { listingId: t.listingId, uid, side: t.side, qty: t.qty, createdAt: serverTimestamp() }).catch(() => {});
-  return { id: ref.id, at: Date.now(), side: t.side, qty: t.qty };
+  return { id: ref.id, uid, at: Date.now(), side: t.side, qty: t.qty };
 }
 
 // since 이후의 체결을 실시간으로 (처음에는 그 사이 기록을 한꺼번에, 그다음엔 올라올 때마다)
@@ -40,7 +40,7 @@ export function subscribeTrades(since: number, onTrade: (listingId: string, t: T
         const v = c.doc.data();
         if ((v.side !== "buy" && v.side !== "sell") || !(v.qty > 0) || typeof v.listingId !== "string") continue;
         const at = c.doc.get("createdAt", { serverTimestamps: "estimate" })?.toMillis?.() ?? Date.now();
-        onTrade(v.listingId, { id: c.doc.id, at, side: v.side, qty: v.qty });
+        onTrade(v.listingId, { id: c.doc.id, uid: typeof v.uid === "string" ? v.uid : undefined, at, side: v.side, qty: v.qty });
       }
     },
     () => {}

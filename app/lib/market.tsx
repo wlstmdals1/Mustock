@@ -282,6 +282,7 @@ export function MarketProvider({ children }: { children: ReactNode }) {
   const ledgerRef = useRef(ledger);
   const listingsRef = useRef(listings);
   const loadedUid = useRef<string | null>(null); // 지금 ledger 가 어느 계정 것인지 (포트폴리오 부분에서 정한다)
+  const guestRef = useRef(false); // 지금 계정이 게스트인지 (공개 거래·청약 기록을 남기지 않는다)
 
   // 시세 화면 갱신은 낮은 우선순위로: 4초마다 차트·표를 다시 그리는 동안에도 클릭·스크롤·입력이 먼저 처리되고,
   // React 가 그리기를 잘게 나눠서 화면이 멈추지 않는다 (주문·잔고 계산은 ref 의 최신 시세로 바로 한다)
@@ -443,10 +444,12 @@ export function MarketProvider({ children }: { children: ReactNode }) {
   }, [registerFlow, commitLives, reprice]);
 
   // 내 체결: 거래 기록을 남기고, 사고판 수량만큼 가치를 움직인다
+  // 게스트(익명 계정)는 공개 거래 기록을 남길 수 없다 (firestore.rules — 계정을 무한히 만들어 시세를 움직이지 못하게).
+  // 그래서 게스트 화면에서도 내 체결로 가치를 움직이지 않는다 (다른 화면과 가격이 달라지지 않게)
   const myFlow = useCallback(
     (lives: Record<string, Live>, o: Order): Record<string, Live> => {
       const uid = loadedUid.current;
-      const t = uid ? recordTrade(uid, o) : null;
+      const t = uid && !guestRef.current ? recordTrade(uid, o) : null;
       if (!t || !registerFlow(o.listingId, t)) return lives;
       return reprice(lives, o.listingId);
     },
@@ -499,6 +502,9 @@ export function MarketProvider({ children }: { children: ReactNode }) {
   // 로그인 전에는 저장하지 않는 빈 포트폴리오. 불러오기에 실패하면 서버의 기록을 덮어쓰지 않도록 저장도 멈춘다.
   const { user, ready: authReady } = useAuth();
   const uid = user?.id ?? null;
+  useEffect(() => {
+    guestRef.current = user?.provider === "guest";
+  }, [user]);
   const savedJson = useRef<string | null>(null); // 마지막으로 저장(또는 불러온) 내용 — 같으면 다시 쓰지 않는다
   const pending = useRef<{ uid: string; json: string } | null>(null);
 
@@ -748,7 +754,7 @@ export function MarketProvider({ children }: { children: ReactNode }) {
       const r = subscribe(ledgerRef.current, { listingId, title: l.title, qty, price: l.basePrice });
       if (!r.ok) return { ok: false, error: r.error };
       commitLedger(r.ledger);
-      putIpo(uid, listingId, qty);
+      if (!guestRef.current) putIpo(uid, listingId, qty); // 게스트 청약은 공개 경쟁률에 넣지 않는다 (firestore.rules)
       return { ok: true };
     },
     [commitLedger]
@@ -757,7 +763,7 @@ export function MarketProvider({ children }: { children: ReactNode }) {
   const cancelIpo = useCallback(
     (listingId: string) => {
       commitLedger(cancelSubscription(ledgerRef.current, listingId));
-      if (loadedUid.current) removeIpo(loadedUid.current, listingId);
+      if (loadedUid.current && !guestRef.current) removeIpo(loadedUid.current, listingId);
     },
     [commitLedger]
   );

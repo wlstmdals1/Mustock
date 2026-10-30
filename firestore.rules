@@ -20,6 +20,12 @@ service cloud.firestore {
       return request.auth != null;
     }
 
+    // Google 로 로그인한 회원 (게스트 = 익명 계정은 버튼 한 번으로 얼마든지 만들 수 있다.
+    // 게스트가 Google 을 연결하면 그때부터 여기에 든다)
+    function member() {
+      return signedIn() && request.auth.token.firebase.sign_in_provider != 'anonymous';
+    }
+
     // 새 글: 내 uid 로, 지금 시각으로, 정해진 필드만
     function isNewByMe(fields) {
       return signedIn()
@@ -104,10 +110,10 @@ service cloud.firestore {
 
     // 실거래 기록: 체결될 때 본인 uid 로 한 건씩 남기고, 누구나 읽는다
     // (사고판 수량만큼 가치가 움직이고, 서버가 작품별 거래를 세어 상장 폐지 판단에 쓴다). 고치거나 지울 수 없다
-    // 한 건은 발행 지분(100,000주) 이하
+    // 한 건은 발행 지분(100,000주) 이하. 게스트는 쓸 수 없다 (게스트 계정을 여러 개 만들어 시세·상장 폐지를 조작하지 못하게)
     match /trades/{tradeId} {
       allow read: if true;
-      allow create: if signedIn()
+      allow create: if member()
         && request.resource.data.keys().hasOnly(['listingId', 'uid', 'side', 'qty', 'createdAt'])
         && request.resource.data.uid == request.auth.uid
         && request.resource.data.listingId is string
@@ -120,10 +126,10 @@ service cloud.firestore {
     }
 
     // 공모주 청약 수량: 작품마다 한 사람이 한 건(문서 id = 작품id_uid), 누구나 읽는다 (경쟁률·배정 계산)
-    // 본인만 쓰고(수량 1~1,000주) 지운다. 청약금·배정 결과는 각자의 포트폴리오에 있다
+    // 본인만 쓰고(수량 1~1,000주) 지운다. 청약금·배정 결과는 각자의 포트폴리오에 있다. 게스트 청약은 경쟁률에 넣지 않는다
     match /ipo/{subId} {
       allow read: if true;
-      allow create, update: if signedIn()
+      allow create, update: if member()
         && subId == request.resource.data.listingId + '_' + request.auth.uid
         && request.resource.data.keys().hasOnly(['listingId', 'uid', 'qty', 'updatedAt'])
         && request.resource.data.uid == request.auth.uid
@@ -137,10 +143,13 @@ service cloud.firestore {
     }
 
     // 수익률 랭킹: 참여한 회원의 공개 요약(닉네임·수익률·총자산), 누구나 읽는다
-    // 본인만 쓰고 지운다 (관리자는 부적절한 닉네임을 지울 수 있다)
+    // 본인만 쓰고 지운다 (관리자는 부적절한 닉네임·조작이 의심되는 기록을 지울 수 있다)
+    // 값은 회원 브라우저가 계산하므로 말이 안 되는 값(수익률 -100%~1,000%, 총자산 0~1,000억 원 밖)은 거부하고,
+    // 관리자가 막은 회원(rankingBans)은 다시 쓸 수 없다
     match /rankings/{uid} {
       allow read: if true;
       allow create, update: if isOwner(uid)
+        && !exists(/databases/$(database)/documents/rankingBans/$(uid))
         && request.resource.data.keys().hasOnly(['uid', 'name', 'ret', 'total', 'week', 'month', 'badges', 'updatedAt'])
         && (!('badges' in request.resource.data) || (request.resource.data.badges is list && request.resource.data.badges.size() <= 30))
         && request.resource.data.uid == uid
@@ -148,11 +157,21 @@ service cloud.firestore {
         && request.resource.data.name.size() > 0
         && request.resource.data.name.size() <= 20
         && request.resource.data.ret is number
+        && request.resource.data.ret >= -100
+        && request.resource.data.ret <= 1000
         && request.resource.data.total is number
+        && request.resource.data.total >= 0
+        && request.resource.data.total <= 100000000000
         && request.resource.data.week is map
         && request.resource.data.month is map
         && request.resource.data.updatedAt == request.time;
       allow delete: if isOwner(uid) || isAdmin();
+    }
+
+    // 랭킹 참여를 막은 회원 (관리자만 쓰고, 본인은 막혔는지만 볼 수 있다)
+    match /rankingBans/{uid} {
+      allow read: if isOwner(uid) || isAdmin();
+      allow write: if isAdmin();
     }
 
     // 고객센터 (버그 제보·문의·상장 건의): 쓴 사람과 관리자만 읽는다
