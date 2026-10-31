@@ -8,9 +8,9 @@
 // 작품 정보(출연·제작·공연 시간·관람 연령·공연장)는 KOPIS 공연 상세.
 // 화면에는 상태를 "공연 중 / 공연 종료 / 개막 예정"으로 보여 준다 (data.ts statusText)
 
-import { realListingId, type Category, type MovieStatus, type TradeActivity, type WorkInfo } from "./data";
+import { kstToday, kstYmd, realListingId, type Category, type MovieStatus, type TradeActivity, type WorkInfo } from "./data";
 import { boxOfficeDisclosures, keptDisclosure, manualDisclosure, showDisclosures, type DayChart } from "./disclosures";
-import { daysFromToday, kstYmd, type RealEntry } from "./live-movies";
+import { daysFromToday, type RealEntry } from "./live-movies";
 import type { ManualAdd } from "./manual-server";
 import { politeFetch } from "./fetch-limit";
 
@@ -230,7 +230,7 @@ function span(r: BoxRow): { open?: number; close?: number; start: string; end: s
 
 // 지난 월~일 주. i = 0 이 지난주 (같은 주는 같은 주소라 1주일 캐시가 된다)
 function pastWeek(i: number): [string, string] {
-  const dow = new Date(Date.now() + 9 * 3600000).getUTCDay() || 7; // 일요일 = 7
+  const dow = kstToday().getUTCDay() || 7; // 일요일 = 7
   return [kstYmd(dow + 7 * i + 6), kstYmd(dow + 7 * i)];
 }
 

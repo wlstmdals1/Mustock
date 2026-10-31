@@ -3,7 +3,7 @@
 // - 발행 시각은 고정: 시드 작품은 기준 시각, 실데이터 작품은 그날 집계 시각에서 '몇 시간 전'
 //   (요청할 때마다·날마다 발행일이 바뀌면 검색 엔진이 같은 글을 새 글로 오인한다)
 
-import { ALL_LISTINGS, type Listing, type Notice } from "./data";
+import { ALL_LISTINGS, kstToday, type Listing, type Notice } from "./data";
 import type { Live } from "./market";
 import { newsFor, type Impact, type NewsKind } from "./feed";
 import { currentListings } from "./live";
@@ -24,7 +24,7 @@ const SEED_PUBLISHED = Date.parse("2026-10-26T09:00:00+09:00");
 
 // 실데이터(박스오피스)는 매일 갱신되므로 오늘 09:00 KST 기준
 function todayKst9(): number {
-  const now = new Date(Date.now() + 9 * 3600_000);
+  const now = kstToday();
   return Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()); // KST 날짜의 09:00 = UTC 00:00
 }
 

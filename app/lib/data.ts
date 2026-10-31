@@ -6,6 +6,18 @@ export type Category = "뮤지컬" | "연극" | "영화";
 
 export const CATEGORIES: Category[] = ["뮤지컬", "연극", "영화"];
 
+// 한국 시간 "지금" (UTC 필드로 읽으면 한국 날짜·시각이 나온다)
+export function kstToday(): Date {
+  return new Date(Date.now() + 9 * 3600 * 1000);
+}
+
+// 오늘(KST)에서 days 일 전 → "20241231"
+export function kstYmd(daysAgo: number): string {
+  const d = kstToday();
+  d.setUTCDate(d.getUTCDate() - daysAgo);
+  return d.toISOString().slice(0, 10).replace(/-/g, "");
+}
+
 export type Origin = "국내" | "해외";
 export type MovieStatus = "상영 중" | "상영 종료" | "개봉 예정" | "명작";
 

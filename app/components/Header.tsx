@@ -12,7 +12,7 @@ import { useMarket } from "@/app/lib/market";
 import { changeRate, matchQuery, matchReason } from "@/app/lib/explore";
 import { CATEGORY_COLOR } from "@/app/lib/data";
 import { pct } from "@/app/lib/format";
-import { kstDate } from "@/app/lib/orders";
+import { useKstToday } from "@/app/lib/today";
 import { ThemeToggle } from "@/app/theme-toggle";
 
 const NAV = [
@@ -32,7 +32,7 @@ export function Header() {
   const unread = useUnreadNotices();
   // 로그인했는데 오늘 아직 출석 안 했으면 '이벤트'에 빨간 점
   const { ready: ledgerReady, checkin } = useMarket();
-  const [today] = useState(() => kstDate());
+  const today = useKstToday();
   const checkinDue = Boolean(user) && ledgerReady && checkin?.last !== today;
 
   return (

@@ -7,6 +7,8 @@
 // 작품 정보는 KOBIS(장르·감독·출연·등급·배급), 포스터·줄거리·평점은 TMDB.
 
 import {
+  kstToday,
+  kstYmd,
   realListingId,
   type Category,
   type Disclosure,
@@ -55,17 +57,6 @@ export interface RealEntry {
 }
 
 // ── 날짜 ───────────────────────────────────────────────
-
-function kstToday(): Date {
-  return new Date(Date.now() + 9 * 3600 * 1000);
-}
-
-// 오늘(KST)에서 days 일 전 → "20241231"
-export function kstYmd(daysAgo: number): string {
-  const d = kstToday();
-  d.setUTCDate(d.getUTCDate() - daysAgo);
-  return d.toISOString().slice(0, 10).replace(/-/g, "");
-}
 
 // "2024-02-22" / "2024.02.22" / "20240222" → 오늘(KST) 기준 일수 차이 (음수 = 지난 날짜)
 export function daysFromToday(date: string): number | undefined {

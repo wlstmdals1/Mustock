@@ -156,26 +156,11 @@ const CATCH_UP_MAX = 900; // 이보다 많은 틱(1시간)이 밀렸으면(탭�
 const SLICE_MS = 12; // 시세를 다시 계산할 때 이만큼마다 화면에 그릴 틈을 준다
 const MAX_MINUTES = 2 * 24 * 60; // 분봉은 최근 이틀치까지
 
-// 이번 틱을 1분 봉에 더한다 (같은 분이면 고가·저가·종가·거래대금 갱신, 새 분이면 새 봉)
-function addToMinute(bars: MinuteBar[], at: number, price: number, turnover: number): MinuteBar[] {
-  const t = Math.floor(at / 60000) * 60000;
-  const last = bars[bars.length - 1];
-  if (last?.t === t) {
-    return bars.slice(0, -1).concat({
-      ...last,
-      high: Math.max(last.high, price),
-      low: Math.min(last.low, price),
-      close: price,
-      volume: last.volume + turnover,
-    });
-  }
-  const open = last?.close ?? price;
-  const next = bars.concat({ t, open, high: Math.max(open, price), low: Math.min(open, price), close: price, volume: turnover });
-  return next.length > MAX_MINUTES ? next.slice(-MAX_MINUTES) : next;
-}
 
-// 같은 일을 배열에 바로 (틱 루프). 봉 객체는 새로 만들어 넣는다
-function addToMinuteInPlace(bars: MinuteBar[], at: number, price: number, turnover: number): void {
+// 이번 틱을 1분 봉에 더한다 (같은 분이면 고가·저가·종가·거래대금 갱신, 새 분이면 새 봉).
+// 배열에 바로 붙인다 — 작품마다 수천 개라 틱마다 복사하지 않는다 (분봉을 읽는 series.ts 는 배열 자체를 비교하지 않는다).
+// 봉 객체는 새로 만들어 넣는다
+function addToMinute(bars: MinuteBar[], at: number, price: number, turnover: number): void {
   const t = Math.floor(at / 60000) * 60000;
   const last = bars[bars.length - 1];
   if (last?.t === t) {
@@ -396,10 +381,9 @@ export function MarketProvider({ children }: { children: ReactNode }) {
       const now = Date.now();
       const price = priceNow(l, st, simInputs(), now);
       if (price === cur.price) return lives;
-      return {
-        ...lives,
-        [id]: { ...cur, price, history: pushHistory(cur.history, price), minutes: addToMinute(cur.minutes ?? [], now, price, 0) },
-      };
+      const minutes = cur.minutes ?? [];
+      addToMinute(minutes, now, price, 0);
+      return { ...lives, [id]: { ...cur, price, history: pushHistory(cur.history, price), minutes } };
     },
     [rawOf, simInputs]
   );
@@ -648,7 +632,7 @@ export function MarketProvider({ children }: { children: ReactNode }) {
           heat = heat * (1 - HEAT_ALPHA) + turnover * HEAT_ALPHA;
           history.push(t.price);
           trades.push({ price: t.price, qty: t.qty, at: t.at });
-          addToMinuteInPlace(minutes, t.at, t.price, turnover);
+          addToMinute(minutes, t.at, t.price, turnover);
         }
         if (minutes.length > MAX_MINUTES) minutes.splice(0, minutes.length - MAX_MINUTES);
         if (next === prev) next = { ...prev };

@@ -1,10 +1,11 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo } from "react";
 import { useAuth } from "@/app/lib/auth-context";
 import { useMarket, usePortfolioTotals } from "@/app/lib/market";
 import { badgeStats, newlyEarned } from "@/app/lib/badges";
 import { kstDate } from "@/app/lib/orders";
+import { useKstToday } from "@/app/lib/today";
 import { loadQuestions } from "@/app/lib/predict";
 
 const SETTLE_EVERY_MS = 30 * 60000;
@@ -31,11 +32,7 @@ export function RewardsSync() {
   }, [ready, user, badgeKey, unlockBadges]);
 
   // 맞힐 날이 지난, 아직 채점 안 된 예측이 있을 때만 문제·정답을 받아 온다 (결과는 다음 날 아침에 나온다)
-  const [today, setToday] = useState(() => kstDate());
-  useEffect(() => {
-    const t = setInterval(() => setToday(kstDate()), 10 * 60000); // 열어 둔 채 날이 바뀌면
-    return () => clearInterval(t);
-  }, []);
+  const today = useKstToday();
   const waiting = predictions
     .filter((p) => !p.result && p.date < today)
     .map((p) => p.qid)

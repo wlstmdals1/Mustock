@@ -3,7 +3,7 @@
 // - 상장 상태: 신규 상장(개봉·개막일), 상영 종료 지정, 상장 폐지 예고, 상장 예정(개봉 전)
 // 같은 일은 늘 같은 id·시각으로 나온다 (기사·RSS 가 같은 공시를 새 글로 오인하지 않게)
 
-import { ACTIVE_TRADING, type Disclosure, type MovieStatus, type TradeActivity } from "./data";
+import { ACTIVE_TRADING, kstYmd, type Disclosure, type MovieStatus, type TradeActivity } from "./data";
 import { dividendNote } from "./dividends";
 
 const DAY_MS = 86400000;
@@ -22,9 +22,7 @@ function addDays(ymd: string, days: number): string {
   return new Date(t).toISOString().slice(0, 10).replace(/-/g, "");
 }
 
-function todayYmd(): string {
-  return new Date(Date.now() + 9 * 3600000).toISOString().slice(0, 10).replace(/-/g, "");
-}
+const todayYmd = () => kstYmd(0);
 
 const ymdOf = (date: string) => date.replace(/\D/g, "").slice(0, 8);
 const md = (ymd: string) => `${Number(ymd.slice(4, 6))}월 ${Number(ymd.slice(6, 8))}일`;

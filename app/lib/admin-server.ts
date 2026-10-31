@@ -2,12 +2,9 @@
 // 화면이 보낸 Firebase 로그인 토큰(Authorization: Bearer …)의 서명을 Google 공개키로 확인하고,
 // 이 프로젝트에서 발급된, 만료되지 않은, Google 이 인증한 관리자 메일(NEXT_PUBLIC_ADMIN_EMAILS)인지 본다.
 
-const JWKS = "https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com";
+import { isAdminEmail } from "./admin-emails";
 
-const ADMIN_EMAILS = (process.env.NEXT_PUBLIC_ADMIN_EMAILS ?? "")
-  .split(",")
-  .map((s) => s.trim().toLowerCase())
-  .filter(Boolean);
+const JWKS = "https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com";
 
 const decode = (part: string) => JSON.parse(Buffer.from(part, "base64url").toString("utf8"));
 
@@ -28,7 +25,7 @@ export async function checkAdmin(req: Request): Promise<200 | 401 | 403> {
     const project = process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID;
     if (!valid || claims.aud !== project || claims.iss !== `https://securetoken.google.com/${project}` || (claims.exp ?? 0) * 1000 < Date.now())
       return 401;
-    return claims.email_verified && ADMIN_EMAILS.includes((claims.email ?? "").toLowerCase()) ? 200 : 403;
+    return claims.email_verified && isAdminEmail(claims.email) ? 200 : 403;
   } catch {
     return 401;
   }

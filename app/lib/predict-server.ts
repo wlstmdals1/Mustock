@@ -6,8 +6,8 @@
 //         후보 밖 작품이 1위를 하는 데 걸 수도 있다 ("그 밖의 작품", 가장 큰 보상)
 // 고른 기록·채점·보상 지급은 각자의 원장에서 (orders.ts placePrediction · settlePredictions)
 
-import { realListingId } from "./data";
-import { kstYmd, movieDayChart } from "./live-movies";
+import { kstYmd, realListingId } from "./data";
+import { movieDayChart } from "./live-movies";
 import { showDayChart } from "./live-shows";
 import { OTHER, type PredictCategory, type Question } from "./predict-types";
 

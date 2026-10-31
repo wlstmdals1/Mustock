@@ -1,0 +1,91 @@
+// 계좌 원장(돈 계산) 테스트 — `npm test` (Node 가 TypeScript 를 바로 실행한다, 설치할 것 없음)
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import {
+  allotSubscription,
+  checkIn,
+  DELIST_GRACE_MS,
+  matchOrders,
+  payDividends,
+  placeOrder,
+  reconcileHoldings,
+  settlePredictions,
+  subscribe,
+  type Ledger,
+} from "./orders.ts";
+
+const fresh = (cash = 1_000_000): Ledger => ({ cash, holdings: {}, orders: [] });
+const ok = <T extends { ok: boolean }>(r: T) => {
+  assert.equal(r.ok, true, JSON.stringify(r));
+  return r as Extract<T, { ok: true }>;
+};
+
+test("바로 체결: 돈이 모자라면 거절, 사면 평균 단가와 현금이 맞다", () => {
+  assert.equal(placeOrder(fresh(1000), { listingId: "a", side: "buy", type: "market", qty: 1 }, 2000).ok, false);
+  let l = ok(placeOrder(fresh(), { listingId: "a", side: "buy", type: "market", qty: 10 }, 10_000)).ledger;
+  l = ok(placeOrder(l, { listingId: "a", side: "buy", type: "market", qty: 10 }, 20_000)).ledger;
+  assert.deepEqual([l.cash, l.holdings.a.qty, l.holdings.a.avg], [700_000, 20, 15_000]);
+  l = ok(placeOrder(l, { listingId: "a", side: "sell", type: "market", qty: 5 }, 30_000)).ledger;
+  assert.deepEqual([l.cash, l.holdings.a.qty], [850_000, 15]);
+  assert.equal(placeOrder(l, { listingId: "a", side: "sell", type: "market", qty: 16 }, 30_000).ok, false);
+});
+
+test("가격 지정 매수: 지정가만큼 묶고, 더 싸게 체결되면 차액을 돌려준다", () => {
+  const r = ok(placeOrder(fresh(), { listingId: "a", side: "buy", type: "limit", qty: 10, limit: 9_000 }, 10_000));
+  assert.equal(r.ledger.cash, 910_000); // 9,000 × 10 묶임
+  const m = matchOrders(r.ledger, () => 8_500);
+  assert.equal(m.fills.length, 1);
+  assert.equal(m.ledger.cash, 915_000); // 8,500 × 10 만 쓰고 5,000 돌려받음
+  assert.equal(m.ledger.holdings.a.avg, 8_500);
+});
+
+test("상장 폐지 정산: 6시간 유예 뒤 마지막 가치로 전량 회수, 그 전에 돌아오면 그대로", () => {
+  const l = ok(placeOrder(fresh(), { listingId: "a", side: "buy", type: "market", qty: 10 }, 10_000)).ledger;
+  const seen = reconcileHoldings(l, () => ({ price: 12_000, title: "작품" }), 0).ledger;
+  const gone = reconcileHoldings(seen, () => undefined, 1_000).ledger;
+  assert.equal(gone.holdings.a.missingSince, 1_000);
+  assert.equal(reconcileHoldings(gone, () => undefined, 1_000 + DELIST_GRACE_MS - 1).settled.length, 0);
+  const back = reconcileHoldings(gone, () => ({ price: 12_000, title: "작품" }), 2_000).ledger;
+  assert.equal(back.holdings.a.missingSince, undefined);
+  const s = reconcileHoldings(gone, () => undefined, 1_000 + DELIST_GRACE_MS);
+  assert.equal(s.settled.length, 1);
+  assert.equal(s.ledger.holdings.a, undefined);
+  assert.equal(s.ledger.cash, l.cash + 12_000 * 10); // 마지막으로 본 가치
+});
+
+test("흥행 배당: 공시 전부터 갖고 있던 만큼, 같은 배당은 한 번만", () => {
+  const l = ok(placeOrder(fresh(), { listingId: "a", side: "buy", type: "market", qty: 10 }, 10_000, 1_000)).ledger;
+  const ev = { key: "a:top", listingId: "a", title: "작품", reason: "1위", perShare: 300 };
+  assert.equal(payDividends(l, [{ ...ev, at: 500 }]).paid.length, 0); // 사기 전 공시
+  const once = payDividends(l, [{ ...ev, at: 2_000 }]);
+  assert.equal(once.ledger.cash, l.cash + 3_000);
+  assert.equal(payDividends(once.ledger, [{ ...ev, at: 2_000 }]).paid.length, 0);
+});
+
+test("공모주 배정: 배정 수량만 사고 남은 청약금은 돌려받는다", () => {
+  const sub = ok(subscribe(fresh(), { listingId: "a", title: "작품", qty: 100, price: 10_000 })).ledger;
+  assert.equal(sub.cash, 0);
+  const { ledger, sub: done } = allotSubscription(sub, "a", 20_000); // 물량 1만 주에 2만 주 청약 → 절반
+  assert.equal(done?.allotted, 50);
+  assert.equal(ledger.holdings.a.qty, 50);
+  assert.equal(ledger.cash, 500_000);
+});
+
+test("출석 체크: 하루 한 번, 7일째 보너스, 보상은 원금(bonus)으로", () => {
+  const day = 86_400_000;
+  const t0 = Date.parse("2026-10-29T03:00:00Z");
+  let l = fresh(0);
+  for (let i = 0; i < 7; i++) l = ok(checkIn(l, t0 + i * day)).ledger;
+  assert.deepEqual([l.cash, l.bonus, l.checkin?.streak], [120_000, 120_000, 7]);
+  assert.equal(checkIn(l, t0 + 6 * day + 3_600_000).ok, false);
+  assert.equal(ok(checkIn(l, t0 + 8 * day)).streak, 1); // 하루 건너뛰면 처음부터
+});
+
+test("흥행 예측 채점: 맞히면 상금, 한 번 채점한 문제는 다시 안 함", () => {
+  const l: Ledger = { ...fresh(0), predictions: [{ qid: "q", category: "영화", date: "2026-10-30", pick: "A 영화", reward: 30_000, at: 0 }] };
+  const s = settlePredictions(l, () => ({ winner: "A영화", answer: "A영화" }));
+  assert.equal(s.ledger.cash, 30_000);
+  assert.equal(s.ledger.bonus, 30_000);
+  assert.equal(settlePredictions(s.ledger, () => ({ winner: "A영화", answer: "A영화" })).settled.length, 0);
+  assert.equal(settlePredictions(l, () => ({ winner: "B", answer: "B" })).ledger.cash, 0);
+});

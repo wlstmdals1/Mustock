@@ -3,11 +3,11 @@
 // - 공연: live-shows.ts (공연 중 · 공연 종료 · 개막 예정, KOPIS 예매 순위)
 // 키가 없거나 실패하면 빈 배열 → 라우트가 시드 종목으로 폴백.
 
-import { daysToListing, genHistory, LISTINGS, realListingId, SIGMA, type Disclosure, type Listing } from "./data";
+import { daysToListing, genHistory, kstYmd, LISTINGS, realListingId, SIGMA, type Disclosure, type Listing } from "./data";
 import { impactOf } from "./feed";
 import { SHOCK_FADE_HOURS } from "./impact";
 import { newsFor } from "./naver-news";
-import { fetchMovies, kstYmd, manualMovie, type RealEntry } from "./live-movies";
+import { fetchMovies, manualMovie, type RealEntry } from "./live-movies";
 import { fetchShows, manualShow, showKeepDays } from "./live-shows";
 import { unstable_cache } from "next/cache";
 import { PHASE_PRODUCTION_BUILD } from "next/constants";

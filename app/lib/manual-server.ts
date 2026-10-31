@@ -3,7 +3,7 @@
 //   manual/delist_{listingId}  { action: "delist", listingId, title, createdAt }             목록에서 뺀다 (자동 상장 작품도)
 // 관리자가 바꾸면 /api/admin/refresh 가 MANUAL_TAG 캐시를 비워서 다음 목록 요청부터 바로 반영된다
 
-import type { Category } from "./data";
+import { CATEGORIES, type Category } from "./data";
 
 export const MANUAL_TAG = "manual";
 
@@ -19,8 +19,6 @@ interface Field {
   stringValue?: string;
   timestampValue?: string;
 }
-
-const CATEGORIES: Category[] = ["뮤지컬", "연극", "영화"];
 
 export async function loadManual(): Promise<{ adds: ManualAdd[]; delisted: Set<string> }> {
   const projectId = process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID;

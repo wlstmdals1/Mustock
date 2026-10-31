@@ -8,6 +8,7 @@ import { useAuth } from "@/app/lib/auth-context";
 import { useMarket, usePortfolioTotals } from "@/app/lib/market";
 import { PosterThumb } from "@/app/components/PosterThumb";
 import { CHECKIN_REWARD, kstDate, STREAK_BONUS, STREAK_DAYS, type Prediction } from "@/app/lib/orders";
+import { useKstToday } from "@/app/lib/today";
 import { BADGES, badgeStats } from "@/app/lib/badges";
 import { OTHER, putPick, useCrowd, useQuestions, type Question } from "@/app/lib/predict";
 import { compactWon, won } from "@/app/lib/format";
@@ -60,8 +61,8 @@ export function EventsView() {
 
 function CheckinCard({ signedIn, loginHref }: { signedIn: boolean; loginHref: string }) {
   const { checkin, bonus, checkIn } = useMarket();
-  const [today] = useState(() => kstDate());
-  const [yesterday] = useState(() => kstDate(Date.now() - 86400000));
+  const today = useKstToday();
+  const yesterday = kstDate(Date.parse(`${today}T00:00:00+09:00`) - 1);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
 
   const done = checkin?.last === today;
