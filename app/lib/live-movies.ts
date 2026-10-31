@@ -151,19 +151,20 @@ interface BoxOfficeRow {
 }
 
 // 지난 날 집계는 바뀌지 않으니 revalidate 를 길게 줄 수 있다
-async function dailyBoxOffice(key: string, dt: string, korean = false, revalidate = 3600): Promise<BoxOfficeRow[]> {
+// 못 받으면 null (결과가 없는 빈 목록과 구별 — 목록을 만드는 쪽이 일부만 받은 목록을 저장하지 않게, live.ts)
+async function dailyBoxOffice(key: string, dt: string, korean = false, revalidate = 3600): Promise<BoxOfficeRow[] | null> {
   const url = `${KOBIS}/boxoffice/searchDailyBoxOfficeList.json?key=${key}&targetDt=${dt}${korean ? "&repNationCd=K" : ""}`;
   const json = (await getJson(url, revalidate)) as { boxOfficeResult?: { dailyBoxOfficeList?: BoxOfficeRow[] } } | null;
-  return json?.boxOfficeResult?.dailyBoxOfficeList ?? [];
+  return json?.boxOfficeResult?.dailyBoxOfficeList ?? null;
 }
 
-// weeksAgo 주 전 (월~일) 주간 박스오피스. 지난 주 기록은 바뀌지 않으니 길게 캐시
-async function weeklyBoxOffice(key: string, weeksAgo: number): Promise<BoxOfficeRow[]> {
+// weeksAgo 주 전 (월~일) 주간 박스오피스. 지난 주 기록은 바뀌지 않으니 길게 캐시. 못 받으면 null
+async function weeklyBoxOffice(key: string, weeksAgo: number): Promise<BoxOfficeRow[] | null> {
   const url = `${KOBIS}/boxoffice/searchWeeklyBoxOfficeList.json?key=${key}&targetDt=${kstYmd(7 * weeksAgo)}&weekGb=0`;
   const json = (await getJson(url, weeksAgo === 1 ? DAY : 7 * DAY)) as {
     boxOfficeResult?: { weeklyBoxOfficeList?: BoxOfficeRow[] };
   } | null;
-  return json?.boxOfficeResult?.weeklyBoxOfficeList ?? [];
+  return json?.boxOfficeResult?.weeklyBoxOfficeList ?? null;
 }
 
 // KOBIS 관람등급 이름 → 사이트 등급
@@ -333,13 +334,17 @@ interface KobisFilm {
 
 // 상영 중 → 상영 종료 → 명작 → 개봉 예정 순서 (같은 영화가 겹치면 앞의 것이 남는다)
 // activity: 실거래가 활발한 종목 (상영 종료 영화는 기준이 지나도 상장 폐지하지 않는다, 최대 SCAN_WEEKS 주)
-export async function fetchMovies(dt: string, activity = new Map<string, TradeActivity>()): Promise<RealEntry[]> {
+// complete: 영화를 고르는 순위를 모두 받았는지 — 아니면 일부 영화가 빠진 목록이라 저장하지 않는다 (live.ts)
+export async function fetchMovies(
+  dt: string,
+  activity = new Map<string, TradeActivity>()
+): Promise<{ entries: RealEntry[]; complete: boolean }> {
   const key = process.env.KOBIS_API_KEY;
-  if (!key) return [];
+  if (!key) return { entries: [], complete: true };
   const tmdbKey = process.env.TMDB_API_KEY;
 
   // 전체 순위 + 한국 영화만 따로 받아 국내/해외를 구분한다
-  const [daily, korean, weeks, coming, past] = await Promise.all([
+  const [daily, korean, weekList, coming, pastList] = await Promise.all([
     dailyBoxOffice(key, dt),
     dailyBoxOffice(key, dt, true),
     Promise.all(Array.from({ length: SCAN_WEEKS }, (_, i) => weeklyBoxOffice(key, i + 1))),
@@ -347,10 +352,14 @@ export async function fetchMovies(dt: string, activity = new Map<string, TradeAc
     // 공시용: 그제부터 며칠 전까지의 일별 순위
     Promise.all(Array.from({ length: HISTORY_DAYS - 1 }, (_, i) => dailyBoxOffice(key, kstYmd(i + 2), false, 7 * DAY))),
   ]);
-  if (daily.length === 0) return [];
-  const koreanCds = new Set(korean.map((m) => m.movieCd));
+  // 어제 순위가 비어 있으면 못 받은 것과 같다 (이용량 초과, 또는 KOBIS 가 아직 어제 집계를 내지 않은 새벽)
+  if (!daily?.length) return { entries: [], complete: false };
+  // 국내·해외 구분과 상영 종료 영화를 고르는 순위도 다 받아야 완전한 목록이다 (공시용 지난 일별 순위는 공시만 빠진다)
+  const complete = korean !== null && weekList.every((w) => w !== null);
+  const weeks = weekList.map((w) => w ?? []);
+  const koreanCds = new Set((korean ?? []).map((m) => m.movieCd));
   const history: DayChart[] = [
-    ...past.map((rows, i) => ({ ymd: kstYmd(i + 2), rows })).reverse(),
+    ...pastList.map((rows, i) => ({ ymd: kstYmd(i + 2), rows: rows ?? [] })).reverse(),
     { ymd: dt, rows: daily },
   ];
 
@@ -447,7 +456,7 @@ export async function fetchMovies(dt: string, activity = new Map<string, TradeAc
 
   // TMDB 영화가 KOBIS 에 이미 있으면 (박스오피스에 들었으면) KOBIS 쪽만 남긴다
   const titles = new Set(kobisEntries.map((e) => e.title.replace(/\s+/g, "")));
-  return [...kobisEntries, ...coming.filter((e) => !titles.has(e.title.replace(/\s+/g, "")))];
+  return { entries: [...kobisEntries, ...coming.filter((e) => !titles.has(e.title.replace(/\s+/g, "")))], complete };
 }
 
 // ── 운영자 직접 상장 (manual-server.ts) ──────────────────
@@ -530,6 +539,6 @@ export async function searchMovies(q: string): Promise<MovieHit[]> {
 export async function movieDayChart(ymd: string): Promise<{ title: string; rank: number }[]> {
   const key = process.env.KOBIS_API_KEY;
   if (!key) return [];
-  const rows = await dailyBoxOffice(key, ymd, false, ymd < kstYmd(1) ? 7 * DAY : 1800);
+  const rows = (await dailyBoxOffice(key, ymd, false, ymd < kstYmd(1) ? 7 * DAY : 1800)) ?? [];
   return rows.map((r) => ({ title: r.movieNm.trim(), rank: Number(r.rank) })).sort((a, b) => a.rank - b.rank);
 }

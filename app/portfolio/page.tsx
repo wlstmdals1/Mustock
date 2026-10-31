@@ -30,14 +30,17 @@ function Portfolio() {
 
   const byId = new Map(listings.map((l) => [l.id, l]));
 
-  // 목록에서 사라진 작품(상장 폐지 정산 대기)은 마지막으로 본 가치로 보여 준다
+  // 목록에 없는 작품은 마지막으로 본 가치로 보여 준다. 실제 목록에서 사라진 것을 확인한 작품(missingSince)만 정산 대기이고,
+  // 그 밖에는 작품 목록을 아직 받는 중이다 (처음 몇 초는 화면이 샘플 목록을 들고 있어서 보유 작품이 모두 목록에 없다)
   const rows = Object.entries(holdings)
     .map(([id, h]) => {
       const listing = byId.get(id);
+      const missing = !listing && h.missingSince !== undefined;
       const price = lives[id]?.price ?? h.last ?? h.avg;
       const value = price * h.qty;
       const cost = h.avg * h.qty;
-      return { id, title: listing?.title ?? h.title ?? "상장 폐지된 작품", missing: !listing, price, h, value, pl: value - cost };
+      const title = listing?.title ?? h.title ?? (missing ? "상장 폐지된 작품" : "작품");
+      return { id, title, missing, loading: !listing && !missing, price, h, value, pl: value - cost };
     })
     .sort((a, b) => b.value - a.value);
 
@@ -188,7 +191,7 @@ function Portfolio() {
               </tr>
             </thead>
             <tbody>
-              {rows.map(({ id, title, missing, price, h, pl }) => (
+              {rows.map(({ id, title, missing, loading, price, h, pl }) => (
                 <tr
                   key={id}
                   className="border-b border-foreground/5 last:border-0 hover:bg-accent/[0.06]"
@@ -203,6 +206,11 @@ function Portfolio() {
                         >
                           상장 폐지 · 정산 대기
                         </span>
+                      </>
+                    ) : loading ? (
+                      <>
+                        <span className="font-medium text-muted">{title}</span>
+                        <span className="ml-1.5 whitespace-nowrap text-[11px] text-muted">불러오는 중…</span>
                       </>
                     ) : (
                       <Link href={`/listing/${id}`} className="font-medium hover:underline">

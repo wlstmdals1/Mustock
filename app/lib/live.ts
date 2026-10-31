@@ -167,7 +167,8 @@ function toListing(e: RealEntry, seq: number): Listing {
   };
 }
 
-export async function getLiveListings(): Promise<Listing[]> {
+// complete: 작품을 고르는 순위를 모두 받았는지 (아니면 일부 작품이 빠졌을 수 있다)
+export async function getLiveListings(): Promise<{ listings: Listing[]; complete: boolean }> {
   const dt = kstYmd(1); // 박스오피스는 전일 집계
   // 실거래가 활발한 종목은 상영·공연 종료여도 상장 폐지하지 않는다. 최근 회원 체결은 가치에 반영 (impact.ts)
   // 운영자가 직접 상장한 작품은 뒤에 붙인다 (박스오피스로 이미 상장된 작품이면 그쪽이 남는다).
@@ -178,8 +179,8 @@ export async function getLiveListings(): Promise<Listing[]> {
     fetchShows(dt, activity),
     Promise.all(manual.adds.map((m) => (m.source === "KOBIS" ? manualMovie(m) : manualShow(m, activity)))),
   ]);
-  if (movies.length + shows.length === 0) return [];
-  const real = [...movies, ...shows, ...picked.filter((e): e is RealEntry => e !== null)];
+  if (movies.entries.length + shows.entries.length === 0) return { listings: [], complete: false };
+  const real = [...movies.entries, ...shows.entries, ...picked.filter((e): e is RealEntry => e !== null)];
   // 중복 제목 제거, 상태별 순번 매기기
   const seen = new Set<string>(manual.delisted);
   const seqs = new Map<string, number>();
@@ -196,7 +197,7 @@ export async function getLiveListings(): Promise<Listing[]> {
     out.push(l);
   }
   await attachNewsImpacts(out);
-  return out;
+  return { listings: out, complete: movies.complete && shows.complete };
 }
 
 // 동시에 몇 개씩만 (네이버 API 에 한꺼번에 150번 보내지 않게)
@@ -219,13 +220,21 @@ async function attachNewsImpacts(listings: Listing[]): Promise<void> {
   await Promise.all(Array.from({ length: NEWS_CONCURRENCY }, worker));
 }
 
+// 순위를 일부 못 받아 작품이 빠졌을 수 있는 목록 (저장하지 않는다)
+class IncompleteListings extends Error {
+  constructor(readonly listings: Listing[]) {
+    super("작품 목록 일부를 받지 못했어요");
+  }
+}
+
 // 실데이터 목록은 1시간 저장해 두고 모든 화면이 같이 쓴다.
-// 하나도 못 받으면(KOBIS·KOPIS 장애) 던져서 저장하지 않는다 → 직전에 저장된 정상 목록을 계속 쓰고, 다음 요청 때 다시 시도한다.
+// 순위를 하나라도 못 받으면(KOBIS·KOPIS 장애·이용량 초과, KOBIS 가 어제 집계를 내기 전 새벽) 던져서 저장하지 않는다
+// → 저장된 목록이 있으면 Next 가 그것을 계속 주고 다음 요청 때 다시 만든다 (일부 작품이 빠진 목록을 1시간 동안 보여 주지 않게).
 // 관리자가 직접 상장·상장 폐지를 바꾸면 MANUAL_TAG 로 바로 비운다 (/api/admin/refresh)
 const cachedLiveListings = unstable_cache(
   async () => {
-    const listings = await getLiveListings();
-    if (listings.length === 0) throw new Error("실데이터를 받지 못했어요");
+    const { listings, complete } = await getLiveListings();
+    if (!complete || listings.length === 0) throw new IncompleteListings(listings);
     return listings;
   },
   ["live-listings"],
@@ -235,13 +244,33 @@ const cachedLiveListings = unstable_cache(
 // 실데이터 키가 있는지 (없으면 처음부터 시드 작품으로 운영)
 export const liveConfigured = Boolean(process.env.KOBIS_API_KEY || process.env.KOPIS_API_KEY);
 
+// 저장된 목록이 없는데 외부 API 가 실패하는 동안, 목록 만들기(요청 수백 건 · 수십 초)를 요청마다 새로 시작하지 않게 (서버 인스턴스마다):
+//   - 이미 만드는 중이면 그것을 같이 기다린다
+//   - 실패했으면 RETRY_AFTER_MS 동안은 그 결과를 그대로 쓴다
+const RETRY_AFTER_MS = 60_000;
+type Current = { live: boolean; listings: Listing[] };
+let building: Promise<Current> | null = null;
+let lastFailure: { at: number; result: Current } | null = null;
+
 // 지금 사이트에 보이는 작품: 실데이터가 있으면 실데이터, 없으면 시드 작품.
 // 배포(빌드) 중에는 외부 API 를 부르지 않는다 — 빌드 때 요청 수백 건이 한꺼번에 나가 거절당하고 시드 목록이 저장된 적이 있다
-export async function currentListings(): Promise<{ live: boolean; listings: Listing[] }> {
+export async function currentListings(): Promise<Current> {
   if (!liveConfigured || process.env.NEXT_PHASE === PHASE_PRODUCTION_BUILD) return { live: false, listings: LISTINGS };
-  try {
-    return { live: true, listings: await cachedLiveListings() };
-  } catch {
-    return { live: false, listings: LISTINGS };
-  }
+  if (lastFailure && Date.now() - lastFailure.at < RETRY_AFTER_MS) return lastFailure.result;
+  building ??= (async (): Promise<Current> => {
+    try {
+      const listings = await cachedLiveListings();
+      lastFailure = null;
+      return { live: true, listings };
+    } catch (e) {
+      // 저장된 정상 목록이 아직 없을 때만 여기로 온다. 일부라도 받았으면 그것을 쓰고(저장하지 않는다), 하나도 없으면 시드 작품
+      const partial = e instanceof IncompleteListings ? e.listings : [];
+      const result = partial.length ? { live: true, listings: partial } : { live: false, listings: LISTINGS };
+      lastFailure = { at: Date.now(), result };
+      return result;
+    } finally {
+      building = null;
+    }
+  })();
+  return building;
 }

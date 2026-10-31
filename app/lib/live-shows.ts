@@ -70,14 +70,24 @@ function pick(block: string, tag: string): string | null {
   );
 }
 
-// KOPIS 는 동시에 2건까지만 (fetch-limit.ts)
-async function getXml(url: string, revalidate: number): Promise<string> {
-  try {
-    const res = await politeFetch(url, { next: { revalidate } });
-    return res?.ok ? await res.text() : "";
-  } catch {
-    return "";
-  }
+// KOPIS 는 동시에 2건까지만 (fetch-limit.ts).
+// 못 받으면 null — 결과가 없는 것(<boxofs/>)과 구별해서, 목록을 만드는 쪽이 일부만 받은 목록을 저장하지 않게 한다 (live.ts).
+// KOPIS 는 오류도 정상(200) 응답에 <returncode> 로 담아 보내 캐시에 그대로 저장되므로, 저장된 값이 오류면
+// 오늘 날짜를 붙인 다른 주소로 한 번 더 받는다 (KOPIS 는 모르는 값 retry 를 무시한다. 자료 없음 NODATA 는 오류가 아니다)
+async function getXml(url: string, revalidate: number): Promise<string | null> {
+  const read = async (u: string) => {
+    try {
+      const res = await politeFetch(u, { next: { revalidate } });
+      return res?.ok ? await res.text() : null;
+    } catch {
+      return null;
+    }
+  };
+  const failed = (xml: string | null) => xml === null || (xml.includes("<returncode>") && !xml.includes("NODATA"));
+  const xml = await read(url);
+  if (!failed(xml)) return xml;
+  const again = await read(`${url}&retry=${kstYmd(0)}`);
+  return failed(again) ? null : again;
 }
 
 // KOPIS 포스터는 "/upload/..." 처럼 사이트 경로로 오기도 하고, http://www. 로 오기도 한다
@@ -99,10 +109,11 @@ export function cleanTitle(t: string): string {
 // 뮤지컬 분류에 섞여 오는 콘서트·음악회·축제 행사는 뺀다
 const NOT_A_SHOW = /콘서트|음악회|갈라|페스티벌|축제|연극제/;
 
-// 기간 순위 (stdate~eddate). 결과는 순위순
-async function boxOffice(key: string, code: string, from: string, to: string, revalidate: number, area = ""): Promise<BoxRow[]> {
+// 기간 순위 (stdate~eddate). 결과는 순위순. 못 받으면 null
+async function boxOffice(key: string, code: string, from: string, to: string, revalidate: number, area = ""): Promise<BoxRow[] | null> {
   const where = area ? `&area=${area}` : "";
   const xml = await getXml(`${KOPIS}/boxoffice?service=${key}&stdate=${from}&eddate=${to}&catecode=${code}${where}`, revalidate);
+  if (xml === null) return null;
   const blocks = xml.match(/<boxof>[\s\S]*?<\/boxof>/g) ?? [];
   return blocks.flatMap((b) => {
     const id = pick(b, "mt20id");
@@ -174,8 +185,9 @@ async function showDetail(
   key: string,
   id: string
 ): Promise<{ detail: Partial<WorkInfo>; synopsis?: string; poster?: string; from?: string; to?: string }> {
+  // 상세는 못 받아도 포스터·출연진만 빠지고 작품은 그대로 상장되므로 실패로 치지 않는다
   const xml = await getXml(`${KOPIS}/pblprfr/${id}?service=${key}`, DAY);
-  const db = xml.match(/<db>[\s\S]*?<\/db>/)?.[0];
+  const db = xml?.match(/<db>[\s\S]*?<\/db>/)?.[0];
   if (!db) return { detail: {} };
   const flag = (tag: string) => pick(db, tag) === "Y";
   const genres = [
@@ -232,15 +244,19 @@ interface ShowPick {
 }
 
 // activity: 실거래가 활발한 종목 (공연 종료 작품은 기준이 지나도 상장 폐지하지 않는다, 최대 SCAN_WEEKS 주)
-export async function fetchShows(dt: string, activity = new Map<string, TradeActivity>()): Promise<RealEntry[]> {
+// complete: 작품을 고르는 순위를 모두 받았는지 — 아니면 일부 작품이 빠진 목록이라 저장하지 않는다 (live.ts)
+export async function fetchShows(
+  dt: string,
+  activity = new Map<string, TradeActivity>()
+): Promise<{ entries: RealEntry[]; complete: boolean }> {
   const key = process.env.KOPIS_API_KEY;
-  if (!key) return [];
+  if (!key) return { entries: [], complete: true };
 
   const lists = await Promise.all(
     SHOW_RULES.map(async (s) => {
-      const [week, weeks, days] = await Promise.all([
+      const [weekCharts, weekList, dayList] = await Promise.all([
         // 최근 7일 예매 순위: 전국 → 지역 순서로 이어 붙인다 (같은 작품은 아래에서 한 번만 센다)
-        Promise.all(s.areas.map((area) => boxOffice(key, s.code, kstYmd(7), dt, 3600, area))).then((charts) => charts.flat()),
+        Promise.all(s.areas.map((area) => boxOffice(key, s.code, kstYmd(7), dt, 3600, area))),
         Promise.all(Array.from({ length: SCAN_WEEKS }, (_, i) => boxOffice(key, s.code, ...pastWeek(i), 7 * DAY))),
         // 공시용 일별 순위: 어제는 1시간, 지난날은 하루 캐시
         Promise.all(
@@ -249,6 +265,11 @@ export async function fetchShows(dt: string, activity = new Map<string, TradeAct
           )
         ),
       ]);
+      // 작품을 고르는 순위(최근 7일·지난 주들)를 하나라도 못 받았으면 일부 작품이 빠진다. 일별 순위는 공시만 빠진다
+      const missed = [...weekCharts, ...weekList].some((c) => c === null);
+      const week = weekCharts.flatMap((c) => c ?? []);
+      const weeks = weekList.map((c) => c ?? []);
+      const days = dayList.map((c) => c ?? []);
       // 하루 순위는 10위까지만 "순위권"으로 본다 (영화와 같은 기준)
       const history: DayChart[] = days
         .map((rows, i) => ({
@@ -327,15 +348,15 @@ export async function fetchShows(dt: string, activity = new Map<string, TradeAct
         if (order > s.upcoming) break;
         picks.push({ r, status: "개봉 예정", bestRank: order });
       }
-      return picks.map((p) => ({ ...p, category: s.category, history }));
+      return { missed, picks: picks.map((p) => ({ ...p, category: s.category, history })) };
     })
   );
 
-  const entries = lists.flat();
+  const entries = lists.flatMap((l) => l.picks);
   // 작품 정보: 하루 캐시라 KOPIS 를 하루 한 번 정도만 부른다
   const details = await Promise.all(entries.map((e) => showDetail(key, e.r.id)));
 
-  return entries.map((p, i): RealEntry => {
+  const shows = entries.map((p, i): RealEntry => {
     const d = details[i];
     const { open, start, end } = span(p.r);
     const keepDays = showKeepDays(p.bestRank);
@@ -375,6 +396,7 @@ export async function fetchShows(dt: string, activity = new Map<string, TradeAct
       ],
     };
   });
+  return { entries: shows, complete: !lists.some((l) => l.missed) };
 }
 
 // ── 운영자 직접 상장 (manual-server.ts) ──────────────────
@@ -438,7 +460,7 @@ export async function searchShows(q: string): Promise<ShowHit[]> {
     `${KOPIS}/pblprfr?service=${key}&stdate=${kstYmd(365)}&eddate=${kstYmd(-365)}&cpage=1&rows=40&shprfnm=${encodeURIComponent(q.trim())}`,
     3600
   );
-  const blocks = xml.match(/<db>[\s\S]*?<\/db>/g) ?? [];
+  const blocks = xml?.match(/<db>[\s\S]*?<\/db>/g) ?? [];
   return blocks.flatMap((b) => {
     const code = pick(b, "mt20id");
     const rawTitle = pick(b, "prfnm");
@@ -468,7 +490,7 @@ export async function showDayChart(category: Category, ymd: string): Promise<{ t
   const key = process.env.KOPIS_API_KEY;
   const rule = SHOW_RULES.find((s) => s.category === category);
   if (!key || !rule) return [];
-  const rows = await boxOffice(key, rule.code, ymd, ymd, ymd < kstYmd(1) ? 7 * DAY : 1800);
+  const rows = (await boxOffice(key, rule.code, ymd, ymd, ymd < kstYmd(1) ? 7 * DAY : 1800)) ?? [];
   const seen = new Set<string>();
   const out: { title: string; rank: number }[] = [];
   for (const row of rows) {
