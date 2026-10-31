@@ -175,17 +175,18 @@ function Portfolio() {
           <table className="w-full text-sm">
             <thead className="border-b border-foreground/10 bg-foreground/[0.02] text-muted">
               <tr>
-                <th className="px-4 py-2.5 text-left font-medium">
+                <th className="px-3 py-2.5 text-left font-medium @2xl:px-4">
                   <Term k="listing" align="left" />
                 </th>
-                <th className="px-4 py-2.5 text-right font-medium">지분</th>
-                <th className="px-4 py-2.5 text-right font-medium">
+                <th className="px-3 py-2.5 text-right font-medium @2xl:px-4">지분</th>
+                {/* 폰: 평균 투자가·현재 가치는 작품명 아래 한 줄로 (예상 수익이 화면 밖으로 밀리지 않게) */}
+                <th className="hidden px-4 py-2.5 text-right font-medium @2xl:table-cell">
                   <Term k="avg" align="right" />
                 </th>
-                <th className="px-4 py-2.5 text-right font-medium">
+                <th className="hidden px-4 py-2.5 text-right font-medium @2xl:table-cell">
                   <Term k="price" align="right" />
                 </th>
-                <th className="px-4 py-2.5 text-right font-medium">
+                <th className="px-3 py-2.5 text-right font-medium @2xl:px-4">
                   <Term k="pl" align="right" />
                 </th>
               </tr>
@@ -196,7 +197,7 @@ function Portfolio() {
                   key={id}
                   className="border-b border-foreground/5 last:border-0 hover:bg-accent/[0.06]"
                 >
-                  <td className="px-4 py-3">
+                  <td className="px-3 py-3 @2xl:px-4">
                     {missing ? (
                       <>
                         <span className="font-medium text-muted">{title}</span>
@@ -217,11 +218,14 @@ function Portfolio() {
                         {title}
                       </Link>
                     )}
+                    <div className="mt-0.5 text-xs text-muted tabular-nums @2xl:hidden">
+                      평균 {won(h.avg)} · 현재 {won(price)}
+                    </div>
                   </td>
-                  <td className="px-4 py-3 text-right tabular-nums">{h.qty}</td>
-                  <td className="px-4 py-3 text-right tabular-nums">{won(h.avg)}</td>
-                  <td className="px-4 py-3 text-right tabular-nums">{won(price)}</td>
-                  <td className="px-4 py-3 text-right">
+                  <td className="px-3 py-3 text-right tabular-nums @2xl:px-4">{h.qty}</td>
+                  <td className="hidden px-4 py-3 text-right tabular-nums @2xl:table-cell">{won(h.avg)}</td>
+                  <td className="hidden px-4 py-3 text-right tabular-nums @2xl:table-cell">{won(price)}</td>
+                  <td className="whitespace-nowrap px-3 py-3 text-right @2xl:px-4">
                     <div className="tabular-nums">
                       <span className={pl >= 0 ? "text-red-600" : "text-blue-600"}>
                         {signed(pl)}원

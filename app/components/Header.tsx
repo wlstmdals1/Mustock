@@ -46,19 +46,22 @@ export function Header() {
           뮤즈증권
         </Link>
         {/* 한글이 줄 상자 안에서 살짝 위에 그려져서, 제목과 같은 높이(헤더 가운데)로 조금 내린다 */}
-        <nav className="order-last flex h-10 w-full translate-y-[0.05em] items-center gap-5 whitespace-nowrap text-sm @3xl:order-none @3xl:h-auto @3xl:w-auto @3xl:gap-6 @3xl:text-[15px]">
+        {/* 폰에서는 메뉴가 화면보다 길어 옆으로 밀어서 본다 (넘친 메뉴가 페이지 전체를 가로로 늘리지 않게) */}
+        <nav className="order-last -mx-4 flex h-10 w-[calc(100%+2rem)] translate-y-[0.05em] items-center gap-5 overflow-x-auto whitespace-nowrap px-4 text-sm [scrollbar-width:none] @3xl:order-none @3xl:mx-0 @3xl:h-auto @3xl:w-auto @3xl:gap-6 @3xl:overflow-visible @3xl:px-0 @3xl:text-[15px]">
           {NAV.map((n) => {
             const active = n.href === "/" ? pathname === "/" : pathname.startsWith(n.href);
             return (
               <Link
                 key={n.href}
                 href={n.href}
-                className={`relative ${active ? "font-bold text-foreground" : "text-muted hover:text-foreground"}`}
+                className={`flex h-full shrink-0 items-center ${active ? "font-bold text-foreground" : "text-muted hover:text-foreground"}`}
               >
-                {n.label}
-                {n.href === "/events" && checkinDue && (
-                  <span aria-label="오늘 출석 전" className="absolute -right-2 top-0 h-1.5 w-1.5 rounded-full bg-red-500" />
-                )}
+                <span className="relative">
+                  {n.label}
+                  {n.href === "/events" && checkinDue && (
+                    <span aria-label="오늘 출석 전" className="absolute -right-2 top-0 h-1.5 w-1.5 rounded-full bg-red-500" />
+                  )}
+                </span>
               </Link>
             );
           })}

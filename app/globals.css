@@ -48,6 +48,11 @@ body {
   background: var(--background);
   color: var(--foreground);
   font-family: Arial, Helvetica, sans-serif;
+  /* 한글은 낱말 중간에서 줄을 바꾸지 않는다 ("순위"가 "순 / 위"로 갈리지 않게). 아주 긴 낱말(주소 등)만 넘칠 때 끊는다 */
+  word-break: keep-all;
+  overflow-wrap: break-word;
+  /* 두 번 탭 확대 대기 없이 바로 눌리게 (확대는 두 손가락으로 그대로 된다) */
+  touch-action: manipulation;
   /* padding-right: 사이드 탭을 펼치고 접을 때 본문이 옆으로 밀리는 애니메이션 */
   transition: background-color 0.3s ease, color 0.3s ease, padding-right 0.3s ease;
 }
@@ -108,4 +113,15 @@ body {
 
 .animate-flash {
   animation: flash 1.2s ease-out;
+}
+
+/* 기기에서 '동작 줄이기'를 켠 사람에게는 반복·흔들림 애니메이션을 멈춘다 */
+@media (prefers-reduced-motion: reduce) {
+  .animate-shake,
+  .animate-float,
+  .animate-tilt,
+  .animate-pulse-red,
+  .animate-flash {
+    animation: none;
+  }
 }

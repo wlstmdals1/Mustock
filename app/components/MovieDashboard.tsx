@@ -133,29 +133,30 @@ export default function MovieDashboard() {
 
       <div className="mt-6">
         {/* 작품 리스트 */}
-        <section className="rounded-2xl border border-foreground/10 p-6">
-          <div className="flex items-center justify-between">
-            <h2 className="flex items-center gap-2 text-xl font-bold">
+        {/* 폰(본문 768px 미만): 작품명 옆에 현재가·등락률만 (토스처럼 등락률은 현재가 아래), 나머지 열은 숨긴다 */}
+        <section className="rounded-2xl border border-foreground/10 p-4 @3xl:p-6">
+          <div className="flex items-center justify-between gap-3">
+            <h2 className="flex shrink-0 items-center gap-2 text-lg font-bold @3xl:text-xl">
               <Flame className="h-5 w-5 text-red-500" />
               실시간 작품 순위
             </h2>
             <Link
               href="/explore"
-              className="flex items-center gap-0.5 text-sm text-muted hover:text-foreground"
+              className="flex min-h-10 items-center gap-0.5 text-sm text-muted hover:text-foreground"
             >
-              테마·필터로 더 찾아보기
+              <span className="hidden @3xl:inline">테마·필터로&nbsp;</span>더 찾아보기
               <ChevronRight className="h-4 w-4" />
             </Link>
           </div>
 
-          <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
-            <div className="flex gap-1">
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-x-3 gap-y-2 @3xl:mt-5">
+            <div className="-mx-4 flex gap-1 overflow-x-auto px-4 [scrollbar-width:none] @3xl:mx-0 @3xl:px-0">
               {TABS.map((t) => (
                 <button
                   key={t}
                   type="button"
                   onClick={() => setTab(t)}
-                  className={`rounded-lg px-3.5 py-2 text-[15px] font-semibold transition-colors ${
+                  className={`shrink-0 whitespace-nowrap rounded-lg px-3 py-2 text-sm font-semibold transition-colors @3xl:px-3.5 @3xl:text-[15px] ${
                     tab === t
                       ? "bg-foreground/[0.08] text-foreground"
                       : "text-muted hover:text-foreground"
@@ -165,17 +166,17 @@ export default function MovieDashboard() {
                 </button>
               ))}
             </div>
-            <div className="flex gap-3 text-sm">
+            <div className="flex gap-1 text-sm">
               {SORTS.map((s) => (
                 <button
                   key={s.key}
                   type="button"
                   onClick={() => setSort(s.key)}
-                  className={
+                  className={`min-h-9 whitespace-nowrap px-1.5 ${
                     sort === s.key
                       ? "font-semibold text-foreground"
                       : "text-muted hover:text-foreground"
-                  }
+                  }`}
                 >
                   {s.label}
                 </button>
@@ -183,19 +184,22 @@ export default function MovieDashboard() {
             </div>
           </div>
 
-          <div className="mt-4 overflow-x-auto [scrollbar-width:thin]">
-            <table className="w-full min-w-[860px] text-[15px]">
+          <div className="mt-2 overflow-x-auto [scrollbar-width:thin] @3xl:mt-4">
+            <table className="w-full text-[15px] @3xl:min-w-[860px]">
               <thead>
                 <tr className="border-b border-foreground/10 text-xs text-muted">
-                  <th className="w-10 py-3 text-left font-medium" />
-                  <th className="w-12 py-3 text-left font-medium">순위</th>
+                  <th className="w-9 py-3 text-left font-medium @3xl:w-10" />
+                  <th className="w-8 py-3 text-left font-medium @3xl:w-12">
+                    {/* 폰에서는 칸이 좁아 "순위작품명"으로 붙어 보인다 */}
+                    <span className="hidden @3xl:inline">순위</span>
+                  </th>
                   {/* 작품명·숫자 열은 폭을 정해 두고 남는 폭은 마지막 장르 열이 가져간다 (작품명과 현재가가 멀어지지 않게) */}
-                  <th className="w-[280px] py-3 text-left font-medium">작품명</th>
+                  <th className="py-3 text-left font-medium @3xl:w-[280px]">작품명</th>
                   <ColHead main="현재가" sub="티켓파워 가치" />
-                  <ColHead main="등락률" />
-                  <ColHead main="예매율" sub="거래대금" />
-                  <ColHead main="누적매출" sub="시가총액" />
-                  <th className="whitespace-nowrap py-3 pl-6 text-left font-medium">
+                  <ColHead main="등락률" wide />
+                  <ColHead main="예매율" sub="거래대금" wide />
+                  <ColHead main="누적매출" sub="시가총액" wide />
+                  <th className="hidden whitespace-nowrap py-3 pl-6 text-left font-medium @3xl:table-cell">
                     장르<span className="ml-1 text-[11px] opacity-70">산업</span>
                   </th>
                 </tr>
@@ -228,13 +232,14 @@ export default function MovieDashboard() {
                         </button>
                       </td>
                       <td className="py-3 font-semibold tabular-nums text-muted">{i + 1}</td>
-                      <td className="py-3">
+                      {/* 폰: max-w-0 + w-full 로 남는 폭만 쓰고 작품명은 말줄임 */}
+                      <td className="w-full max-w-0 py-3 @3xl:w-auto @3xl:max-w-none">
                         {/* 행 어디를 눌러도 작품 상세(주문) 화면으로 */}
                         <Link
                           href={`/listing/${l.id}`}
                           onClick={(e) => e.stopPropagation()}
                           // 긴 부제목(출연진)이 작품명 칸을 넓혀 장르 칸을 밀어내지 않게 폭을 묶고 말줄임
-                          className="group/title flex w-fit max-w-[300px] items-center gap-3"
+                          className="group/title flex w-fit max-w-full items-center gap-3 @3xl:max-w-[300px]"
                         >
                           <PosterThumb l={l} />
                           <div className="min-w-0">
@@ -247,18 +252,19 @@ export default function MovieDashboard() {
                           </div>
                         </Link>
                       </td>
-                      <td className="py-3 text-right font-semibold tabular-nums">
+                      <td className="whitespace-nowrap rounded-r-xl py-3 pl-3 text-right font-semibold tabular-nums @3xl:rounded-none @3xl:pl-0">
                         {groupDigits(live.price)}원
+                        <div className={`text-xs font-medium @3xl:hidden ${toneClass(rate)}`}>{pctText(rate)}</div>
                       </td>
-                      <td className={`py-3 text-right font-medium tabular-nums ${toneClass(rate)}`}>
+                      <td className={`hidden py-3 text-right font-medium tabular-nums @3xl:table-cell ${toneClass(rate)}`}>
                         {pctText(rate)}
                       </td>
-                      <td className="py-3 text-right tabular-nums">
+                      <td className="hidden py-3 text-right tabular-nums @3xl:table-cell">
                         {l.info.booking !== undefined ? `${l.info.booking.toFixed(1)}%` : "-"}
                       </td>
-                      <td className="py-3 text-right tabular-nums">{revenueText(revenueOf(l))}</td>
+                      <td className="hidden py-3 text-right tabular-nums @3xl:table-cell">{revenueText(revenueOf(l))}</td>
                       {/* 한글은 글자마다 줄이 바뀔 수 있어서, 표가 좁아지면 이 칸이 한 글자 폭까지 줄어 세로로 쌓였다 */}
-                      <td className="whitespace-nowrap rounded-r-xl py-3 pl-6 text-sm text-muted">
+                      <td className="hidden whitespace-nowrap rounded-r-xl py-3 pl-6 text-sm text-muted @3xl:table-cell">
                         {l.info.genres.slice(0, 2).join("·") || "-"}
                       </td>
                     </tr>
@@ -274,9 +280,10 @@ export default function MovieDashboard() {
   );
 }
 
-function ColHead({ main, sub }: { main: string; sub?: string }) {
+// wide: 폰에서는 숨기는 열
+function ColHead({ main, sub, wide = false }: { main: string; sub?: string; wide?: boolean }) {
   return (
-    <th className="w-32 whitespace-nowrap py-3 text-right font-medium">
+    <th className={`whitespace-nowrap py-3 text-right font-medium @3xl:w-32 ${wide ? "hidden @3xl:table-cell" : ""}`}>
       {main}
       {sub && <span className="ml-1 text-[11px] opacity-70">{sub}</span>}
     </th>

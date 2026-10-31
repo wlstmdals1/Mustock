@@ -238,7 +238,13 @@ function ChartCard({ listing }: { listing: Listing }) {
             ? `봉 하나는 ${intervalLabel(interval)}, 최근 이틀치예요. 점선은 어제 마감 가치, 가로선 봉은 거래가 없던 구간이에요.`
             : `봉 하나는 ${intervalLabel(interval)}이에요. 마지막 봉은 오늘 실시간 값을 반영해요. 차트 모양과 지표는 다른 작품에서도 그대로 유지돼요.`}
           <br />
-          마우스 휠로 확대·축소, 확대한 뒤에는 좌우로 끌어서 이동, 더블클릭하면 원래대로 돌아와요.
+          {/* 터치 화면에는 마우스 휠이 없다 */}
+          <span className="[@media(pointer:coarse)]:hidden">
+            마우스 휠로 확대·축소, 확대한 뒤에는 좌우로 끌어서 이동, 더블클릭하면 원래대로 돌아와요.
+          </span>
+          <span className="hidden [@media(pointer:coarse)]:inline">
+            ＋·－ 버튼으로 확대·축소, 확대한 뒤에는 좌우로 끌어서 이동, ↺ 버튼을 누르면 원래대로 돌아와요.
+          </span>
         </p>
       </section>
     </>

@@ -101,7 +101,7 @@ export function OrderBar({ id }: { id: string }) {
             aria-modal="true"
             aria-label="공모주 청약"
             onClick={(e) => e.stopPropagation()}
-            className="max-h-[90vh] w-full max-w-md overflow-y-auto rounded-t-2xl"
+            className="max-h-[90vh] w-full max-w-md overflow-y-auto overscroll-contain rounded-t-2xl"
             style={{ paddingBottom: "env(safe-area-inset-bottom, 0px)" }}
           >
             <IpoPanel id={id} />
@@ -116,7 +116,7 @@ export function OrderBar({ id }: { id: string }) {
             aria-modal="true"
             aria-label="주문"
             onClick={(e) => e.stopPropagation()}
-            className="max-h-[90vh] w-full max-w-md overflow-y-auto rounded-t-2xl"
+            className="max-h-[90vh] w-full max-w-md overflow-y-auto overscroll-contain rounded-t-2xl"
             style={{ paddingBottom: "env(safe-area-inset-bottom, 0px)" }}
           >
             <TradePanel id={id} initialSide={open} initialLimit={pickedLimit} onClose={close} />

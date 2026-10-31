@@ -117,7 +117,7 @@ export function TalkTab({ listing }: { listing: Listing }) {
           <span className="text-blue-600">{100 - upPct}% 내릴 것 같아요</span>
         </div>
         <div className="mt-1.5 flex h-2 overflow-hidden rounded-full bg-blue-600/80">
-          <div className="h-full bg-red-600/80 transition-all" style={{ width: `${upPct}%` }} />
+          <div className="h-full bg-red-600/80 transition-[width]" style={{ width: `${upPct}%` }} />
         </div>
         <p className="mt-1 text-xs text-muted">의견을 남긴 투자자 {ups + downs}명 기준</p>
       </div>
@@ -180,7 +180,7 @@ export function TalkTab({ listing }: { listing: Listing }) {
 
       {/* 보기 옵션 */}
       <div className="flex items-center justify-between text-sm">
-        <label className="flex cursor-pointer items-center gap-1.5 text-muted">
+        <label className="flex min-h-8 cursor-pointer items-center gap-1.5 text-muted">
           <input
             type="checkbox"
             checked={onlyHolders}
@@ -195,7 +195,7 @@ export function TalkTab({ listing }: { listing: Listing }) {
               key={o}
               type="button"
               onClick={() => setOrder(o)}
-              className={order === o ? "font-semibold" : "text-muted hover:text-foreground"}
+              className={`min-h-8 px-1 ${order === o ? "font-semibold" : "text-muted hover:text-foreground"}`}
             >
               {o === "new" ? "최신순" : "인기순"}
             </button>
@@ -236,7 +236,7 @@ export function TalkTab({ listing }: { listing: Listing }) {
                   type="button"
                   onClick={() => toggleLike(p)}
                   aria-pressed={isLiked}
-                  className={`flex items-center gap-1 hover:text-foreground ${isLiked ? "text-red-500" : ""}`}
+                  className={`-mx-1 flex min-h-8 items-center gap-1 px-1 hover:text-foreground ${isLiked ? "text-red-500" : ""}`}
                 >
                   <Heart className="h-3.5 w-3.5" fill={isLiked ? "currentColor" : "none"} />
                   {likesOf(p)}

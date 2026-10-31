@@ -87,7 +87,7 @@ export default async function NewsIndexPage({ searchParams }: PageProps<"/news">
         </p>
         <Link
           href="/notices"
-          className="flex shrink-0 items-center gap-1 text-xs font-medium text-amber-600 hover:underline"
+          className="flex min-h-8 shrink-0 items-center gap-1 text-xs font-medium text-amber-600 hover:underline"
         >
           <Megaphone className="h-3.5 w-3.5" />
           운영 공지는 공지사항에서

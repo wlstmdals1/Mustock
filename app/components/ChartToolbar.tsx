@@ -232,7 +232,7 @@ function Toggle({ on, onClick, title, children }: { on: boolean; onClick: () => 
           {children}
         </span>
         <span className={`relative h-5 w-9 shrink-0 rounded-full transition-colors ${on ? "bg-red-600" : "bg-foreground/20"}`}>
-          <span className={`absolute top-0.5 h-4 w-4 rounded-full bg-white shadow transition-all ${on ? "left-[18px]" : "left-0.5"}`} />
+          <span className={`absolute top-0.5 h-4 w-4 rounded-full bg-white shadow transition-[left] ${on ? "left-[18px]" : "left-0.5"}`} />
         </span>
       </button>
     </li>

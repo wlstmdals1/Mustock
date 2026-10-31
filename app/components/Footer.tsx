@@ -69,7 +69,7 @@ export function Footer() {
                         {l.label}
                       </a>
                     ) : (
-                      <Link href={l.href} className="hover:text-foreground">
+                      <Link href={l.href} className="inline-block py-1 hover:text-foreground">
                         {l.label}
                       </Link>
                     )}

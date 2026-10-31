@@ -104,7 +104,7 @@ export function LoginView({ next, initialError }: { next: string; initialError?:
       <div className="mt-6 text-center">
         <Link
           href={next}
-          className="text-sm text-muted underline-offset-4 hover:text-foreground hover:underline"
+          className="inline-block py-2 text-sm text-muted underline-offset-4 hover:text-foreground hover:underline"
         >
           {isGuest ? "게스트로 계속할게요" : "로그인 없이 먼저 둘러볼게요"}
         </Link>
