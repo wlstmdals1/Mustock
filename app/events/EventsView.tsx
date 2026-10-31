@@ -47,7 +47,8 @@ export function EventsView() {
       </div>
 
       <CheckinCard signedIn={ready && !!user} loginHref={loginHref} />
-      <Predictions signedIn={ready && !!user} uid={user?.id} loginHref={loginHref} />
+      {/* 회원 선택 비율에는 Google 회원만 센다 (게스트 계정은 얼마든지 만들 수 있어서, firestore.rules) */}
+      <Predictions signedIn={ready && !!user} uid={user?.provider === "google" ? user.id : undefined} loginHref={loginHref} />
       <Badges />
 
       <p className="mt-8 text-[11px] leading-relaxed text-muted">

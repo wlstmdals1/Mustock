@@ -41,9 +41,10 @@ export function RewardsSync() {
     if (!ready || !user || !waiting) return;
     let alive = true;
     const run = async () => {
+      // 문제를 못 받아도(장애·키 없음) 기간이 지난 예측은 닫는다
       const questions = await loadQuestions();
-      if (!alive || !questions) return;
-      const byId = new Map(questions.map((q) => [q.id, q]));
+      if (!alive) return;
+      const byId = new Map((questions ?? []).map((q) => [q.id, q]));
       const expired = kstDate(Date.now() - EXPIRE_DAYS * 86400000);
       settlePredictions((qid) => {
         const q = byId.get(qid);

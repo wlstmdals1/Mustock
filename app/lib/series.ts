@@ -166,12 +166,16 @@ function pastMinutes(l: Listing, since: number): MinuteBar[] {
   return out.reverse();
 }
 
-// today = 오늘 (new Date().toDateString()) — 봉마다 새로 만들지 않게 부르는 쪽에서 한 번
-function minuteLabel(t: number, today: string): string {
-  const d = new Date(t);
-  const hm = `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+// 시각은 한국 시간으로 (거래일·출석·예측이 모두 한국 시간이라, 해외에서 봐도 같은 시각이 보이게)
+const KST_MS = 9 * 3600000;
+const kstDay = (t: number) => Math.floor((t + KST_MS) / 86400000);
+
+// today = 오늘 (kstDay) — 봉마다 새로 만들지 않게 부르는 쪽에서 한 번
+function minuteLabel(t: number, today: number): string {
+  const d = new Date(t + KST_MS);
+  const hm = `${String(d.getUTCHours()).padStart(2, "0")}:${String(d.getUTCMinutes()).padStart(2, "0")}`;
   // 오늘이 아닌 날은 날짜를 붙인다 (이틀치라 같은 시각이 두 번 나온다)
-  return d.toDateString() === today ? hm : `${d.getMonth() + 1}/${d.getDate()} ${hm}`;
+  return kstDay(t) === today ? hm : `${d.getUTCMonth() + 1}/${d.getUTCDate()} ${hm}`;
 }
 
 // 지난 모의 분봉은 작품·시작 시각이 같으면 늘 같다 → 4초마다 차트를 다시 그릴 때 새로 만들지 않는다
@@ -189,7 +193,7 @@ function pastMinutesCached(l: Listing, since: number): MinuteBar[] {
 export function minuteSeries(l: Listing, live: Live, step: number): Point[] {
   const since = live.since ?? Date.now();
   const real = live.minutes ?? [];
-  const today = new Date().toDateString();
+  const today = kstDay(Date.now());
   const bars = pastMinutesCached(l, since).concat(real);
   const byT = new Map(bars.map((b) => [b.t, b]));
   const first = bars[0].t;

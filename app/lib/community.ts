@@ -104,14 +104,19 @@ export async function createFeedPost(
   await batch.commit();
 }
 
-// 글을 지우면 달린 댓글도 함께 (Firestore 는 하위 문서를 저절로 지우지 않는다)
+// 글을 지우면 달린 댓글도 함께 (Firestore 는 하위 문서를 저절로 지우지 않는다).
+// 한 번에 쓸 수 있는 건 500건까지라 댓글은 나눠서 지우고, 글은 마지막에 지운다 (중간에 실패하면 다시 지울 때 남은 댓글부터)
+// 좋아요 문서(likes)는 각 회원만 지울 수 있어서 남는다 — 글이 없으면 보이지 않는다
+const DELETE_CHUNK = 450;
 export async function deleteFeedPost(id: string): Promise<void> {
   const db = firestore();
-  const replies = await getDocs(collection(db, POSTS, id, REPLIES));
-  const batch = writeBatch(db);
-  for (const r of replies.docs) batch.delete(r.ref);
-  batch.delete(doc(db, POSTS, id));
-  await batch.commit();
+  const replies = (await getDocs(collection(db, POSTS, id, REPLIES))).docs;
+  for (let i = 0; i < replies.length; i += DELETE_CHUNK) {
+    const batch = writeBatch(db);
+    for (const r of replies.slice(i, i + DELETE_CHUNK)) batch.delete(r.ref);
+    await batch.commit();
+  }
+  await deleteDoc(doc(db, POSTS, id));
 }
 
 export function subscribeReplies(postId: string, onData: (r: Reply[]) => void): () => void {
