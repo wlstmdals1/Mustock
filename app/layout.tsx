@@ -1,4 +1,4 @@
-import type { Metadata, Viewport } from "next";
+import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import { MarketProvider } from "./lib/market";
 import { AuthProvider } from "./lib/auth-context";
@@ -21,9 +21,6 @@ const geistMono = Geist_Mono({
   variable: "--font-geist-mono",
   subsets: ["latin"],
 });
-
-// 폰 브라우저 주소창 색 = 기본(다크) 배경색. shortcut: 화이트 모드로 바꿔도 주소창은 어두운 채, 바꾸려면 theme-toggle 에서 meta 를 같이 고친다
-export const viewport: Viewport = { themeColor: "#0a0a0a" };
 
 export const metadata: Metadata = {
   title: SITE_TITLE,

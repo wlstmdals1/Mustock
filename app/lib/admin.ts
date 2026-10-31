@@ -4,6 +4,7 @@
 
 import {
   collection,
+  deleteDoc,
   doc,
   getDocs,
   runTransaction,
@@ -94,4 +95,10 @@ export async function resetPortfolio(uid: string): Promise<void> {
     { ledger: empty, granted: 0, updatedAt: serverTimestamp(), updatedBy: "admin" },
     { mergeFields: ADMIN_FIELDS }
   );
+}
+
+// 투자 기록이 없는 회원의 회원 정보만 지운다 (지운 계정·시험 계정이 목록에 남지 않게).
+// 그 사람이 다시 로그인하면 접속 기록이 새로 생긴다
+export async function deleteMemberProfile(uid: string): Promise<void> {
+  await deleteDoc(doc(firestore(), USERS, uid));
 }

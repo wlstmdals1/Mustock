@@ -90,13 +90,15 @@ service cloud.firestore {
     // (바뀌는 필드만 본다 — 예전에 저장된 값 때문에 사진 바꾸기까지 막히지 않게)
     match /users/{uid} {
       allow read: if isOwner(uid) || isAdmin();
-      allow write: if isOwner(uid)
+      allow create, update: if isOwner(uid)
         && (!changes('photo') || !('photo' in request.resource.data) || okAvatar(request.resource.data.photo))
         && (!changes('avatar') || request.resource.data.get('avatar', null) == null || okAvatar(request.resource.data.avatar))
         && (!changes('email') || request.resource.data.get('email', null) == request.auth.token.get('email', null))
         && (!changes('provider')
           || (request.resource.data.provider in ['google', 'guest']
             && (request.resource.data.provider == 'google') == ('google.com' in request.auth.token.firebase.identities)));
+      // 관리자는 투자 기록(포트폴리오)이 없는 회원의 정보만 지운다 (지운 계정·시험 계정 정리)
+      allow delete: if isAdmin() && !exists(/databases/$(database)/documents/portfolios/$(uid));
     }
 
     // 피드 글: 누구나 읽고, 로그인하면 쓰고, 지우기는 글쓴이·관리자
@@ -235,6 +237,20 @@ service cloud.firestore {
       allow write: if isAdmin();
     }
 
+    // 고객센터 글은 1분에 한 번: 같은 묶음에서 내 마지막 보낸 시각(supportLimits)을 지금으로 바꾸고, 그 전 시각이 1분 넘게 지났을 때만
+    function sentAfterWait() {
+      let limit = /databases/$(database)/documents/supportLimits/$(request.auth.uid);
+      return getAfter(limit).data.last == request.time
+        && (!exists(limit) || get(limit).data.last < request.time - duration.value(1, "m"));
+    }
+
+    // 마지막으로 고객센터 글을 보낸 시각 (본인만 쓰고, 지워서 간격을 없앨 수는 없다)
+    match /supportLimits/{uid} {
+      allow create, update: if isOwner(uid)
+        && request.resource.data.keys().hasOnly(['last'])
+        && request.resource.data.last == request.time;
+    }
+
     // 고객센터 (버그 제보·문의·상장 건의): 쓴 사람과 관리자만 읽는다
     // 회원은 본인 uid 로 새 글(접수 상태)만 쓰고 지울 수 있다. 답변·상태는 관리자만 바꾼다
     match /support/{ticketId} {
@@ -254,7 +270,8 @@ service cloud.firestore {
         && (!('where' in request.resource.data) || (request.resource.data.where is string && request.resource.data.where.size() <= 100))
         && (!('ua' in request.resource.data) || (request.resource.data.ua is string && request.resource.data.ua.size() <= 200))
         && request.resource.data.status == 'open'
-        && request.resource.data.createdAt == request.time;
+        && request.resource.data.createdAt == request.time
+        && sentAfterWait();
       allow update: if isAdmin()
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'reply', 'repliedAt'])
         && request.resource.data.status in ['open', 'progress', 'answered']

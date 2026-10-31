@@ -2,7 +2,7 @@
 // 지표는 화면에 보이는 기간보다 앞의 데이터까지 써서 계산한 뒤 기간만큼 잘라낸다
 // (그래야 1개월 차트에서도 60일 이동평균이 처음부터 그려진다).
 
-import type { Listing } from "./data";
+import { KST_MS, type Listing } from "./data";
 import type { Live } from "./market";
 import { dailySeries, intradaySeries, minuteSeries, RANGES, type Point, type Range } from "./series";
 
@@ -92,15 +92,14 @@ function merge(group: Point[], label: string): Point {
   };
 }
 
-// 날짜 기준으로 주(월요일 시작)·월·연 단위로 묶는다
+// 날짜 기준으로 주(월요일 시작)·월·연 단위로 묶는다 (한국 날짜 기준 — 해외에서 봐도 같은 봉)
 function groupByCalendar(points: Point[], unit: "week" | "month" | "year"): Point[] {
   const keyOf = (t: number) => {
-    const d = new Date(t);
-    if (unit === "year") return `${d.getFullYear()}`;
-    if (unit === "month") return `${d.getFullYear()}-${d.getMonth()}`;
-    const monday = new Date(d);
-    monday.setDate(d.getDate() - ((d.getDay() + 6) % 7));
-    return monday.toDateString();
+    const d = new Date(t + KST_MS);
+    if (unit === "year") return `${d.getUTCFullYear()}`;
+    if (unit === "month") return `${d.getUTCFullYear()}-${d.getUTCMonth()}`;
+    // 그 주 월요일의 날짜 번호
+    return String(Math.floor((t + KST_MS) / 86400000) - ((d.getUTCDay() + 6) % 7));
   };
   const out: Point[] = [];
   let group: Point[] = [];
@@ -116,9 +115,9 @@ function groupByCalendar(points: Point[], unit: "week" | "month" | "year"): Poin
 }
 
 function labelFor(t: number, unit: "week" | "month" | "year"): string {
-  const d = new Date(t);
-  if (unit === "year") return `${d.getFullYear()}년`;
-  return unit === "month" ? `${String(d.getFullYear()).slice(2)}.${d.getMonth() + 1}월` : `${d.getMonth() + 1}/${d.getDate()}주`;
+  const d = new Date(t + KST_MS);
+  if (unit === "year") return `${d.getUTCFullYear()}년`;
+  return unit === "month" ? `${String(d.getUTCFullYear()).slice(2)}.${d.getUTCMonth() + 1}월` : `${d.getUTCMonth() + 1}/${d.getUTCDate()}주`;
 }
 
 function aggregate(points: Point[], unit: Unit): Point[] {

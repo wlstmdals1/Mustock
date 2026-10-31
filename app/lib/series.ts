@@ -1,7 +1,7 @@
 // 차트·투자 지표용 시계열. 과거 일별 시세는 작품 id 로 시드한 결정적 난수라
 // 서버/클라이언트에서 같고, 오늘(마지막) 값만 실시간 시세(Live)를 따른다.
 
-import { daysToListing, mulberry32, type Listing } from "./data";
+import { daysToListing, KST_MS, mulberry32, type Listing } from "./data";
 import type { Live, MinuteBar } from "./market";
 
 export type Range = "live" | "1w" | "1m" | "3m" | "1y";
@@ -42,15 +42,14 @@ export function tradingDays(l: Listing): number {
 const DAY = 86400000;
 
 // 오늘 0시 기준 n일 전 (같은 날 안에서는 값이 바뀌지 않도록)
+// 한국 시간 0시 (해외에서 봐도 하루가 한국 날짜로 나뉘게)
 function dayStart(daysAgo: number): number {
-  const d = new Date();
-  d.setHours(0, 0, 0, 0);
-  return d.getTime() - daysAgo * DAY;
+  return Math.floor((Date.now() + KST_MS) / DAY) * DAY - KST_MS - daysAgo * DAY;
 }
 
 function dayLabel(daysAgo: number): string {
-  const d = new Date(dayStart(daysAgo));
-  return `${d.getMonth() + 1}/${d.getDate()}`;
+  const d = new Date(dayStart(daysAgo) + KST_MS);
+  return `${d.getUTCMonth() + 1}/${d.getUTCDate()}`;
 }
 
 // 과거 일별 캔들: 어제 종가가 prevClose 로 끝나도록 뒤에서 앞으로 생성 (상장 전 작품은 없음)
@@ -167,7 +166,6 @@ function pastMinutes(l: Listing, since: number): MinuteBar[] {
 }
 
 // 시각은 한국 시간으로 (거래일·출석·예측이 모두 한국 시간이라, 해외에서 봐도 같은 시각이 보이게)
-const KST_MS = 9 * 3600000;
 const kstDay = (t: number) => Math.floor((t + KST_MS) / 86400000);
 
 // today = 오늘 (kstDay) — 봉마다 새로 만들지 않게 부르는 쪽에서 한 번

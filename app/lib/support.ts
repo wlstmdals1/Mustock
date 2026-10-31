@@ -5,10 +5,10 @@
 //   kind   : bug(버그 제보) · question(문의) · listing(작품 상장 건의)
 //   status : open(접수) → progress(확인 중) → answered(답변 완료)
 // 쓴 사람과 관리자만 읽는다. 쓰기는 본인이 새 글만, 답변·상태 바꾸기는 관리자 (firestore.rules)
+//   supportLimits/{uid}  { last }  마지막으로 보낸 시각 — 글은 1분에 한 번 (도배 막기, firestore.rules)
 
 import { useEffect, useState } from "react";
 import {
-  addDoc,
   collection,
   deleteDoc,
   doc,
@@ -20,6 +20,7 @@ import {
   serverTimestamp,
   updateDoc,
   where,
+  writeBatch,
   type DocumentData,
   type QueryDocumentSnapshot,
 } from "firebase/firestore";
@@ -27,6 +28,7 @@ import type { Category } from "./data";
 import { firebaseConfigured, firestore } from "./firebase";
 
 const SUPPORT = "support";
+const LIMITS = "supportLimits";
 export const TICKET_TITLE_MAX = 60;
 export const TICKET_BODY_MAX = 1000;
 export const TICKET_WHERE_MAX = 100;
@@ -91,7 +93,10 @@ export async function createTicket(
   author: string,
   t: { kind: TicketKind; title: string; body: string; category?: Category; where?: string }
 ): Promise<void> {
-  await addDoc(collection(firestore(), SUPPORT), {
+  const db = firestore();
+  const batch = writeBatch(db);
+  batch.set(doc(db, LIMITS, uid), { last: serverTimestamp() });
+  batch.set(doc(collection(db, SUPPORT)), {
     uid,
     author: author.slice(0, 40),
     kind: t.kind,
@@ -103,6 +108,7 @@ export async function createTicket(
     status: "open",
     createdAt: serverTimestamp(),
   });
+  await batch.commit();
 }
 
 // 내가 쓴 글 (실시간 — 답변이 달리면 바로 보인다). 정렬 색인이 필요 없게 브라우저에서 최신순으로

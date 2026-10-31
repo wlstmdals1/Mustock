@@ -8,8 +8,11 @@ export const CATEGORIES: Category[] = ["뮤지컬", "연극", "영화"];
 
 // 한국 시간 "지금" (UTC 필드로 읽으면 한국 날짜·시각이 나온다)
 export function kstToday(): Date {
-  return new Date(Date.now() + 9 * 3600 * 1000);
+  return new Date(Date.now() + KST_MS);
 }
+
+// 한국 시간 = UTC+9. new Date(t + KST_MS) 를 UTC 필드(getUTCDate 등)로 읽으면 기기 시간대와 상관없이 한국 날짜·시각이 나온다
+export const KST_MS = 9 * 3600 * 1000;
 
 // 오늘(KST)에서 days 일 전 → "20241231"
 export function kstYmd(daysAgo: number): string {

@@ -6,7 +6,7 @@ import { FirebaseError } from "firebase/app";
 import { RefreshCw, Search } from "lucide-react";
 import { useAuth } from "@/app/lib/auth-context";
 import { useMarket, type Live } from "@/app/lib/market";
-import { ADMIN_EMAILS, grantCash, loadMembers, MAX_GRANT, resetPortfolio, type Member } from "@/app/lib/admin";
+import { ADMIN_EMAILS, deleteMemberProfile, grantCash, loadMembers, MAX_GRANT, resetPortfolio, type Member } from "@/app/lib/admin";
 import { SEED_CASH } from "@/app/lib/data";
 import { reservedCash, type Ledger } from "@/app/lib/orders";
 import { compactWon, groupDigits, pct, won } from "@/app/lib/format";
@@ -463,6 +463,11 @@ function MemberDetail({
     run(() => resetPortfolio(row.id), "포트폴리오를 초기화했어요.");
   }
 
+  function onDeleteProfile() {
+    if (!window.confirm(`${row.name}님의 회원 정보를 목록에서 지울까요?\n투자 기록이 없는 회원만 지울 수 있고, 다시 로그인하면 새로 생겨요.`)) return;
+    run(() => deleteMemberProfile(row.id), "회원 정보를 지웠어요.");
+  }
+
   const holdings = ledger ? Object.entries(ledger.holdings).filter(([, h]) => h.qty > 0) : [];
 
   return (
@@ -632,6 +637,17 @@ function MemberDetail({
         >
           포트폴리오 초기화
         </button>
+        {/* 투자 기록이 없는 회원(지운 계정·시험 계정 등)만: 목록에서 정리 */}
+        {!ledger && (
+          <button
+            type="button"
+            onClick={onDeleteProfile}
+            disabled={busy}
+            className="h-9 rounded-lg border border-foreground/15 text-sm font-semibold text-muted hover:bg-foreground/[0.06] hover:text-foreground disabled:opacity-40"
+          >
+            회원 정보 지우기
+          </button>
+        )}
         {msg && (
           <p role="status" className={`text-sm ${msg.ok ? "text-muted" : "text-red-600"}`}>
             {msg.text}

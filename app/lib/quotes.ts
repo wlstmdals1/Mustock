@@ -1,6 +1,6 @@
 // 시세 표 데이터: 실시간(체결별)·일별. 화면에서 바로 그릴 수 있게 최신순 행으로 만든다.
 
-import type { Listing } from "./data";
+import { KST_MS, type Listing } from "./data";
 import type { Live } from "./market";
 import { dailySeries } from "./series";
 
@@ -84,12 +84,13 @@ export function dayRows(l: Listing, live: Live): DayRow[] {
 
 // 체결 시각 HH:MM:SS (한국 시간). 4초마다 체결 수십 줄을 다시 그리므로 toLocaleTimeString(부를 때마다 형식 객체를 새로 만든다) 대신 직접
 export function timeText(at: number): string {
-  const d = new Date(at + 9 * 3600000);
+  const d = new Date(at + KST_MS);
   const two = (n: number) => String(n).padStart(2, "0");
   return `${two(d.getUTCHours())}:${two(d.getUTCMinutes())}:${two(d.getUTCSeconds())}`;
 }
 
+// 날짜 YYYY.MM.DD (한국 날짜)
 export function dateText(t: number): string {
-  const d = new Date(t);
-  return `${d.getFullYear()}.${String(d.getMonth() + 1).padStart(2, "0")}.${String(d.getDate()).padStart(2, "0")}`;
+  const d = new Date(t + KST_MS);
+  return `${d.getUTCFullYear()}.${String(d.getUTCMonth() + 1).padStart(2, "0")}.${String(d.getUTCDate()).padStart(2, "0")}`;
 }

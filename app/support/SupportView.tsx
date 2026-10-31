@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Bug, ChevronDown, Headset, MessageCircleQuestion, PlusCircle, Trash2 } from "lucide-react";
+import { FirebaseError } from "firebase/app";
 import { useAuth } from "@/app/lib/auth-context";
 import { useMarket } from "@/app/lib/market";
 import { CATEGORIES, statusText, type Category } from "@/app/lib/data";
@@ -167,8 +168,13 @@ function TicketForm({ uid, author, initialKind }: { uid: string; author: string;
       setTitle("");
       setBody("");
       setWhere("");
-    } catch {
-      setError("보내지 못했어요. 잠시 후 다시 시도해 주세요.");
+    } catch (e) {
+      // 규칙이 거절한 경우는 대부분 1분 안에 또 보낸 경우 (firestore.rules supportLimits)
+      setError(
+        e instanceof FirebaseError && e.code === "permission-denied"
+          ? "글은 1분에 한 번 보낼 수 있어요. 잠시 후 다시 보내 주세요."
+          : "보내지 못했어요. 잠시 후 다시 시도해 주세요."
+      );
     } finally {
       setSaving(false);
     }
