@@ -235,9 +235,22 @@ const cachedLiveListings = unstable_cache(
   async () => {
     const { listings, complete } = await getLiveListings();
     if (!complete || listings.length === 0) throw new IncompleteListings(listings);
-    return listings;
+    return { listings, at: Date.now() };
   },
   ["live-listings"],
+  { revalidate: 3600, tags: [MANUAL_TAG] }
+);
+
+// 정상 목록이 이만큼 오래됐다 = 그동안 다시 만들 때마다 순위 하나가 계속 실패했다 (예: KOPIS 가 지역 코드를 바꿈)
+// → 며칠 전 목록에 멈춰 있지 않게, 일부만 받은 목록이라도 따로 1시간 저장해서 쓴다
+const STALE_AFTER_MS = 6 * 3600_000;
+const cachedPartialListings = unstable_cache(
+  async () => {
+    const { listings } = await getLiveListings();
+    if (listings.length === 0) throw new IncompleteListings(listings);
+    return listings;
+  },
+  ["live-listings-partial"],
   { revalidate: 3600, tags: [MANUAL_TAG] }
 );
 
@@ -258,14 +271,23 @@ export async function currentListings(): Promise<Current> {
   if (!liveConfigured || process.env.NEXT_PHASE === PHASE_PRODUCTION_BUILD) return { live: false, listings: LISTINGS };
   if (lastFailure && Date.now() - lastFailure.at < RETRY_AFTER_MS) return lastFailure.result;
   building ??= (async (): Promise<Current> => {
+    let stale: Listing[] = [];
     try {
-      const listings = await cachedLiveListings();
+      const { listings, at } = await cachedLiveListings();
+      if (Date.now() - at < STALE_AFTER_MS) {
+        lastFailure = null;
+        return { live: true, listings };
+      }
+      stale = listings;
+      const partial = await cachedPartialListings();
       lastFailure = null;
-      return { live: true, listings };
+      return { live: true, listings: partial };
     } catch (e) {
-      // 저장된 정상 목록이 아직 없을 때만 여기로 온다. 일부라도 받았으면 그것을 쓰고(저장하지 않는다), 하나도 없으면 시드 작품
+      // 저장된 정상 목록이 없거나 너무 오래됐는데 새로 만들지 못했을 때만 여기로 온다.
+      // 일부라도 받았으면 그것(저장하지 않는다), 아니면 오래된 정상 목록, 그것도 없으면 시드 작품
       const partial = e instanceof IncompleteListings ? e.listings : [];
-      const result = partial.length ? { live: true, listings: partial } : { live: false, listings: LISTINGS };
+      const listings = partial.length ? partial : stale;
+      const result = listings.length ? { live: true, listings } : { live: false, listings: LISTINGS };
       lastFailure = { at: Date.now(), result };
       return result;
     } finally {

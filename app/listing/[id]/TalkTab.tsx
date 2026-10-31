@@ -105,7 +105,7 @@ export function TalkTab({ listing }: { listing: Listing }) {
     else next.delete(p.id);
     setLiked(next);
     saveLikes(next);
-    if (p.uid) bumpLike("talk", p.id, on ? 1 : -1).catch(() => {});
+    if (p.uid && user) bumpLike("talk", p.id, user.id, on ? 1 : -1).catch(() => {});
   }
 
   return (

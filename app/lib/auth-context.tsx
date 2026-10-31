@@ -82,6 +82,8 @@ export function nicknameProblem(raw: string): string | null {
   if (name.length < NICKNAME_MIN) return `별명은 ${NICKNAME_MIN}자 이상이어야 해요.`;
   if (name.length > NICKNAME_MAX) return `별명은 ${NICKNAME_MAX}자까지 쓸 수 있어요.`;
   if (/[\u0000-\u001f\u007f]/.test(name)) return "별명에 쓸 수 없는 문자가 있어요.";
+  // 운영진 사칭 막기 (firestore.rules 의 okName 과 같은 목록)
+  if (/운영자|관리자|운영진|뮤즈증권/.test(name)) return "운영진으로 보일 수 있는 별명은 쓸 수 없어요.";
   return null;
 }
 
@@ -143,7 +145,7 @@ function recordProfile(u: User, s: SessionUser) {
     {
       name: s.name,
       provider: s.provider,
-      email: s.email ?? null,
+      email: u.email ?? null, // 로그인 토큰의 메일과 같아야 한다 (firestore.rules)
       avatar: s.avatar ?? null,
       createdAt: u.metadata.creationTime ? Date.parse(u.metadata.creationTime) : null,
       lastSeenAt: serverTimestamp(),

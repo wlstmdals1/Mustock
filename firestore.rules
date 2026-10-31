@@ -26,23 +26,58 @@ service cloud.firestore {
       return signedIn() && request.auth.token.firebase.sign_in_provider != 'anonymous';
     }
 
+    // 남에게 보이는 이름: 운영진처럼 보이는 이름은 관리자만 (account 화면의 nicknameProblem 과 같은 목록)
+    function okName(v, max) {
+      return v is string && v.size() <= max
+        && (isAdmin() || !v.matches('.*(운영자|관리자|운영진|뮤즈증권).*'));
+    }
+
+    // 프로필 사진: 이 사이트가 줄여 올린 사진(JPEG data URL)이나 Google 프로필 사진 주소만.
+    // 아무 주소나 받으면 글을 보는 모든 회원의 브라우저가 그 서버에 접속한다 (IP 수집)
+    function okAvatar(v) {
+      return v is string && v.size() <= 150000
+        && v.matches('data:image/jpeg;base64,[A-Za-z0-9+/=]+|https://[a-z0-9-]+[.]googleusercontent[.]com/[^"<> ]+');
+    }
+
     // 새 글: 내 uid 로, 지금 시각으로, 정해진 필드만
     function isNewByMe(fields) {
       return signedIn()
         && request.resource.data.uid == request.auth.uid
         && request.resource.data.createdAt == request.time
         && request.resource.data.keys().hasOnly(fields)
-        && request.resource.data.author is string
-        && request.resource.data.author.size() <= 40
+        && okName(request.resource.data.author, 40)
+        && (!('avatar' in request.resource.data) || okAvatar(request.resource.data.avatar))
         && request.resource.data.text is string;
     }
 
-    // 좋아요·댓글 수: 로그인한 누구나 그 숫자 하나만 1 올리거나 내린다
-    function bumpsOnly(field) {
+    // 좋아요 수: 내 좋아요 문서(…/likes/{내 uid})를 같이 만들며 +1, 같이 지우며 -1 → 한 사람이 한 글에 한 번만
+    function likeBumped(coll, id) {
+      let like = /databases/$(database)/documents/$(coll)/$(id)/likes/$(request.auth.uid);
       return signedIn()
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([field])
-        && (request.resource.data[field] == resource.data[field] + 1
-          || request.resource.data[field] == resource.data[field] - 1);
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['likeCount'])
+        && ((request.resource.data.likeCount == resource.data.likeCount + 1 && !exists(like) && existsAfter(like))
+          || (request.resource.data.likeCount == resource.data.likeCount - 1 && exists(like) && !existsAfter(like)));
+    }
+
+    // 좋아요 문서: 본인 것만, 글의 좋아요 수를 같이 ±1 할 때만 만들고 지운다
+    function likeDocOk(coll, id, uid, delta) {
+      let parent = /databases/$(database)/documents/$(coll)/$(id);
+      return isOwner(uid) && getAfter(parent).data.likeCount == get(parent).data.likeCount + delta;
+    }
+
+    // 댓글 수: 같은 묶음에서 새로 단 댓글(lastReply)이 있을 때 +1, 지운 댓글이 있을 때 -1
+    function replyBumped(postId) {
+      let reply = /databases/$(database)/documents/posts/$(postId)/replies/$(request.resource.data.lastReply);
+      return signedIn()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['replyCount', 'lastReply'])
+        && request.resource.data.lastReply is string
+        && ((request.resource.data.replyCount == resource.data.replyCount + 1 && !exists(reply) && existsAfter(reply))
+          || (request.resource.data.replyCount == resource.data.replyCount - 1 && exists(reply) && !existsAfter(reply)));
+    }
+
+    // 이 요청에서 바뀌는 필드인지 (새 문서면 모든 필드)
+    function changes(key) {
+      return resource == null || key in request.resource.data.diff(resource.data).affectedKeys();
     }
 
     // 포트폴리오(잔고·보유 주식·주문): 본인 + 관리자(목록 보기·투자금 지급·초기화)
@@ -51,24 +86,45 @@ service cloud.firestore {
     }
 
     // 회원 정보(이름·유형·마지막 접속·직접 올린 프로필 사진): 본인만 쓰고, 관리자는 읽기
+    // 관리자 회원 목록이 믿고 보여 주는 값이라 메일은 로그인 토큰의 메일, 유형은 실제 로그인 방식과 같아야 한다
+    // (바뀌는 필드만 본다 — 예전에 저장된 값 때문에 사진 바꾸기까지 막히지 않게)
     match /users/{uid} {
       allow read: if isOwner(uid) || isAdmin();
       allow write: if isOwner(uid)
-        && (!('photo' in request.resource.data)
-          || (request.resource.data.photo is string && request.resource.data.photo.size() <= 150000));
+        && (!changes('photo') || !('photo' in request.resource.data) || okAvatar(request.resource.data.photo))
+        && (!changes('avatar') || request.resource.data.get('avatar', null) == null || okAvatar(request.resource.data.avatar))
+        && (!changes('email') || request.resource.data.get('email', null) == request.auth.token.get('email', null))
+        && (!changes('provider')
+          || (request.resource.data.provider in ['google', 'guest']
+            && (request.resource.data.provider == 'google') == ('google.com' in request.auth.token.firebase.identities)));
     }
 
     // 피드 글: 누구나 읽고, 로그인하면 쓰고, 지우기는 글쓴이·관리자
+    // 첨부 사진은 이 사이트가 줄여 올린 JPEG 만, 보유 주식 카드는 말이 되는 값만 (실제로 가졌는지는 계좌가 브라우저에 있어 확인할 수 없다)
     match /posts/{postId} {
       allow read: if true;
       allow create: if isNewByMe(['uid', 'author', 'avatar', 'text', 'image', 'tags', 'card', 'likeCount', 'replyCount', 'createdAt'])
         && request.resource.data.text.size() <= 280
         && request.resource.data.tags is list && request.resource.data.tags.size() <= 3
-        && (!('image' in request.resource.data) || request.resource.data.image.size() <= 750000)
+        && (!('image' in request.resource.data)
+          || (request.resource.data.image is string && request.resource.data.image.size() <= 750000
+            && request.resource.data.image.matches('data:image/jpeg;base64,[A-Za-z0-9+/=]+')))
+        && (!('card' in request.resource.data)
+          || (request.resource.data.card is map
+            && request.resource.data.card.keys().hasOnly(['listingId', 'qty', 'avg'])
+            && request.resource.data.card.listingId is string && request.resource.data.card.listingId.size() <= 40
+            && request.resource.data.card.qty is int && request.resource.data.card.qty > 0 && request.resource.data.card.qty <= 100000
+            && request.resource.data.card.avg is number && request.resource.data.card.avg > 0 && request.resource.data.card.avg <= 100000000))
         && request.resource.data.likeCount == 0
         && request.resource.data.replyCount == 0;
-      allow update: if bumpsOnly('likeCount') || bumpsOnly('replyCount');
+      allow update: if likeBumped('posts', postId) || replyBumped(postId);
       allow delete: if isOwner(resource.data.uid) || isAdmin();
+
+      match /likes/{uid} {
+        allow create: if likeDocOk('posts', postId, uid, 1)
+          && request.resource.data.keys().hasOnly(['createdAt']) && request.resource.data.createdAt == request.time;
+        allow delete: if likeDocOk('posts', postId, uid, -1);
+      }
 
       // 댓글: 지우기는 댓글쓴이·글쓴이·관리자
       match /replies/{replyId} {
@@ -88,8 +144,14 @@ service cloud.firestore {
         && request.resource.data.text.size() <= 300
         && request.resource.data.listingId is string
         && request.resource.data.likeCount == 0;
-      allow update: if bumpsOnly('likeCount');
+      allow update: if likeBumped('talks', talkId);
       allow delete: if isOwner(resource.data.uid) || isAdmin();
+
+      match /likes/{uid} {
+        allow create: if likeDocOk('talks', talkId, uid, 1)
+          && request.resource.data.keys().hasOnly(['createdAt']) && request.resource.data.createdAt == request.time;
+        allow delete: if likeDocOk('talks', talkId, uid, -1);
+      }
     }
 
     // 관리자 공시: 누구나 읽고, 쓰기·지우기는 관리자만
@@ -153,9 +215,8 @@ service cloud.firestore {
         && request.resource.data.keys().hasOnly(['uid', 'name', 'ret', 'total', 'week', 'month', 'badges', 'updatedAt'])
         && (!('badges' in request.resource.data) || (request.resource.data.badges is list && request.resource.data.badges.size() <= 30))
         && request.resource.data.uid == uid
-        && request.resource.data.name is string
+        && okName(request.resource.data.name, 20)
         && request.resource.data.name.size() > 0
-        && request.resource.data.name.size() <= 20
         && request.resource.data.ret is number
         && request.resource.data.ret >= -100
         && request.resource.data.ret <= 1000

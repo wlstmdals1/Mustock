@@ -4,7 +4,7 @@
 //   지금 가치   = 기본 가치 × 지금 남아 있는 공시 효과
 //   어제 마감가 = 기본 마감가 × 오늘 0시에 남아 있던 공시 효과  → "어제보다" 등락에 오늘 나온 공시가 보인다
 
-import { daysToListing, type Disclosure, type Listing, type Notice, type TradeFlow } from "./data";
+import { daysToListing, type Disclosure, type Listing, type Notice, type TradeFlow } from "./data.ts";
 
 export const SHOCK_FADE_HOURS = 72;
 const HOUR = 3600000;

@@ -103,7 +103,7 @@ function Feed() {
     else next.delete(post.id);
     setLiked(next);
     saveLikes(next);
-    if (post.uid) bumpLike("post", post.id, on ? 1 : -1).catch(() => {});
+    if (post.uid && user) bumpLike("post", post.id, user.id, on ? 1 : -1).catch(() => {});
   }
 
   // 회원 글은 내 글이면 내가, 아니면 관리자가 지울 수 있다

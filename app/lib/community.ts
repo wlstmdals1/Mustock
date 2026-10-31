@@ -1,11 +1,12 @@
 "use client";
 
 // 모두가 함께 보는 글: 피드 글·댓글, 작품 관객 토론 (Firestore).
-//   posts/{id}                 피드 글   { uid, author, avatar?, text, image?, tags, card?, likeCount, replyCount, createdAt }
+//   posts/{id}                 피드 글   { uid, author, avatar?, text, image?, tags, card?, likeCount, replyCount, lastReply?, createdAt }
 //   posts/{id}/replies/{id}    댓글      { uid, author, avatar?, text, createdAt }
 //   talks/{id}                 토론 글   { uid, listingId, author, holding, stance, text, likeCount, createdAt }
+//   posts|talks/{id}/likes/{uid}  좋아요  { createdAt }
 // 누구나 읽고, 로그인하면 쓰고, 내 글은 내가·모든 글은 관리자가 지운다 (firestore.rules).
-// 좋아요를 눌렀는지는 이 브라우저가 기억하고, 숫자만 서버에서 ±1 한다.
+// 좋아요를 눌렀는지는 이 브라우저가 기억하고(화면 표시용), 서버는 회원마다 좋아요 문서 하나로 한 번만 센다.
 
 import {
   collection,
@@ -18,7 +19,6 @@ import {
   orderBy,
   query,
   serverTimestamp,
-  updateDoc,
   where,
   writeBatch,
   type DocumentData,
@@ -31,6 +31,7 @@ import type { FeedPost, HoldingCard, Reply } from "./social";
 
 const POSTS = "posts";
 const REPLIES = "replies";
+const LIKES = "likes";
 const TALKS = "talks";
 const FEED_LIMIT = 100;
 const TALK_LIMIT = 200;
@@ -128,17 +129,19 @@ export function subscribeReplies(postId: string, onData: (r: Reply[]) => void): 
   );
 }
 
+// 댓글 수는 그 댓글 id(lastReply)와 함께 바꾼다 — 규칙이 댓글을 실제로 달거나 지웠는지 확인한다 (firestore.rules)
 export async function addReply(postId: string, user: SessionUser, text: string): Promise<void> {
   const db = firestore();
   const batch = writeBatch(db);
-  batch.set(doc(collection(db, POSTS, postId, REPLIES)), {
+  const ref = doc(collection(db, POSTS, postId, REPLIES));
+  batch.set(ref, {
     ...defined({ avatar: user.avatar }),
     uid: user.id,
     author: user.name,
     text,
     createdAt: serverTimestamp(),
   });
-  batch.update(doc(db, POSTS, postId), { replyCount: increment(1) });
+  batch.update(doc(db, POSTS, postId), { replyCount: increment(1), lastReply: ref.id });
   await batch.commit();
 }
 
@@ -146,7 +149,7 @@ export async function deleteReply(postId: string, replyId: string): Promise<void
   const db = firestore();
   const batch = writeBatch(db);
   batch.delete(doc(db, POSTS, postId, REPLIES, replyId));
-  batch.update(doc(db, POSTS, postId), { replyCount: increment(-1) });
+  batch.update(doc(db, POSTS, postId), { replyCount: increment(-1), lastReply: replyId });
   await batch.commit();
 }
 
@@ -186,8 +189,16 @@ export async function deleteTalk(id: string): Promise<void> {
 
 // ── 좋아요 ────────────────────────────────────────────
 
-export async function bumpLike(kind: "post" | "talk", id: string, delta: 1 | -1): Promise<void> {
-  await updateDoc(doc(firestore(), kind === "post" ? POSTS : TALKS, id), { likeCount: increment(delta) });
+// 내 좋아요 문서(…/likes/{uid})를 만들거나 지우면서 숫자를 ±1 — 한 사람이 한 글에 한 번만 (firestore.rules)
+export async function bumpLike(kind: "post" | "talk", id: string, uid: string, delta: 1 | -1): Promise<void> {
+  const db = firestore();
+  const coll = kind === "post" ? POSTS : TALKS;
+  const like = doc(db, coll, id, LIKES, uid);
+  const batch = writeBatch(db);
+  if (delta > 0) batch.set(like, { createdAt: serverTimestamp() });
+  else batch.delete(like);
+  batch.update(doc(db, coll, id), { likeCount: increment(delta) });
+  await batch.commit();
 }
 
 // ── 관리자: 최근 글 모아 보기 ─────────────────────────
