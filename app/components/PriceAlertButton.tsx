@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { useKeepInView } from "@/app/lib/keep-in-view";
 import { usePathname, useRouter } from "next/navigation";
 import { BellPlus, BellRing, X } from "lucide-react";
 import { useMarket } from "@/app/lib/market";
@@ -18,6 +19,8 @@ export function PriceAlertButton({ id }: { id: string }) {
   const [text, setText] = useState("");
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const box = useRef<HTMLDivElement>(null);
+  const panel = useRef<HTMLDivElement>(null);
+  useKeepInView(panel, open);
 
   const price = lives[id]?.price ?? 0;
   const waiting = alerts.filter((a) => a.listingId === id && !a.triggeredAt);
@@ -63,7 +66,7 @@ export function PriceAlertButton({ id }: { id: string }) {
       </button>
 
       {open && (
-        <div className="absolute right-0 top-11 z-30 w-72 rounded-2xl border border-foreground/10 bg-background p-4 text-sm shadow-2xl">
+        <div ref={panel} className="absolute right-0 top-11 z-30 w-72 rounded-2xl border border-foreground/10 bg-background p-4 text-sm shadow-2xl">
           <p className="font-semibold">목표가 알림</p>
           <p className="mt-0.5 text-xs text-muted">지금 {won(price)} · 이 가격에 닿으면 알려 드려요</p>
           <form

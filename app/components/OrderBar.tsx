@@ -57,7 +57,7 @@ export function OrderBar({ id }: { id: string }) {
         <div className="mx-auto flex max-w-3xl items-center gap-3">
           <div className="min-w-0">
             <div className="text-xs text-muted">{TERMS.price.label}</div>
-            <div className="flex items-baseline gap-1.5">
+            <div className="flex flex-wrap items-baseline gap-x-1.5">
               <span className="font-bold tabular-nums">{won(live.price)}</span>
               <span className="text-xs">
                 <ChangeBadge current={live.price} base={live.prevClose} />
@@ -78,14 +78,14 @@ export function OrderBar({ id }: { id: string }) {
               <button
                 type="button"
                 onClick={() => setOpen("sell")}
-                className="ml-auto rounded-xl bg-blue-600 px-4 py-3 font-bold text-white hover:opacity-90"
+                className="ml-auto whitespace-nowrap rounded-xl bg-blue-600 px-4 py-3 font-bold text-white hover:opacity-90"
               >
                 {TERMS.sell.label}
               </button>
               <button
                 type="button"
                 onClick={() => setOpen("buy")}
-                className="rounded-xl bg-red-600 px-5 py-3 font-bold text-white hover:opacity-90"
+                className="whitespace-nowrap rounded-xl bg-red-600 px-5 py-3 font-bold text-white hover:opacity-90"
               >
                 {TERMS.buy.label}
               </button>

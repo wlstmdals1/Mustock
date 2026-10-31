@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { useKeepInView } from "@/app/lib/keep-in-view";
 import { Check, ChevronDown, Search } from "lucide-react";
 
 export interface FilterOption {
@@ -24,6 +25,8 @@ export function FilterMenu({
   const [open, setOpen] = useState(false);
   const [q, setQ] = useState("");
   const ref = useRef<HTMLDivElement>(null);
+  const panel = useRef<HTMLDivElement>(null);
+  useKeepInView(panel, open);
 
   useEffect(() => {
     if (!open) return;
@@ -69,7 +72,7 @@ export function FilterMenu({
       </button>
 
       {open && (
-        <div className="absolute left-0 top-11 z-30 w-60 rounded-2xl border border-foreground/10 bg-background p-2 shadow-xl">
+        <div ref={panel} className="absolute left-0 top-11 z-30 w-60 rounded-2xl border border-foreground/10 bg-background p-2 shadow-xl">
           {searchable && (
             <label className="mb-1 flex items-center gap-2 rounded-lg bg-foreground/[0.05] px-2.5 py-1.5 text-sm">
               <Search className="h-3.5 w-3.5 text-muted" />

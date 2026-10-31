@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { useKeepInView } from "@/app/lib/keep-in-view";
 import Link from "next/link";
 import { Bell } from "lucide-react";
 import { useAlertItems, useAlertsSeen, type AlertItem } from "@/app/lib/alerts";
@@ -20,6 +21,8 @@ export function AlertBell() {
   const [now, setNow] = useState(0);
   const [permission, setPermission] = useState<NotificationPermission | "unsupported">("default");
   const box = useRef<HTMLDivElement>(null);
+  const panel = useRef<HTMLDivElement>(null);
+  useKeepInView(panel, open);
   const unread = items.filter((i) => i.at > seen).length;
 
   // 브라우저 알림: 처음 본 목록은 건너뛰고, 그 뒤 새로 생긴 것만
@@ -79,7 +82,7 @@ export function AlertBell() {
       </button>
 
       {open && (
-        <div className="absolute right-0 top-10 z-30 w-[min(22rem,calc(100vw-2rem))] overflow-hidden rounded-2xl border border-foreground/10 bg-background shadow-2xl">
+        <div ref={panel} className="absolute right-0 top-10 z-30 w-[min(22rem,calc(100vw-1rem))] overflow-hidden rounded-2xl border border-foreground/10 bg-background shadow-2xl">
           <div className="flex items-center justify-between border-b border-foreground/10 px-4 py-3">
             <span className="font-semibold">알림</span>
             {permission === "default" && (
