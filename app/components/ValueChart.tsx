@@ -253,6 +253,22 @@ const ZOOM_STEP = 0.85; // 휠 한 칸에 보이는 봉 수 15% 증감
 
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
 
+// Recharts 는 축·시리즈 설정이 새 객체·새 함수면 바뀐 것으로 보고 축·좌표를 처음부터 다시 계산한다
+// (4초마다 시세가 바뀔 때 차트 계산이 약 30% 늘었다) → 바뀌지 않는 설정은 여기 한 번만 만들고,
+// 값으로 바뀌는 배열(축 범위·눈금)은 내용이 같으면 같은 배열을 쓴다 (useSame)
+const MARGIN = { top: 18, right: 0, bottom: 0, left: 0 };
+const AXIS_TICK = { fontSize: 11, fill: "var(--muted)" };
+const TOOLTIP_CURSOR = { stroke: "var(--muted)", strokeDasharray: "3 3" };
+const ACTIVE_DOT = { r: 4 };
+const noTooltip = () => null;
+const priceTick = (v: number) => groupDigits(v);
+const lowHigh = (d: Row) => [d.low, d.high];
+function useSame<T>(value: T[]): T[] {
+  const key = JSON.stringify(value);
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- 내용(key)이 같으면 처음 배열을 그대로
+  return useMemo(() => value, [key]);
+}
+
 // 확대·축소 상태: 보이는 봉 수(span)와 오른쪽 끝에서 떨어진 봉 수(offset).
 // 오른쪽 끝 기준이라 실시간 차트에서 새 봉이 들어와도 화면이 따라간다.
 interface View {
@@ -447,11 +463,12 @@ export function ValueChart({
   const lo = Math.min(...rows.map(loOf), ...extra);
   const hi = Math.max(...rows.map(hiOf), ...extra);
   const ticks = niceTicks(lo, hi);
-  const domain: [number, number] = [ticks[0], ticks[ticks.length - 1]];
+  const domain = useSame([ticks[0], ticks[ticks.length - 1]]) as [number, number];
   // 현재가 꼬리표(축 위)와 14px 안쪽으로 겹치는 축 숫자는 숨긴다
   const tagGap = ((domain[1] - domain[0]) * 14) / Math.max(1, plotH - 50);
-  const axisTicks = compact ? ticks : ticks.filter((t) => Math.abs(t - live.price) > tagGap);
+  const axisTicks = useSame(compact ? ticks : ticks.filter((t) => Math.abs(t - live.price) > tagGap));
   const maxVol = Math.max(1, ...rows.map((d) => d.volume));
+  const volDomain = useSame([0, maxVol * 4]);
   // 베이스라인: 기준가 위치(0~1)에서 색이 바뀌는 그라데이션
   const split = Math.min(1, Math.max(0, (domain[1] - base) / (domain[1] - domain[0] || 1)));
 
@@ -511,7 +528,7 @@ export function ValueChart({
       responsive
       style={{ width: "100%", height: plotH }}
       data={rows}
-      margin={{ top: 18, right: 0, bottom: 0, left: 0 }}
+      margin={MARGIN}
       onMouseMove={(state) => {
         const i = state.activeTooltipIndex;
         const n = i === undefined || i === null ? null : Number(i);
@@ -538,7 +555,7 @@ export function ValueChart({
       <XAxis
         dataKey="label"
         hide={compact}
-        tick={{ fontSize: 11, fill: "var(--muted)" }}
+        tick={AXIS_TICK}
         tickLine={false}
         axisLine={false}
         minTickGap={48}
@@ -549,17 +566,17 @@ export function ValueChart({
         domain={domain}
         ticks={axisTicks}
         hide={compact}
-        tick={{ fontSize: 11, fill: "var(--muted)" }}
-        tickFormatter={(v: number) => groupDigits(v)}
+        tick={AXIS_TICK}
+        tickFormatter={priceTick}
         tickLine={false}
         axisLine={false}
         width={60}
       />
       {/* 거래량은 아래쪽 1/4 만 쓰도록 축 범위를 4배로 */}
-      <YAxis yAxisId="vol" hide domain={[0, maxVol * 4]} />
+      <YAxis yAxisId="vol" hide domain={volDomain} />
       {!compact && (
         // 값은 위 정보 줄에 보여주므로 차트 위에는 세로 십자선만
-        <Tooltip content={() => null} cursor={{ stroke: "var(--muted)", strokeDasharray: "3 3" }} isAnimationActive={false} />
+        <Tooltip content={noTooltip} cursor={TOOLTIP_CURSOR} isAnimationActive={false} />
       )}
 
       {(intraday || kind === "baseline") && (
@@ -581,13 +598,13 @@ export function ValueChart({
       {bars ? (
         <Bar
           yAxisId="price"
-          dataKey={(d: Row) => [d.low, d.high]}
+          dataKey={lowHigh}
           shape={SHAPE[kind as keyof typeof SHAPE]}
           maxBarSize={12}
           isAnimationActive={false}
         />
       ) : kind === "area" ? (
-        <Area yAxisId="price" type="monotone" dataKey="close" stroke={color} strokeWidth={2} fill={`url(#fill-${gid})`} dot={false} activeDot={{ r: 4 }} isAnimationActive={false} />
+        <Area yAxisId="price" type="monotone" dataKey="close" stroke={color} strokeWidth={2} fill={`url(#fill-${gid})`} dot={false} activeDot={ACTIVE_DOT} isAnimationActive={false} />
       ) : kind === "baseline" ? (
         <Area
           yAxisId="price"
@@ -598,7 +615,7 @@ export function ValueChart({
           strokeWidth={2}
           fill={`url(#base-fill-${gid})`}
           dot={false}
-          activeDot={{ r: 4 }}
+          activeDot={ACTIVE_DOT}
           isAnimationActive={false}
         />
       ) : (
@@ -609,7 +626,7 @@ export function ValueChart({
           stroke={color}
           strokeWidth={2}
           dot={false}
-          activeDot={{ r: 4 }}
+          activeDot={ACTIVE_DOT}
           isAnimationActive={false}
         />
       )}

@@ -82,13 +82,11 @@ export function dayRows(l: Listing, live: Live): DayRow[] {
     .reverse();
 }
 
+// 체결 시각 HH:MM:SS (한국 시간). 4초마다 체결 수십 줄을 다시 그리므로 toLocaleTimeString(부를 때마다 형식 객체를 새로 만든다) 대신 직접
 export function timeText(at: number): string {
-  return new Date(at).toLocaleTimeString("ko-KR", {
-    hour: "2-digit",
-    minute: "2-digit",
-    second: "2-digit",
-    hour12: false,
-  });
+  const d = new Date(at + 9 * 3600000);
+  const two = (n: number) => String(n).padStart(2, "0");
+  return `${two(d.getUTCHours())}:${two(d.getUTCMinutes())}:${two(d.getUTCSeconds())}`;
 }
 
 export function dateText(t: number): string {
