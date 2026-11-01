@@ -5,7 +5,7 @@ import Link from "next/link";
 import { TriangleAlert } from "lucide-react";
 import { useMarket, usePortfolioTotals } from "@/app/lib/market";
 import { DELIST_GRACE_MS } from "@/app/lib/orders";
-import { won, pct, signed } from "@/app/lib/format";
+import { won, pct, signed, KST } from "@/app/lib/format";
 import { ChangeBadge } from "@/app/components/ChangeBadge";
 import { AuthGate } from "@/app/components/AuthGate";
 import { Term } from "@/app/components/Term";
@@ -77,7 +77,7 @@ function Portfolio() {
                 <span className="font-medium">{o.title ?? "상장 폐지된 작품"}</span>
                 <span className="text-muted">
                   {o.qty}주 × {won(o.fillPrice!)} = <span className="font-semibold text-foreground">{won(o.fillPrice! * o.qty)}</span> 회수 ·{" "}
-                  {new Date(o.filledAt!).toLocaleDateString("ko-KR")}
+                  {new Date(o.filledAt!).toLocaleDateString("ko-KR", KST)}
                 </span>
               </li>
             ))}
@@ -260,7 +260,7 @@ function Portfolio() {
                 <span className="text-muted">{d.reason}</span>
                 <span className="ml-auto tabular-nums text-muted">
                   1주당 {won(d.perShare)} × {d.qty}주 = <span className="font-semibold text-red-600">+{won(d.perShare * d.qty)}</span> ·{" "}
-                  {new Date(d.at).toLocaleDateString("ko-KR")}
+                  {new Date(d.at).toLocaleDateString("ko-KR", KST)}
                 </span>
               </li>
             ))}

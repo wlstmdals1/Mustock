@@ -21,6 +21,7 @@ import {
   type Ticket,
   type TicketKind,
 } from "@/app/lib/support";
+import { KST } from "@/app/lib/format";
 
 const KINDS: { kind: TicketKind; label: string; desc: string; icon: typeof Bug }[] = [
   { kind: "bug", label: "버그 제보", desc: "화면이 이상하거나 기능이 안 될 때", icon: Bug },
@@ -350,7 +351,7 @@ function MyTicket({ t }: { t: Ticket }) {
             {t.category && <span className="text-muted">[{t.category}] </span>}
             {t.title}
           </span>
-          <span className="shrink-0 text-xs text-muted">{new Date(t.at).toLocaleDateString("ko-KR")}</span>
+          <span className="shrink-0 text-xs text-muted">{new Date(t.at).toLocaleDateString("ko-KR", KST)}</span>
           <ChevronDown className="h-4 w-4 shrink-0 text-muted transition-transform group-open:rotate-180" />
         </summary>
         <div className="border-t border-foreground/10 px-4 py-3 text-sm">
@@ -364,7 +365,7 @@ function MyTicket({ t }: { t: Ticket }) {
             <div className="mt-3 rounded-xl bg-foreground/[0.04] p-3">
               <p className="text-xs font-semibold">
                 운영자 답변
-                {t.repliedAt && <span className="ml-1.5 font-normal text-muted">{new Date(t.repliedAt).toLocaleDateString("ko-KR")}</span>}
+                {t.repliedAt && <span className="ml-1.5 font-normal text-muted">{new Date(t.repliedAt).toLocaleDateString("ko-KR", KST)}</span>}
               </p>
               <p className="mt-1 whitespace-pre-wrap break-words leading-relaxed">{t.reply}</p>
             </div>

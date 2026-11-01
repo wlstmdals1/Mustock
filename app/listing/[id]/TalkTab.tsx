@@ -9,7 +9,7 @@ import { useMarket } from "@/app/lib/market";
 import { useAuth } from "@/app/lib/auth-context";
 import { bumpLike, createTalk, deleteTalk, subscribeTalks } from "@/app/lib/community";
 import { botPost, seedPosts, timeAgo, type Post, type Stance } from "@/app/lib/feed";
-import { loadLikes, saveLikes } from "@/app/lib/social";
+import { loadLikes, setLike } from "@/app/lib/social";
 
 const MAX_LEN = 300;
 
@@ -98,14 +98,15 @@ export function TalkTab({ listing }: { listing: Listing }) {
     }
   }
 
+  // 회원 글의 좋아요는 서버가 회원마다 한 번만 센다 → 로그인해야 누를 수 있고, 서버 결과로 표시를 맞춘다
   function toggleLike(p: Post) {
+    if (p.uid && !user) {
+      setError("로그인하면 좋아요를 누를 수 있어요.");
+      return;
+    }
     const on = !liked.has(p.id);
-    const next = new Set(liked);
-    if (on) next.add(p.id);
-    else next.delete(p.id);
-    setLiked(next);
-    saveLikes(next);
-    if (p.uid && user) bumpLike("talk", p.id, user.id, on ? 1 : -1).catch(() => {});
+    setLiked((cur) => setLike(cur, p.id, on));
+    if (p.uid && user) bumpLike("talk", p.id, user.id, on ? 1 : -1).then((now) => now !== on && setLiked((cur) => setLike(cur, p.id, now)));
   }
 
   return (

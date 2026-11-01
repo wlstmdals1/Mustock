@@ -15,6 +15,7 @@ import {
   type ManualDoc,
   type WorkHit,
 } from "@/app/lib/manual";
+import { KST } from "@/app/lib/format";
 
 type Kind = "show" | "movie";
 
@@ -89,7 +90,7 @@ export function ListingsAdmin({ initialQuery = "" }: { initialQuery?: string }) 
                       <span className="font-semibold">{d.title}</span>
                     )}
                     <p className="text-xs text-muted">
-                      {d.category} · {new Date(d.at).toLocaleDateString("ko-KR")} 상장 ·{" "}
+                      {d.category} · {new Date(d.at).toLocaleDateString("ko-KR", KST)} 상장 ·{" "}
                       {l ? (statusText(l) ?? "거래 중") : "목록에 없음 (막 내린 지 오래됐거나 정보를 못 받았어요)"}
                     </p>
                   </div>
@@ -317,7 +318,7 @@ function Delister({
             <li key={d.id} className="flex items-center gap-3 px-3 py-2.5 text-sm">
               <div className="min-w-0 flex-1">
                 <p className="truncate font-semibold">{d.title}</p>
-                <p className="text-xs text-muted">{new Date(d.at).toLocaleDateString("ko-KR")} 상장 폐지</p>
+                <p className="text-xs text-muted">{new Date(d.at).toLocaleDateString("ko-KR", KST)} 상장 폐지</p>
               </div>
               <button
                 type="button"

@@ -42,3 +42,6 @@ export function compactWon(n: number): string {
 export function people(n: number): string {
   return n >= 1e4 ? `${groupDigits(n / 1e4)}만 명` : `${groupDigits(n)}명`;
 }
+
+// 날짜 표시는 한국 날짜로 (거래일·출석이 한국 시간이라, 해외에서 봐도 같은 날짜가 보이게)
+export const KST: Intl.DateTimeFormatOptions = { timeZone: "Asia/Seoul" };

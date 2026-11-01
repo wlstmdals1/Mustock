@@ -168,7 +168,7 @@ function toListing(e: RealEntry, seq: number): Listing {
 }
 
 // complete: 작품을 고르는 순위를 모두 받았는지 (아니면 일부 작품이 빠졌을 수 있다)
-export async function getLiveListings(): Promise<{ listings: Listing[]; complete: boolean }> {
+async function getLiveListings(): Promise<{ listings: Listing[]; complete: boolean }> {
   const dt = kstYmd(1); // 박스오피스는 전일 집계
   // 실거래가 활발한 종목은 상영·공연 종료여도 상장 폐지하지 않는다. 최근 회원 체결은 가치에 반영 (impact.ts)
   // 운영자가 직접 상장한 작품은 뒤에 붙인다 (박스오피스로 이미 상장된 작품이면 그쪽이 남는다).

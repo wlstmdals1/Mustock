@@ -65,6 +65,15 @@ function save(key: string, value: unknown): boolean {
 
 export const loadLikes = () => new Set(load<string[]>(LIKES_KEY, []));
 export const saveLikes = (liked: Set<string>) => save(LIKES_KEY, [...liked].slice(-500));
+
+// 좋아요 표시 하나를 바꾼 새 집합 (이 브라우저에도 저장)
+export function setLike(liked: Set<string>, id: string, on: boolean): Set<string> {
+  const next = new Set(liked);
+  if (on) next.add(id);
+  else next.delete(id);
+  saveLikes(next);
+  return next;
+}
 export const loadReplies = () => load<Record<string, Reply[]>>(REPLIES_KEY, {});
 export const saveReplies = (replies: Record<string, Reply[]>) => save(REPLIES_KEY, replies);
 

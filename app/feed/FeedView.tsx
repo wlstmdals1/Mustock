@@ -18,9 +18,9 @@ import {
   loadReplies,
   makeReply,
   REPLY_MAX,
-  saveLikes,
   saveReplies,
   seedFeed,
+  setLike,
   TAG_MAX,
   type FeedPost,
   type HoldingCard,
@@ -96,14 +96,16 @@ function Feed() {
       .sort((a, b) => b.at - a.at);
   }, [tab, shared, others, held, tagFilter, user?.id]);
 
+  // 회원 글의 좋아요는 서버가 회원마다 한 번만 센다 → 로그인해야 누를 수 있고, 서버 결과로 표시를 맞춘다
   function toggleLike(post: FeedPost) {
+    if (post.uid && !user) {
+      setNotice("로그인하면 좋아요를 누를 수 있어요.");
+      return;
+    }
     const on = !liked.has(post.id);
-    const next = new Set(liked);
-    if (on) next.add(post.id);
-    else next.delete(post.id);
-    setLiked(next);
-    saveLikes(next);
-    if (post.uid && user) bumpLike("post", post.id, user.id, on ? 1 : -1).catch(() => {});
+    setLiked((cur) => setLike(cur, post.id, on));
+    if (post.uid && user)
+      bumpLike("post", post.id, user.id, on ? 1 : -1).then((now) => now !== on && setLiked((cur) => setLike(cur, post.id, now)));
   }
 
   // 회원 글은 내 글이면 내가, 아니면 관리자가 지울 수 있다

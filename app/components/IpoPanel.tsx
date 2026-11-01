@@ -33,7 +33,7 @@ export function IpoPanel({ id, controls }: { id: string; controls?: ReactNode })
   const total = others + (mine?.qty ?? 0);
   const maxQty = Math.min(IPO_MAX_QTY, Math.floor((cash + (mine ? mine.price * mine.qty : 0)) / price));
   const verb = listing.category === "영화" ? "개봉" : "개막";
-  const openDate = new Date(openedAt + dday * 86400000).toLocaleDateString("ko-KR", { month: "long", day: "numeric" });
+  const openDate = new Date(openedAt + dday * 86400000).toLocaleDateString("ko-KR", { month: "long", day: "numeric", timeZone: "Asia/Seoul" });
 
   async function submit() {
     if (!user) {

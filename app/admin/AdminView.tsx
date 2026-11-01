@@ -9,7 +9,7 @@ import { useMarket, type Live } from "@/app/lib/market";
 import { ADMIN_EMAILS, deleteMemberProfile, grantCash, loadMembers, MAX_GRANT, resetPortfolio, type Member } from "@/app/lib/admin";
 import { SEED_CASH } from "@/app/lib/data";
 import { reservedCash, type Ledger } from "@/app/lib/orders";
-import { compactWon, groupDigits, pct, won } from "@/app/lib/format";
+import { compactWon, groupDigits, KST, pct, won } from "@/app/lib/format";
 import { banFromRanking, loadRankingAdmin, rankingFlag, unbanRanking, type RankEntry } from "@/app/lib/ranking";
 import { PostsAdmin } from "./PostsAdmin";
 import { NoticesAdmin } from "./NoticesAdmin";
@@ -478,7 +478,7 @@ function MemberDetail({
           <ProviderBadge provider={row.provider} />
         </div>
         <p className="truncate text-xs text-muted">
-          {row.email ?? "이메일 없음"} · 가입 {row.createdAt ? new Date(row.createdAt).toLocaleDateString("ko-KR") : "-"} · 접속{" "}
+          {row.email ?? "이메일 없음"} · 가입 {row.createdAt ? new Date(row.createdAt).toLocaleDateString("ko-KR", KST) : "-"} · 접속{" "}
           {ago(row.lastSeenAt, now)}
         </p>
         <p className="truncate font-mono text-[10px] text-muted/70">{row.id}</p>

@@ -11,7 +11,7 @@ import { CHECKIN_REWARD, kstDate, STREAK_BONUS, STREAK_DAYS, type Prediction } f
 import { useKstToday } from "@/app/lib/today";
 import { BADGES, badgeStats } from "@/app/lib/badges";
 import { OTHER, putPick, useCrowd, useQuestions, type Question } from "@/app/lib/predict";
-import { compactWon, won } from "@/app/lib/format";
+import { compactWon, KST, won } from "@/app/lib/format";
 
 // "2026-10-30" → "10월 30일 (금)"
 const dayLabel = (iso: string, offset = 0) =>
@@ -366,7 +366,7 @@ function Badges() {
               <p className="mt-1 text-sm font-semibold">{b.name}</p>
               <p className="text-xs text-muted">{b.desc}</p>
               {at ? (
-                <p className="mt-2 text-[11px] font-medium text-amber-600">{new Date(at).toLocaleDateString("ko-KR")} 달성</p>
+                <p className="mt-2 text-[11px] font-medium text-amber-600">{new Date(at).toLocaleDateString("ko-KR", KST)} 달성</p>
               ) : (
                 <div className="mt-2">
                   <div className="h-1.5 overflow-hidden rounded-full bg-foreground/10">

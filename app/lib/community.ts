@@ -24,6 +24,7 @@ import {
   type DocumentData,
   type QueryDocumentSnapshot,
 } from "firebase/firestore";
+import { FirebaseError } from "firebase/app";
 import type { SessionUser } from "./auth-context";
 import type { Post, Stance } from "./feed";
 import { firestore } from "./firebase";
@@ -194,8 +195,12 @@ export async function deleteTalk(id: string): Promise<void> {
 
 // ── 좋아요 ────────────────────────────────────────────
 
-// 내 좋아요 문서(…/likes/{uid})를 만들거나 지우면서 숫자를 ±1 — 한 사람이 한 글에 한 번만 (firestore.rules)
-export async function bumpLike(kind: "post" | "talk", id: string, uid: string, delta: 1 | -1): Promise<void> {
+// 내 좋아요 문서(…/likes/{uid})를 만들거나 지우면서 숫자를 ±1 — 한 사람이 한 글에 한 번만 (firestore.rules).
+// 반환값 = 서버 기준 '눌림' 상태 (화면은 이것으로 맞춘다):
+//   규칙이 거절하면 서버에 이미 좋아요가 있는 경우라 눌림 — 다른 기기에서 눌렀거나, 규칙이 바뀌기 전에 눌러
+//   좋아요 문서 없이 숫자만 올라간 좋아요(취소할 수 없다). 눌림으로 두어야 다시 눌러 한 번 더 세지 않는다.
+//   그 밖의 실패(네트워크 등)는 누르기 전 상태로
+export async function bumpLike(kind: "post" | "talk", id: string, uid: string, delta: 1 | -1): Promise<boolean> {
   const db = firestore();
   const coll = kind === "post" ? POSTS : TALKS;
   const like = doc(db, coll, id, LIKES, uid);
@@ -203,7 +208,12 @@ export async function bumpLike(kind: "post" | "talk", id: string, uid: string, d
   if (delta > 0) batch.set(like, { createdAt: serverTimestamp() });
   else batch.delete(like);
   batch.update(doc(db, coll, id), { likeCount: increment(delta) });
-  await batch.commit();
+  try {
+    await batch.commit();
+    return delta > 0;
+  } catch (e) {
+    return e instanceof FirebaseError && e.code === "permission-denied" ? true : delta < 0;
+  }
 }
 
 // ── 관리자: 최근 글 모아 보기 ─────────────────────────
