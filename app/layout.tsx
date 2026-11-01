@@ -9,7 +9,7 @@ import { RewardsSync } from "./components/RewardsSync";
 import { Footer } from "./components/Footer";
 import { SideDock } from "./components/SideDock";
 import { themeInitScript } from "./theme-toggle";
-import { SITE_DESCRIPTION, SITE_NAME, SITE_TITLE } from "./lib/site";
+import { SITE_DESCRIPTION, SITE_HOME, SITE_NAME, SITE_TITLE } from "./lib/site";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -23,6 +23,8 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
+  // 미리보기 그림(opengraph-image)·canonical 같은 상대 주소를 실제 사이트 주소로 (없으면 빌드한 컴퓨터의 localhost 가 들어간다)
+  metadataBase: new URL(SITE_HOME),
   title: SITE_TITLE,
   description: SITE_DESCRIPTION,
   // 카카오톡·SNS 에 링크를 붙였을 때 미리보기
@@ -58,9 +60,17 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <body className="min-h-full flex flex-col lg:pr-14 lg:data-[dock=open]:pr-[23.5rem]">
         <AuthProvider>
           <MarketProvider>
+            {/* 키보드로 들어오면 첫 Tab 에 보이는 링크: 머리글 메뉴를 건너뛰고 본문으로 */}
+            <a
+              href="#main"
+              className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-full focus:bg-accent focus:px-4 focus:py-2.5 focus:text-sm focus:font-semibold focus:text-background"
+            >
+              본문 바로가기
+            </a>
             <Header />
-            {/* 페이지 배치는 이 상자 폭(@container)을 기준으로 — 사이드 탭을 펼쳐 좁아지면 같이 다시 정렬된다 */}
-            <div className="@container flex min-w-0 flex-1 flex-col">{children}</div>
+            {/* 페이지 배치는 이 상자 폭(@container)을 기준으로 — 사이드 탭을 펼쳐 좁아지면 같이 다시 정렬된다.
+                scroll-mt: 본문 바로가기로 왔을 때 붙어 있는 머리글 밑에 가리지 않게 */}
+            <div id="main" className="@container flex min-w-0 flex-1 flex-col scroll-mt-32">{children}</div>
             <Footer />
             <FillToast />
             <RankingSync />
