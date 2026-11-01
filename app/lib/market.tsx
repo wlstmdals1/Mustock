@@ -553,9 +553,18 @@ export function MarketProvider({ children }: { children: ReactNode }) {
           setReady(true);
           return;
         }
+        // 계좌 문서가 지워졌다 (관리자가 회원을 정리했거나 본인이 계정을 삭제했다) → 빈 계좌로.
+        // 무시하면 화면에 남은 예전 계좌가 다음 변경 때 다시 저장돼 지운 계좌가 되살아난다
+        if (!data) {
+          pending.current = null;
+          savedJson.current = JSON.stringify(EMPTY_LEDGER);
+          commitLedger(EMPTY_LEDGER);
+          setGranted(0);
+          return;
+        }
         // 관리자가 고쳤거나 같은 계정의 다른 탭·기기가 저장한 기록: 받아들인다
         // (받지 않으면 이 화면이 다음에 저장할 때 옛 계좌로 덮어써서 다른 곳에서 한 거래가 사라진다)
-        if (!data || data.updatedBy === SESSION) return;
+        if (data.updatedBy === SESSION) return;
         const admin = data.updatedBy === "admin";
         setGranted(typeof data.granted === "number" ? data.granted : 0);
         const next = parseLedger(data.ledger, SEED_CASH);
