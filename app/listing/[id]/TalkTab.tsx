@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { Heart, Trash2 } from "lucide-react";
 import type { Listing } from "@/app/lib/data";
 import { useMarket } from "@/app/lib/market";
@@ -18,6 +18,7 @@ const MAX_LEN = 300;
 // 이 탭은 클릭해야 열리므로 항상 클라이언트에서 처음 렌더된다(localStorage·시각 사용 가능).
 export function TalkTab({ listing }: { listing: Listing }) {
   const pathname = usePathname();
+  const router = useRouter();
   const { holdings } = useMarket();
   const { user } = useAuth();
   const [now, setNow] = useState(() => Date.now());
@@ -98,10 +99,10 @@ export function TalkTab({ listing }: { listing: Listing }) {
     }
   }
 
-  // 회원 글의 좋아요는 서버가 회원마다 한 번만 센다 → 로그인해야 누를 수 있고, 서버 결과로 표시를 맞춘다
+  // 회원 글의 좋아요는 서버가 회원마다 한 번만 센다 → 로그인 안 했으면 로그인 화면으로 (안내 문구는 화면 위쪽에 떠서 아래 글에서는 안 보였다), 서버 결과로 표시를 맞춘다
   function toggleLike(p: Post) {
     if (p.uid && !user) {
-      setError("로그인하면 좋아요를 누를 수 있어요.");
+      router.push(`/login?next=${encodeURIComponent(pathname)}`);
       return;
     }
     const on = !liked.has(p.id);

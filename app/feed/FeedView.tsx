@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { Briefcase, Heart, ImagePlus, Link2, MessageCircle, Tag, Trash2, X } from "lucide-react";
 import { useMarket, type Holding } from "@/app/lib/market";
 import { useAuth } from "@/app/lib/auth-context";
@@ -53,6 +53,8 @@ export function FeedView() {
 function Feed() {
   const { listings, holdings } = useMarket();
   const { user } = useAuth();
+  const router = useRouter();
+  const pathname = usePathname();
   const [now, setNow] = useState(() => Date.now());
   const [shared, setShared] = useState<FeedPost[]>([]); // 회원 글
   const [others, setOthers] = useState<FeedPost[]>(() => seedFeed(listings, Date.now())); // 모의 글
@@ -96,10 +98,10 @@ function Feed() {
       .sort((a, b) => b.at - a.at);
   }, [tab, shared, others, held, tagFilter, user?.id]);
 
-  // 회원 글의 좋아요는 서버가 회원마다 한 번만 센다 → 로그인해야 누를 수 있고, 서버 결과로 표시를 맞춘다
+  // 회원 글의 좋아요는 서버가 회원마다 한 번만 센다 → 로그인 안 했으면 로그인 화면으로 (안내 문구는 화면 위쪽에 떠서 아래 글에서는 안 보였다), 서버 결과로 표시를 맞춘다
   function toggleLike(post: FeedPost) {
     if (post.uid && !user) {
-      setNotice("로그인하면 좋아요를 누를 수 있어요.");
+      router.push(`/login?next=${encodeURIComponent(pathname)}`);
       return;
     }
     const on = !liked.has(post.id);

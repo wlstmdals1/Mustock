@@ -9,6 +9,7 @@ import { groupDigits, pct } from "@/app/lib/format";
 import { useMoney } from "@/app/lib/currency";
 import { dateText, timeText } from "@/app/lib/quotes";
 import { TERMS } from "@/app/lib/terms";
+import { useKstToday } from "@/app/lib/today";
 import { Row } from "./TradePanel";
 
 type OrderTab = "open" | "done" | "stop";
@@ -169,7 +170,7 @@ function OrderHistory({ id }: { id: string }) {
   const { listings, orders, cancelOrder } = useMarket();
   const [tab, setTab] = useState<OrderTab>("open");
   const [everyWork, setEveryWork] = useState(false);
-  const [today] = useState(() => dateText(Date.now())); // 오늘 주문은 시각만, 지난 주문은 날짜로
+  const today = useKstToday().replaceAll("-", "."); // 오늘 주문은 시각만, 지난 주문은 날짜로 (자정이 지나면 바뀐다, dateText 형식)
 
   const scoped = everyWork ? orders : orders.filter((o) => o.listingId === id);
   const groups: Record<OrderTab, Order[]> = {
