@@ -323,11 +323,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     settle(false);
   }, [settle]);
 
-  // 계정 삭제: 남긴 데이터를 먼저 지우고 마지막에 로그인 계정을 지운다.
-  // Google 로그인이 오래됐으면 Firebase 가 다시 확인을 요구해서 Google 창을 한 번 더 띄운다
+  // 계정 삭제: (Google 계정은 본인 확인 창을 먼저 띄우고) 남긴 데이터를 지운 뒤 마지막에 로그인 계정을 지운다.
+  // 확인을 먼저 받아 두면 Firebase 가 "최근 로그인 필요"로 계정 삭제를 거절하지 않는다
   const deleteAccount = useCallback(async (): Promise<SignInResult> => {
     const current = firebaseAuth().currentUser;
     if (!current) return { ok: false, error: "로그인이 필요해요." };
+    // Google 계정은 본인 확인을 먼저: 데이터를 지운 뒤에 확인 창을 닫으면 반쯤 지워진 계정이 남고 계좌가 다시 저장된다
+    if (!current.isAnonymous) {
+      try {
+        await reauthenticateWithPopup(current, new GoogleAuthProvider());
+      } catch (e) {
+        return failure(e);
+      }
+    }
     try {
       await deleteMyData(current.uid);
     } catch {
@@ -336,13 +344,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     try {
       await deleteUser(current);
     } catch (e) {
-      if (!(e instanceof FirebaseError && e.code === "auth/requires-recent-login")) return failure(e);
-      try {
-        await reauthenticateWithPopup(current, new GoogleAuthProvider());
-        await deleteUser(current);
-      } catch (e2) {
-        return failure(e2);
-      }
+      return failure(e);
     }
     clearQuick(current.uid);
     await logout();

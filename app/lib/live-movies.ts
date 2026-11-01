@@ -113,13 +113,11 @@ const CLASSICS: { movieCd: string; title: string; openDt: string; audience: numb
 
 // ── KOBIS ──────────────────────────────────────────────
 
-// KOBIS 는 동시에 3건까지만 (fetch-limit.ts).
-// KOBIS 는 하루 이용량을 넘기면 정상(200) 응답에 오류(faultInfo)를 담아 보내서 그대로 캐시에 저장된다 (주간 순위는 7일까지).
-// 저장된 값이 그 오류면 오늘 날짜를 붙인 다른 주소로 한 번 더 받아 그것도 저장한다 → 오염된 주소마다 하루에 한 번만 다시 부른다
-// (저장 없이 다시 받으면 목록을 만들 때마다 매번 불러서 이용량을 또 다 쓸 수 있다). KOBIS 는 모르는 값(retry)을 무시한다
-// 오류 응답(HTTP 200 + faultInfo)은 저장하지 않고 한 번 더 받아 본다 (cachedText)
+// KOBIS 는 동시에 3건까지만, 거절되면 잠깐 쉬었다 3번까지 (fetch-limit.ts).
+// 하루 이용량을 넘기면 정상(200) 응답에 오류(faultInfo)를 담아 보내는데, 그런 응답은 저장하지 않는다 (api-cache.ts) —
+// 오래 저장하는 주간 순위 등에 오류가 남지 않고, 저장돼 있던 예전 정상 응답을 그대로 쓴다
 async function getJson(url: string, revalidate: number): Promise<unknown> {
-  const text = (await cachedText(url, revalidate)) ?? (await cachedText(url, revalidate));
+  const text = await cachedText(url, revalidate);
   try {
     return text === null ? null : JSON.parse(text);
   } catch {

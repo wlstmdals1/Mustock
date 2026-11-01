@@ -1,8 +1,8 @@
-// 공공 API 동시 요청 한도 테스트 — `npm test`
+// 공공 API 요청 테스트 (동시 요청 한도 · 오류 응답 판별) — `npm test`
 // KOPIS 는 같은 키로 3건 이상이 동시에 오면 400 으로 거절하므로, 요청이 몰려도 동시에 2건을 넘으면 안 된다
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { politeFetch } from "./fetch-limit.ts";
+import { isApiError, politeFetch } from "./fetch-limit.ts";
 
 test("요청이 계속 몰려와도 KOPIS 로는 동시에 2건까지만", async () => {
   let active = 0;
@@ -25,4 +25,15 @@ test("요청이 계속 몰려와도 KOPIS 로는 동시에 2건까지만", async
   } finally {
     globalThis.fetch = real;
   }
+});
+
+test("HTTP 200 으로 오는 오류만 오류로 본다 (저장하지 않을 응답)", () => {
+  // 정상: KOPIS 순위, 자료 없음(NODATA), 빈 결과, KOBIS 순위
+  assert.equal(isApiError("<boxofs><boxof><rnum>1</rnum><prfnm>레베카</prfnm></boxof></boxofs>"), false);
+  assert.equal(isApiError("<dbs><db><returncode>03</returncode><errmsg>NODATA_ERROR</errmsg></db></dbs>"), false);
+  assert.equal(isApiError("<boxofs/>"), false);
+  assert.equal(isApiError('{"boxOfficeResult":{"dailyBoxOfficeList":[]}}'), false);
+  // 오류: KOPIS 키 오류, KOBIS 이용량 초과
+  assert.equal(isApiError("<dbs><db><returncode>02</returncode><errmsg>SERVICE_KEY_IS_NOT_REGISTERED_ERROR</errmsg></db></dbs>"), true);
+  assert.equal(isApiError('{"faultInfo":{"message":"일일 이용량을 초과하였습니다.","errorCode":"320011"}}'), true);
 });

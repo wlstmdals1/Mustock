@@ -1,10 +1,7 @@
 // 서버 전용: 공공 API 응답 저장 (성공한 응답만). 동시 요청 한도는 fetch-limit.ts
 
 import { unstable_cache } from "next/cache";
-import { politeFetch } from "./fetch-limit";
-
-// 오류 응답: KOPIS 는 <returncode>(NODATA = 자료 없음은 정상), KOBIS 는 faultInfo 를 HTTP 200 으로 준다
-const isApiError = (body: string) => (body.includes("<returncode>") && !body.includes("NODATA")) || body.includes('"faultInfo"');
+import { isApiError, politeFetch } from "./fetch-limit";
 
 // 로그에는 주소의 경로만 (물음표 뒤에 API 키가 있다)
 const where = (url: string) => {

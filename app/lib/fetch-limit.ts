@@ -45,3 +45,7 @@ export async function politeFetch(url: string, init?: RequestInit): Promise<Resp
   }
   return null;
 }
+
+// 오류 응답인지: KOPIS 는 <returncode>(NODATA = 자료 없음은 정상), KOBIS 는 faultInfo 를 HTTP 200 으로 준다.
+// 이것이 틀리면 오류가 저장돼 작품 목록이 계속 '일부만 받음'이 된다 (api-cache.ts — 연극이 통째로 빠진 적이 있다)
+export const isApiError = (body: string) => (body.includes("<returncode>") && !body.includes("NODATA")) || body.includes('"faultInfo"');

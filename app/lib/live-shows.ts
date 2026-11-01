@@ -70,13 +70,11 @@ function pick(block: string, tag: string): string | null {
   );
 }
 
-// KOPIS 는 동시에 2건까지만 (fetch-limit.ts).
+// KOPIS 는 동시에 2건까지만, 거절되면 잠깐 쉬었다 3번까지 (fetch-limit.ts). 성공한 응답만 저장한다 (api-cache.ts).
 // 못 받으면 null — 결과가 없는 것(<boxofs/>)과 구별해서, 목록을 만드는 쪽이 일부만 받은 목록을 저장하지 않게 한다 (live.ts).
-// KOPIS 는 오류도 정상(200) 응답에 <returncode> 로 담아 보내 캐시에 그대로 저장되므로, 저장된 값이 오류면
-// 오늘 날짜를 붙인 다른 주소로 한 번 더 받는다 (KOPIS 는 모르는 값 retry 를 무시한다. 자료 없음 NODATA 는 오류가 아니다)
-// 오류 응답(HTTP 200 + <returncode>)은 저장하지 않고 한 번 더 받아 본다 (cachedText)
+// 여기서 또 다시 부르지 않는다: KOPIS 가 막았을 때 주소마다 요청이 몇 배로 늘어 차단이 길어진다
 async function getXml(url: string, revalidate: number): Promise<string | null> {
-  return (await cachedText(url, revalidate)) ?? (await cachedText(url, revalidate));
+  return cachedText(url, revalidate);
 }
 
 // KOPIS 포스터는 "/upload/..." 처럼 사이트 경로로 오기도 하고, http://www. 로 오기도 한다

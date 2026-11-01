@@ -269,7 +269,7 @@ function DeleteAccount() {
       <h2 className="font-semibold">계정 삭제</h2>
       <p className="mt-1 text-sm text-muted">
         투자 기록·랭킹·회원 정보, 내가 쓴 피드 글(달린 댓글 포함)·토론 글·고객센터 문의가 지워지고 되돌릴 수 없어요. 이름 없이 작품과 수량만 담긴
-        거래 기록·흥행 예측 선택과, 다른 사람 글에 단 댓글은 남아요.
+        거래 기록·흥행 예측 선택과, 다른 사람 글에 단 댓글은 남아요. Google 계정은 지우기 전에 본인 확인 창이 한 번 떠요.
       </p>
       {error && (
         <p role="alert" className="mt-2 text-sm text-red-600">

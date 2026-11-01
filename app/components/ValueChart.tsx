@@ -8,7 +8,6 @@ import type { Range } from "@/app/lib/series";
 import {
   buildIntervalRows,
   buildRows,
-  CHART_KINDS,
   DEFAULT_INDICATORS,
   defaultUnit,
   isBarKind,
@@ -29,7 +28,7 @@ export const UP = "#ef4444";
 export const DOWN = "#3b82f6";
 
 // Y축 눈금을 1·2·2.5·5 단위의 보기 좋은 값으로 (예: 110,000 / 115,000 / 120,000)
-export function niceTicks(lo: number, hi: number, count = 4): number[] {
+function niceTicks(lo: number, hi: number, count = 4): number[] {
   const raw = Math.max((hi - lo) / count, hi * 0.005, 1);
   const mag = 10 ** Math.floor(Math.log10(raw));
   const step = [1, 2, 2.5, 5, 10].map((m) => m * mag).find((s) => s >= raw) ?? raw;
@@ -659,8 +658,4 @@ function ZoomButton({
       {children}
     </button>
   );
-}
-
-export function kindLabel(k: ChartKind): string {
-  return CHART_KINDS.find((c) => c.key === k)?.label ?? k;
 }
