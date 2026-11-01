@@ -65,7 +65,7 @@ export function Footer() {
                   <li key={l.href}>
                     {l.external ? (
                       // 파일(XML)은 페이지 이동이 아니라 그대로 열리도록 일반 링크
-                      <a href={l.href} className="hover:text-foreground">
+                      <a href={l.href} className="inline-block py-1 hover:text-foreground">
                         {l.label}
                       </a>
                     ) : (
