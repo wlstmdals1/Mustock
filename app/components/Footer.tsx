@@ -82,7 +82,7 @@ export function Footer() {
 
         <div className="mt-10 space-y-2 border-t border-foreground/10 pt-6 text-xs leading-relaxed text-muted">
           <p>
-            뮤즈증권은 가상 투자금으로 하는 <span className="font-semibold text-foreground">모의투자 서비스</span>로,
+            뮤즈증권은 비상업 학습용 프로젝트이자 가상 투자금으로 하는 <span className="font-semibold text-foreground">모의투자 서비스</span>로,
             실제 돈이 오가거나 실제 지분이 거래되지 않아요. 화면의 가치·수익률·소식은 학습용 모의 데이터이며
             실제 작품의 흥행·가치와 무관하고, 투자 권유가 아니에요.
           </p>
@@ -111,7 +111,16 @@ export function Footer() {
             </a>
             <span>This website uses TMDB and the TMDB APIs but is not endorsed, certified, or otherwise approved by TMDB.</span>
           </p>
-          <p>© {new Date().getFullYear()} 뮤즈증권. All rights reserved.</p>
+          <p className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            {/* 개인정보처리방침은 다른 링크보다 눈에 띄게 (굵게) */}
+            <Link href="/privacy" className="inline-block py-1 font-bold text-foreground hover:underline">
+              개인정보처리방침
+            </Link>
+            <Link href="/terms" className="inline-block py-1 hover:text-foreground hover:underline">
+              이용약관
+            </Link>
+            <span>© {new Date().getFullYear()} 뮤즈증권. All rights reserved.</span>
+          </p>
         </div>
       </div>
       <FooterSpacer />

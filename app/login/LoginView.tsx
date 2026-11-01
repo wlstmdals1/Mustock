@@ -99,6 +99,20 @@ export function LoginView({ next, initialError }: { next: string; initialError?:
             {busy === "guest" ? "시작하는 중…" : "게스트로 시작하기"}
           </button>
         )}
+        {/* 서비스에 꼭 필요한 정보만 처리해서 따로 동의를 받지 않고 알린다 (개인정보 보호법 제15조) */}
+        {!isGuest && (
+          <p className="text-center text-xs leading-relaxed text-muted">
+            시작하면{" "}
+            <Link href="/terms" className="underline underline-offset-2 hover:text-foreground">
+              이용약관
+            </Link>
+            과{" "}
+            <Link href="/privacy" className="underline underline-offset-2 hover:text-foreground">
+              개인정보처리방침
+            </Link>
+            에 동의하게 돼요. 만 14세 이상만 가입할 수 있어요.
+          </p>
+        )}
       </div>
 
       <div className="mt-6 text-center">
