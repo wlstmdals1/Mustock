@@ -18,6 +18,7 @@ import { compactWon, groupDigits, people, won } from "@/app/lib/format";
 import { Term } from "@/app/components/Term";
 import { TalkTab } from "./TalkTab";
 import { SECTIONS, type SectionKey } from "./sections";
+import { signClass } from "@/app/components/ChangeBadge";
 
 // 작품 정보 페이지(/listing/[id]/info·metrics·news·talk) 본문.
 // 작품을 못 찾으면 레이아웃 머리글이 안내하므로 여기서는 비워 둔다.
@@ -176,7 +177,7 @@ function MetricsTab({ l, live }: { l: Listing; live: Live }) {
       <div>
         <div className="flex items-baseline justify-between">
           <h3 className="text-sm font-semibold text-muted">예매율 변동 추이 · 14일</h3>
-          <span className={`text-sm font-semibold tabular-nums ${trendDelta >= 0 ? "text-red-600" : "text-blue-600"}`}>
+          <span className={`text-sm font-semibold tabular-nums ${signClass(trendDelta)}`}>
             {trendDelta >= 0 ? "+" : ""}
             {trendDelta.toFixed(1)}%p
           </span>
@@ -208,7 +209,7 @@ function MetricsTab({ l, live }: { l: Listing; live: Live }) {
           <>
             {o.roi !== undefined ? (
               <div
-                className={`mt-2 text-3xl font-bold tabular-nums ${o.roi >= 0 ? "text-red-600" : "text-blue-600"}`}
+                className={`mt-2 text-3xl font-bold tabular-nums ${signClass(o.roi)}`}
               >
                 {o.roi > 0 ? "+" : ""}
                 {o.roi}%
@@ -273,15 +274,15 @@ function MemberFlow({ l }: { l: Listing }) {
       <dl className="mt-3 grid grid-cols-3 gap-x-4 text-sm">
         <div>
           <dt className="text-muted">매수</dt>
-          <dd className="mt-0.5 font-semibold tabular-nums text-red-600">{groupDigits(buy)}주</dd>
+          <dd className="mt-0.5 font-semibold tabular-nums text-up">{groupDigits(buy)}주</dd>
         </div>
         <div>
           <dt className="text-muted">매도</dt>
-          <dd className="mt-0.5 font-semibold tabular-nums text-blue-600">{groupDigits(sell)}주</dd>
+          <dd className="mt-0.5 font-semibold tabular-nums text-down">{groupDigits(sell)}주</dd>
         </div>
         <div>
           <dt className="text-muted">가치 영향</dt>
-          <dd className={`mt-0.5 font-semibold tabular-nums ${effect > 0 ? "text-red-600" : effect < 0 ? "text-blue-600" : ""}`}>
+          <dd className={`mt-0.5 font-semibold tabular-nums ${effect > 0 ? "text-up" : effect < 0 ? "text-down" : ""}`}>
             {effect > 0 ? "+" : ""}
             {effect.toFixed(1)}%
           </dd>
@@ -309,8 +310,8 @@ function Progress({ value, label }: { value: number; label: string }) {
 // ── 뉴스·공시 ──────────────────────────────────────────
 
 const IMPACT_CLASS: Record<Impact, string> = {
-  호재: "bg-red-600/10 text-red-600",
-  악재: "bg-blue-600/10 text-blue-600",
+  호재: "bg-red-600/10 text-up",
+  악재: "bg-blue-600/10 text-down",
   중립: "bg-foreground/10 text-muted",
 };
 
@@ -383,7 +384,7 @@ function NewsTab({ l, live }: { l: Listing; live: Live }) {
                 {n.shock && n.hoursAgo < SHOCK_FADE_HOURS ? (
                   <span
                     title={`공시가 나온 순간 가치가 ${n.shock > 0 ? "올랐어요" : "내렸어요"}. 효과는 ${SHOCK_FADE_HOURS / 24}일에 걸쳐 서서히 사라져요.`}
-                    className={`whitespace-nowrap font-semibold tabular-nums ${n.shock > 0 ? "text-red-600" : "text-blue-600"}`}
+                    className={`whitespace-nowrap font-semibold tabular-nums ${n.shock > 0 ? "text-up" : "text-down"}`}
                   >
                     가치 {n.shock > 0 ? "▲" : "▼"}
                     {Math.round(Math.abs(n.shock) * 100)}%

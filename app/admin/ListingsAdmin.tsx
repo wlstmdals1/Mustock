@@ -64,7 +64,7 @@ export function ListingsAdmin({ initialQuery = "" }: { initialQuery?: string }) 
       />
 
       {msg && (
-        <p role="status" className={`rounded-lg px-3 py-2 text-sm ${msg.ok ? "bg-green-600/10 text-green-600" : "bg-red-600/10 text-red-600"}`}>
+        <p role="status" className={`rounded-lg px-3 py-2 text-sm ${msg.ok ? "bg-green-600/10 text-green-600" : "bg-red-600/10 text-danger"}`}>
           {msg.text}
         </p>
       )}
@@ -101,7 +101,7 @@ export function ListingsAdmin({ initialQuery = "" }: { initialQuery?: string }) 
                       if (!confirm(`'${d.title}' 직접 상장을 취소할까요?\n갖고 있던 회원은 6시간 뒤 마지막 가치로 자동 정산돼요.`)) return;
                       run(() => removeManual(d.id), `'${d.title}' 상장을 취소했어요.`);
                     }}
-                    className="shrink-0 rounded-lg border border-foreground/10 px-3 py-1.5 text-xs text-muted hover:bg-red-600/10 hover:text-red-600 disabled:opacity-40"
+                    className="shrink-0 rounded-lg border border-foreground/10 px-3 py-1.5 text-xs text-muted hover:bg-red-600/10 hover:text-danger disabled:opacity-40"
                   >
                     상장 취소
                   </button>
@@ -202,7 +202,7 @@ function Finder({
           {searching ? "찾는 중…" : "검색"}
         </button>
       </form>
-      {error && <p className="m-3 rounded-lg bg-red-600/10 px-3 py-2 text-sm text-red-600">{error}</p>}
+      {error && <p className="m-3 rounded-lg bg-red-600/10 px-3 py-2 text-sm text-danger">{error}</p>}
       {hits &&
         (hits.list.length === 0 ? (
           <p className="py-10 text-center text-sm text-muted">검색 결과가 없어요</p>
@@ -302,7 +302,7 @@ function Delister({
                 type="button"
                 disabled={busy}
                 onClick={() => onDelist(l.id, l.title)}
-                className="shrink-0 rounded-lg border border-red-600/40 px-3 py-1.5 text-xs font-semibold text-red-600 hover:bg-red-600/10 disabled:opacity-40"
+                className="shrink-0 rounded-lg border border-red-600/40 px-3 py-1.5 text-xs font-semibold text-danger hover:bg-red-600/10 disabled:opacity-40"
               >
                 상장 폐지
               </button>

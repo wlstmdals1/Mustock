@@ -9,7 +9,7 @@ import { dateText, dayRows, tickRows, timeText } from "@/app/lib/quotes";
 
 type Mode = "tick" | "day";
 
-const tone = (v: number) => (v > 0 ? "text-red-600" : v < 0 ? "text-blue-600" : "");
+const tone = (v: number) => (v > 0 ? "text-up" : v < 0 ? "text-down" : "");
 const signedNum = (v: number, num: (n: number) => string) => `${v > 0 ? "▲" : v < 0 ? "▼" : ""}${num(Math.abs(v))}`;
 const pctText = (v: number) => `${v > 0 ? "+" : ""}${v.toFixed(2)}%`;
 
@@ -104,7 +104,7 @@ function TickTable({ live }: { live: Live }) {
                 <td className={`px-2 py-1.5 text-right font-semibold ${tone(r.diff)}`}>{m.num(r.price)}</td>
                 <td className={`px-2 py-1.5 text-right ${tone(r.diff)}`}>{signedNum(r.diff, m.num)}</td>
                 <td className={`px-2 py-1.5 text-right ${tone(r.rate)}`}>{pctText(r.rate)}</td>
-                <td className={`px-2 py-1.5 text-right ${r.dir > 0 ? "text-red-600" : r.dir < 0 ? "text-blue-600" : ""}`}>
+                <td className={`px-2 py-1.5 text-right ${r.dir > 0 ? "text-up" : r.dir < 0 ? "text-down" : ""}`}>
                   {groupDigits(r.qty)}
                 </td>
                 <td className="px-2 py-1.5 text-right text-muted">{groupDigits(r.volume)}</td>
@@ -168,8 +168,8 @@ function DayTable({ listing, live }: { listing: Listing; live: Live }) {
                 {wide && (
                   <>
                     <td className="px-2 py-1.5 text-right">{m.num(r.open)}</td>
-                    <td className="px-2 py-1.5 text-right text-red-600">{m.num(r.high)}</td>
-                    <td className="px-2 py-1.5 text-right text-blue-600">{m.num(r.low)}</td>
+                    <td className="px-2 py-1.5 text-right text-up">{m.num(r.high)}</td>
+                    <td className="px-2 py-1.5 text-right text-down">{m.num(r.low)}</td>
                   </>
                 )}
                 <td className="px-2 py-1.5 text-right">{groupDigits(r.volume)}</td>

@@ -133,7 +133,7 @@ function CheckinCard({ signedIn, loginHref }: { signedIn: boolean; loginHref: st
         )}
       </div>
       {msg && (
-        <p role="status" className={`mt-3 rounded-lg px-3 py-2 text-sm ${msg.ok ? "bg-red-500/10 text-red-600" : "bg-foreground/[0.05] text-muted"}`}>
+        <p role="status" className={`mt-3 rounded-lg px-3 py-2 text-sm ${msg.ok ? "bg-red-500/10 text-up" : "bg-foreground/[0.05] text-muted"}`}>
           {msg.text}
         </p>
       )}
@@ -183,7 +183,7 @@ function Predictions({ signedIn, uid, loginHref }: { signedIn: boolean; uid?: st
           지금은 열린 문제가 없어요. 어제 순위 집계가 나오는 아침에 새 문제가 열려요.
         </p>
       ) : (
-        <div className="mt-4 grid gap-3 sm:grid-cols-2">
+        <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
           {open.map((q) => (
             <QuestionCard key={q.id} q={q} now={now} mine={mine.get(q.id)} counts={crowd[q.id] ?? {}} signedIn={signedIn} uid={uid} loginHref={loginHref} />
           ))}
@@ -199,7 +199,7 @@ function Predictions({ signedIn, uid, loginHref }: { signedIn: boolean; uid?: st
           <ul className="mt-2 divide-y divide-foreground/5 rounded-2xl border border-foreground/10 text-sm">
             {settled.slice(0, 14).map((p) => (
               <li key={p.qid} className="flex items-center gap-3 px-4 py-2.5">
-                <span className={`shrink-0 rounded px-1.5 py-0.5 text-[11px] font-semibold ${p.result === "win" ? "bg-red-500/10 text-red-600" : "bg-foreground/10 text-muted"}`}>
+                <span className={`shrink-0 rounded px-1.5 py-0.5 text-[11px] font-semibold ${p.result === "win" ? "bg-red-500/10 text-up" : "bg-foreground/10 text-muted"}`}>
                   {p.result === "win" ? "적중" : "빗나감"}
                 </span>
                 <span className="min-w-0 flex-1 truncate">
@@ -209,7 +209,7 @@ function Predictions({ signedIn, uid, loginHref }: { signedIn: boolean; uid?: st
                   {p.pick}
                   {p.result === "lose" && p.answer && <span className="text-muted"> → 1위 {p.answer}</span>}
                 </span>
-                {p.result === "win" && <span className="shrink-0 font-semibold tabular-nums text-red-600">+{compactWon(p.reward)}원</span>}
+                {p.result === "win" && <span className="shrink-0 font-semibold tabular-nums text-up">+{compactWon(p.reward)}원</span>}
               </li>
             ))}
           </ul>
@@ -263,7 +263,7 @@ function QuestionCard({
             {q.category === "영화" ? "🎬" : "🎭"} {what} 1위는?
           </h3>
         </div>
-        <span className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-semibold ${closed ? "bg-foreground/10 text-muted" : "bg-red-500/10 text-red-600"}`}>
+        <span className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-semibold ${closed ? "bg-foreground/10 text-muted" : "bg-red-500/10 text-up"}`}>
           {closed ? "결과 대기" : leftText(q.deadline - now)}
         </span>
       </div>
@@ -300,7 +300,7 @@ function QuestionCard({
                   <span className={`block truncate ${picked ? "font-semibold" : ""}`}>{c.title === OTHER ? "그 밖의 작품 (후보 밖에서 1위)" : c.title}</span>
                   {total > 0 && <span className="text-[11px] text-muted">회원 {share}%</span>}
                 </span>
-                <span className="relative shrink-0 text-xs font-semibold tabular-nums text-red-600">+{compactWon(c.reward)}</span>
+                <span className="relative shrink-0 text-xs font-semibold tabular-nums text-up">+{compactWon(c.reward)}</span>
                 {picked && <Check className="relative h-4 w-4 shrink-0 text-red-500" />}
               </button>
             </li>
@@ -326,7 +326,7 @@ function QuestionCard({
         )}
         {total > 0 && <span> · {total}명 참여</span>}
       </div>
-      {error && <p className="mt-2 text-xs text-red-600">{error}</p>}
+      {error && <p className="mt-2 text-xs text-danger">{error}</p>}
     </div>
   );
 }

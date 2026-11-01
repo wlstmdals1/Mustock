@@ -19,8 +19,8 @@ import {
 
 const IMPACTS: Disclosure["impact"][] = ["중립", "호재", "악재"];
 const IMPACT_CLASS: Record<Disclosure["impact"], string> = {
-  호재: "bg-red-600/10 text-red-600",
-  악재: "bg-blue-600/10 text-blue-600",
+  호재: "bg-red-600/10 text-up",
+  악재: "bg-blue-600/10 text-down",
   중립: "bg-foreground/10 text-muted",
 };
 
@@ -177,7 +177,7 @@ export function NoticesAdmin() {
           </button>
         </div>
         {error && (
-          <p role="alert" className="m-3 rounded-lg bg-red-600/10 px-3 py-2 text-sm text-red-600">
+          <p role="alert" className="m-3 rounded-lg bg-red-600/10 px-3 py-2 text-sm text-danger">
             {error}
           </p>
         )}
@@ -217,7 +217,7 @@ export function NoticesAdmin() {
                     onClick={() => remove(n)}
                     title="삭제"
                     aria-label="삭제"
-                    className="rounded-md p-1.5 text-muted hover:bg-red-600/10 hover:text-red-600"
+                    className="rounded-md p-1.5 text-muted hover:bg-red-600/10 hover:text-danger"
                   >
                     <Trash2 className="h-4 w-4" />
                   </button>

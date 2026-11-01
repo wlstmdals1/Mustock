@@ -94,7 +94,7 @@ function QuickOrder({ id }: { id: string }) {
   const bestBid = Math.floor(price / step) * step;
   const levels = Array.from({ length: LADDER * 2 }, (_, i) => bestBid + (LADDER - i) * step).filter((p) => p > 0);
   const rateOf = (p: number) => ((p - live.prevClose) / live.prevClose) * 100;
-  const tone = (p: number) => (p > live.prevClose ? "text-red-600" : p < live.prevClose ? "text-blue-600" : "");
+  const tone = (p: number) => (p > live.prevClose ? "text-up" : p < live.prevClose ? "text-down" : "");
 
   const open = orders.filter((o) => o.listingId === id && o.status === "open" && o.type === "limit");
   const mineAt = (side: Side, p: number) => open.filter((o) => o.side === side && o.limit === p);
@@ -138,9 +138,9 @@ function QuickOrder({ id }: { id: string }) {
 
       <div>
         <div className="grid grid-cols-[1fr_auto_1fr] pb-1 text-[11px] text-muted">
-          <span className="text-blue-600">회수</span>
+          <span className="text-down">회수</span>
           <span className="text-center">가격</span>
-          <span className="text-right text-red-600">투자</span>
+          <span className="text-right text-up">투자</span>
         </div>
         <ul className="text-sm" aria-label="빠른주문 가격">
           {levels.map((p) => (
@@ -150,7 +150,7 @@ function QuickOrder({ id }: { id: string }) {
                 <LadderCell side="sell" mine={mineAt("sell", p)} onOrder={() => order("sell", p)} onCancel={() => cancelAt("sell", p)} label={`${won(p)}에 ${qty}주 회수`} />
                 <span className={`min-w-[92px] text-center tabular-nums ${tone(p)}`}>
                   <span className="font-semibold">{groupDigits(p)}</span>
-                  <span className="ml-1 text-[10px] opacity-80">
+                  <span className="ml-1 text-[11px]">
                     {rateOf(p) > 0 ? "+" : ""}
                     {rateOf(p).toFixed(2)}%
                   </span>
@@ -240,7 +240,7 @@ function LadderCell({
         </button>
       ) : (
         <span
-          className={`pointer-events-none relative mx-2 text-[11px] font-semibold opacity-0 group-hover:opacity-100 ${buy ? "text-red-600" : "text-blue-600"}`}
+          className={`pointer-events-none relative mx-2 text-[11px] font-semibold opacity-0 group-hover:opacity-100 ${buy ? "text-up" : "text-down"}`}
         >
           {buy ? "투자" : "회수"}
         </span>
@@ -390,7 +390,7 @@ function ConditionOrder({ id }: { id: string }) {
                 setTriggerText(groupDigits(roundToStep(price * (1 + p.pct / 100))));
                 setMsg(null);
               }}
-              className="rounded-lg bg-foreground/[0.05] py-1 text-muted hover:text-foreground"
+              className="rounded-lg bg-foreground/[0.05] py-2 text-muted hover:text-foreground"
             >
               {p.label}
             </button>

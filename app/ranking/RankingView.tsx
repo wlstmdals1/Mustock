@@ -9,6 +9,7 @@ import { useMarket, usePortfolioTotals } from "@/app/lib/market";
 import { badgeOf, earnedIds } from "@/app/lib/badges";
 import { isRankingBanned, leaveRanking, NAME_MAX, periodReturn, saveRanking, useMyRanking, useRankings, type Period } from "@/app/lib/ranking";
 import { compactWon, pct } from "@/app/lib/format";
+import { signClass } from "@/app/components/ChangeBadge";
 
 const PERIODS: { key: Period; label: string; desc: string }[] = [
   { key: "week", label: "주간", desc: "이번 주(월요일부터) 수익률" },
@@ -123,7 +124,7 @@ export function RankingView() {
                   )}
                 </span>
                 <span className="hidden text-sm tabular-nums text-muted sm:block">{compactWon(e.total)}원</span>
-                <span className={`w-20 text-right font-bold tabular-nums ${r > 0 ? "text-red-600" : r < 0 ? "text-blue-600" : ""}`}>
+                <span className={`w-20 text-right font-bold tabular-nums ${r > 0 ? "text-up" : r < 0 ? "text-down" : ""}`}>
                   {pct(r)}
                 </span>
               </li>
@@ -222,7 +223,7 @@ function MyCard({
           </div>
           <div>
             <div className="text-xs text-muted">전체 수익률</div>
-            <div className={`font-semibold tabular-nums ${totalReturn >= 0 ? "text-red-600" : "text-blue-600"}`}>{pct(totalReturn)}</div>
+            <div className={`font-semibold tabular-nums ${signClass(totalReturn)}`}>{pct(totalReturn)}</div>
           </div>
           <div className="ml-auto flex gap-2 text-sm">
             <button type="button" onClick={() => setName(mine.name)} className="rounded-lg border border-foreground/10 px-3 py-1.5 text-muted hover:text-foreground">
@@ -260,7 +261,7 @@ function MyCard({
               {mine ? "바꾸기" : "랭킹 참여하기"}
             </button>
           </div>
-          {error && <p className="w-full text-sm text-red-600">{error}</p>}
+          {error && <p className="w-full text-sm text-danger">{error}</p>}
         </form>
       )}
     </div>

@@ -13,6 +13,7 @@ import { seriesFor, type Range } from "@/app/lib/series";
 import { compareHref, loadCompare, MAX_COMPARE, saveCompare, withAdded } from "@/app/lib/compare";
 import { ValueChart, type ChartKind } from "@/app/components/ValueChart";
 import { ChartToolbar } from "@/app/components/ChartToolbar";
+import { signClass } from "@/app/components/ChangeBadge";
 
 // 슬롯 색: 빨강·파랑은 등락 색이라 피한다
 const SLOT_COLORS = ["#8b5cf6", "#f59e0b", "#14b8a6", "#ec4899"];
@@ -190,7 +191,7 @@ function AddWork({ candidates, onAdd }: { candidates: Listing[]; onAdd: (id: str
   return (
     <div className="relative">
       {open ? (
-        <label className="flex h-9 w-64 items-center gap-2 rounded-full bg-foreground/[0.06] px-3.5 text-sm">
+        <label className="flex h-9 w-64 items-center gap-2 rounded-full bg-foreground/[0.06] px-3.5 text-base sm:text-sm">
           <Search className="h-4 w-4 text-muted" />
           <input
             autoFocus
@@ -278,7 +279,7 @@ function SplitPanel({
       </div>
       <div className="mt-1 flex items-baseline gap-2">
         <span className="text-xl font-bold tabular-nums">{won(live.price)}</span>
-        <span className={`text-sm font-semibold tabular-nums ${ret >= 0 ? "text-red-600" : "text-blue-600"}`}>
+        <span className={`text-sm font-semibold tabular-nums ${signClass(ret)}`}>
           {pct(ret)}
         </span>
         <span className="text-xs text-muted">{range === "live" ? "어제 대비" : "기간 수익률"}</span>
@@ -418,7 +419,7 @@ function Summary({
                   </Link>
                 </td>
                 <td className="px-4 py-3 text-right tabular-nums">{won(live.price)}</td>
-                <td className={`px-4 py-3 text-right font-semibold tabular-nums ${ret >= 0 ? "text-red-600" : "text-blue-600"}`}>
+                <td className={`px-4 py-3 text-right font-semibold tabular-nums ${signClass(ret)}`}>
                   {pct(ret)}
                 </td>
                 <td className="px-4 py-3 text-right tabular-nums">{won(Math.max(...s.map((p) => p.high)))}</td>

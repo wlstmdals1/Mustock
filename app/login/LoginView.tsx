@@ -64,7 +64,7 @@ export function LoginView({ next, initialError }: { next: string; initialError?:
       {error && (
         <div
           role="alert"
-          className="mt-6 rounded-lg border border-red-600/30 bg-red-600/10 px-3 py-2 text-center text-sm text-red-600"
+          className="mt-6 rounded-lg border border-red-600/30 bg-red-600/10 px-3 py-2 text-center text-sm text-danger"
         >
           {error}
           {switchAccount && (

@@ -74,7 +74,7 @@ export function FilterMenu({
       {open && (
         <div ref={panel} className="absolute left-0 top-11 z-30 w-60 rounded-2xl border border-foreground/10 bg-background p-2 shadow-xl">
           {searchable && (
-            <label className="mb-1 flex items-center gap-2 rounded-lg bg-foreground/[0.05] px-2.5 py-1.5 text-sm">
+            <label className="mb-1 flex items-center gap-2 rounded-lg bg-foreground/[0.05] px-2.5 py-1.5 text-base sm:text-sm">
               <Search className="h-3.5 w-3.5 text-muted" />
               <input
                 autoFocus

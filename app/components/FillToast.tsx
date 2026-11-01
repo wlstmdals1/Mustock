@@ -60,7 +60,7 @@ export function FillToast() {
         style={{ bottom: "calc(env(safe-area-inset-bottom, 0px) + 96px)" }}
       >
         <div className="flex items-start gap-3">
-          <PartyPopper className="mt-0.5 h-5 w-5 shrink-0 text-red-600" />
+          <PartyPopper className="mt-0.5 h-5 w-5 shrink-0 text-up" />
           <div className="min-w-0 flex-1 text-sm">
             <p className="font-semibold">공모주가 배정됐어요</p>
             {lastAllotted.map((s) => (
@@ -219,7 +219,7 @@ export function FillToast() {
       style={{ bottom: "calc(env(safe-area-inset-bottom, 0px) + 96px)" }}
     >
       <div className="flex items-start gap-3">
-        <CheckCircle2 className={`mt-0.5 h-5 w-5 shrink-0 ${buy ? "text-red-600" : "text-blue-600"}`} />
+        <CheckCircle2 className={`mt-0.5 h-5 w-5 shrink-0 ${buy ? "text-up" : "text-down"}`} />
         <div className="min-w-0 flex-1 text-sm">
           <p className="font-semibold">{lastFill.type === "stop" ? "조건" : "가격 지정"} 주문이 체결됐어요</p>
           <p className="mt-0.5 text-muted">

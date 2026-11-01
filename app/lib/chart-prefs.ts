@@ -13,7 +13,8 @@ export interface ChartPrefs {
 
 const KEY = "mustock.chart";
 const EVENT = "mustock:chart-prefs";
-const DEFAULT: ChartPrefs = { kind: "candle", indicators: DEFAULT_INDICATORS };
+// 처음 보는 사람 기본값: 선 차트 + 이동평균선 끔 (캔들·이평선은 차트 메뉴에서 켠다 — 고른 값은 기억한다)
+const DEFAULT: ChartPrefs = { kind: "line", indicators: { ...DEFAULT_INDICATORS, ma: false } };
 
 let cachedRaw: string | null = null;
 let cached: ChartPrefs = DEFAULT;

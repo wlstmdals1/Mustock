@@ -93,7 +93,7 @@ export function PinSetup({
             인증 정보는 이 기기에만 저장돼요.
           </p>
         </div>
-        <p className="h-5 text-sm text-red-600" aria-live="polite">
+        <p className="h-5 text-sm text-danger" aria-live="polite">
           {error ?? ""}
         </p>
         <button

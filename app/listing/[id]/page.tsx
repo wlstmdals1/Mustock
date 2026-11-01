@@ -148,7 +148,8 @@ export default function ListingPage() {
 function ChartCard({ listing }: { listing: Listing }) {
   const { lives } = useMarket();
   const live = lives[listing.id];
-  const [interval, setChartInterval] = useState<Interval>("1m");
+  // 처음에는 일봉: 1분봉은 모의 시세의 잔 흔들림이 커 보여 처음 온 사람이 놀라기 쉽다
+  const [interval, setChartInterval] = useState<Interval>("day");
   const [prefs, setPrefs] = useChartPrefs();
   const { kind, indicators } = prefs;
   const [expanded, setExpanded] = useState(false);

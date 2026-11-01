@@ -114,7 +114,7 @@ function AccountSettings() {
           </button>
         </div>
         {photoMsg && (
-          <p role="status" className={`mt-3 text-sm ${photoMsg.ok ? "text-muted" : "text-red-600"}`}>
+          <p role="status" className={`mt-3 text-sm ${photoMsg.ok ? "text-muted" : "text-danger"}`}>
             {photoMsg.text}
           </p>
         )}
@@ -272,7 +272,7 @@ function DeleteAccount() {
         거래 기록·흥행 예측 선택과, 다른 사람 글에 단 댓글은 남아요. Google 계정은 지우기 전에 본인 확인 창이 한 번 떠요.
       </p>
       {error && (
-        <p role="alert" className="mt-2 text-sm text-red-600">
+        <p role="alert" className="mt-2 text-sm text-danger">
           {error}
         </p>
       )}
@@ -280,7 +280,7 @@ function DeleteAccount() {
         type="button"
         onClick={onDelete}
         disabled={busy}
-        className="mt-3 h-10 rounded-lg border border-red-600/40 px-4 text-sm font-semibold text-red-600 hover:bg-red-600/10 disabled:opacity-40"
+        className="mt-3 h-10 rounded-lg border border-red-600/40 px-4 text-sm font-semibold text-danger hover:bg-red-600/10 disabled:opacity-40"
       >
         {busy ? "지우는 중…" : "계정 삭제"}
       </button>
@@ -443,7 +443,7 @@ function NicknameField({ name }: { name: string }) {
           취소
         </button>
       </div>
-      <p className={`mt-1 text-xs ${error ? "text-red-600" : "text-muted"}`} role={error ? "alert" : undefined}>
+      <p className={`mt-1 text-xs ${error ? "text-danger" : "text-muted"}`} role={error ? "alert" : undefined}>
         {error ?? `${text.trim().length}/${NICKNAME_MAX}자 · 피드와 관객 토론에 이 별명으로 표시돼요`}
       </p>
     </div>

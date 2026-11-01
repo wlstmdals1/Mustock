@@ -93,20 +93,20 @@ export function PriceAlertButton({ id }: { id: string }) {
                 key={p}
                 type="button"
                 onClick={() => setText(groupDigits(roundToStep(price * (1 + p / 100))))}
-                className={`rounded-md bg-foreground/[0.05] py-1.5 font-medium ${p > 0 ? "text-red-600" : "text-blue-600"}`}
+                className={`rounded-md bg-foreground/[0.05] py-1.5 font-medium ${p > 0 ? "text-up" : "text-down"}`}
               >
                 {p > 0 ? "+" : ""}
                 {p}%
               </button>
             ))}
           </div>
-          {msg && <p className={`mt-2 text-xs ${msg.ok ? "text-green-600" : "text-red-600"}`}>{msg.text}</p>}
+          {msg && <p className={`mt-2 text-xs ${msg.ok ? "text-green-600" : "text-danger"}`}>{msg.text}</p>}
 
           {waiting.length > 0 && (
             <ul className="mt-3 divide-y divide-foreground/5 border-t border-foreground/10 pt-1">
               {waiting.map((a) => (
                 <li key={a.id} className="flex items-center gap-2 py-1.5">
-                  <span className={`text-xs font-semibold ${a.when === "above" ? "text-red-600" : "text-blue-600"}`}>{a.when === "above" ? "이상" : "이하"}</span>
+                  <span className={`text-xs font-semibold ${a.when === "above" ? "text-up" : "text-down"}`}>{a.when === "above" ? "이상" : "이하"}</span>
                   <span className="flex-1 tabular-nums">{won(a.price)}</span>
                   <button type="button" onClick={() => removePriceAlert(a.id)} aria-label="알림 지우기" className="text-muted hover:text-foreground">
                     <X className="h-4 w-4" />

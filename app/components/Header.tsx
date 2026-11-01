@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { BookOpen, Headset, Megaphone, Search, ShieldCheck } from "lucide-react";
+import { BookOpen, Headset, Megaphone, Search, ShieldCheck, X } from "lucide-react";
 import { Logo } from "./Logo";
 import { AlertBell } from "./AlertBell";
 import { useAuth } from "@/app/lib/auth-context";
@@ -14,6 +14,7 @@ import { CATEGORY_COLOR } from "@/app/lib/data";
 import { pct } from "@/app/lib/format";
 import { useKstToday } from "@/app/lib/today";
 import { ThemeToggle } from "@/app/theme-toggle";
+import { signClass } from "./ChangeBadge";
 
 const NAV = [
   { href: "/", label: "홈" },
@@ -34,6 +35,13 @@ export function Header() {
   const { ready: ledgerReady, checkin } = useMarket();
   const today = useKstToday();
   const checkinDue = Boolean(user) && ledgerReady && checkin?.last !== today;
+  // 좁은 헤더에서 펼친 검색창 (다른 화면으로 가면 닫는다)
+  const [searching, setSearching] = useState(false);
+  const [searchedAt, setSearchedAt] = useState(pathname);
+  if (searchedAt !== pathname) {
+    setSearchedAt(pathname);
+    setSearching(false);
+  }
 
   return (
     <header className="@container sticky top-0 z-20 border-b border-foreground/10 bg-background/80 backdrop-blur">
@@ -46,8 +54,9 @@ export function Header() {
           뮤즈증권
         </Link>
         {/* 한글이 줄 상자 안에서 살짝 위에 그려져서, 제목과 같은 높이(헤더 가운데)로 조금 내린다 */}
-        {/* 폰에서는 메뉴가 화면보다 길어 옆으로 밀어서 본다 (넘친 메뉴가 페이지 전체를 가로로 늘리지 않게) */}
-        <nav className="order-last -mx-4 flex h-10 w-[calc(100%+2rem)] translate-y-[0.05em] items-center gap-5 overflow-x-auto whitespace-nowrap px-4 text-sm [scrollbar-width:none] @3xl:order-none @3xl:mx-0 @3xl:h-auto @3xl:w-auto @3xl:gap-6 @3xl:overflow-visible @3xl:px-0 @3xl:text-[15px]">
+        {/* 폰에서는 메뉴가 화면보다 길어 옆으로 밀어서 본다 (넘친 메뉴가 페이지 전체를 가로로 늘리지 않게).
+            오른쪽 끝을 흐리게 해서 메뉴가 더 있다는 걸 보여 준다 */}
+        <nav className="order-last -mx-4 flex h-10 w-[calc(100%+2rem)] translate-y-[0.05em] items-center gap-5 overflow-x-auto whitespace-nowrap px-4 text-sm [mask-image:linear-gradient(to_right,#000_calc(100%-2.5rem),transparent)] [scrollbar-width:none] @3xl:order-none @3xl:mx-0 @3xl:h-auto @3xl:w-auto @3xl:gap-6 @3xl:overflow-visible @3xl:px-0 @3xl:text-[15px] @3xl:[mask-image:none]">
           {NAV.map((n) => {
             const active = n.href === "/" ? pathname === "/" : pathname.startsWith(n.href);
             return (
@@ -71,6 +80,16 @@ export function Header() {
           <div className="hidden @6xl:block">
             <HeaderSearch />
           </div>
+          {/* 좁은 헤더(폰·태블릿): 긴 검색창 대신 버튼 — 누르면 헤더 아래에 검색창을 펼친다 */}
+          <button
+            type="button"
+            onClick={() => setSearching((v) => !v)}
+            aria-label={searching ? "검색 닫기" : "작품 검색"}
+            aria-expanded={searching}
+            className="flex h-8 w-8 items-center justify-center rounded-full border border-foreground/10 text-muted hover:bg-accent/10 hover:text-foreground @6xl:hidden"
+          >
+            {searching ? <X className="h-4 w-4" /> : <Search className="h-4 w-4" />}
+          </button>
           {/* 공지사항: 마지막으로 본 뒤 새 공지가 올라오면 빨간 점 */}
           <Link
             href="/notices"
@@ -141,13 +160,19 @@ export function Header() {
             </Link>
           )}
         </div>
+        {searching && (
+          <div className="order-last w-full pb-3 @6xl:hidden">
+            <HeaderSearch wide onDone={() => setSearching(false)} />
+          </div>
+        )}
       </div>
     </header>
   );
 }
 
 // 작품명·배우·감독·제작사로 검색: 항목을 고르면 작품 상세, Enter 는 전체 결과(작품 둘러보기)
-function HeaderSearch() {
+// wide: 좁은 헤더에서 펼친 검색창 (폭 가득, 열리자마자 입력, 글자 16px 이라 iOS 가 화면을 확대하지 않는다)
+function HeaderSearch({ wide = false, onDone }: { wide?: boolean; onDone?: () => void }) {
   const router = useRouter();
   const { listings, lives } = useMarket();
   const [q, setQ] = useState("");
@@ -161,12 +186,17 @@ function HeaderSearch() {
   function go(path: string) {
     setOpen(false);
     setQ("");
+    onDone?.();
     router.push(path);
   }
 
   return (
     <div className="relative">
-      <label className="flex h-10 w-[340px] items-center gap-2 rounded-full bg-foreground/[0.06] px-4 text-sm focus-within:ring-2 focus-within:ring-foreground/15">
+      <label
+        className={`flex h-10 items-center gap-2 rounded-full bg-foreground/[0.06] px-4 focus-within:ring-2 focus-within:ring-foreground/15 ${
+          wide ? "w-full text-base" : "w-[340px] text-sm"
+        }`}
+      >
         <Search className="h-4 w-4 shrink-0 text-muted" />
         <input
           value={q}
@@ -178,8 +208,13 @@ function HeaderSearch() {
           onBlur={() => setOpen(false)}
           onKeyDown={(e) => {
             if (e.key === "Enter" && q.trim()) go(`/explore?q=${encodeURIComponent(q.trim())}`);
-            if (e.key === "Escape") setOpen(false);
+            // Esc: 결과 목록이 열려 있으면 목록을, 아니면 펼친 검색창을 닫는다
+            if (e.key === "Escape") {
+              if (open && q.trim()) setOpen(false);
+              else onDone?.();
+            }
           }}
+          autoFocus={wide}
           placeholder="작품명이나 배우, 감독을 검색하세요"
           aria-label="작품 검색"
           className="w-full bg-transparent outline-none placeholder:text-muted"
@@ -218,7 +253,7 @@ function HeaderSearch() {
                     </span>
                     <span
                       className={`shrink-0 text-xs font-medium tabular-nums ${
-                        rate >= 0 ? "text-red-600" : "text-blue-600"
+                        signClass(rate)
                       }`}
                     >
                       {pct(rate)}

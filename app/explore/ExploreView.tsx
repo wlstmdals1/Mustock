@@ -40,7 +40,7 @@ import {
 } from "@/app/lib/explore";
 import { compactWon, people, pct, won } from "@/app/lib/format";
 import { TERMS } from "@/app/lib/terms";
-import { ChangeBadge } from "@/app/components/ChangeBadge";
+import { ChangeBadge, signClass } from "@/app/components/ChangeBadge";
 import { FilterMenu } from "@/app/components/FilterMenu";
 import { PosterThumb } from "@/app/components/PosterThumb";
 import { Sparkline } from "@/app/components/Sparkline";
@@ -157,7 +157,7 @@ export function ExploreView() {
           </span>
           <span>
             <Term k="index" />{" "}
-            <span className={`font-semibold tabular-nums ${avg >= 0 ? "text-red-600" : "text-blue-600"}`}>
+            <span className={`font-semibold tabular-nums ${signClass(avg)}`}>
               {pct(avg)}
             </span>
           </span>
@@ -204,7 +204,7 @@ export function ExploreView() {
                 {members.length > 0 && (
                   <>
                     {" · "}
-                    <span className={on ? "" : rate >= 0 ? "text-red-600" : "text-blue-600"}>
+                    <span className={on ? "" : signClass(rate)}>
                       평균 {pct(rate)}
                     </span>
                   </>
@@ -219,11 +219,11 @@ export function ExploreView() {
       </p>
 
       {/* 표 옆 TOP 10 은 본문이 넉넉할 때만 (좁으면 표 아래로) */}
-      <div className="mt-6 grid gap-6 @page-split:grid-cols-[minmax(0,1fr)_320px]">
+      <div className="mt-6 grid grid-cols-1 gap-6 @page-split:grid-cols-[minmax(0,1fr)_320px]">
         <section className="min-w-0">
           {/* 검색 + 상세 필터 */}
           <div className="flex flex-wrap items-center gap-2">
-            <label className="flex h-9 w-48 items-center gap-2 rounded-full bg-foreground/[0.06] px-3.5 text-sm">
+            <label className="flex h-9 w-48 items-center gap-2 rounded-full bg-foreground/[0.06] px-3.5 text-base sm:text-sm">
               <Search className="h-4 w-4 shrink-0 text-muted" />
               <input
                 value={q}

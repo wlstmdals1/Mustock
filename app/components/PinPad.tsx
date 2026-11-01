@@ -104,7 +104,7 @@ export function PinPad({
         ))}
       </div>
 
-      <p className="h-5 text-sm text-red-600" aria-live="polite">
+      <p className="h-5 text-sm text-danger" aria-live="polite">
         {error ?? ""}
       </p>
 

@@ -365,10 +365,13 @@ export function MarketProvider({ children }: { children: ReactNode }) {
       appliedNoticesRef.current = new Set(noticesRef.current.map((n) => n.id));
       appliedAtRef.current = now;
       listingsRef.current = adjusted;
+      livesRef.current = lives;
+      // 목록과 시세는 한 번에 바꾼다 (시세만 낮은 우선순위로 미루면 '새 목록 + 옛 시세'인 화면이 한순간 그려져
+      // 작품 화면이 '찾을 수 없어요', 홈 순위표가 빈 화면으로 깜빡인다). 한 시간에 한 번이라 미룰 필요도 없다
       setListings(adjusted);
-      commitLives(lives);
+      setLives(lives);
     },
-    [commitLives, simInputs]
+    [simInputs]
   );
 
   // 공시·회원 거래가 막 들어왔을 때: 다음 틱을 기다리지 않고 지금 가치를 다시 계산한다
@@ -465,7 +468,8 @@ export function MarketProvider({ children }: { children: ReactNode }) {
         };
         if (!alive || !json.listings?.length) return;
         rawListingsRef.current = json.listings;
-        applyListings(json.listings);
+        // 시세 계산이 끝난 뒤에 '받음'으로 (먼저 표시하면 계산하는 동안 받은 작품을 아직 없는 작품으로 본다)
+        await applyListings(json.listings);
         setLive(Boolean(json.live));
       } catch {
       } finally {

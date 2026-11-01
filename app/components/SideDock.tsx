@@ -21,7 +21,7 @@ const TABS: { key: DockTab; label: string; icon: typeof Wallet }[] = [
   { key: "live", label: "실시간", icon: Activity },
 ];
 
-const toneOf = (v: number) => (v > 0 ? "text-red-600" : v < 0 ? "text-blue-600" : "text-muted");
+const toneOf = (v: number) => (v > 0 ? "text-up" : v < 0 ? "text-down" : "text-muted");
 
 // ── 펼침 상태 (브라우저에 기억: 페이지를 옮기거나 새로 열어도 그대로) ──
 

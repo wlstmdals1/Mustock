@@ -36,10 +36,11 @@ export const RATING_LABEL: Record<Rating, string> = {
   "19세": "청소년 관람불가",
 };
 
+// 등급 동그라미 배경 (흰 11px 글자가 4.5:1 을 넘도록 등급 색 계열에서 진한 쪽)
 export const RATING_COLOR: Record<Rating, string> = {
-  전체: "#16a34a",
+  전체: "#15803d",
   "12세": "#2563eb",
-  "15세": "#d97706",
+  "15세": "#b45309",
   "19세": "#dc2626",
 };
 

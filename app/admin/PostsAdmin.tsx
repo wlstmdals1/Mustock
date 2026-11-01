@@ -113,7 +113,7 @@ export function PostsAdmin() {
       </div>
 
       {error && (
-        <p role="alert" className="m-3 rounded-lg bg-red-600/10 px-3 py-2 text-sm text-red-600">
+        <p role="alert" className="m-3 rounded-lg bg-red-600/10 px-3 py-2 text-sm text-danger">
           {error}
         </p>
       )}
@@ -162,7 +162,7 @@ export function PostsAdmin() {
                     <>
                       <span className="font-medium text-foreground">{titleOf(p.listingId)}</span>
                       {p.stance && (
-                        <span className={p.stance === "up" ? "text-red-600" : "text-blue-600"}>
+                        <span className={p.stance === "up" ? "text-up" : "text-down"}>
                           {p.stance === "up" ? "▲ 상승 예상" : "▼ 하락 예상"}
                         </span>
                       )}
@@ -224,7 +224,7 @@ function Item({
           onClick={onDelete}
           title="삭제"
           aria-label="삭제"
-          className="rounded-md p-1.5 text-muted hover:bg-red-600/10 hover:text-red-600"
+          className="rounded-md p-1.5 text-muted hover:bg-red-600/10 hover:text-danger"
         >
           <Trash2 className="h-4 w-4" />
         </button>

@@ -121,7 +121,7 @@ export function OrderBook({ listing, controls }: { listing: Listing; controls?: 
   const totalBid = bids.reduce((s, b) => s + b.qty, 0);
   const pressure = buyPressure(live.history);
   const rateOf = (p: number) => ((p - live.prevClose) / live.prevClose) * 100;
-  const tone = (p: number) => (p > live.prevClose ? "text-red-600" : p < live.prevClose ? "text-blue-600" : "");
+  const tone = (p: number) => (p > live.prevClose ? "text-up" : p < live.prevClose ? "text-down" : "");
 
   return (
     <section className="group/panel flex flex-col rounded-2xl border border-foreground/10 @page-xl:h-full">
@@ -142,7 +142,7 @@ export function OrderBook({ listing, controls }: { listing: Listing; controls?: 
         {controls}
         <span className="ml-auto whitespace-nowrap py-1 pr-2 text-xs text-muted">
           체결강도{" "}
-          <span className={`font-semibold tabular-nums ${pressure >= 100 ? "text-red-600" : "text-blue-600"}`}>
+          <span className={`font-semibold tabular-nums ${pressure >= 100 ? "text-up" : "text-down"}`}>
             {pressure.toFixed(1)}%
           </span>
         </span>
@@ -173,9 +173,9 @@ export function OrderBook({ listing, controls }: { listing: Listing; controls?: 
             ))}
           </ul>
           <div className="grid grid-cols-[1fr_auto_1fr] items-center border-t border-foreground/10 px-3 py-2 text-xs tabular-nums">
-            <span className="text-blue-600">{groupDigits(totalAsk)}</span>
+            <span className="text-down">{groupDigits(totalAsk)}</span>
             <span className="text-muted">총 잔량</span>
-            <span className="text-right text-red-600">{groupDigits(totalBid)}</span>
+            <span className="text-right text-up">{groupDigits(totalBid)}</span>
           </div>
           <p className="px-3 pb-3 text-[11px] text-muted">
             호가를 누르면 주문의 ‘가격 지정’에 그 가격이 들어가요. 모의 호가예요.
@@ -233,7 +233,7 @@ function BookRow({
         {/* 가격 */}
         <span className={`min-w-[96px] text-center tabular-nums ${tone}`}>
           <span className="font-semibold">{m.num(level.price)}</span>
-          <span className="ml-1 text-[10px] opacity-80">
+          <span className="ml-1 text-[11px]">
             {rate > 0 ? "+" : ""}
             {rate.toFixed(2)}%
           </span>
@@ -273,7 +273,7 @@ function Trades({ live }: { live: Live }) {
       </div>
       <ul className="text-sm tabular-nums">
         {rows.map((r, i) => {
-          const color = r.dir > 0 ? "text-red-600" : r.dir < 0 ? "text-blue-600" : "";
+          const color = r.dir > 0 ? "text-up" : r.dir < 0 ? "text-down" : "";
           return (
             <li key={`${r.at}-${i}`} className="grid grid-cols-3 py-1">
               <span className="text-xs text-muted">

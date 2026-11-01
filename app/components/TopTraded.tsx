@@ -29,6 +29,12 @@ export function TopTraded({ limit = 10 }: { limit?: number }) {
   );
 
   const [prev, setPrev] = useState<Ranks>(() => toRanks(ranked.map((l) => l.id)));
+  // 작품 목록이 바뀌면(샘플 → 실제 작품) 그 순위부터 비교한다. 안 그러면 처음 30초 동안 모든 줄이 NEW 로 나온다
+  const [seenListings, setSeenListings] = useState(listings);
+  if (seenListings !== listings) {
+    setSeenListings(listings);
+    setPrev(toRanks(ranked.map((l) => l.id)));
+  }
   const latest = useRef<string[]>([]);
   useEffect(() => {
     latest.current = ranked.map((l) => l.id);
@@ -95,7 +101,7 @@ function toRanks(ids: string[]): Ranks {
 function RankMove({ before, now }: { before?: number; now: number }) {
   if (before === undefined) return <span className="text-amber-500">NEW</span>;
   const d = before - now;
-  if (d > 0) return <span className="text-red-600">▲{d}</span>;
-  if (d < 0) return <span className="text-blue-600">▼{-d}</span>;
+  if (d > 0) return <span className="text-up">▲{d}</span>;
+  if (d < 0) return <span className="text-down">▼{-d}</span>;
   return <span className="text-muted">–</span>;
 }

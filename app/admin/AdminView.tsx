@@ -285,7 +285,7 @@ function Dashboard() {
       </div>
 
       {error && (
-        <p role="alert" className="rounded-lg border border-red-600/30 bg-red-600/10 px-3 py-2 text-sm text-red-600">
+        <p role="alert" className="rounded-lg border border-red-600/30 bg-red-600/10 px-3 py-2 text-sm text-danger">
           {error}
         </p>
       )}
@@ -299,7 +299,7 @@ function Dashboard() {
         <Stat
           label="평균 수익률"
           value={pct(stats.avgRet)}
-          tone={stats.avgRet > 0 ? "text-red-600" : stats.avgRet < 0 ? "text-blue-600" : ""}
+          tone={stats.avgRet > 0 ? "text-up" : stats.avgRet < 0 ? "text-down" : ""}
           sub="주문해 본 회원 기준"
         />
       </section>
@@ -359,7 +359,7 @@ function Dashboard() {
                   type="button"
                   onClick={deleteChecked}
                   disabled={bulkBusy}
-                  className="ml-auto rounded-md border border-red-600/40 px-2.5 py-1 font-semibold text-red-600 hover:bg-red-600/10 disabled:opacity-40"
+                  className="ml-auto rounded-md border border-red-600/40 px-2.5 py-1 font-semibold text-danger hover:bg-red-600/10 disabled:opacity-40"
                 >
                   선택 삭제
                 </button>
@@ -436,7 +436,7 @@ function Dashboard() {
                         <span className="truncate font-semibold">{r.name}</span>
                         <ProviderBadge provider={r.provider} />
                         {flagOf(r) && (
-                          <span title={flagOf(r)} className="shrink-0 rounded-full bg-red-600/10 px-1.5 py-0.5 text-[10px] font-semibold text-red-600">
+                          <span title={flagOf(r)} className="shrink-0 rounded-full bg-red-600/10 px-1.5 py-0.5 text-[10px] font-semibold text-danger">
                             랭킹 의심
                           </span>
                         )}
@@ -447,7 +447,7 @@ function Dashboard() {
                       {r.email && <div className="truncate text-xs text-muted">{r.email}</div>}
                     </td>
                     <td>{compactWon(r.total)}</td>
-                    <td className={r.ret > 0 ? "text-red-600" : r.ret < 0 ? "text-blue-600" : ""}>{pct(r.ret)}</td>
+                    <td className={r.ret > 0 ? "text-up" : r.ret < 0 ? "text-down" : ""}>{pct(r.ret)}</td>
                     <td>{r.holdingCount}종목</td>
                     <td>{r.orderCount}건</td>
                     <td className="text-muted">{ago(r.lastSeenAt, now)}</td>
@@ -595,7 +595,7 @@ function MemberDetail({
         <dt className="text-muted">총자산</dt>
         <dd className="text-right font-bold">{won(row.total)}</dd>
         <dt className="text-muted">수익률</dt>
-        <dd className={`text-right font-semibold ${row.ret > 0 ? "text-red-600" : row.ret < 0 ? "text-blue-600" : ""}`}>
+        <dd className={`text-right font-semibold ${row.ret > 0 ? "text-up" : row.ret < 0 ? "text-down" : ""}`}>
           {pct(row.ret)}
         </dd>
         <dt className="text-muted">투자 가능 금액</dt>
@@ -631,7 +631,7 @@ function MemberDetail({
                   </span>
                   <span className="shrink-0 text-right">
                     <span className="block">{won(price * h.qty)}</span>
-                    <span className={`text-xs ${pl > 0 ? "text-red-600" : pl < 0 ? "text-blue-600" : "text-muted"}`}>
+                    <span className={`text-xs ${pl > 0 ? "text-up" : pl < 0 ? "text-down" : "text-muted"}`}>
                       {pl > 0 ? "+" : ""}
                       {won(pl)}
                     </span>
@@ -653,7 +653,7 @@ function MemberDetail({
             {ledger.orders.slice(0, 30).map((o) => (
               <li key={o.id} className="flex items-center justify-between gap-2 py-1.5">
                 <span className="min-w-0 truncate">
-                  <span className={o.side === "buy" ? "text-red-600" : "text-blue-600"}>{SIDE_LABEL[o.side]}</span>{" "}
+                  <span className={o.side === "buy" ? "text-up" : "text-down"}>{SIDE_LABEL[o.side]}</span>{" "}
                   {titleOf(o.listingId)} · {TYPE_LABEL[o.type]} {o.qty}주
                 </span>
                 <span className="shrink-0 text-muted">
@@ -676,14 +676,14 @@ function MemberDetail({
         ) : (
           <p className="text-muted">{banned ? "랭킹 참여가 막혀 있어요." : "랭킹에 참여하지 않았어요."}</p>
         )}
-        {flag && <p className="rounded-lg bg-red-600/10 px-3 py-2 text-red-600">의심: {flag}</p>}
+        {flag && <p className="rounded-lg bg-red-600/10 px-3 py-2 text-danger">의심: {flag}</p>}
         <div className="flex gap-2">
           {!banned && (
             <button
               type="button"
               onClick={onBan}
               disabled={busy}
-              className="h-9 flex-1 rounded-lg border border-red-600/40 font-semibold text-red-600 hover:bg-red-600/10 disabled:opacity-40"
+              className="h-9 flex-1 rounded-lg border border-red-600/40 font-semibold text-danger hover:bg-red-600/10 disabled:opacity-40"
             >
               랭킹에서 빼고 막기
             </button>
@@ -740,7 +740,7 @@ function MemberDetail({
           type="button"
           onClick={onReset}
           disabled={busy}
-          className="mt-2 h-9 rounded-lg border border-red-600/40 text-sm font-semibold text-red-600 hover:bg-red-600/10 disabled:opacity-40"
+          className="mt-2 h-9 rounded-lg border border-red-600/40 text-sm font-semibold text-danger hover:bg-red-600/10 disabled:opacity-40"
         >
           포트폴리오 초기화
         </button>
@@ -756,7 +756,7 @@ function MemberDetail({
           </button>
         )}
         {msg && (
-          <p role="status" className={`text-sm ${msg.ok ? "text-muted" : "text-red-600"}`}>
+          <p role="status" className={`text-sm ${msg.ok ? "text-muted" : "text-danger"}`}>
             {msg.text}
           </p>
         )}

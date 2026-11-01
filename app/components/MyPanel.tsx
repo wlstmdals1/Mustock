@@ -20,7 +20,7 @@ const ORDER_TABS: { key: OrderTab; label: string }[] = [
   { key: "stop", label: "조건주문" },
 ];
 
-const toneOf = (v: number) => (v > 0 ? "text-red-600" : v < 0 ? "text-blue-600" : "");
+const toneOf = (v: number) => (v > 0 ? "text-up" : v < 0 ? "text-down" : "");
 
 // 내 보유 주식 창
 export function HoldingsPanel({ id, controls }: { id: string; controls?: ReactNode }) {
@@ -245,7 +245,7 @@ function HistoryRow({ o, title, today, onCancel }: { o: Order; title?: string; t
   return (
     <li className="flex items-center gap-2 py-2 text-sm">
       <span
-        className={`shrink-0 rounded px-1.5 py-0.5 text-[11px] font-bold ${buy ? "bg-red-600/10 text-red-600" : "bg-blue-600/10 text-blue-600"}`}
+        className={`shrink-0 rounded px-1.5 py-0.5 text-[11px] font-bold ${buy ? "bg-red-600/10 text-up" : "bg-blue-600/10 text-down"}`}
       >
         {buy ? "투자" : "회수"}
       </span>

@@ -70,7 +70,7 @@ function indexSeries(members: Listing[], lives: Record<string, Live>, points = 4
 // ── 포맷 ───────────────────────────────────────────────
 
 const toneClass = (v: number) =>
-  v > 0 ? "text-red-600" : v < 0 ? "text-blue-600" : "text-muted";
+  v > 0 ? "text-up" : v < 0 ? "text-down" : "text-muted";
 
 const pctText = (v: number) => `${v > 0 ? "+" : ""}${v.toFixed(2)}%`;
 
@@ -91,7 +91,7 @@ function revenueText(eok: number | undefined): string {
 
 export default function MovieDashboard() {
   const router = useRouter();
-  const { listings, lives } = useMarket();
+  const { listings, lives, listingsLoaded } = useMarket();
   const [tab, setTab] = useState<Tab>("전체");
   const [sort, setSort] = useState<SortKey>("volume");
 
@@ -114,6 +114,8 @@ export default function MovieDashboard() {
     });
   }, [tradable, tab, sort, lives]);
 
+  // 실제 작품을 받기 전에는 샘플 작품을 가격처럼 보여 주지 않고 자리만 잡아 둔다 (곧 다른 목록으로 바뀌어 헷갈린다)
+  if (!listingsLoaded) return <DashboardSkeleton />;
   if (tradable.length === 0) return null;
 
   return (
@@ -290,6 +292,32 @@ function ColHead({ main, sub, wide = false }: { main: string; sub?: string; wide
   );
 }
 
+// 지수 카드 4개 + 순위표 몇 줄 크기의 빈 자리 (받은 뒤에 화면이 덜 밀리게 실제 배치와 같은 틀)
+function DashboardSkeleton() {
+  return (
+    <div className="mx-auto w-full max-w-[1600px] px-4 py-6 sm:px-8" aria-busy>
+      <span className="sr-only">작품 시세를 불러오는 중이에요</span>
+      <div aria-hidden className="animate-pulse motion-reduce:animate-none">
+        <div className="grid grid-cols-2 gap-3 @page-xl:grid-cols-4">
+          {[0, 1, 2, 3].map((i) => (
+            <div key={i} className="h-[88px] rounded-2xl bg-foreground/[0.04]" />
+          ))}
+        </div>
+        <div className="mt-6 flex flex-col gap-4 rounded-2xl border border-foreground/10 p-4 @3xl:p-6">
+          <div className="h-6 w-40 rounded bg-foreground/[0.08]" />
+          {[0, 1, 2, 3, 4, 5].map((i) => (
+            <div key={i} className="flex items-center gap-3">
+              <div className="h-12 w-9 shrink-0 rounded-md bg-foreground/[0.06]" />
+              <div className="h-4 flex-1 rounded bg-foreground/[0.06]" />
+              <div className="h-4 w-20 rounded bg-foreground/[0.06]" />
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
 function IndexCard({
   name,
   members,
@@ -304,7 +332,7 @@ function IndexCard({
   const change = value !== undefined ? (value / 1000 - 1) * 100 : 0;
   const color = change >= 0 ? UP : DOWN;
   return (
-    <div className="flex items-center justify-between rounded-2xl bg-foreground/[0.04] px-5 py-4">
+    <div className="flex items-end justify-between rounded-2xl bg-foreground/[0.04] px-5 py-4">
       <div>
         <div className="text-sm text-muted">{name}</div>
         <div className="mt-1 flex items-baseline gap-2">

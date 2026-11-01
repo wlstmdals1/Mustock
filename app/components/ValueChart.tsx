@@ -145,7 +145,7 @@ function InfoBar({
   hovering: boolean;
 }) {
   const change = prev ? ((p.close - prev.close) / prev.close) * 100 : undefined;
-  const tone = change === undefined || change === 0 ? "text-muted" : change > 0 ? "text-red-600" : "text-blue-600";
+  const tone = change === undefined || change === 0 ? "text-muted" : change > 0 ? "text-up" : "text-down";
   const item = (k: string, v: string, color?: string) => (
     <span key={k} className="flex items-center gap-1 whitespace-nowrap">
       {color && <span className="h-0.5 w-2.5 rounded-full" style={{ backgroundColor: color }} />}
@@ -653,7 +653,7 @@ function ZoomButton({
       disabled={disabled}
       aria-label={label}
       title={label}
-      className="flex h-6 w-6 items-center justify-center rounded-md border border-foreground/10 bg-background/80 text-muted hover:text-foreground disabled:opacity-30"
+      className="flex h-8 w-8 items-center justify-center rounded-md border border-foreground/10 bg-background/80 text-muted hover:text-foreground disabled:opacity-30"
     >
       {children}
     </button>

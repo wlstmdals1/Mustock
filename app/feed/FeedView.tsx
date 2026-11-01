@@ -28,7 +28,7 @@ import {
 } from "@/app/lib/social";
 
 const noSubscribe = () => () => {};
-const toneOf = (v: number) => (v > 0 ? "text-red-600" : v < 0 ? "text-blue-600" : "text-muted");
+const toneOf = (v: number) => (v > 0 ? "text-up" : v < 0 ? "text-down" : "text-muted");
 
 type Tab = "all" | "holdings" | "mine";
 const TABS: { key: Tab; label: string }[] = [
@@ -342,7 +342,7 @@ function Composer({ onPosted }: { onPosted: () => void }) {
             </div>
           )}
 
-          {error && <p className="mt-2 text-xs text-red-600">{error}</p>}
+          {error && <p className="mt-2 text-xs text-danger">{error}</p>}
 
           <div className="relative mt-3 flex items-center gap-1 border-t border-foreground/10 pt-3">
             <input ref={fileRef} type="file" accept="image/*" hidden onChange={(e) => pickImage(e.target.files?.[0])} />
@@ -428,7 +428,7 @@ function TagPicker({ selected, onToggle, onClose }: { selected: string[]; onTogg
               >
                 <span className="h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: CATEGORY_COLOR[l.category] }} />
                 <span className="truncate">{l.title}</span>
-                {on && <span className="ml-auto text-xs font-semibold text-red-600">✓</span>}
+                {on && <span className="ml-auto text-xs font-semibold text-up">✓</span>}
               </button>
             </li>
           );
@@ -600,7 +600,7 @@ function PostItem({
               onClick={onDelete}
               aria-label="글 삭제"
               title={post.uid === user?.id ? "글 삭제" : "글 삭제 (관리자)"}
-              className="ml-auto rounded-full p-1 text-muted hover:bg-red-600/10 hover:text-red-600"
+              className="ml-auto rounded-full p-1 text-muted hover:bg-red-600/10 hover:text-danger"
             >
               <Trash2 className="h-4 w-4" />
             </button>
@@ -655,7 +655,7 @@ function PostItem({
             <MessageCircle className="h-4 w-4" />
             <span className="tabular-nums">{replyTotal}</span>
           </ActionButton>
-          <ActionButton onClick={onLike} label={liked ? "좋아요 취소" : "좋아요"} active={liked} activeClass="text-red-600">
+          <ActionButton onClick={onLike} label={liked ? "좋아요 취소" : "좋아요"} active={liked} activeClass="text-up">
             <Heart className={`h-4 w-4 ${liked ? "fill-current" : ""}`} />
             <span className="tabular-nums">{likeTotal}</span>
           </ActionButton>
@@ -670,7 +670,7 @@ function PostItem({
             {!shared && post.replyCount > 0 && replies.length === 0 && (
               <p className="pb-2 text-xs text-muted">다른 투자자 댓글 {post.replyCount}개는 모의 수치예요.</p>
             )}
-            {replyError && <p className="pb-2 text-xs text-red-600">{replyError}</p>}
+            {replyError && <p className="pb-2 text-xs text-danger">{replyError}</p>}
             {shownReplies.length > 0 && (
               <ul className="mb-2 flex flex-col gap-2">
                 {shownReplies.map((r) => (
@@ -687,7 +687,7 @@ function PostItem({
                         onClick={() => removeReply(r)}
                         aria-label="댓글 삭제"
                         title={!shared || r.uid === user?.id ? "댓글 삭제" : "댓글 삭제 (관리자·글쓴이)"}
-                        className="self-start text-muted hover:text-red-600"
+                        className="self-start text-muted hover:text-danger"
                       >
                         <X className="h-3.5 w-3.5" />
                       </button>

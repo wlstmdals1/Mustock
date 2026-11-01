@@ -40,12 +40,24 @@ export function ListingShell({ children }: { children: React.ReactNode }) {
   }, [id, found]);
 
   if (!listing || !live) {
+    // '없음'은 작품 목록을 다 받았는데 이 작품이 없을 때만. 그 전에는 머리글 자리를 비워 두고 기다린다
+    const missing = listingsLoaded && !listing;
     return (
-      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-8">
+      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-8" aria-busy={!missing}>
         <BackLink />
-        <div className="mt-10 text-center text-muted">
-          {listingsLoaded ? "작품을 찾을 수 없어요. 종영됐을 수 있어요." : "불러오는 중…"}
-        </div>
+        {missing ? (
+          <div className="mt-10 text-center text-muted">작품을 찾을 수 없어요. 종영됐을 수 있어요.</div>
+        ) : (
+          <div className="mt-4 flex animate-pulse gap-4 motion-reduce:animate-none">
+            <span className="sr-only">작품 정보를 불러오는 중이에요</span>
+            <div aria-hidden className="h-20 w-14 shrink-0 rounded-lg bg-foreground/[0.08]" />
+            <div aria-hidden className="flex flex-1 flex-col gap-2.5 pt-1">
+              <div className="h-5 w-40 rounded bg-foreground/[0.08]" />
+              <div className="h-7 w-52 rounded bg-foreground/[0.08]" />
+              <div className="h-4 w-32 rounded bg-foreground/[0.06]" />
+            </div>
+          </div>
+        )}
       </main>
     );
   }
@@ -110,7 +122,7 @@ function ListingHeader({ listing, live, segment }: { listing: Listing; live: Liv
             href="/explore"
             aria-label="작품 둘러보기"
             title="작품 둘러보기"
-            className="-ml-1.5 -mt-px shrink-0 rounded-lg p-0.5 text-muted hover:bg-foreground/[0.06] hover:text-foreground"
+            className="-mb-1.5 -ml-3 -mr-1.5 -mt-[7px] shrink-0 rounded-lg p-2 text-muted hover:bg-foreground/[0.06] hover:text-foreground"
           >
             <ChevronLeft className="h-5 w-5" />
           </Link>
@@ -157,7 +169,7 @@ function ListingHeader({ listing, live, segment }: { listing: Listing; live: Liv
                         ? "박스오피스 10위 밖으로 밀려나 관객 수 기준에 못 미치면 상장 폐지돼요. 다시 10위 안에 들거나 실거래가 활발하면 상장이 유지돼요."
                         : "개봉 첫 주 안에 박스오피스 10위에 들지 못하면 상장 폐지돼요."
                   }
-                  className="flex items-center gap-1 rounded-full bg-red-600/10 px-2 py-0.5 text-xs font-bold text-red-600"
+                  className="flex items-center gap-1 rounded-full bg-red-600/10 px-2 py-0.5 text-xs font-bold text-up"
                 >
                   <TriangleAlert className="h-3.5 w-3.5" />
                   {listing.category === "영화" ? "흥행 부진 시 " : ""}상장 폐지 D-{listing.delistIn}
@@ -186,13 +198,18 @@ function ListingHeader({ listing, live, segment }: { listing: Listing; live: Liv
                   <span className={`text-sm font-medium tabular-nums ${changeClass(live.price, live.prevClose)}`}>
                     {m.signed(diff)} ({Math.abs(rate).toFixed(2)}%)
                   </span>
-                  {/* 오른쪽 지표 묶음이 숨는 좁은 본문(폰·태블릿)에서만 가격 줄에 */}
-                  <span className="flex items-baseline gap-x-1.5 whitespace-nowrap text-sm text-muted @min-[1000px]:hidden">
-                    · <Term k="volume" align="left" />
-                    <span className="font-medium tabular-nums text-foreground">{m.compact(live.volume)}</span>
-                    · 체결강도
-                    <span className={`font-medium tabular-nums ${pressure >= 100 ? "text-red-600" : "text-blue-600"}`}>
-                      {pressure.toFixed(2)}%
+                  {/* 오른쪽 지표 묶음이 숨는 좁은 본문(폰·태블릿)에서만 가격 줄에.
+                      이름과 값은 붙여 두고 두 쌍 사이에서는 줄을 바꿀 수 있게 (320px 폰에서 화면 밖으로 나가지 않게) */}
+                  <span className="contents text-sm text-muted @min-[1000px]:hidden">
+                    <span className="flex items-baseline gap-x-1.5 whitespace-nowrap">
+                      · <Term k="volume" align="left" />
+                      <span className="font-medium tabular-nums text-foreground">{m.compact(live.volume)}</span>
+                    </span>
+                    <span className="flex items-baseline gap-x-1.5 whitespace-nowrap">
+                      · 체결강도
+                      <span className={`font-medium tabular-nums ${pressure >= 100 ? "text-up" : "text-down"}`}>
+                        {pressure.toFixed(2)}%
+                      </span>
                     </span>
                   </span>
                 </>
@@ -274,7 +291,7 @@ function HeaderStats({ listing, live, m }: { listing: Listing; live: Live; m: Mo
         </span>
         <span className="text-right">{m.compact(live.volume)}</span>
         <span className="text-muted">체결강도</span>
-        <span className={`text-right ${pressure >= 100 ? "text-red-600" : "text-blue-600"}`}>{pressure.toFixed(2)}%</span>
+        <span className={`text-right ${pressure >= 100 ? "text-up" : "text-down"}`}>{pressure.toFixed(2)}%</span>
       </div>
     </div>
   );

@@ -90,7 +90,7 @@ export function SupportAdmin({ onFindListing }: { onFindListing: (title: string)
           </button>
         </div>
         {error && (
-          <p role="alert" className="m-3 rounded-lg bg-red-600/10 px-3 py-2 text-sm text-red-600">
+          <p role="alert" className="m-3 rounded-lg bg-red-600/10 px-3 py-2 text-sm text-danger">
             {error}
           </p>
         )}
@@ -255,13 +255,13 @@ function TicketDetail({
           disabled={busy}
           title="삭제"
           aria-label="삭제"
-          className="flex h-9 w-9 items-center justify-center rounded-lg border border-foreground/10 text-muted hover:bg-red-600/10 hover:text-red-600 disabled:opacity-40"
+          className="flex h-9 w-9 items-center justify-center rounded-lg border border-foreground/10 text-muted hover:bg-red-600/10 hover:text-danger disabled:opacity-40"
         >
           <Trash2 className="h-4 w-4" />
         </button>
       </div>
       {msg && (
-        <p role="status" className={`text-sm ${msg.ok ? "text-muted" : "text-red-600"}`}>
+        <p role="status" className={`text-sm ${msg.ok ? "text-muted" : "text-danger"}`}>
           {msg.text}
         </p>
       )}

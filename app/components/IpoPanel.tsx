@@ -155,7 +155,7 @@ export function IpoPanel({ id, controls }: { id: string; controls?: ReactNode })
         >
           {!user ? "로그인하고 청약하기" : mine ? `${groupDigits(qty)}주로 바꾸기` : `${groupDigits(qty)}주 청약하기`}
         </button>
-        {msg && <p className={`text-sm ${msg.ok ? "text-green-600" : "text-red-600"}`}>{msg.text}</p>}
+        {msg && <p className={`text-sm ${msg.ok ? "text-green-600" : "text-danger"}`}>{msg.text}</p>}
 
         <p className="text-[11px] leading-relaxed text-muted">
           {verb} 전날까지 청약할 수 있고, 청약금은 그동안 묶여 있어요. 상장일에 청약이 공모 물량보다 많으면 청약한 수량에 비례해 나눠

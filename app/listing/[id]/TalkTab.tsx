@@ -115,8 +115,8 @@ export function TalkTab({ listing }: { listing: Listing }) {
       {/* 의견 게이지 */}
       <div>
         <div className="flex justify-between text-sm font-semibold">
-          <span className="text-red-600">오를 것 같아요 {upPct}%</span>
-          <span className="text-blue-600">{100 - upPct}% 내릴 것 같아요</span>
+          <span className="text-up">오를 것 같아요 {upPct}%</span>
+          <span className="text-down">{100 - upPct}% 내릴 것 같아요</span>
         </div>
         <div className="mt-1.5 flex h-2 overflow-hidden rounded-full bg-blue-600/80">
           <div className="h-full bg-red-600/80 transition-[width]" style={{ width: `${upPct}%` }} />
@@ -175,7 +175,7 @@ export function TalkTab({ listing }: { listing: Listing }) {
       )}
 
       {error && (
-        <p role="alert" className="rounded-lg bg-red-600/10 px-3 py-2 text-sm text-red-600">
+        <p role="alert" className="rounded-lg bg-red-600/10 px-3 py-2 text-sm text-danger">
           {error}
         </p>
       )}
@@ -226,7 +226,7 @@ export function TalkTab({ listing }: { listing: Listing }) {
                   {p.holding > 0 ? `보유 ${p.holding}주` : "미보유"}
                 </span>
                 {p.stance && (
-                  <span className={p.stance === "up" ? "text-red-600" : "text-blue-600"}>
+                  <span className={p.stance === "up" ? "text-up" : "text-down"}>
                     {p.stance === "up" ? "▲ 상승 예상" : "▼ 하락 예상"}
                   </span>
                 )}
@@ -247,7 +247,7 @@ export function TalkTab({ listing }: { listing: Listing }) {
                   <button
                     type="button"
                     onClick={() => remove(p)}
-                    className="flex items-center gap-1 hover:text-red-600"
+                    className="flex items-center gap-1 hover:text-danger"
                   >
                     <Trash2 className="h-3.5 w-3.5" />
                     {p.uid === user?.id ? "삭제" : "삭제 (관리자)"}

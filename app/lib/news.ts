@@ -130,7 +130,7 @@ export function articleDate(d: Date): string {
 }
 
 export const IMPACT_CLASS: Record<Impact, string> = {
-  호재: "bg-red-600/10 text-red-600",
-  악재: "bg-blue-600/10 text-blue-600",
+  호재: "bg-red-600/10 text-up",
+  악재: "bg-blue-600/10 text-down",
   중립: "bg-foreground/10 text-muted",
 };

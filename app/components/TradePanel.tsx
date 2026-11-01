@@ -10,12 +10,13 @@ import { groupDigits, signed, won } from "@/app/lib/format";
 import { LIMIT_BAND, priceStep, roundToStep, type OrderType, type Side } from "@/app/lib/orders";
 import { TERMS } from "@/app/lib/terms";
 import { Term } from "./Term";
+import { signClass } from "./ChangeBadge";
 
 type Unit = "qty" | "amount";
 
 export const SIDE_STYLE: Record<Side, { text: string; bg: string; accent: string; label: string; verb: string }> = {
-  buy: { text: "text-red-600", bg: "bg-red-600", accent: "accent-red-600", label: TERMS.buy.label, verb: "투자" },
-  sell: { text: "text-blue-600", bg: "bg-blue-600", accent: "accent-blue-600", label: TERMS.sell.label, verb: "회수" },
+  buy: { text: "text-up", bg: "bg-red-600", accent: "accent-red-600", label: TERMS.buy.label, verb: "투자" },
+  sell: { text: "text-down", bg: "bg-blue-600", accent: "accent-blue-600", label: TERMS.sell.label, verb: "회수" },
 };
 
 export const parseNum = (s: string) => Number(s.replace(/[^\d]/g, "")) || 0;
@@ -235,7 +236,7 @@ export function TradePanel({
                     key={p}
                     type="button"
                     onClick={() => presetLimit(p)}
-                    className="rounded-lg bg-foreground/[0.05] py-1 text-muted hover:text-foreground"
+                    className="rounded-lg bg-foreground/[0.05] py-2 text-muted hover:text-foreground"
                   >
                     {p === 0 ? "현재가" : `${p > 0 ? "+" : ""}${p}%`}
                   </button>
@@ -261,7 +262,7 @@ export function TradePanel({
                     setUnit(u);
                     setAmountText(qty ? groupDigits(qty * execPrice) : "");
                   }}
-                  className={`rounded-md px-2 py-0.5 ${unit === u ? "bg-background font-medium shadow-sm" : "text-muted"}`}
+                  className={`rounded-md px-2.5 py-1.5 ${unit === u ? "bg-background font-medium shadow-sm" : "text-muted"}`}
                 >
                   {u === "qty" ? "수량" : "금액"}
                 </button>
@@ -325,7 +326,7 @@ export function TradePanel({
                 type="button"
                 onClick={() => changeQty(Math.max(maxQty > 0 ? 1 : 0, Math.floor((maxQty * p) / 100)))}
                 disabled={maxQty < 1}
-                className="rounded-lg bg-foreground/[0.05] py-1 text-muted hover:text-foreground disabled:opacity-40"
+                className="rounded-lg bg-foreground/[0.05] py-2 text-muted hover:text-foreground disabled:opacity-40"
               >
                 {p === 100 ? "최대" : `${p}%`}
               </button>
@@ -345,7 +346,7 @@ export function TradePanel({
           </Row>
           {side === "sell" && holding && qty > 0 && (
             <Row label={TERMS.pl.label}>
-              <span className={(execPrice - holding.avg) * qty >= 0 ? "text-red-600" : "text-blue-600"}>
+              <span className={signClass((execPrice - holding.avg) * qty)}>
                 {signed((execPrice - holding.avg) * qty)}원
               </span>
             </Row>
@@ -386,7 +387,7 @@ export function TradePanel({
             </Row>
             {holding && (
               <Row label={TERMS.pl.label}>
-                <span className={price >= holding.avg ? "text-red-600" : "text-blue-600"}>
+                <span className={price >= holding.avg ? "text-up" : "text-down"}>
                   {signed((price - holding.avg) * holding.qty)}원
                 </span>
               </Row>
@@ -475,7 +476,7 @@ export function OrderRow({ o, action }: { o: Order; action?: React.ReactNode }) 
     o.type === "limit" ? "지정가" : o.type === "stop" ? `조건 · ${o.when === "above" ? "이상" : "이하"}` : "시장가";
   return (
     <li className="flex items-center gap-2 text-sm">
-      <span className={`rounded px-1.5 py-0.5 text-[11px] font-bold ${buy ? "bg-red-600/10 text-red-600" : "bg-blue-600/10 text-blue-600"}`}>
+      <span className={`rounded px-1.5 py-0.5 text-[11px] font-bold ${buy ? "bg-red-600/10 text-up" : "bg-blue-600/10 text-down"}`}>
         {buy ? "투자" : "회수"}
       </span>
       <span className="tabular-nums">

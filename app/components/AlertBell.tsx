@@ -8,8 +8,8 @@ import { useAlertItems, useAlertsSeen, type AlertItem } from "@/app/lib/alerts";
 import { timeAgo } from "@/app/lib/feed";
 
 const TONE: Record<AlertItem["tone"], string> = {
-  up: "bg-red-600/10 text-red-600",
-  down: "bg-blue-600/10 text-blue-600",
+  up: "bg-red-600/10 text-up",
+  down: "bg-blue-600/10 text-down",
   neutral: "bg-foreground/10 text-muted",
 };
 

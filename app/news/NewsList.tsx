@@ -24,7 +24,7 @@ type KindKey = "box" | "story";
 const kindOf = (i: NewsItem): KindKey => (i.kind === "공시" ? "box" : "story");
 
 const KINDS = [
-  { key: "box", Icon: TrendingUp, title: "박스오피스 공시", desc: "순위 변동·관객 돌파·상장 소식을 매일 자동으로", tone: "bg-red-600/10 text-red-600", empty: "아직 박스오피스 공시가 없어요" },
+  { key: "box", Icon: TrendingUp, title: "박스오피스 공시", desc: "순위 변동·관객 돌파·상장 소식을 매일 자동으로", tone: "bg-red-600/10 text-up", empty: "아직 박스오피스 공시가 없어요" },
   { key: "story", Icon: Clapperboard, title: "작품 소식", desc: "캐스팅·일정·관람평 요약", tone: "bg-sky-600/10 text-sky-600", empty: "아직 작품 소식이 없어요" },
 ] as const;
 

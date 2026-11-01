@@ -6,7 +6,7 @@ import { TriangleAlert } from "lucide-react";
 import { useMarket, usePortfolioTotals } from "@/app/lib/market";
 import { DELIST_GRACE_MS } from "@/app/lib/orders";
 import { won, pct, signed, KST } from "@/app/lib/format";
-import { ChangeBadge } from "@/app/components/ChangeBadge";
+import { ChangeBadge, signClass } from "@/app/components/ChangeBadge";
 import { AuthGate } from "@/app/components/AuthGate";
 import { Term } from "@/app/components/Term";
 import { TERMS } from "@/app/lib/terms";
@@ -94,7 +94,7 @@ function Portfolio() {
             <span className="text-3xl font-bold tabular-nums">{won(total)}</span>
             <span
               className={`font-semibold tabular-nums ${
-                totalReturn >= 0 ? "text-red-600" : "text-blue-600"
+                signClass(totalReturn)
               }`}
             >
               {pct(totalReturn)}
@@ -114,7 +114,7 @@ function Portfolio() {
           <div className="mt-1 tabular-nums">{won(stockValue)}</div>
           <div
             className={`text-xs tabular-nums ${
-              evalPL >= 0 ? "text-red-600" : "text-blue-600"
+              signClass(evalPL)
             }`}
           >
             {TERMS.pl.label} {signed(evalPL)}원
@@ -227,7 +227,7 @@ function Portfolio() {
                   <td className="hidden px-4 py-3 text-right tabular-nums @2xl:table-cell">{won(price)}</td>
                   <td className="whitespace-nowrap px-3 py-3 text-right @2xl:px-4">
                     <div className="tabular-nums">
-                      <span className={pl >= 0 ? "text-red-600" : "text-blue-600"}>
+                      <span className={signClass(pl)}>
                         {signed(pl)}원
                       </span>
                     </div>
@@ -259,7 +259,7 @@ function Portfolio() {
                 </Link>
                 <span className="text-muted">{d.reason}</span>
                 <span className="ml-auto tabular-nums text-muted">
-                  1주당 {won(d.perShare)} × {d.qty}주 = <span className="font-semibold text-red-600">+{won(d.perShare * d.qty)}</span> ·{" "}
+                  1주당 {won(d.perShare)} × {d.qty}주 = <span className="font-semibold text-up">+{won(d.perShare * d.qty)}</span> ·{" "}
                   {new Date(d.at).toLocaleDateString("ko-KR", KST)}
                 </span>
               </li>
