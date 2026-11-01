@@ -14,6 +14,7 @@ Node 24 이상이 필요해요 (테스트가 TypeScript 를 Node 로 바로 실�
 npm install
 npm run dev     # http://localhost:3000
 npm test        # 계좌 원장·시세 조작 상한 테스트
+npm run test:rules  # 보안 규칙 확인 (규칙을 게시한 뒤, 실제 Firebase 프로젝트에서)
 npm run lint
 npm run build   # 배포와 같은 빌드
 ```
@@ -46,6 +47,7 @@ npm run build   # 배포와 같은 빌드
 데이터 보호는 전부 `firestore.rules` 가 맡아요 (Firebase 설정값은 브라우저에 그대로 실리는 공개 값이에요).
 규칙을 고치면 **Firebase 콘솔 → Firestore Database → 규칙** 에 파일 내용을 붙여 넣고 **게시**해야 적용돼요.
 관리자를 바꿀 때는 규칙의 `isAdmin()` 메일 목록과 `NEXT_PUBLIC_ADMIN_EMAILS` 를 함께 바꾸세요.
+게시한 뒤에는 `npm run test:rules` 로 규칙이 의도대로 막고 여는지 확인하세요. 실제 프로젝트에 게스트 계정 2개를 만들어 40여 가지를 시험하고 모두 지워요(고객센터 1분 간격 기록 하나만 남아요).
 
 ## 배포
 

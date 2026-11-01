@@ -17,8 +17,10 @@ import {
 import { useRouter } from "next/navigation";
 import { FirebaseError } from "firebase/app";
 import {
+  deleteUser,
   GoogleAuthProvider,
   linkWithPopup,
+  reauthenticateWithPopup,
   onAuthStateChanged,
   signInAnonymously,
   signInWithCredential,
@@ -31,7 +33,9 @@ import { deleteField, doc, getDoc, serverTimestamp, setDoc } from "firebase/fire
 import { isAdminEmail } from "./admin";
 import { squareAvatar } from "./avatar";
 import { firebaseAuth, firebaseConfigured, firestore, USERS } from "./firebase";
+import { deleteMyData } from "./delete-account";
 import {
+  clearQuick,
   isUnlocked,
   loadQuick,
   setUnlocked,
@@ -71,6 +75,7 @@ interface AuthState {
   updateNickname: (name: string) => Promise<SignInResult>; // 별명 = Firebase 계정의 표시 이름
   updatePhoto: (file: File | null) => Promise<SignInResult>; // null = 직접 올린 사진을 지우고 기본으로
   logout: () => Promise<void>;
+  deleteAccount: () => Promise<SignInResult>; // 데이터와 로그인 계정을 지운다 (되돌릴 수 없다)
 }
 
 export const NICKNAME_MIN = 2;
@@ -83,7 +88,7 @@ export function nicknameProblem(raw: string): string | null {
   if (name.length > NICKNAME_MAX) return `별명은 ${NICKNAME_MAX}자까지 쓸 수 있어요.`;
   if (/[\u0000-\u001f\u007f]/.test(name)) return "별명에 쓸 수 없는 문자가 있어요.";
   // 운영진 사칭 막기 (firestore.rules 의 okName 과 같은 목록)
-  if (/운영자|관리자|운영진|뮤즈증권/.test(name)) return "운영진으로 보일 수 있는 별명은 쓸 수 없어요.";
+  if (/운영자|관리자|운영진/.test(name)) return "운영진으로 보일 수 있는 별명은 쓸 수 없어요.";
   return null;
 }
 
@@ -318,6 +323,32 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     settle(false);
   }, [settle]);
 
+  // 계정 삭제: 남긴 데이터를 먼저 지우고 마지막에 로그인 계정을 지운다.
+  // Google 로그인이 오래됐으면 Firebase 가 다시 확인을 요구해서 Google 창을 한 번 더 띄운다
+  const deleteAccount = useCallback(async (): Promise<SignInResult> => {
+    const current = firebaseAuth().currentUser;
+    if (!current) return { ok: false, error: "로그인이 필요해요." };
+    try {
+      await deleteMyData(current.uid);
+    } catch {
+      return { ok: false, error: "데이터를 지우지 못했어요. 잠시 후 다시 시도해 주세요." };
+    }
+    try {
+      await deleteUser(current);
+    } catch (e) {
+      if (!(e instanceof FirebaseError && e.code === "auth/requires-recent-login")) return failure(e);
+      try {
+        await reauthenticateWithPopup(current, new GoogleAuthProvider());
+        await deleteUser(current);
+      } catch (e2) {
+        return failure(e2);
+      }
+    }
+    clearQuick(current.uid);
+    await logout();
+    return { ok: true };
+  }, [logout]);
+
   return (
     <AuthContext.Provider
       value={{
@@ -334,6 +365,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         updateNickname,
         updatePhoto,
         logout,
+        deleteAccount,
       }}
     >
       {children}

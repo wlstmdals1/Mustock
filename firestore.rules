@@ -29,7 +29,7 @@ service cloud.firestore {
     // 남에게 보이는 이름: 운영진처럼 보이는 이름은 관리자만 (account 화면의 nicknameProblem 과 같은 목록)
     function okName(v, max) {
       return v is string && v.size() <= max
-        && (isAdmin() || !v.matches('.*(운영자|관리자|운영진|뮤즈증권).*'));
+        && (isAdmin() || !v.matches('.*(운영자|관리자|운영진).*'));
     }
 
     // 프로필 사진: 이 사이트가 줄여 올린 사진(JPEG data URL)이나 Google 프로필 사진 주소만.
@@ -97,8 +97,8 @@ service cloud.firestore {
         && (!changes('provider')
           || (request.resource.data.provider in ['google', 'guest']
             && (request.resource.data.provider == 'google') == ('google.com' in request.auth.token.firebase.identities)));
-      // 관리자는 투자 기록(포트폴리오)이 없는 회원의 정보만 지운다 (지운 계정·시험 계정 정리)
-      allow delete: if isAdmin() && !exists(/databases/$(database)/documents/portfolios/$(uid));
+      // 본인은 계정 삭제 때 지운다. 관리자는 투자 기록(포트폴리오)이 없는 회원의 정보만 지운다 (지운 계정·시험 계정 정리)
+      allow delete: if isOwner(uid) || (isAdmin() && !exists(/databases/$(database)/documents/portfolios/$(uid)));
     }
 
     // 피드 글: 누구나 읽고, 로그인하면 쓰고, 지우기는 글쓴이·관리자

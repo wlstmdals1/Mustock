@@ -237,7 +237,54 @@ function AccountSettings() {
           비밀번호를 5회 틀리면 초기화되고 Google 로그인을 다시 해야 해요.
         </p>
       </section>}
+
+      <DeleteAccount />
     </div>
+  );
+}
+
+// 계정 삭제 (탈퇴): 되돌릴 수 없으니 무엇이 지워지고 남는지 먼저 보여 주고 한 번 더 묻는다
+function DeleteAccount() {
+  const router = useRouter();
+  const { user, deleteAccount } = useAuth();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  if (!user) return null;
+
+  async function onDelete() {
+    if (!window.confirm(`정말 계정을 삭제할까요?\n${user!.name}님의 투자 기록·랭킹·글이 모두 지워지고 되돌릴 수 없어요.`)) return;
+    setBusy(true);
+    setError(null);
+    const r = await deleteAccount();
+    setBusy(false);
+    if (!r.ok) {
+      setError(r.error);
+      return;
+    }
+    router.push("/");
+  }
+
+  return (
+    <section className="rounded-xl border border-red-600/25 p-4">
+      <h2 className="font-semibold">계정 삭제</h2>
+      <p className="mt-1 text-sm text-muted">
+        투자 기록·랭킹·회원 정보, 내가 쓴 피드 글(달린 댓글 포함)·토론 글·고객센터 문의가 지워지고 되돌릴 수 없어요. 이름 없이 작품과 수량만 담긴
+        거래 기록·흥행 예측 선택과, 다른 사람 글에 단 댓글은 남아요.
+      </p>
+      {error && (
+        <p role="alert" className="mt-2 text-sm text-red-600">
+          {error}
+        </p>
+      )}
+      <button
+        type="button"
+        onClick={onDelete}
+        disabled={busy}
+        className="mt-3 h-10 rounded-lg border border-red-600/40 px-4 text-sm font-semibold text-red-600 hover:bg-red-600/10 disabled:opacity-40"
+      >
+        {busy ? "지우는 중…" : "계정 삭제"}
+      </button>
+    </section>
   );
 }
 

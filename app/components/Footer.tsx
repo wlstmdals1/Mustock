@@ -91,7 +91,26 @@ export function Footer() {
             공연예술통합전산망(KOPIS)의 박스오피스 순위를 참고해 작품 목록과 가치 방향을 정해요.
             영화 포스터는 TMDB, 공연 포스터는 KOPIS에서 가져와요.
           </p>
-          <p>This product uses the TMDB API but is not endorsed or certified by TMDB.</p>
+          {/* 제공처가 정한 출처 표기 (KOPIS 는 출처가 없으면 서비스를 끊을 수 있다고 정해 두었다) */}
+          <p>
+            출처: 영화진흥위원회 통합전산망 오픈 API(
+            <a href="https://www.kobis.or.kr" target="_blank" rel="noopener noreferrer" className="underline-offset-2 hover:underline">
+              www.kobis.or.kr
+            </a>
+            ) · (재)예술경영지원센터 공연예술통합전산망(
+            <a href="https://www.kopis.or.kr" target="_blank" rel="noopener noreferrer" className="underline-offset-2 hover:underline">
+              www.kopis.or.kr
+            </a>
+            )
+          </p>
+          {/* TMDB 약관: 고지 문구 + 공식 로고 (사이트 로고보다 눈에 덜 띄게 작게) */}
+          <p className="flex items-center gap-2">
+            <a href="https://www.themoviedb.org" target="_blank" rel="noopener noreferrer" className="shrink-0">
+              {/* eslint-disable-next-line @next/next/no-img-element -- 작은 SVG 로고라 최적화가 필요 없다 */}
+              <img src="/tmdb-logo.svg" alt="TMDB" width={33} height={24} className="h-6 w-auto" />
+            </a>
+            <span>This website uses TMDB and the TMDB APIs but is not endorsed, certified, or otherwise approved by TMDB.</span>
+          </p>
           <p>© {new Date().getFullYear()} 뮤즈증권. All rights reserved.</p>
         </div>
       </div>
