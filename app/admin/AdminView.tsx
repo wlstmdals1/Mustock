@@ -6,7 +6,7 @@ import { FirebaseError } from "firebase/app";
 import { RefreshCw, Search } from "lucide-react";
 import { useAuth } from "@/app/lib/auth-context";
 import { useMarket, type Live } from "@/app/lib/market";
-import { ADMIN_EMAILS, deleteMemberProfile, grantCash, loadMembers, MAX_GRANT, resetPortfolio, type Member } from "@/app/lib/admin";
+import { ADMIN_EMAILS, deleteMemberData, deleteMemberProfile, grantCash, isAdminEmail, loadMembers, MAX_GRANT, resetPortfolio, type Member } from "@/app/lib/admin";
 import { SEED_CASH } from "@/app/lib/data";
 import { reservedCash, type Ledger } from "@/app/lib/orders";
 import { compactWon, groupDigits, KST, pct, won } from "@/app/lib/format";
@@ -223,6 +223,53 @@ function Dashboard() {
 
   const current = rows.find((r) => r.id === selected) ?? null;
 
+  // ── 여러 명 골라 지우기 (관리자 계정은 고를 수 없다) ──
+  const [checked, setChecked] = useState<Set<string>>(() => new Set());
+  const [bulkMsg, setBulkMsg] = useState<string | null>(null);
+  const [bulkBusy, setBulkBusy] = useState(false);
+  const selectable = (r: Row) => !isAdminEmail(r.email);
+  const toggleCheck = (id: string) =>
+    setChecked((cur) => {
+      const next = new Set(cur);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  const shownSelectable = shown.filter(selectable);
+  const allShownChecked = shownSelectable.length > 0 && shownSelectable.every((r) => checked.has(r.id));
+  const idleGuests = rows.filter((r) => r.provider === "guest" && r.orderCount === 0 && selectable(r));
+
+  async function deleteChecked() {
+    const targets = rows.filter((r) => checked.has(r.id) && selectable(r));
+    if (!targets.length || bulkBusy) return;
+    const google = targets.filter((r) => r.provider === "google").length;
+    if (
+      !window.confirm(
+        `선택한 ${targets.length}명의 회원 정보·계좌·랭킹을 지울까요?` +
+          (google ? `\nGoogle 회원 ${google}명이 들어 있어요.` : "") +
+          "\n로그인 계정 자체는 남고, 그 사람이 다시 접속하면 빈 계정으로 시작해요. 되돌릴 수 없어요."
+      )
+    )
+      return;
+    setBulkBusy(true);
+    let done = 0;
+    let failed = 0;
+    for (const r of targets) {
+      setBulkMsg(`지우는 중… ${done + failed}/${targets.length}`);
+      try {
+        await deleteMemberData(r.id);
+        done++;
+      } catch {
+        failed++;
+      }
+    }
+    setBulkBusy(false);
+    setChecked(new Set());
+    if (targets.some((t) => t.id === selected)) setSelected(null);
+    setBulkMsg(failed ? `${done}명을 지웠고 ${failed}명은 지우지 못했어요.` : `${done}명을 지웠어요.`);
+    reload();
+  }
+
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -287,10 +334,57 @@ function Dashboard() {
               ))}
             </div>
           </div>
+          {/* 여러 명 골라 지우기 */}
+          <div className="flex flex-wrap items-center gap-2 border-b border-foreground/10 px-3 py-2 text-xs">
+            <button
+              type="button"
+              onClick={() => setChecked(new Set(idleGuests.map((r) => r.id)))}
+              disabled={idleGuests.length === 0 || bulkBusy}
+              className="rounded-md border border-foreground/10 px-2.5 py-1 text-muted hover:text-foreground disabled:opacity-40"
+            >
+              주문 없는 게스트 선택 ({idleGuests.length})
+            </button>
+            {checked.size > 0 && (
+              <>
+                <span className="font-semibold">{checked.size}명 선택</span>
+                <button
+                  type="button"
+                  onClick={() => setChecked(new Set())}
+                  disabled={bulkBusy}
+                  className="rounded-md px-2 py-1 text-muted hover:text-foreground disabled:opacity-40"
+                >
+                  선택 해제
+                </button>
+                <button
+                  type="button"
+                  onClick={deleteChecked}
+                  disabled={bulkBusy}
+                  className="ml-auto rounded-md border border-red-600/40 px-2.5 py-1 font-semibold text-red-600 hover:bg-red-600/10 disabled:opacity-40"
+                >
+                  선택 삭제
+                </button>
+              </>
+            )}
+            {bulkMsg && (
+              <span role="status" className="w-full text-muted">
+                {bulkMsg}
+              </span>
+            )}
+          </div>
           <div className="overflow-x-auto">
             <table className="w-full min-w-[720px] text-sm">
               <thead className="text-xs text-muted">
                 <tr className="border-b border-foreground/10 text-right [&>th]:px-3 [&>th]:py-2 [&>th]:font-medium">
+                  <th className="w-10 text-center">
+                    <input
+                      type="checkbox"
+                      aria-label="보이는 회원 모두 선택"
+                      checked={allShownChecked}
+                      onChange={(e) => setChecked(e.target.checked ? new Set(shownSelectable.map((r) => r.id)) : new Set())}
+                      disabled={bulkBusy}
+                      className="h-4 w-4 align-middle"
+                    />
+                  </th>
                   <th className="w-12 text-center">순위</th>
                   <th className="text-left">회원</th>
                   <th>총자산</th>
@@ -303,14 +397,14 @@ function Dashboard() {
               <tbody>
                 {members === null && !error && (
                   <tr>
-                    <td colSpan={7} className="py-10 text-center text-muted">
+                    <td colSpan={8} className="py-10 text-center text-muted">
                       불러오는 중…
                     </td>
                   </tr>
                 )}
                 {members !== null && shown.length === 0 && (
                   <tr>
-                    <td colSpan={7} className="py-10 text-center text-muted">
+                    <td colSpan={8} className="py-10 text-center text-muted">
                       {query ? "검색 결과가 없어요" : "아직 회원이 없어요"}
                     </td>
                   </tr>
@@ -323,6 +417,19 @@ function Dashboard() {
                       r.id === selected ? "bg-accent/[0.08]" : "hover:bg-accent/[0.04]"
                     }`}
                   >
+                    {/* 선택 칸을 눌러도 오른쪽 상세가 바뀌지 않게 */}
+                    <td className="text-center" onClick={(e) => e.stopPropagation()}>
+                      {selectable(r) && (
+                        <input
+                          type="checkbox"
+                          aria-label={`${r.name} 선택`}
+                          checked={checked.has(r.id)}
+                          onChange={() => toggleCheck(r.id)}
+                          disabled={bulkBusy}
+                          className="h-4 w-4 align-middle"
+                        />
+                      )}
+                    </td>
                     <td className="text-center font-semibold text-muted">{i + 1}</td>
                     <td className="max-w-[16rem] text-left">
                       <div className="flex min-w-0 items-center gap-2">

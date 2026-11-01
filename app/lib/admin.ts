@@ -102,3 +102,12 @@ export async function resetPortfolio(uid: string): Promise<void> {
 export async function deleteMemberProfile(uid: string): Promise<void> {
   await deleteDoc(doc(firestore(), USERS, uid));
 }
+
+// 관리자 화면에서 회원을 정리할 때: 랭킹·계좌를 지운 뒤 회원 정보를 지운다
+// (규칙이 '계좌가 없는 회원'의 정보만 관리자에게 지우게 해서 계좌를 먼저). 로그인 계정 자체는 남는다 —
+// 남의 Firebase 계정은 관리자 서버 키(Admin SDK)가 있어야 지울 수 있다. 그 사람이 다시 접속하면 빈 계정으로 새로 시작한다
+export async function deleteMemberData(uid: string): Promise<void> {
+  const db = firestore();
+  await Promise.all([deleteDoc(doc(db, "rankings", uid)), deleteDoc(doc(db, PORTFOLIOS, uid))]);
+  await deleteDoc(doc(db, USERS, uid));
+}
