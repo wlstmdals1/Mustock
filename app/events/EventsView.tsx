@@ -247,7 +247,7 @@ function QuestionCard({
     if (closed) return;
     const r = predict({ qid: q.id, category: q.category, date: q.date, pick: title, reward }, q.deadline);
     if (!r.ok) {
-      setError(r.error ?? "고르지 못했어요.");
+      setError(r.error ?? "고르지 못했어요. 잠시 후 다시 시도해 주세요.");
       return;
     }
     setError(null);

@@ -108,7 +108,7 @@ function QuickOrder({ id }: { id: string }) {
     const r = placeOrder({ listingId: id, side, type: "limit", qty, limit: p });
     const verb = SIDE_STYLE[side].verb;
     if (!r.ok || !r.order) {
-      setMsg({ ok: false, text: r.error ?? "주문하지 못했어요" });
+      setMsg({ ok: false, text: r.error ?? "주문하지 못했어요. 잠시 후 다시 시도해 주세요." });
       return;
     }
     const o = r.order;
@@ -328,7 +328,7 @@ function ConditionOrder({ id }: { id: string }) {
     if (problem || !(await requestUnlock())) return;
     const r = placeOrder({ listingId: id, side, type: "stop", qty, trigger, when });
     if (!r.ok || !r.order) {
-      setMsg({ ok: false, text: r.error ?? "주문하지 못했어요" });
+      setMsg({ ok: false, text: r.error ?? "주문하지 못했어요. 잠시 후 다시 시도해 주세요." });
       return;
     }
     setMsg({ ok: true, text: `조건 주문 접수 · ${won(trigger)} ${when === "above" ? "이상이" : "이하가"} 되면 ${st.verb}돼요` });
@@ -361,7 +361,7 @@ function ConditionOrder({ id }: { id: string }) {
             현재 가치 <span className="tabular-nums text-foreground">{won(price)}</span>
           </span>
         </div>
-        <div className="flex items-center rounded-xl border border-foreground/15">
+        <div className="flex items-center rounded-xl border border-foreground/15 has-[input:focus]:border-foreground/60">
           <button type="button" onClick={() => nudge(-1)} aria-label="감시 가격 내리기" className="px-3 py-2 text-muted hover:text-foreground">
             −
           </button>
@@ -466,7 +466,7 @@ function ConditionOrder({ id }: { id: string }) {
 function QtyStepper({ qty, onChange, wide = false }: { qty: number; onChange: (n: number) => void; wide?: boolean }) {
   const set = (n: number) => onChange(Math.max(0, Math.floor(n)));
   return (
-    <div className={`flex items-center rounded-xl border border-foreground/15 ${wide ? "" : "w-36"}`}>
+    <div className={`flex items-center rounded-xl border border-foreground/15 has-[input:focus]:border-foreground/60 ${wide ? "" : "w-36"}`}>
       <button type="button" onClick={() => set(qty - 1)} aria-label="수량 감소" className="px-3 py-1.5 text-muted hover:text-foreground">
         −
       </button>

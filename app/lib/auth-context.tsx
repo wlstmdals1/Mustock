@@ -299,7 +299,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       try {
         photo = await squareAvatar(file);
       } catch (e) {
-        return { ok: false, error: e instanceof Error ? e.message : "사진을 읽지 못했어요." };
+        return { ok: false, error: e instanceof Error ? e.message : "사진을 읽지 못했어요. 다른 사진을 골라 주세요." };
       }
     }
     try {

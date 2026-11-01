@@ -1,4 +1,6 @@
-import type { ReactNode } from "react";
+"use client";
+
+import { useEffect, useState, type ReactNode } from "react";
 import { TERMS, type TermKey } from "@/app/lib/terms";
 
 const ALIGN = {
@@ -7,7 +9,8 @@ const ALIGN = {
   right: "right-0",
 };
 
-// 컬쳐 용어 + 마우스를 올리거나 포커스하면 원래 주식 용어를 알려주는 툴팁
+// 컬쳐 용어 + 마우스를 올리거나 포커스하면 원래 주식 용어를 알려주는 툴팁.
+// 설명 위로 마우스를 옮겨도 남아 있고(그 사이 틈은 투명한 띠로 잇는다), Esc 로 닫힌다 (확대해서 읽는 사람용)
 export function Term({
   k,
   children,
@@ -18,16 +21,37 @@ export function Term({
   align?: keyof typeof ALIGN;
 }) {
   const t = TERMS[k];
+  const [active, setActive] = useState(false);
+  const [dismissed, setDismissed] = useState(false);
+  useEffect(() => {
+    if (!active) return;
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setDismissed(true);
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [active]);
+  const on = () => setActive(true);
+  const off = () => {
+    setActive(false);
+    setDismissed(false);
+  };
+
   return (
     <span
       tabIndex={0}
-      className="group relative inline-block cursor-help underline decoration-muted/50 decoration-dotted underline-offset-4 outline-none"
+      onMouseEnter={on}
+      onMouseLeave={off}
+      onFocus={on}
+      onBlur={off}
+      // 키보드 포커스 테두리는 브라우저 기본 그대로 (Esc 로 설명을 닫아도 어디 있는지 보이게)
+      className="group relative inline-block cursor-help rounded-sm underline decoration-muted/50 decoration-dotted underline-offset-4"
     >
       {children ?? t.label}
       <span
         role="tooltip"
         // 평소에는 그리지 않아야(display:none) 화면 끝에서 페이지 폭을 넓히지 않는다
-        className={`pointer-events-none absolute top-full z-30 mt-1.5 hidden w-56 max-w-[calc(100vw-2rem)] rounded-lg border border-foreground/10 bg-background p-2.5 text-left text-xs font-normal leading-relaxed text-foreground shadow-lg group-hover:block group-focus:block ${ALIGN[align]}`}
+        className={`absolute top-full z-30 mt-1.5 w-56 max-w-[calc(100vw-2rem)] rounded-lg border border-foreground/10 bg-background p-2.5 text-left text-xs font-normal leading-relaxed text-foreground shadow-lg before:absolute before:inset-x-0 before:-top-2 before:h-2 before:content-[''] ${
+          dismissed ? "hidden" : "hidden group-hover:block group-focus:block"
+        } ${ALIGN[align]}`}
       >
         <span className="font-semibold">{t.label}</span>
         <span className="text-muted"> = 주식의 ‘{t.stock}’</span>

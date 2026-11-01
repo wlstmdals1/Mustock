@@ -10,7 +10,7 @@ export async function squareAvatar(file: File): Promise<string> {
     const img = await new Promise<HTMLImageElement>((resolve, reject) => {
       const el = new Image();
       el.onload = () => resolve(el);
-      el.onerror = () => reject(new Error("사진을 읽지 못했어요."));
+      el.onerror = () => reject(new Error("사진을 읽지 못했어요. 다른 사진을 골라 주세요."));
       el.src = url;
     });
     const side = Math.min(img.naturalWidth, img.naturalHeight);
@@ -20,7 +20,7 @@ export async function squareAvatar(file: File): Promise<string> {
     canvas.width = AVATAR_SIZE;
     canvas.height = AVATAR_SIZE;
     const ctx = canvas.getContext("2d");
-    if (!ctx) throw new Error("사진을 줄이지 못했어요.");
+    if (!ctx) throw new Error("사진을 줄이지 못했어요. 다른 사진을 골라 주세요.");
     ctx.fillStyle = "#ffffff"; // 투명한 PNG 는 흰 바탕으로
     ctx.fillRect(0, 0, AVATAR_SIZE, AVATAR_SIZE);
     ctx.drawImage(img, sx, sy, side, side, 0, 0, AVATAR_SIZE, AVATAR_SIZE);

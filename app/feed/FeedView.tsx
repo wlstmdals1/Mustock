@@ -116,7 +116,7 @@ function Feed() {
     const own = post.uid === user.id;
     return () => {
       if (!confirm(own ? "이 글을 지울까요?" : `관리자 권한으로 ${post.author}님의 글을 지울까요? 달린 댓글도 함께 지워져요.`)) return;
-      deleteFeedPost(post.id).catch(() => setNotice("글을 지우지 못했어요."));
+      deleteFeedPost(post.id).catch(() => setNotice("글을 지우지 못했어요. 잠시 후 다시 시도해 주세요."));
     };
   }
 
@@ -246,7 +246,7 @@ function Composer({ onPosted }: { onPosted: () => void }) {
     try {
       setImage(await compressImage(file));
     } catch (e) {
-      setError(e instanceof Error ? e.message : "사진을 읽지 못했어요.");
+      setError(e instanceof Error ? e.message : "사진을 읽지 못했어요. 다른 사진을 골라 주세요.");
     } finally {
       setBusy(false);
       if (fileRef.current) fileRef.current.value = "";
@@ -576,14 +576,16 @@ function PostItem({
       await addReply(post.id, user, t);
     } catch {
       setDraft(t);
-      setReplyError("댓글을 달지 못했어요.");
+      setReplyError("댓글을 달지 못했어요. 잠시 후 다시 시도해 주세요.");
     }
   }
 
+  // 지운 댓글은 되돌릴 수 없어 내 댓글도 한 번 묻는다
   function removeReply(r: Reply) {
+    const mine = !shared || r.uid === user?.id;
+    if (!confirm(mine ? "이 댓글을 지울까요?" : `${r.author}님의 댓글을 지울까요?`)) return;
     if (!shared) return onRemoveReply(r.id);
-    if (r.uid !== user?.id && !confirm(`${r.author}님의 댓글을 지울까요?`)) return;
-    deleteReply(post.id, r.id).catch(() => setReplyError("댓글을 지우지 못했어요."));
+    deleteReply(post.id, r.id).catch(() => setReplyError("댓글을 지우지 못했어요. 잠시 후 다시 시도해 주세요."));
   }
 
   return (
@@ -687,7 +689,7 @@ function PostItem({
                         onClick={() => removeReply(r)}
                         aria-label="댓글 삭제"
                         title={!shared || r.uid === user?.id ? "댓글 삭제" : "댓글 삭제 (관리자·글쓴이)"}
-                        className="self-start text-muted hover:text-danger"
+                        className="-m-1.5 self-start rounded-full p-1.5 text-muted hover:bg-red-600/10 hover:text-danger"
                       >
                         <X className="h-3.5 w-3.5" />
                       </button>

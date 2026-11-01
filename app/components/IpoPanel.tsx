@@ -42,7 +42,7 @@ export function IpoPanel({ id, controls }: { id: string; controls?: ReactNode })
     }
     if (!(await requestUnlock())) return;
     const r = subscribeIpo(id, qty);
-    setMsg(r.ok ? { ok: true, text: `${groupDigits(qty)}주 청약했어요. 상장일에 배정 결과를 알려 드려요.` } : { ok: false, text: r.error ?? "청약하지 못했어요" });
+    setMsg(r.ok ? { ok: true, text: `${groupDigits(qty)}주 청약했어요. 상장일에 배정 결과를 알려 드려요.` } : { ok: false, text: r.error ?? "청약하지 못했어요. 잠시 후 다시 시도해 주세요." });
   }
 
   return (
@@ -111,7 +111,7 @@ export function IpoPanel({ id, controls }: { id: string; controls?: ReactNode })
             <span className="font-semibold">{mine ? "수량 바꾸기" : "몇 주 청약할까요"}</span>
             {user && <span className="text-xs text-muted">최대 {groupDigits(Math.max(0, maxQty))}주</span>}
           </div>
-          <div className="flex items-center rounded-xl border border-foreground/15">
+          <div className="flex items-center rounded-xl border border-foreground/15 has-[input:focus]:border-foreground/60">
             <button type="button" aria-label="1주 빼기" onClick={() => setQty((q) => Math.max(1, q - 1))} className="p-3 text-muted hover:text-foreground">
               <Minus className="h-4 w-4" />
             </button>

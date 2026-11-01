@@ -35,8 +35,6 @@
   --color-up: var(--up);
   --color-down: var(--down);
   --color-danger: var(--danger);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
 }
 
 /* 본문 폭 기준 레이아웃 단계 (@page-lg: 같은 컨테이너 쿼리용).

@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
 import { MarketProvider } from "./lib/market";
 import { AuthProvider } from "./lib/auth-context";
 import { Header } from "./components/Header";
@@ -11,16 +10,6 @@ import { SideDock } from "./components/SideDock";
 import { themeInitScript } from "./theme-toggle";
 import { SITE_DESCRIPTION, SITE_HOME, SITE_NAME, SITE_TITLE } from "./lib/site";
 import "./globals.css";
-
-const geistSans = Geist({
-  variable: "--font-geist-sans",
-  subsets: ["latin"],
-});
-
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
-  subsets: ["latin"],
-});
 
 export const metadata: Metadata = {
   // 미리보기 그림(opengraph-image)·canonical 같은 상대 주소를 실제 사이트 주소로 (없으면 빌드한 컴퓨터의 localhost 가 들어간다)
@@ -49,7 +38,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       lang="ko"
       data-theme="dark"
       suppressHydrationWarning
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
+      className="h-full antialiased"
     >
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />

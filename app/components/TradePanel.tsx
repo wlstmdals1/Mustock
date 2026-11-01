@@ -144,7 +144,7 @@ export function TradePanel({
     const r = placeOrder({ listingId: id, side, type, qty, limit: type === "limit" ? limit : undefined });
     setConfirming(false);
     if (!r.ok || !r.order) {
-      setMsg({ ok: false, text: r.error ?? "주문하지 못했어요" });
+      setMsg({ ok: false, text: r.error ?? "주문하지 못했어요. 잠시 후 다시 시도해 주세요." });
       return;
     }
     const o = r.order;
@@ -213,7 +213,7 @@ export function TradePanel({
             <p className="mt-2 text-xs text-muted">지금 가치로 바로 {st.verb}돼요. (시장가)</p>
           ) : (
             <>
-              <div className="mt-2 flex items-center rounded-xl border border-foreground/15">
+              <div className="mt-2 flex items-center rounded-xl border border-foreground/15 has-[input:focus]:border-foreground/60">
                 <button type="button" onClick={() => nudgeLimit(-1)} aria-label="지정 가격 내리기" className="px-3 py-2 text-muted hover:text-foreground">
                   −
                 </button>
@@ -270,7 +270,7 @@ export function TradePanel({
             </div>
           </div>
           {unit === "qty" ? (
-            <div className="flex items-center rounded-xl border border-foreground/15">
+            <div className="flex items-center rounded-xl border border-foreground/15 has-[input:focus]:border-foreground/60">
               <button type="button" onClick={() => changeQty(qty - 1)} aria-label="수량 감소" className="px-3 py-2 text-muted hover:text-foreground">
                 −
               </button>
@@ -288,7 +288,7 @@ export function TradePanel({
               </button>
             </div>
           ) : (
-            <div className="flex items-center rounded-xl border border-foreground/15 px-3">
+            <div className="flex items-center rounded-xl border border-foreground/15 has-[input:focus]:border-foreground/60 px-3">
               <input
                 inputMode="numeric"
                 value={amountText}

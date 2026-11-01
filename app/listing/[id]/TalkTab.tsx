@@ -95,7 +95,7 @@ export function TalkTab({ listing }: { listing: Listing }) {
     try {
       await deleteTalk(p.id);
     } catch {
-      setError("글을 지우지 못했어요.");
+      setError("글을 지우지 못했어요. 잠시 후 다시 시도해 주세요.");
     }
   }
 

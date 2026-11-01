@@ -42,3 +42,6 @@ next-env.d.ts
 
 # graphify (로컬 지식 그래프 결과)
 /graphify-out/
+
+# impeccable 디자인 평가 기록·라이브 서버 임시 폴더 (로컬 전용)
+.impeccable/

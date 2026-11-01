@@ -120,7 +120,7 @@ export async function compressImage(file: File): Promise<string> {
     const img = await new Promise<HTMLImageElement>((resolve, reject) => {
       const el = new Image();
       el.onload = () => resolve(el);
-      el.onerror = () => reject(new Error("사진을 읽지 못했어요"));
+      el.onerror = () => reject(new Error("사진을 읽지 못했어요. 다른 사진을 골라 주세요."));
       el.src = url;
     });
     for (const [max, quality] of [[1280, 0.82], [1080, 0.75], [900, 0.7], [720, 0.65], [560, 0.6]]) {
@@ -131,7 +131,7 @@ export async function compressImage(file: File): Promise<string> {
       canvas.width = w;
       canvas.height = h;
       const ctx = canvas.getContext("2d");
-      if (!ctx) throw new Error("사진을 줄이지 못했어요");
+      if (!ctx) throw new Error("사진을 줄이지 못했어요. 다른 사진을 골라 주세요.");
       ctx.fillStyle = "#ffffff"; // 투명한 PNG 는 흰 바탕으로
       ctx.fillRect(0, 0, w, h);
       ctx.drawImage(img, 0, 0, w, h);

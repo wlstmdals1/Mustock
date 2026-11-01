@@ -47,7 +47,7 @@ export function PriceAlertButton({ id }: { id: string }) {
 
   function add() {
     const r = addPriceAlert(id, target);
-    setMsg(r.ok ? { ok: true, text: `${won(target)} ${target > price ? "이상" : "이하"}이 되면 알려 드려요.` } : { ok: false, text: r.error ?? "알림을 걸지 못했어요" });
+    setMsg(r.ok ? { ok: true, text: `${won(target)} ${target > price ? "이상" : "이하"}이 되면 알려 드려요.` } : { ok: false, text: r.error ?? "알림을 걸지 못했어요. 잠시 후 다시 시도해 주세요." });
   }
 
   return (

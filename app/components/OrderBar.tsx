@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useMarket } from "@/app/lib/market";
 import { daysToListing } from "@/app/lib/data";
 import { won } from "@/app/lib/format";
@@ -38,13 +38,6 @@ export function OrderBar({ id }: { id: string }) {
     setOpen(null);
     setPickedLimit(undefined);
   }
-
-  useEffect(() => {
-    if (!open) return;
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && close();
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [open]);
 
   if (!live) return null;
 
@@ -95,34 +88,40 @@ export function OrderBar({ id }: { id: string }) {
       </div>
 
       {ipoOpen && (
-        <div className="fixed inset-0 z-40 flex items-end justify-center bg-black/50 @page-lg:hidden" onClick={() => setIpoOpen(false)}>
-          <div
-            role="dialog"
-            aria-modal="true"
-            aria-label="공모주 청약"
-            onClick={(e) => e.stopPropagation()}
-            className="max-h-[90vh] w-full max-w-md overflow-y-auto overscroll-contain rounded-t-2xl"
-            style={{ paddingBottom: "env(safe-area-inset-bottom, 0px)" }}
-          >
-            <IpoPanel id={id} />
-          </div>
-        </div>
+        <Sheet label="공모주 청약" onClose={() => setIpoOpen(false)}>
+          <IpoPanel id={id} />
+        </Sheet>
       )}
 
       {open && (
-        <div className="fixed inset-0 z-40 flex items-end justify-center bg-black/50 @page-lg:hidden" onClick={close}>
-          <div
-            role="dialog"
-            aria-modal="true"
-            aria-label="주문"
-            onClick={(e) => e.stopPropagation()}
-            className="max-h-[90vh] w-full max-w-md overflow-y-auto overscroll-contain rounded-t-2xl"
-            style={{ paddingBottom: "env(safe-area-inset-bottom, 0px)" }}
-          >
-            <TradePanel id={id} initialSide={open} initialLimit={pickedLimit} onClose={close} />
-          </div>
-        </div>
+        <Sheet label="주문" onClose={close}>
+          <TradePanel id={id} initialSide={open} initialLimit={pickedLimit} onClose={close} />
+        </Sheet>
       )}
     </>
+  );
+}
+
+// 아래에서 올라오는 시트: 브라우저 기본 모달(<dialog> showModal)이라 뒤 화면을 막고, 포커스를 시트 안으로 옮기고,
+// Esc 로 닫히고, 닫으면 눌렀던 버튼으로 포커스를 돌려준다. 바깥 어두운 곳을 눌러도 닫힌다
+function Sheet({ label, onClose, children }: { label: string; onClose: () => void; children: React.ReactNode }) {
+  const ref = useRef<HTMLDialogElement>(null);
+  // layout effect: 화면에서 빠지기 직전에 close() 해야 브라우저가 포커스를 돌려준다
+  useLayoutEffect(() => {
+    const d = ref.current;
+    d?.showModal();
+    return () => d?.close();
+  }, []);
+  return (
+    <dialog
+      ref={ref}
+      aria-label={label}
+      onClose={onClose}
+      onClick={(e) => e.target === e.currentTarget && onClose()}
+      className="mx-auto mb-0 mt-auto max-h-[90vh] w-full max-w-md overflow-y-auto overscroll-contain rounded-t-2xl bg-transparent text-foreground backdrop:bg-black/50"
+      style={{ paddingBottom: "env(safe-area-inset-bottom, 0px)" }}
+    >
+      {children}
+    </dialog>
   );
 }
