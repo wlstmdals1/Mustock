@@ -12,7 +12,7 @@ import { kstToday, kstYmd, realListingId, type Category, type MovieStatus, type 
 import { boxOfficeDisclosures, keptDisclosure, manualDisclosure, showDisclosures, type DayChart } from "./disclosures";
 import { daysFromToday, type RealEntry } from "./live-movies";
 import type { ManualAdd } from "./manual-server";
-import { politeFetch } from "./fetch-limit";
+import { cachedText } from "./api-cache";
 
 const KOPIS = "https://kopis.or.kr/openApi/restful";
 const DAY = 86400;
@@ -74,20 +74,9 @@ function pick(block: string, tag: string): string | null {
 // 못 받으면 null — 결과가 없는 것(<boxofs/>)과 구별해서, 목록을 만드는 쪽이 일부만 받은 목록을 저장하지 않게 한다 (live.ts).
 // KOPIS 는 오류도 정상(200) 응답에 <returncode> 로 담아 보내 캐시에 그대로 저장되므로, 저장된 값이 오류면
 // 오늘 날짜를 붙인 다른 주소로 한 번 더 받는다 (KOPIS 는 모르는 값 retry 를 무시한다. 자료 없음 NODATA 는 오류가 아니다)
+// 오류 응답(HTTP 200 + <returncode>)은 저장하지 않고 한 번 더 받아 본다 (cachedText)
 async function getXml(url: string, revalidate: number): Promise<string | null> {
-  const read = async (u: string) => {
-    try {
-      const res = await politeFetch(u, { next: { revalidate } });
-      return res?.ok ? await res.text() : null;
-    } catch {
-      return null;
-    }
-  };
-  const failed = (xml: string | null) => xml === null || (xml.includes("<returncode>") && !xml.includes("NODATA"));
-  const xml = await read(url);
-  if (!failed(xml)) return xml;
-  const again = await read(`${url}&retry=${kstYmd(0)}`);
-  return failed(again) ? null : again;
+  return (await cachedText(url, revalidate)) ?? (await cachedText(url, revalidate));
 }
 
 // KOPIS 포스터는 "/upload/..." 처럼 사이트 경로로 오기도 하고, http://www. 로 오기도 한다

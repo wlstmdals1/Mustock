@@ -279,9 +279,12 @@ export async function currentListings(): Promise<Current> {
         return { live: true, listings };
       }
       stale = listings;
+      // 일부만 받은 목록에 분야(영화·뮤지컬·연극)가 통째로 없으면 그 분야는 마지막 정상 목록 것을 그대로 쓴다
+      // (한 분야의 순위를 계속 못 받아서 연극이 사이트에서 통째로 사라진 적이 있다)
       const partial = await cachedPartialListings();
+      const have = new Set(partial.map((l) => l.category));
       lastFailure = null;
-      return { live: true, listings: partial };
+      return { live: true, listings: [...partial, ...stale.filter((l) => !have.has(l.category))] };
     } catch (e) {
       // 저장된 정상 목록이 없거나 너무 오래됐는데 새로 만들지 못했을 때만 여기로 온다.
       // 일부라도 받았으면 그것(저장하지 않는다), 아니면 오래된 정상 목록, 그것도 없으면 시드 작품

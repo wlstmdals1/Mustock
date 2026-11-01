@@ -1,0 +1,43 @@
+// 서버 전용: 공공 API 응답 저장 (성공한 응답만). 동시 요청 한도는 fetch-limit.ts
+
+import { unstable_cache } from "next/cache";
+import { politeFetch } from "./fetch-limit";
+
+// 오류 응답: KOPIS 는 <returncode>(NODATA = 자료 없음은 정상), KOBIS 는 faultInfo 를 HTTP 200 으로 준다
+const isApiError = (body: string) => (body.includes("<returncode>") && !body.includes("NODATA")) || body.includes('"faultInfo"');
+
+// 로그에는 주소의 경로만 (물음표 뒤에 API 키가 있다)
+const where = (url: string) => {
+  const u = new URL(url);
+  return `${u.host}${u.pathname}`;
+};
+
+// 응답 본문을 revalidate 초 동안 저장해 두고 같이 쓴다. 오류 응답은 저장하지 않는다.
+// Next 의 fetch 캐시는 200 이면 오류 본문도 그대로 저장해서, 한 번 받은 오류가 지난주 순위 등에서 7일씩 남아
+// 작품 목록이 계속 '일부만 받음'이 되고 연극이 통째로 빠진 적이 있다 → 저장은 여기서, 성공한 응답만.
+// 저장된 응답이 오래되면 그것을 주면서 뒤에서 새로 받고, 새로 받기가 실패하면 예전 응답을 그대로 둔다
+const stores = new Map<number, (url: string) => Promise<string>>();
+export async function cachedText(url: string, revalidate: number): Promise<string | null> {
+  let store = stores.get(revalidate);
+  if (!store) {
+    store = unstable_cache(
+      async (u: string) => {
+        const res = await politeFetch(u, { cache: "no-store" });
+        const body = res?.ok ? await res.text() : null;
+        if (body === null || isApiError(body)) {
+          console.warn(`[api] 받지 못함 ${where(u)} (${body === null ? `HTTP ${res?.status ?? "연결 실패"}` : body.slice(0, 120).replace(/\s+/g, " ")})`);
+          throw new Error("api error");
+        }
+        return body;
+      },
+      ["api-text", String(revalidate)],
+      { revalidate }
+    );
+    stores.set(revalidate, store);
+  }
+  try {
+    return await store(url);
+  } catch {
+    return null;
+  }
+}
