@@ -99,7 +99,8 @@ export function HomeStories({ tradable, lives }: { tradable: Listing[]; lives: R
 
 // 포스터 한 줄: 폰은 손가락으로 넘기고, 마우스는 양옆 화살표나 끌어서 넘긴다.
 // 화살표는 더 넘길 쪽에만 보이고, 끌다가 손을 뗄 때는 포스터 링크가 열리지 않게 막는다
-function Rail({ label, children }: { label: string; children: ReactNode }) {
+// arrowTop: 화살표 높이 (줄 안 항목 높이의 가운데)
+export function Rail({ label, children, arrowTop = "top-[96px] @3xl:top-[120px]" }: { label: string; children: ReactNode; arrowTop?: string }) {
   const ref = useRef<HTMLUListElement>(null);
   const drag = useRef<{ x: number; left: number; moved: boolean } | null>(null);
   const [edge, setEdge] = useState({ prev: false, next: false });
@@ -125,7 +126,7 @@ function Rail({ label, children }: { label: string; children: ReactNode }) {
     el.scrollBy({ left: dir * el.clientWidth * 0.8, behavior: smooth ? "smooth" : "auto" });
   }
 
-  const arrow = "absolute top-[96px] z-[1] hidden h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full border border-foreground/15 bg-background/90 shadow-lg backdrop-blur hover:bg-background pointer-fine:flex @3xl:top-[120px]";
+  const arrow = `absolute ${arrowTop} z-[1] hidden h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full border border-foreground/15 bg-background/90 shadow-lg backdrop-blur hover:bg-background pointer-fine:flex`;
   return (
     <div className="relative">
       {/* 폰에서는 화면 끝까지 넘겨 보고 다음 포스터가 살짝 보인다 (더 있다는 표시) */}

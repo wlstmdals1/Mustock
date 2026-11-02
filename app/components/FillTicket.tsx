@@ -20,11 +20,13 @@ export function FillTicket({
   listing,
   link = false,
   onClose,
+  stamp,
 }: {
   order: Order;
   listing?: Listing;
   link?: boolean; // 다른 화면에 뜰 때는 작품 이름을 작품 화면 링크로
   onClose?: () => void;
+  stamp?: string; // 내 계좌 '내 티켓'에서: 다 회수한 표는 '사용 완료', 최종 막으로 정산된 표는 '커튼콜' (있으면 알림이 아닌 보관용 티켓)
 }) {
   const buy = order.side === "buy";
   const price = order.fillPrice!;
@@ -32,7 +34,7 @@ export function FillTicket({
   const part = (t: string) => STAMP.formatToParts(new Date(order.filledAt ?? order.createdAt)).find((p) => p.type === t)?.value;
 
   return (
-    <div role="status" className="@container animate-ticket-in drop-shadow-lg">
+    <div role={stamp === undefined ? "status" : undefined} className={`@container drop-shadow-lg ${stamp === undefined ? "animate-ticket-in" : ""}`}>
       <div
         className="relative flex overflow-hidden rounded-xl bg-[color-mix(in_srgb,var(--foreground)_7%,var(--background))] [--stub:4.25rem] @min-[21rem]:[--stub:5.5rem]"
         style={{ mask: NOTCH, WebkitMask: NOTCH }}
@@ -86,6 +88,15 @@ export function FillTicket({
           </span>
           <span className="mt-1.5 text-xs tracking-wider text-muted">No.{order.id.slice(-4).toUpperCase()}</span>
         </div>
+        {stamp && (
+          // 진짜 표처럼 꼬리표 위에 찍는다 (작품 이름을 가리지 않게)
+          <span
+            className="pointer-events-none absolute top-1/2 translate-x-1/2 -translate-y-1/2 -rotate-12 whitespace-nowrap rounded-md border-2 border-current bg-background/80 px-1.5 py-0.5 text-xs font-black tracking-wider text-muted"
+            style={{ right: `calc(${STUB} / 2)` }}
+          >
+            {stamp}
+          </span>
+        )}
       </div>
     </div>
   );

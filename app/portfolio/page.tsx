@@ -6,6 +6,8 @@ import { TriangleAlert } from "lucide-react";
 import { useMarket, usePortfolioTotals } from "@/app/lib/market";
 import { DELIST_GRACE_MS, type Order } from "@/app/lib/orders";
 import { CurtainCall } from "@/app/components/CurtainCall";
+import { FillTicket } from "@/app/components/FillTicket";
+import { Rail } from "@/app/components/HomeStories";
 import { Sheet } from "@/app/components/Sheet";
 import { won, pct, signed, KST } from "@/app/lib/format";
 import { ChangeBadge, signClass } from "@/app/components/ChangeBadge";
@@ -15,6 +17,8 @@ import { RangeBar } from "@/app/components/RangeBar";
 import { TERMS } from "@/app/lib/terms";
 import { SEED_CASH } from "@/app/lib/data";
 import { daySummary } from "@/app/lib/day-summary";
+
+const TICKET_MAX = 30; // 내 티켓 줄에 그리는 최대 장수
 
 export default function PortfolioPage() {
   return (
@@ -83,6 +87,9 @@ const SETTLED_SHOWN_DAYS = 30; // 상장 폐지 정산 내역은 최근 30일만
 
 function Portfolio() {
   const { listings, lives, holdings, orders, subs, dividends, cancelIpo, reset } = useMarket();
+  // 내 티켓: 체결된 투자(매수)만, 최신순 (orders 는 이미 최신순)
+  const tickets = orders.filter((o) => o.side === "buy" && o.status === "filled" && o.fillPrice !== undefined);
+  const curtained = new Set(orders.filter((o) => o.delisted).map((o) => o.listingId));
   const openSubs = subs.filter((s) => s.status === "open");
   const { cash, stockValue, total, totalReturn, evalPL } = usePortfolioTotals();
 
@@ -338,6 +345,29 @@ function Portfolio() {
             </tbody>
           </table>
         </div>
+      )}
+
+      {/* 내 티켓: 투자한 표를 모아 본다. 다 회수한 작품은 '사용 완료', 최종 막으로 정산된 작품은 '커튼콜' 도장 */}
+      {tickets.length > 0 && (
+        <>
+          <h2 className="mb-1 mt-8 flex items-baseline gap-2 font-semibold">
+            내 티켓
+            <span className="text-sm font-normal tabular-nums text-muted">{tickets.length}장</span>
+          </h2>
+          <Rail label="내 티켓" arrowTop="top-[60px]">
+            {tickets.slice(0, TICKET_MAX).map((o) => (
+              <li key={o.id} className="w-[22rem] max-w-[85vw] shrink-0 snap-start py-1">
+                <FillTicket
+                  order={o}
+                  listing={listings.find((l) => l.id === o.listingId)}
+                  link
+                  stamp={curtained.has(o.listingId) ? "커튼콜" : holdings[o.listingId] ? "" : "사용 완료"}
+                />
+              </li>
+            ))}
+          </Rail>
+          {tickets.length > TICKET_MAX && <p className="mt-1 text-xs text-muted">최근 {TICKET_MAX}장만 보여요.</p>}
+        </>
       )}
 
       {/* 흥행 보너스 내역 */}
