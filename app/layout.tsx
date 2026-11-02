@@ -26,10 +26,13 @@ export const metadata: Metadata = {
     locale: "ko_KR",
     type: "website",
   },
-  // 검색 엔진 사이트 소유 확인 (네이버 서치어드바이저)
+  // 검색 엔진 사이트 소유 확인 (네이버 서치어드바이저). 네이버는 mustock.kr 과 www.mustock.kr 을 다른 사이트로 봐서 둘 다
   verification: {
     other: {
-      "naver-site-verification": "5e881ff2a158671e193361a471aae65e3e55b63e",
+      "naver-site-verification": [
+        "5e881ff2a158671e193361a471aae65e3e55b63e", // https://mustock.kr
+        "a903df5e68335d0c8d662f8432330fdd5d99bcb8", // https://www.mustock.kr (대표 주소)
+      ],
     },
   },
 };
