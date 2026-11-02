@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { TERMS, type TermKey } from "@/app/lib/terms";
+import { useKeepInView } from "@/app/lib/keep-in-view";
 
 const ALIGN = {
   center: "left-1/2 -translate-x-1/2",
@@ -23,6 +24,9 @@ export function Term({
   const t = TERMS[k];
   const [active, setActive] = useState(false);
   const [dismissed, setDismissed] = useState(false);
+  // 폰에서 화면 오른쪽(또는 왼쪽) 끝의 용어는 설명이 화면 밖으로 나가 잘린다 → 열릴 때 화면 안으로 민다
+  const tip = useRef<HTMLSpanElement>(null);
+  useKeepInView(tip, active && !dismissed);
   useEffect(() => {
     if (!active) return;
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && setDismissed(true);
@@ -47,9 +51,11 @@ export function Term({
     >
       {children ?? t.label}
       <span
+        ref={tip}
         role="tooltip"
-        // 평소에는 그리지 않아야(display:none) 화면 끝에서 페이지 폭을 넓히지 않는다
-        className={`absolute top-full z-30 mt-1.5 w-56 max-w-[calc(100vw-2rem)] rounded-lg border border-foreground/10 bg-background p-2.5 text-left text-xs font-normal leading-relaxed text-foreground shadow-lg before:absolute before:inset-x-0 before:-top-2 before:h-2 before:content-[''] ${
+        // 평소에는 그리지 않아야(display:none) 화면 끝에서 페이지 폭을 넓히지 않는다.
+        // whitespace-normal: 줄바꿈 금지(whitespace-nowrap)인 묶음 안에 있어도 설명은 상자 안에서 줄을 바꾼다
+        className={`absolute top-full z-30 mt-1.5 w-56 max-w-[calc(100vw-2rem)] whitespace-normal rounded-lg border border-foreground/10 bg-background p-2.5 text-left text-xs font-normal leading-relaxed text-foreground shadow-lg before:absolute before:inset-x-0 before:-top-2 before:h-2 before:content-[''] ${
           dismissed ? "hidden" : "hidden group-hover:block group-focus:block"
         } ${ALIGN[align]}`}
       >

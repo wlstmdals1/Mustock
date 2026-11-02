@@ -12,9 +12,14 @@ export function useKeepInView(ref: RefObject<HTMLElement | null>, open: boolean,
     const fit = () => {
       el.style.translate = "";
       const r = el.getBoundingClientRect();
+      if (!r.width) return; // 아직 안 보이는(display:none) 창
       const vw = document.documentElement.clientWidth;
       const shift = r.left < margin ? margin - r.left : r.right > vw - margin ? vw - margin - r.right : 0;
-      if (shift) el.style.translate = `${Math.round(shift)}px 0`;
+      if (!shift) return;
+      // 원래 옮겨 둔 만큼(가운데 맞춤 -translate-x-1/2 등)에 더해서 민다 — 덮어쓰면 가운데 맞춤이 풀린다
+      const parent = el.offsetParent as HTMLElement | null;
+      const base = parent ? r.left - (parent.getBoundingClientRect().left + parent.clientLeft + el.offsetLeft) : 0;
+      el.style.translate = `${base + shift}px 0`;
     };
     fit();
     window.addEventListener("resize", fit);
