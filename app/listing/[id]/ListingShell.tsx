@@ -24,7 +24,7 @@ import { TopTraded } from "@/app/components/TopTraded";
 import { PriceAlertButton } from "@/app/components/PriceAlertButton";
 import { RangeBar } from "@/app/components/RangeBar";
 import { SECTIONS } from "./sections";
-import { PanelEditor } from "./PanelEditor";
+import { PanelEditor, ShowDetails } from "./PanelEditor";
 
 // 작품 페이지 공통 틀: 머리글(제목·가격·메뉴) + 본문 + 주문.
 // 차트·호가(기본 페이지)는 한 화면에 다 들어오게 높이를 창에 맞추고(창이 900px 보다 낮으면 900px 로 두고 페이지가 스크롤 — 포스터 머리글이 커져서 그보다 낮으면 시세 창에 한 줄도 안 보였다. 각 창은 안에서 스크롤),
@@ -236,9 +236,9 @@ function ListingHeader({ listing, live, segment }: { listing: Listing; live: Liv
                   <span className={`text-sm font-medium tabular-nums ${changeClass(live.price, live.prevClose)}`}>
                     {m.signed(diff)} ({Math.abs(rate).toFixed(2)}%)
                   </span>
-                  {/* 오른쪽 지표 묶음이 숨는 좁은 본문(폰·태블릿)에서만 가격 줄에.
-                      이름과 값은 붙여 두고 두 쌍 사이에서는 줄을 바꿀 수 있게 (320px 폰에서 화면 밖으로 나가지 않게) */}
-                  <span className="contents text-sm text-muted @min-[1000px]:hidden">
+                  {/* 오른쪽 지표 묶음이 숨는 중간 폭(본문 860~1000px)에서만 가격 줄에.
+                      폰에서는 머리글을 가격·등락·오늘 흐름만으로 가볍게 두고, 두 지표는 차트 아래 '왜 이 가치?' 카드가 보여 준다 */}
+                  <span className="hidden text-sm text-muted @page-lg:@max-[1000px]:contents">
                     <span className="flex items-baseline gap-x-1.5 whitespace-nowrap">
                       · <Term k="volume" align="left" />
                       <span className="font-medium tabular-nums text-foreground">{m.compact(live.volume)}</span>
@@ -295,7 +295,12 @@ function ListingHeader({ listing, live, segment }: { listing: Listing; live: Liv
           ))}
         </nav>
         {/* 창 켜고 끄기는 차트·호가 화면에서만 */}
-        {segment === null && <PanelEditor />}
+        {segment === null && (
+          <div className="flex shrink-0 items-center gap-2">
+            <ShowDetails />
+            <PanelEditor />
+          </div>
+        )}
       </div>
     </div>
   );

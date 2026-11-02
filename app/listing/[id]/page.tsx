@@ -22,6 +22,7 @@ import { IMPACT_CLASS } from "./WorkSections";
 import { RangeBar } from "@/app/components/RangeBar";
 import { daySummary } from "@/app/lib/day-summary";
 import { won } from "@/app/lib/format";
+import { useMoney } from "@/app/lib/currency";
 
 // 차트·호가: 머리글·메뉴·하단 주문 바는 layout(ListingShell)이 그린다.
 // 본문이 넓으면(@page-xl, 본문 880px~) 증권사 화면처럼 한 화면에 다 들어오게: 각 창이 안에서 스크롤.
@@ -30,7 +31,7 @@ import { won } from "@/app/lib/format";
 export default function ListingPage() {
   const { id } = useParams<{ id: string }>();
   const { listings } = useMarket();
-  const [show] = usePanelPrefs();
+  const [show, toggle] = usePanelPrefs();
   const { user } = useAuth();
   // 좁은 본문(폰): 시세·대기 주문은 '자세한 거래 보기'를 눌러야 펼친다 (처음 온 사람에게는 차트와 '왜 이 가치?'가 먼저)
   const [trades, setTrades] = useState(false);
@@ -89,7 +90,22 @@ export default function ListingPage() {
             </div>
           )}
           <WhyCard listing={listing} />
-          {(show.quotes || show.book) && (
+          {!show.quotes && !show.book && !show.orders ? (
+            // 자세한 창을 모두 끈 상태(처음 기본값): 폰에서 한 번에 켠다 (넓은 본문은 메뉴 줄의 ShowDetails)
+            <button
+              type="button"
+              onClick={() => {
+                toggle("quotes", true);
+                toggle("book", true);
+                toggle("orders", true);
+                setTrades(true);
+              }}
+              className="flex min-h-11 items-center justify-center gap-1 rounded-xl bg-foreground/[0.04] text-sm font-medium hover:bg-foreground/[0.07] @page-lg:hidden"
+            >
+              자세한 거래 보기 (대기 주문·거래 기록·주문 내역)
+              <ChevronDown className="h-4 w-4" />
+            </button>
+          ) : (show.quotes || show.book) && (
             <button
               type="button"
               onClick={() => setTrades((v) => !v)}
@@ -173,6 +189,7 @@ export default function ListingPage() {
 // 폰에서 차트 바로 아래: 가치가 왜 이렇게 움직이는지 (실제 순위·예매율 · 관객 열기 · 최근 공시·소식). 넓은 본문에서는 머리글·창들이 보여 준다
 function WhyCard({ listing }: { listing: Listing }) {
   const { lives, fundamentals } = useMarket();
+  const m = useMoney();
   const live = lives[listing.id];
   if (!live) return null;
   const fund = fundamentals[listing.id];
@@ -198,6 +215,12 @@ function WhyCard({ listing }: { listing: Listing }) {
             <dd className="mt-0.5 font-semibold tabular-nums">{booking.toFixed(1)}%</dd>
           </div>
         )}
+        <div>
+          <dt className="text-xs text-muted">
+            <Term k="volume" align="left" />
+          </dt>
+          <dd className="mt-0.5 font-semibold tabular-nums">{m.compact(live.volume)}</dd>
+        </div>
         {/* 폰에는 머리글의 1일 범위 막대가 없어서 여기에 (오늘 흐름 문장은 머리글에) */}
         {day && (
           <div className="col-span-2">

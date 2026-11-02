@@ -22,7 +22,9 @@ export type PanelPrefs = Record<PanelKey, boolean>;
 
 const KEY = "mustock.panels";
 const EVENT = "mustock:panel-prefs";
-export const DEFAULT_PANELS: PanelPrefs = { chart: true, quotes: true, book: true, order: true, holdings: true, orders: true };
+// 처음에는 차트와 주문만 (대기 주문·거래 기록·주문 내역까지 한 화면에 깔면 작품이 아니라 증권사 화면처럼 보인다).
+// 차트 아래 '자세한 거래 보기'를 누르면 셋을 켜고 기억한다 — 이미 배치를 바꾼 사람은 저장된 값 그대로
+export const DEFAULT_PANELS: PanelPrefs = { chart: true, quotes: false, book: false, order: true, holdings: true, orders: false };
 
 let cachedRaw: string | null = null;
 let cached: PanelPrefs = DEFAULT_PANELS;

@@ -4,6 +4,26 @@ import { useEffect, useRef, useState } from "react";
 import { ChevronDown, LayoutGrid } from "lucide-react";
 import { CLOSABLE_PANELS, usePanelPrefs } from "@/app/lib/panel-prefs";
 
+// 넓은 본문에서 자세한 창(대기 주문·거래 기록·주문 내역)을 모두 끈 상태(처음 기본값)일 때 한 번에 켜는 버튼.
+// 한 화면 배치라 차트 아래에 두면 화면 밖으로 밀려서, 메뉴 줄의 패널 편집 옆에 둔다 (폰은 차트 아래 버튼)
+export function ShowDetails() {
+  const [prefs, toggle] = usePanelPrefs();
+  if (prefs.quotes || prefs.book || prefs.orders) return null;
+  return (
+    <button
+      type="button"
+      onClick={() => {
+        toggle("quotes", true);
+        toggle("book", true);
+        toggle("orders", true);
+      }}
+      className="hidden shrink-0 items-center rounded-full border border-foreground/15 px-3 py-1.5 text-sm font-medium hover:bg-accent/[0.06] @page-lg:flex"
+    >
+      자세한 거래 보기
+    </button>
+  );
+}
+
 // 패널 편집: 차트·호가 화면에 보일 창을 켜고 끈다 (브라우저에 기억). 차트는 늘 보인다
 export function PanelEditor() {
   const [prefs, toggle, reset] = usePanelPrefs();

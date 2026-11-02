@@ -13,6 +13,7 @@ import {
   LayoutGrid,
   RotateCcw,
   Search,
+  SlidersHorizontal,
   Sparkles,
   Trophy,
   X,
@@ -79,6 +80,7 @@ export function ExploreView() {
   const [q, setQ] = useState(params.get("q") ?? "");
   const [category, setCategory] = useState<CategoryFilter>("전체");
   const [filters, setFilters] = useState<Filters>(EMPTY_FILTERS);
+  const [moreFilters, setMoreFilters] = useState(false);
   const [sortChoice, setSortChoice] = useState<SortKey | null>(null);
   // 천만 관객 테마는 누적 관객순이 기본
   const sort: SortKey = sortChoice ?? (theme.key === "ten-million" ? "audience" : "volume");
@@ -176,45 +178,33 @@ export function ExploreView() {
         </div>
       </div>
 
-      {/* 테마 큐레이션 */}
-      <section className="mt-6 grid grid-cols-2 gap-3 @page-md:grid-cols-4 @page-3xl:grid-cols-8">
+      {/* 테마: 한 줄 칩 (예전 카드 8장은 폰에서 목록보다 먼저 1.6화면을 차지했다). 넘치면 옆으로 넘기고, 오른쪽 끝을 흐려 더 있다는 걸 보여 준다 */}
+      <nav
+        aria-label="테마"
+        className="-mx-4 mt-5 flex gap-2 overflow-x-auto px-4 pb-1 [mask-image:linear-gradient(to_right,#000_calc(100%-2rem),transparent)] [scrollbar-width:none] sm:-mx-8 sm:px-8 @page-3xl:[mask-image:none]"
+      >
         {THEMES.map((t) => {
           const Icon = THEME_ICON[t.key];
-          const members = tradable.filter(t.match);
-          const rate = members.length
-            ? members.reduce((s, l) => s + changeRate(lives[l.id]), 0) / members.length
-            : 0;
+          const n = tradable.filter(t.match).length;
           const on = t.key === theme.key;
-          if (members.length === 0 && !on) return null; // 지금 작품이 없는 테마 (예: 마니아 연극 0편)
+          if (n === 0 && !on) return null; // 지금 작품이 없는 테마 (예: 마니아 연극 0편)
           return (
             <button
               key={t.key}
               type="button"
               onClick={() => setTheme(t.key)}
               aria-pressed={on}
-              className={`flex flex-col items-start rounded-2xl border p-4 text-left transition-colors ${
-                on
-                  ? "border-foreground bg-foreground text-background"
-                  : "border-foreground/10 bg-foreground/[0.03] hover:bg-foreground/[0.06]"
+              className={`flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-3.5 text-sm transition-colors ${
+                on ? "border-foreground bg-foreground font-semibold text-background" : "border-foreground/15 hover:bg-foreground/[0.06]"
               }`}
             >
-              <Icon className={`h-5 w-5 ${on ? "" : "text-muted"}`} />
-              <span className="mt-3 font-bold">{t.label}</span>
-              <span className={`mt-0.5 text-xs ${on ? "opacity-70" : "text-muted"}`}>
-                {members.length}편
-                {members.length > 0 && (
-                  <>
-                    {" · "}
-                    <span className={on ? "" : signClass(rate)}>
-                      평균 {pct(rate)}
-                    </span>
-                  </>
-                )}
-              </span>
+              <Icon className={`h-4 w-4 ${on ? "" : "text-muted"}`} />
+              {t.label}
+              <span className={`tabular-nums ${on ? "opacity-70" : "text-muted"}`}>{n}</span>
             </button>
           );
         })}
-      </section>
+      </nav>
       <p className="mt-3 text-sm text-muted">
         <span className="font-semibold text-foreground">{theme.label}</span> · {theme.desc}
       </p>
@@ -256,42 +246,22 @@ export function ExploreView() {
               ))}
             </div>
 
-            <FilterMenu
-              label="장르"
-              options={options.genres}
-              selected={filters.genres}
-              onChange={(v) => setFilter("genres", v)}
-            />
-            <FilterMenu
-              label="출연 배우"
-              options={options.cast}
-              selected={filters.cast}
-              onChange={(v) => setFilter("cast", v)}
-            />
-            <FilterMenu
-              label="감독·연출"
-              options={options.directors}
-              selected={filters.directors}
-              onChange={(v) => setFilter("directors", v)}
-            />
-            <FilterMenu
-              label="제작사"
-              options={options.producers}
-              selected={filters.producers}
-              onChange={(v) => setFilter("producers", v)}
-            />
-            <FilterMenu
-              label="개봉일"
-              options={OPEN_BUCKETS.map((b) => ({ value: b.key, label: b.label }))}
-              selected={filters.open}
-              onChange={(v) => setFilter("open", v as Filters["open"])}
-            />
-            <FilterMenu
-              label="관람 등급"
-              options={RATINGS.map((r) => ({ value: r, label: RATING_LABEL[r] }))}
-              selected={filters.ratings}
-              onChange={(v) => setFilter("ratings", v as Filters["ratings"])}
-            />
+            {/* 상세 필터 6개는 접어 둔다: 처음 온 사람이 목록보다 먼저 선택 칸 19개를 보지 않게. 걸어 둔 필터는 아래 칩으로 늘 보인다 */}
+            <button
+              type="button"
+              onClick={() => setMoreFilters((v) => !v)}
+              aria-expanded={moreFilters}
+              aria-controls="explore-filters"
+              className={`flex h-9 items-center gap-1.5 rounded-full border px-3.5 text-sm transition-colors ${
+                moreFilters ? "border-foreground/40 bg-foreground/[0.06]" : "border-foreground/15 hover:bg-foreground/[0.06]"
+              }`}
+            >
+              <SlidersHorizontal className="h-4 w-4 text-muted" />
+              필터
+              {activeFilterCount(filters) > 0 && (
+                <span className="rounded-full bg-foreground px-1.5 text-xs font-semibold tabular-nums text-background">{activeFilterCount(filters)}</span>
+              )}
+            </button>
             {filterCount > 0 && (
               <button
                 type="button"
@@ -303,6 +273,27 @@ export function ExploreView() {
               </button>
             )}
           </div>
+
+          {moreFilters && (
+            <div id="explore-filters" className="mt-2 flex flex-wrap items-center gap-2">
+              <FilterMenu label="장르" options={options.genres} selected={filters.genres} onChange={(v) => setFilter("genres", v)} />
+              <FilterMenu label="출연 배우" options={options.cast} selected={filters.cast} onChange={(v) => setFilter("cast", v)} />
+              <FilterMenu label="감독·연출" options={options.directors} selected={filters.directors} onChange={(v) => setFilter("directors", v)} />
+              <FilterMenu label="제작사" options={options.producers} selected={filters.producers} onChange={(v) => setFilter("producers", v)} />
+              <FilterMenu
+                label="개봉일"
+                options={OPEN_BUCKETS.map((b) => ({ value: b.key, label: b.label }))}
+                selected={filters.open}
+                onChange={(v) => setFilter("open", v as Filters["open"])}
+              />
+              <FilterMenu
+                label="관람 등급"
+                options={RATINGS.map((r) => ({ value: r, label: RATING_LABEL[r] }))}
+                selected={filters.ratings}
+                onChange={(v) => setFilter("ratings", v as Filters["ratings"])}
+              />
+            </div>
+          )}
 
           <ActiveChips filters={filters} onRemove={setFilter} />
 
