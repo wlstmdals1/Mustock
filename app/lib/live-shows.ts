@@ -385,7 +385,7 @@ export async function fetchShows(
       synopsis: d.synopsis ?? about,
       detail: { ...d.detail, venue },
       disclosures: [
-        ...(p.status === "개봉 예정" ? [] : boxOfficeDisclosures(p.r.id, p.history, SHOW_RANK_MOVE)),
+        ...(p.status === "개봉 예정" ? [] : boxOfficeDisclosures(p.r.id, p.history, SHOW_RANK_MOVE, "예매 순위")),
         ...showDisclosures({ status: p.status, start, end, openDay: open, delistIn, keepDays }),
         ...(p.tradeActive ? [keptDisclosure(p.tradeActive)] : []),
       ],

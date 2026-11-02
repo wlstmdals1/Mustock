@@ -15,7 +15,7 @@ export function CurtainCall({ orders, onClose }: { orders: Order[]; onClose: () 
   const o = orders[Math.min(i, orders.length - 1)];
   if (!o) return null;
   const price = o.fillPrice!;
-  const title = o.title ?? "상장 폐지된 작품";
+  const title = o.title ?? "최종 막을 내린 작품";
   const pl = o.avg !== undefined ? (price - o.avg) * o.qty : undefined;
   const rate = o.avg ? Math.round(((price - o.avg) / o.avg) * 1000) / 10 || 0 : undefined; // -0.0% 대신 0.0%
   const days = o.since && o.filledAt ? Math.max(1, Math.ceil((o.filledAt - o.since) / 86400000)) : undefined;

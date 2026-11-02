@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { ChevronRight, Clapperboard, Megaphone, TrendingUp, X } from "lucide-react";
 import { CATEGORY_COLOR, type Category } from "@/app/lib/data";
-import type { NewsKind } from "@/app/lib/feed";
+import { IMPACT_LABEL, kindLabel, type Impact, type NewsKind } from "@/app/lib/feed";
 
 // 소식 목록에 필요한 값만 (작품 전체를 넘기면 가격 기록까지 실려 무겁다)
 export interface NewsItem {
@@ -12,7 +12,7 @@ export interface NewsItem {
   workTitle?: string;
   category?: Category;
   kind: NewsKind;
-  impact: string;
+  impact: Impact;
   impactClass: string;
   title: string;
   body: string;
@@ -24,7 +24,7 @@ type KindKey = "box" | "story";
 const kindOf = (i: NewsItem): KindKey => (i.kind === "공시" ? "box" : "story");
 
 const KINDS = [
-  { key: "box", Icon: TrendingUp, title: "박스오피스 공시", desc: "순위 변동·관객 돌파·상장 소식을 매일 자동으로", tone: "bg-red-600/10 text-up", empty: "아직 박스오피스 공시가 없어요" },
+  { key: "box", Icon: TrendingUp, title: "흥행 발표", desc: "순위 변동·관객 돌파·개봉·개막 소식을 매일 자동으로", tone: "bg-red-600/10 text-up", empty: "아직 흥행 발표가 없어요" },
   { key: "story", Icon: Clapperboard, title: "작품 소식", desc: "캐스팅·일정·관람평 요약", tone: "bg-sky-600/10 text-sky-600", empty: "아직 작품 소식이 없어요" },
 ] as const;
 
@@ -73,7 +73,7 @@ export function NewsList({ items, kind }: { items: NewsItem[]; kind?: string | n
       </ul>
       <div className="mt-3 flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5">
         <p className="text-xs text-muted">
-          박스오피스 공시는 영화진흥위원회 통합전산망(KOBIS) 집계를 바탕으로 해요. 모의투자용 정보이며 투자 권유가 아니에요.
+          흥행 발표는 영화진흥위원회(KOBIS)·공연예술통합전산망(KOPIS) 집계를 바탕으로 해요. 모의투자용 정보이며 투자 권유가 아니에요.
         </p>
         <Link
           href="/notices"
@@ -106,8 +106,8 @@ export function NewsList({ items, kind }: { items: NewsItem[]; kind?: string | n
             <div className="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs">
               {a.category && <span className="h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: CATEGORY_COLOR[a.category] }} />}
               <span className="min-w-0 truncate font-medium">{a.workTitle ?? "뮤즈증권 공지"}</span>
-              <span className="shrink-0 whitespace-nowrap rounded bg-foreground/[0.06] px-1.5 py-0.5">{a.kind}</span>
-              <span className={`shrink-0 whitespace-nowrap rounded px-1.5 py-0.5 font-semibold ${a.impactClass}`}>{a.impact}</span>
+              <span className="shrink-0 whitespace-nowrap rounded bg-foreground/[0.06] px-1.5 py-0.5">{kindLabel(a.kind)}</span>
+              <span className={`shrink-0 whitespace-nowrap rounded px-1.5 py-0.5 font-semibold ${a.impactClass}`}>{IMPACT_LABEL[a.impact]}</span>
               <time className="ml-auto whitespace-nowrap text-muted" dateTime={a.iso}>
                 {a.date}
               </time>

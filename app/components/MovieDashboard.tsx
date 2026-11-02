@@ -12,6 +12,7 @@ import { ChevronRight, Flame, Heart } from "lucide-react";
 import { type Listing } from "@/app/lib/data";
 import { useMarket, type Live } from "@/app/lib/market";
 import { useWatchlist } from "@/app/lib/lists";
+import { useAuth } from "@/app/lib/auth-context";
 import { changeRate, statusLabel } from "@/app/lib/explore";
 import { groupDigits } from "@/app/lib/format";
 import { DOWN, UP } from "./ValueChart";
@@ -127,6 +128,7 @@ export default function MovieDashboard() {
   return (
     // 폭은 본문 기준 (사이드 탭을 펼쳐 좁아지면 지수 카드는 2줄, 표는 가로 스크롤)
     <div className="mx-auto w-full max-w-[1600px] px-4 py-6 sm:px-8">
+      <StartStrip />
       {/* 오늘 이야기: 막 오른 · 곧 막 내리는 · 개봉·개막 예정 작품 */}
       <HomeStories tradable={tradable} lives={lives} />
 
@@ -233,7 +235,7 @@ export default function MovieDashboard() {
                             e.stopPropagation();
                             toggleWatch(l.id);
                           }}
-                          aria-label={watched ? "관심 작품 해제" : "관심 작품 추가"}
+                          aria-label={`${l.title} ${watched ? "관심 작품 해제" : "관심 작품 추가"}`} // 하트 10개가 같은 이름이면 어느 작품인지 모른다
                           className="-m-1 flex h-9 w-9 items-center justify-center rounded-full hover:bg-foreground/10"
                         >
                           <Heart
@@ -361,6 +363,8 @@ function IndexCard({
     <div className="flex items-end justify-between rounded-2xl bg-foreground/[0.04] px-5 py-4">
       <div>
         <div className="text-sm text-muted">{name}</div>
+        {/* 숫자만으로는 뜻을 몰라서: 기준점 */}
+        <div className="text-xs text-muted/80">어제 마감 = 1,000</div>
         <div className="mt-1 flex items-baseline gap-2">
           <span className="text-lg font-bold tabular-nums">
             {value !== undefined
@@ -387,6 +391,23 @@ function IndexCard({
           />
         </LineChart>
       )}
+    </div>
+  );
+}
+
+// 로그인 전 홈 맨 위의 얇은 띠: 소개(막)를 지나 메인에 온 사람에게도 무엇을 하는 곳인지와 시작하기가 계속 보이게
+function StartStrip() {
+  const { user, ready } = useAuth();
+  if (!ready || user) return null;
+  return (
+    <div className="mb-6 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-2xl bg-foreground/[0.04] px-4 py-3">
+      <p className="text-sm">
+        <span className="font-semibold">가상 투자금 1,000만 원으로 시작해 보세요.</span>{" "}
+        <span className="text-muted">진짜 돈은 들지 않아요.</span>
+      </p>
+      <Link href="/login?next=/" className="shrink-0 rounded-full bg-accent px-4 py-2 text-sm font-semibold text-background hover:opacity-90">
+        시작하기
+      </Link>
     </div>
   );
 }

@@ -19,6 +19,7 @@ import { ChartToolbar } from "@/app/components/ChartToolbar";
 import { QuotesPanel } from "./QuotesTab";
 import { PanelControls } from "./PanelControls";
 import { IMPACT_CLASS } from "./WorkSections";
+import { IMPACT_LABEL } from "@/app/lib/feed";
 import { PresaleStage } from "./PresaleStage";
 import { RangeBar } from "@/app/components/RangeBar";
 import { daySummary } from "@/app/lib/day-summary";
@@ -257,8 +258,8 @@ function WhyCard({ listing }: { listing: Listing }) {
           href={`/listing/${listing.id}/news`}
           className="mt-3 flex items-start gap-2 rounded-xl bg-foreground/[0.04] p-3 text-sm hover:bg-foreground/[0.07]"
         >
-          <span className={`shrink-0 rounded px-1.5 py-0.5 text-xs font-semibold ${IMPACT_CLASS[latest.impact]}`}>{latest.impact}</span>
-          <span className="min-w-0 flex-1">{latest.title}</span>
+          <span className={`shrink-0 rounded px-1.5 py-0.5 text-xs font-semibold ${IMPACT_CLASS[latest.impact]}`}>{IMPACT_LABEL[latest.impact]}</span>
+          <span className="min-w-0 flex-1">{latest.title.replace(/^\[공시\]\s*/, "")}</span>
           <ChevronRight className="mt-0.5 h-4 w-4 shrink-0 text-muted" aria-hidden />
         </Link>
       )}

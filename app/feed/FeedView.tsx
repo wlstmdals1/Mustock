@@ -96,7 +96,10 @@ function Feed() {
     const schedule = () => {
       timer = setTimeout(() => {
         const l = listings[Math.floor(Math.random() * listings.length)];
-        setOthers((p) => [botFeedPost(l, Date.now()), ...p].slice(0, 80));
+        setOthers((p) => {
+          const b = botFeedPost(l, Date.now());
+          return p.some((x) => x.text === b.text) ? p : [b, ...p].slice(0, 80); // 이미 있는 문장이면 붙이지 않는다
+        });
         schedule();
       }, 20000 + Math.random() * 15000);
     };
@@ -629,6 +632,8 @@ function PostItem({
         <div className="flex items-center gap-1.5 text-sm">
           <span className="truncate font-semibold">{post.author}</span>
           {shared && post.uid === user?.id && <span className="rounded bg-foreground/10 px-1 text-xs font-semibold">나</span>}
+          {/* 회원 글이 아닌 분위기용 예시 글은 글마다 표시 (머리말 안내만으로는 놓친다) */}
+          {!shared && <span className="shrink-0 rounded bg-foreground/[0.06] px-1 text-xs text-muted">예시 글</span>}
           <span className="shrink-0 text-xs text-muted">· {timeAgo(post.at, now)}</span>
           {onDelete && (
             <button

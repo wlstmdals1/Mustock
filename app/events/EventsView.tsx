@@ -326,7 +326,8 @@ function QuestionCard({
         ) : (
           "한 작품을 골라 주세요"
         )}
-        {total > 0 && <span> · {total}명 참여</span>}
+        {/* 참여자가 몇 명뿐이면 숫자 대신 비워 둔다 ("1명 참여"는 빈 방처럼 보인다) */}
+        {total >= 5 && <span> · {total}명 참여</span>}
       </div>
       {error && <p className="mt-2 text-xs text-danger">{error}</p>}
     </div>

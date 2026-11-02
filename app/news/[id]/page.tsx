@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound, permanentRedirect } from "next/navigation";
 import { ArrowRight, ChevronLeft } from "lucide-react";
 import { articleDate, getArticle, IMPACT_CLASS } from "@/app/lib/news";
+import { IMPACT_LABEL } from "@/app/lib/feed";
 import { CATEGORY_COLOR } from "@/app/lib/data";
 import { openLabel, RATING_LABEL } from "@/app/lib/explore";
 
@@ -60,7 +61,7 @@ export default async function NewsArticlePage({ params }: PageProps<"/news/[id]"
           {l && <span className="h-2 w-2 rounded-full" style={{ backgroundColor: CATEGORY_COLOR[l.category] }} />}
           <span className="font-medium">{l?.title ?? "뮤즈증권 공지"}</span>
           <span className="rounded bg-foreground/[0.06] px-1.5 py-0.5">{a.kind}</span>
-          <span className={`rounded px-1.5 py-0.5 font-semibold ${IMPACT_CLASS[a.impact]}`}>{a.impact}</span>
+          <span className={`rounded px-1.5 py-0.5 font-semibold ${IMPACT_CLASS[a.impact]}`}>{IMPACT_LABEL[a.impact]}</span>
         </div>
         <h1 className="mt-2 text-2xl font-bold leading-snug tracking-tight">{a.title}</h1>
         <time className="mt-1 block text-sm text-muted" dateTime={a.publishedAt.toISOString()}>

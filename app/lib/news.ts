@@ -64,7 +64,7 @@ function noticeArticles(notices: Notice[], listings: Listing[]): Article[] {
         listing,
         kind: "공시" as const,
         impact: n.impact,
-        title: n.title.startsWith("[공시]") ? n.title : `[공시] ${n.title}`,
+        title: n.title.replace(/^\[공시\]\s*/, ""), // 종류 표시(공식 발표)가 따로 있어서 제목 머리표는 뺀다
         body: n.body ?? n.title,
         publishedAt: new Date(n.at),
       },

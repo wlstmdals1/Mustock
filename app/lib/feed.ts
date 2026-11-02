@@ -14,6 +14,10 @@ import { dividendOf } from "./dividends";
 export type NewsKind = "캐스팅" | "시사회·반응" | "일정" | "흥행" | "관람평" | "공시" | "뉴스";
 export type Impact = "호재" | "악재" | "중립";
 
+// 화면에 보이는 이름: 저장 값(공시·호재·악재)은 그대로 두고 증권 말 대신 이렇게 보여 준다
+export const IMPACT_LABEL: Record<Impact, string> = { 호재: "좋은 소식", 악재: "아쉬운 소식", 중립: "소식" };
+export const kindLabel = (k: NewsKind): string => (k === "공시" ? "공식 발표" : k);
+
 export interface NewsItem {
   id: string;
   kind: NewsKind;
@@ -71,8 +75,9 @@ export function newsFor(l: Listing, live: Live): NewsItem[] {
     items.push({
       id: `d-${d.id}`,
       kind: "공시",
-      title: d.title,
-      body: d.body,
+      // 저장해 둔 예전 작품 데이터의 공시 제목에는 "[공시] " 머리표와 "종목"이 남아 있다 (다음 갱신 전까지) — 보여 줄 때 정리
+      title: d.title.replace(/^\[공시\]\s*/, "").replace("종목 지정", "작품 지정").replace("상장 폐지", "최종 막"),
+      body: d.body?.replace(/상장 폐지돼요/g, "최종 막이 내려요").replace(/상장 폐지/g, "최종 막"),
       impact: d.impact,
       hoursAgo: Math.max(0, Math.floor((Date.now() - d.at) / 3600000)),
       at: d.at,
@@ -87,7 +92,7 @@ export function newsFor(l: Listing, live: Live): NewsItem[] {
     items.push({
       id: "d-vol",
       kind: "공시",
-      title: `[공시] 흥행 등락 ${rate > 0 ? "+" : ""}${rate.toFixed(1)}% · 변동성 확대 안내`,
+      title: `흥행 등락 ${rate > 0 ? "+" : ""}${rate.toFixed(1)}% · 변동성 확대 안내`,
       body: "오늘 가치가 크게 움직이고 있어요. 투자 전 관람평과 일정을 함께 확인하세요.",
       impact: rate > 0 ? "호재" : "악재",
       hoursAgo: 0,
@@ -98,7 +103,7 @@ export function newsFor(l: Listing, live: Live): NewsItem[] {
     items.push({
       id: "d-open",
       kind: "공시",
-      title: `[공시] ${l.category === "영화" ? "개봉" : "개막"} 예정일 안내 (D-${d})`,
+      title: `${l.category === "영화" ? "개봉" : "개막"} 예정일 안내 (D-${d})`,
       body: "개봉·개막 전 작품은 기대감만으로 가치가 움직여요. 일정이 미뤄지면 크게 하락할 수 있어요.",
       impact: "중립",
       hoursAgo: 30,
@@ -108,7 +113,7 @@ export function newsFor(l: Listing, live: Live): NewsItem[] {
     items.push({
       id: "d-budget",
       kind: "공시",
-      title: `[공시] 제작비 추정치 ${l.info.budget.toLocaleString("ko-KR")}억 원 반영`,
+      title: `제작비 추정치 ${l.info.budget.toLocaleString("ko-KR")}억 원 반영`,
       body: "‘투자 지표’의 손익분기·수익률 예상에 쓰이는 값이에요.",
       impact: "중립",
       hoursAgo: 72,
@@ -142,7 +147,7 @@ export function noticeItems(notices: Notice[]): NewsItem[] {
   return notices.map((n) => ({
     id: `a-${n.id}`,
     kind: "공시",
-    title: n.title.startsWith("[공시]") ? n.title : `[공시] ${n.title}`,
+    title: n.title.replace(/^\[공시\]\s*/, ""), // 종류(공식 발표)가 따로 보여서 제목 머리표는 뺀다
     body: n.body,
     impact: n.impact,
     hoursAgo: Math.max(0, Math.floor((Date.now() - n.at) / 3600000)),

@@ -18,7 +18,7 @@ export function IpoPanel({ id, controls }: { id: string; controls?: ReactNode })
   const { listings, cash, subs, subscribeIpo, cancelIpo } = useMarket();
   const { user, requestUnlock } = useAuth();
   const demand = useIpoDemand(id);
-  const [qty, setQty] = useState(10);
+  const [qty, setQty] = useState(1); // 처음에는 1주 (10주면 시작 돈의 몇 %가 이유 없이 잡혀 있었다)
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [openedAt] = useState(() => Date.now()); // 개봉·개막일 날짜 계산용
 
@@ -159,8 +159,8 @@ export function IpoPanel({ id, controls }: { id: string; controls?: ReactNode })
         {msg && <p className={`text-sm ${msg.ok ? "text-good" : "text-danger"}`}>{msg.text}</p>}
 
         <p className="text-xs leading-relaxed text-muted">
-          {verb} 전날까지 예매할 수 있고, 예매금은 그동안 묶여 있어요. {verb}일에 예매 수량이 물량보다 많으면 예매한 수량에 비례해 나눠
-          배정하고(최소 1주), 배정받지 못한 예매금은 돌려받아요. {verb} 뒤 가치는 흥행에 따라 예매가보다 오를 수도, 내릴 수도 있어요.
+          {/* 배정 방식은 왼쪽(폰은 위) 사전 예매 무대가 설명한다 — 여기서는 돈 이야기만 */}
+          예매금은 {verb}일까지 묶여 있고, 배정받지 못한 만큼 돌려받아요.
         </p>
       </div>
     </section>

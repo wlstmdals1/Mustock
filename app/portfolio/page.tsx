@@ -96,7 +96,7 @@ function Portfolio() {
       const price = lives[id]?.price ?? h.last ?? h.avg;
       const value = price * h.qty;
       const cost = h.avg * h.qty;
-      const title = listing?.title ?? h.title ?? (missing ? "상장 폐지된 작품" : "작품");
+      const title = listing?.title ?? h.title ?? (missing ? "최종 막을 내린 작품" : "작품");
       const live = listing && lives[id];
       const day = live ? daySummary(live.minutes ?? [], live.price, live.prevClose) : undefined;
       return { id, title, missing, loading: !listing && !missing, price, h, value, pl: value - cost, day };
@@ -129,12 +129,12 @@ function Portfolio() {
         <div className="mb-6 rounded-xl border border-amber-500/30 bg-amber-500/[0.06] p-4">
           <p className="flex items-center gap-1.5 font-semibold">
             <TriangleAlert className="h-4 w-4 text-amber-600" />
-            상장 폐지된 작품을 정산했어요
+            최종 막을 내린 작품을 정산했어요
           </p>
           <ul className="mt-2 flex flex-col gap-1 text-sm">
             {recentSettled.map((o) => (
               <li key={o.id} className="flex flex-wrap justify-between gap-x-3 tabular-nums">
-                <span className="font-medium">{o.title ?? "상장 폐지된 작품"}</span>
+                <span className="font-medium">{o.title ?? "최종 막을 내린 작품"}</span>
                 <span className="text-muted">
                   {o.qty}주 × {won(o.fillPrice!)} = <span className="font-semibold text-foreground">{won(o.fillPrice! * o.qty)}</span> 회수 ·{" "}
                   {new Date(o.filledAt!).toLocaleDateString("ko-KR", KST)}
@@ -270,7 +270,7 @@ function Portfolio() {
                           title={`목록에서 사라진 작품이에요. ${DELIST_GRACE_MS / 3600000}시간 넘게 돌아오지 않으면 마지막 가치로 전량 회수돼요.`}
                           className="ml-1.5 whitespace-nowrap rounded bg-amber-500/15 px-1.5 py-0.5 text-xs font-semibold text-amber-600"
                         >
-                          상장 폐지 · 정산 대기
+                          최종 막 · 정산 대기
                         </span>
                       </>
                     ) : loading ? (
@@ -339,7 +339,7 @@ function Portfolio() {
             ))}
           </ul>
           <p className="mt-1.5 text-xs text-muted">
-            누적 관객 돌파·박스오피스 1위 등극 공시가 나올 때 갖고 있던 작품은 1주당 흥행 보너스를 받아요.
+            누적 관객 돌파·흥행 순위 1위 등극 소식이 나올 때 갖고 있던 작품은 1주당 흥행 보너스를 받아요.
           </p>
         </>
       )}

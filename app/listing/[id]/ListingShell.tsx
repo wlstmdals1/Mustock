@@ -65,7 +65,7 @@ export function ListingShell({ children }: { children: React.ReactNode }) {
           <div className="mx-auto mt-10 max-w-md text-center">
             <h1 className="text-xl font-bold">작품을 찾을 수 없어요</h1>
             <p className="mt-2 text-[15px] leading-relaxed text-muted">
-              상장 폐지돼 거래가 끝났거나 주소가 바뀌었을 수 있어요. 작품 둘러보기에서 제목·배우·감독으로 찾아보세요.
+              최종 막이 내려 거래가 끝났거나 주소가 바뀌었을 수 있어요. 작품 둘러보기에서 제목·배우·감독으로 찾아보세요.
             </p>
             <div className="mt-6 flex flex-wrap justify-center gap-2">
               <Link href="/explore" className="rounded-full bg-accent px-5 py-2.5 text-sm font-semibold text-background hover:opacity-90">
@@ -214,15 +214,15 @@ function ListingHeader({ listing, live, segment }: { listing: Listing; live: Liv
                 <span
                   title={
                     listing.category !== "영화"
-                      ? "막을 내린 공연은 최고 예매 순위에 따라 1~3위 12주, 4~10위 8주, 그 아래 4주 동안 거래된 뒤 상장 폐지돼요. 실거래가 활발하면 상장이 유지돼요."
+                      ? "막을 내린 공연은 최고 예매 순위에 따라 1~3위 12주, 4~10위 8주, 그 아래 4주 동안 거래된 뒤 최종 막이 내려요. 실거래가 활발하면 상장이 유지돼요."
                       : listing.status === "상영 종료"
-                        ? "박스오피스 10위 밖으로 밀려나 관객 수 기준에 못 미치면 상장 폐지돼요. 다시 10위 안에 들거나 실거래가 활발하면 상장이 유지돼요."
-                        : "개봉 첫 주 안에 박스오피스 10위에 들지 못하면 상장 폐지돼요."
+                        ? "박스오피스 10위 밖으로 밀려나 관객 수 기준에 못 미치면 최종 막이 내려요. 다시 10위 안에 들거나 실거래가 활발하면 상장이 유지돼요."
+                        : "개봉 첫 주 안에 박스오피스 10위에 들지 못하면 최종 막이 내려요."
                   }
                   className="flex items-center gap-1 rounded-full bg-red-600/10 px-2 py-0.5 text-xs font-bold text-danger"
                 >
                   <TriangleAlert className="h-3.5 w-3.5" />
-                  {listing.category === "영화" ? "흥행 부진 시 " : ""}상장 폐지 D-{listing.delistIn}
+                  {listing.category === "영화" ? "흥행 부진 시 " : ""}최종 막 D-{listing.delistIn}
                 </span>
               )}
               {listing.tradeActive && (

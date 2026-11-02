@@ -30,12 +30,14 @@ export function TradePanel({
   initialLimit,
   onClose,
   embedded = false,
+  simple = false,
 }: {
   id: string;
   initialSide?: Side;
   initialLimit?: number; // 호가창에서 고른 가격으로 열 때
   onClose?: () => void; // 하단 시트로 열렸을 때 닫기
   embedded?: boolean; // 주문 방식 탭 안에 들어갈 때는 테두리 없이
+  simple?: boolean; // 처음 보는 사람: 바로 체결 + 수량만 (가격 지정·금액·슬라이더·비율은 '다른 주문 방식'에서)
 }) {
   const router = useRouter();
   const pathname = usePathname();
@@ -167,7 +169,8 @@ export function TradePanel({
     <div className={`relative flex flex-col bg-background ${embedded ? "" : "rounded-2xl border border-foreground/10"}`}>
       {/* 투자하기 / 투자금 회수 */}
       <div className="flex border-b border-foreground/10">
-        {(["buy", "sell"] as Side[]).map((s) => (
+        {/* 가진 게 없으면 회수 탭은 숨긴다 (처음 보는 사람에게 '투자금 회수'가 투자하기와 같은 무게로 보이지 않게) */}
+        {(holding || sellable(id) > 0 ? (["buy", "sell"] as Side[]) : (["buy"] as Side[])).map((s) => (
           <button
             key={s}
             type="button"
@@ -197,7 +200,7 @@ export function TradePanel({
               <Term k="price" align="right" /> <span className="tabular-nums text-foreground">{won(price)}</span>
             </span>
           </div>
-          <div className="grid grid-cols-2 gap-1 rounded-xl bg-foreground/[0.05] p-1 text-sm">
+          <div className={`grid grid-cols-2 gap-1 rounded-xl bg-foreground/[0.05] p-1 text-sm ${simple ? "hidden" : ""}`}>
             {(["market", "limit"] as OrderType[]).map((t) => (
               <button
                 key={t}
@@ -257,7 +260,7 @@ export function TradePanel({
         <div>
           <div className="mb-1.5 flex items-center justify-between text-sm">
             <span className="font-semibold">몇 주</span>
-            <div className="flex rounded-lg bg-foreground/[0.05] p-0.5 text-xs">
+            <div className={`flex rounded-lg bg-foreground/[0.05] p-0.5 text-xs ${simple ? "hidden" : ""}`}>
               {(["qty", "amount"] as Unit[]).map((u) => (
                 <button
                   key={u}
@@ -312,6 +315,8 @@ export function TradePanel({
           )}
 
           {/* 슬라이더 */}
+          {!simple && (
+            <>
           <input
             type="range"
             min={0}
@@ -336,6 +341,8 @@ export function TradePanel({
               </button>
             ))}
           </div>
+            </>
+          )}
           {user && (
             <p className="mt-1.5 text-xs text-muted">
               {side === "buy" ? "최대" : "회수 가능"} <span className="tabular-nums text-foreground">{groupDigits(maxQty)}주</span>

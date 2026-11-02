@@ -6,6 +6,7 @@ import { ALL_LISTINGS } from "@/app/lib/data";
 import { currentListings } from "@/app/lib/live";
 import { loadNotices } from "@/app/lib/notices-server";
 import { articleDate, IMPACT_CLASS } from "@/app/lib/news";
+import { IMPACT_LABEL } from "@/app/lib/feed";
 import { MarkSeen } from "../MarkSeen";
 
 export async function generateMetadata({ params }: PageProps<"/notices/[id]">): Promise<Metadata> {
@@ -46,7 +47,7 @@ export default async function NoticePage({ params }: PageProps<"/notices/[id]">)
             {site ? "공지" : listing ? `${listing.title} 공시` : "작품 공시"}
           </span>
           {n.impact !== "중립" && (
-            <span className={`whitespace-nowrap rounded px-1.5 py-0.5 font-semibold ${IMPACT_CLASS[n.impact]}`}>{n.impact}</span>
+            <span className={`whitespace-nowrap rounded px-1.5 py-0.5 font-semibold ${IMPACT_CLASS[n.impact]}`}>{IMPACT_LABEL[n.impact]}</span>
           )}
         </div>
         <h1 className="mt-2 text-2xl font-bold leading-snug tracking-tight">{n.title}</h1>

@@ -5,6 +5,7 @@ import { ALL_LISTINGS } from "@/app/lib/data";
 import { currentListings } from "@/app/lib/live";
 import { loadNotices } from "@/app/lib/notices-server";
 import { articleDate, IMPACT_CLASS } from "@/app/lib/news";
+import { IMPACT_LABEL } from "@/app/lib/feed";
 import { MarkSeen } from "./MarkSeen";
 
 export const metadata: Metadata = {
@@ -48,11 +49,11 @@ export default async function NoticesPage() {
                 >
                   <div className="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs">
                     <span className="shrink-0 whitespace-nowrap rounded bg-amber-500/15 px-1.5 py-0.5 font-semibold text-amber-600">
-                      {site ? "공지" : listing ? `${listing} 공시` : "작품 공시"}
+                      {site ? "공지" : listing ? `${listing} 소식` : "작품 소식"}
                     </span>
                     {n.impact !== "중립" && (
                       <span className={`shrink-0 whitespace-nowrap rounded px-1.5 py-0.5 font-semibold ${IMPACT_CLASS[n.impact]}`}>
-                        {n.impact}
+                        {IMPACT_LABEL[n.impact]}
                       </span>
                     )}
                     <time className="ml-auto whitespace-nowrap text-muted" dateTime={new Date(n.at).toISOString()}>

@@ -94,7 +94,7 @@ export function useAlertItems(): AlertItem[] {
       if (o.status !== "filled" || !o.filledAt) continue;
       const title = titleOf(o.listingId, o.title);
       if (o.delisted) {
-        items.push({ id: `o:${o.id}`, at: o.filledAt, kind: "정산", title: "상장 폐지 정산", body: `${title} ${o.qty}주 · ${won(o.fillPrice! * o.qty)} 회수`, href: "/portfolio", tone: "neutral" });
+        items.push({ id: `o:${o.id}`, at: o.filledAt, kind: "정산", title: "최종 막 정산", body: `${title} ${o.qty}주 · ${won(o.fillPrice! * o.qty)} 회수`, href: "/portfolio", tone: "neutral" });
       } else if (o.ipo) {
         items.push({ id: `o:${o.id}`, at: o.filledAt, kind: "사전 예매", title: "사전 예매 배정", body: `${title} ${o.qty}주 · 예매가 ${won(o.fillPrice!)}`, href: `/listing/${o.listingId}`, tone: "up" });
       } else if (o.type !== "market") {

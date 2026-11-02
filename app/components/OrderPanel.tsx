@@ -25,14 +25,20 @@ type Msg = { ok: boolean; text: string } | null;
 // controls: 탭 옆 버튼 (차트·호가 화면에서 창 닫기·추가)
 export function OrderPanel({ id, controls }: { id: string; controls?: ReactNode }) {
   const [tab, setTab] = useState<Tab>("normal");
-  const { listings } = useMarket();
+  const { listings, orders } = useMarket();
+  const { user } = useAuth();
+  // 처음 보는 사람(로그인 전·아직 거래 안 함): 탭 3개·가격 지정·슬라이더 대신 '얼마나 → 투자하기'만. 아래 버튼으로 전부 펼친다
+  const [advanced, setAdvanced] = useState(false);
+  const simple = !advanced && (!user || orders.length === 0);
   const listing = listings.find((l) => l.id === id);
   const dday = listing && daysToListing(listing);
 
   // 호가를 눌러 가격을 고르면 일반주문으로 돌아간다 (가격은 TradePanel 이 같은 이벤트로 받는다)
   useEffect(() => {
     function onPick(e: Event) {
-      if ((e as CustomEvent<PickPriceDetail>).detail.id === id) setTab("normal");
+      if ((e as CustomEvent<PickPriceDetail>).detail.id !== id) return;
+      setTab("normal");
+      setAdvanced(true); // 대기 주문에서 가격을 골랐으면 가격 지정까지 보이게
     }
     window.addEventListener(PICK_PRICE_EVENT, onPick);
     return () => window.removeEventListener(PICK_PRICE_EVENT, onPick);
@@ -44,7 +50,7 @@ export function OrderPanel({ id, controls }: { id: string; controls?: ReactNode 
   return (
     <section className="group/panel rounded-2xl border border-foreground/10 bg-background">
       <div role="tablist" className="relative flex gap-1 border-b border-foreground/10 px-2">
-        {TABS.map((t) => (
+        {(simple ? TABS.slice(0, 1) : TABS).map((t) => (
           <button
             key={t.key}
             role="tab"
@@ -64,7 +70,16 @@ export function OrderPanel({ id, controls }: { id: string; controls?: ReactNode 
       </div>
       {/* 일반주문은 입력값을 지키도록 숨겨만 둔다 */}
       <div hidden={tab !== "normal"}>
-        <TradePanel id={id} embedded />
+        <TradePanel id={id} embedded simple={simple} />
+        {simple && (
+          <button
+            type="button"
+            onClick={() => setAdvanced(true)}
+            className="w-full border-t border-foreground/10 px-4 py-3 text-left text-sm text-muted hover:text-foreground"
+          >
+            다른 주문 방식 보기 <span className="text-xs">(가격 지정 · 금액으로 · 빠른·예약 주문)</span>
+          </button>
+        )}
       </div>
       {tab === "quick" && <QuickOrder id={id} />}
       {tab === "cond" && <ConditionOrder id={id} />}

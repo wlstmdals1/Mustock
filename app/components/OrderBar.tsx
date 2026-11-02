@@ -15,7 +15,7 @@ import { Sheet } from "./Sheet";
 // 좁은 화면용: 화면 하단에 항상 떠 있는 투자하기/투자금 회수 버튼 → 주문 시트
 // (넓은 화면에서는 오른쪽에 주문 패널이 고정되어 있으므로 숨긴다)
 export function OrderBar({ id }: { id: string }) {
-  const { lives, listings } = useMarket();
+  const { lives, listings, holdings, sellable } = useMarket();
   const [open, setOpen] = useState<Side | null>(null);
   const [pickedLimit, setPickedLimit] = useState<number | undefined>(undefined);
   const [ipoOpen, setIpoOpen] = useState(false);
@@ -51,12 +51,15 @@ export function OrderBar({ id }: { id: string }) {
       >
         <div className="mx-auto flex max-w-3xl items-center gap-3">
           <div className="min-w-0">
-            <div className="text-xs text-muted">{TERMS.price.label}</div>
+            {/* 개봉·개막 전에는 거래가 없어 등락(0.00%) 대신 예매가라고만 */}
+            <div className="text-xs text-muted">{dday !== undefined ? "예매가" : TERMS.price.label}</div>
             <div className="flex flex-wrap items-baseline gap-x-1.5">
               <span className="font-bold tabular-nums">{won(live.price)}</span>
-              <span className="text-xs">
-                <ChangeBadge current={live.price} base={live.prevClose} />
-              </span>
+              {dday === undefined && (
+                <span className="text-xs">
+                  <ChangeBadge current={live.price} base={live.prevClose} />
+                </span>
+              )}
             </div>
           </div>
           {dday !== undefined ? (
@@ -70,6 +73,8 @@ export function OrderBar({ id }: { id: string }) {
             </button>
           ) : (
             <>
+              {/* 가진 게 없으면 회수 버튼은 숨긴다 (투자하기와 같은 크기로 보이지 않게) */}
+              {(holdings[id] || sellable(id) > 0) && (
               <button
                 type="button"
                 onClick={() => setOpen("sell")}
@@ -77,10 +82,11 @@ export function OrderBar({ id }: { id: string }) {
               >
                 {TERMS.sell.label}
               </button>
+              )}
               <button
                 type="button"
                 onClick={() => setOpen("buy")}
-                className="whitespace-nowrap rounded-xl bg-red-600 px-5 py-3 font-bold text-white hover:opacity-90"
+                className={`whitespace-nowrap rounded-xl bg-red-600 px-5 py-3 font-bold text-white hover:opacity-90 ${holdings[id] || sellable(id) > 0 ? "" : "ml-auto"}`}
               >
                 {TERMS.buy.label}
               </button>

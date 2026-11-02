@@ -19,7 +19,7 @@ export function PresaleStage({ listing }: { listing: Listing }) {
   const fill = Math.min(1, total / IPO_OFFER);
 
   return (
-    <section aria-labelledby="presale-title" className="relative flex flex-col overflow-hidden rounded-2xl border border-foreground/10 p-5 @page-xl:h-full @3xl:p-6">
+    <section aria-labelledby="presale-title" className="relative flex flex-col overflow-hidden rounded-2xl border border-foreground/10 p-5 @3xl:p-6">
       <span aria-hidden className="curtain-valance absolute inset-x-0 top-0 h-2" />
       <h2 id="presale-title" className="mt-1 text-sm font-semibold text-muted">
         {verb}까지

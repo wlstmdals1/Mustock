@@ -105,11 +105,18 @@ export function seedFeed(listings: Listing[], now: number, n = 24): FeedPost[] {
   const day = Math.floor(now / 86400000);
   const rnd = mulberry32(day * 7919 + 17);
   let ago = 0;
-  return Array.from({ length: n }, (_, i) => {
+  // 같은 문장이 한 피드에 두 번 나오지 않게 (반복되면 연출된 글이라는 게 바로 보인다)
+  const out: FeedPost[] = [];
+  const seen = new Set<string>();
+  for (let tries = 0; out.length < n && tries < n * 6; tries++) {
     ago += 3 + Math.floor(rnd() * 25);
     const l = listings[Math.floor(rnd() * listings.length)];
-    return botFeedPost(l, now - ago * 60000, rnd, `s${day}-${i}`);
-  });
+    const p = botFeedPost(l, now - ago * 60000, rnd, `s${day}-${out.length}`);
+    if (seen.has(p.text)) continue;
+    seen.add(p.text);
+    out.push(p);
+  }
+  return out;
 }
 
 // 사진은 JPEG 로 줄여 글과 함께 저장한다. Firestore 문서 하나가 1MB 까지라 700KB 안쪽이 될 때까지 줄인다

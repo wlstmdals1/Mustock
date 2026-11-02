@@ -29,7 +29,7 @@ export function dividendOf(d: Pick<Disclosure, "id">): { perShare: number; reaso
     const perShare = AUDIENCE_DIVIDEND[Number(value)];
     return perShare ? { perShare, reason: `누적 관객 ${Math.round(Number(value) / 10000).toLocaleString("ko-KR")}만 돌파` } : undefined;
   }
-  if (kind === "top") return { perShare: TOP_DIVIDEND, reason: "박스오피스 1위 등극" };
+  if (kind === "top") return { perShare: TOP_DIVIDEND, reason: "흥행 순위 1위 등극" };
   return undefined;
 }
 

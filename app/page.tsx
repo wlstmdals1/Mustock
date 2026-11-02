@@ -24,6 +24,8 @@ export default function Home() {
       {/* 처음 온 사람: 화면 전체 소개 → 고르면 메인(막이 열림). 회원·이미 고른 사람: 바로 메인 (globals.css 의 data-member·data-intro-seen) */}
       <HomeIntro />
       <div className="home-main">
+        {/* 소개(h1)를 지난 메인에도 문서 제목을 (화면에는 안 보이고 화면 읽기 프로그램용) */}
+        <h1 className="sr-only">뮤즈증권 · 오늘의 작품 시장</h1>
         <HomeStage>
           <MovieDashboard />
         </HomeStage>

@@ -8,7 +8,7 @@ import { Star } from "lucide-react";
 import type { Listing } from "@/app/lib/data";
 import { useMarket, type Live } from "@/app/lib/market";
 import { openLabel, RATING_LABEL, TEN_MILLION } from "@/app/lib/explore";
-import { agoText, newsFor, newsLinkItems, noticeItems, type Impact } from "@/app/lib/feed";
+import { agoText, IMPACT_LABEL, kindLabel, newsFor, newsLinkItems, noticeItems, type Impact } from "@/app/lib/feed";
 import { FLOW_CAP, FLOW_FADE_HOURS, flowFactor, mergeFlows, SHOCK_FADE_HOURS } from "@/app/lib/impact";
 import { subscribeNotices, type Notice } from "@/app/lib/notices";
 import { firebaseConfigured } from "@/app/lib/firebase";
@@ -376,9 +376,9 @@ function NewsTab({ l, live }: { l: Listing; live: Live }) {
           {shown.map((n) => (
             <li key={n.id} className="border-b border-foreground/5 py-3.5 last:border-0">
               <div className="flex items-center gap-1.5 text-xs">
-                <span className="rounded bg-foreground/[0.06] px-1.5 py-0.5 font-medium">{n.kind}</span>
+                <span className="rounded bg-foreground/[0.06] px-1.5 py-0.5 font-medium">{kindLabel(n.kind)}</span>
                 <span className={`rounded px-1.5 py-0.5 font-semibold ${IMPACT_CLASS[n.impact]}`}>
-                  {n.impact}
+                  {IMPACT_LABEL[n.impact]}
                 </span>
                 {/* 가치에 반영 중인 공시: 나온 순간의 충격 (사흘에 걸쳐 사라진다) */}
                 {n.shock && n.hoursAgo < SHOCK_FADE_HOURS ? (

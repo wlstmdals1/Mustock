@@ -38,7 +38,7 @@ function stories(tradable: Listing[]): Story[] {
     .sort((a, b) => (daysToListing(a) ?? 0) - (daysToListing(b) ?? 0));
   const all: Story[] = [
     { id: "opened", title: "막 오른 작품", note: "개봉·개막 7일 이내", items: opened, meta: openLabel, more: "/explore?theme=now" },
-    { id: "closing", title: "곧 막 내리는 작품", note: "상장 폐지 7일 이내 · 마지막 거래 기회", items: closing, meta: (l) => `상장 폐지 D-${l.delistIn}`, more: "/explore" },
+    { id: "closing", title: "곧 막 내리는 작품", note: "최종 막 7일 이내 · 마지막 거래 기회", items: closing, meta: (l) => `최종 막 D-${l.delistIn}`, more: "/explore" },
     { id: "upcoming", title: "개봉·개막 예정", note: "개봉·개막일부터 거래 · 지금은 사전 예매", items: upcoming, meta: (l) => `${l.category === "영화" ? "개봉" : "개막"} D-${daysToListing(l)}`, ipo: true, more: "/explore?theme=upcoming" },
   ];
   return all.filter((s) => s.items.length > 0);
