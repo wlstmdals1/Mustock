@@ -173,10 +173,10 @@ function InfoBar({
       </span>
       {bars ? (
         <>
-          {item("시", groupDigits(p.open))}
-          {item("고", groupDigits(p.high))}
-          {item("저", groupDigits(p.low))}
-          {item("종", groupDigits(p.close))}
+          {item("시작", groupDigits(p.open))}
+          {item("최고", groupDigits(p.high))}
+          {item("최저", groupDigits(p.low))}
+          {item("마감", groupDigits(p.close))}
         </>
       ) : (
         item("가치", `${groupDigits(p.close)}원`)

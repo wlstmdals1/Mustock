@@ -107,7 +107,7 @@ async function boxOffice(key: string, code: string, from: string, to: string, re
     const title = pick(b, "prfnm");
     const rank = Number(pick(b, "rnum"));
     if (!id || !title || !rank) return [];
-    return [{ id, rank, title, period: pick(b, "prfpd") ?? "", venue: pick(b, "prfplcnm") ?? "", poster: kopisImage(pick(b, "poster")) }];
+    return [{ id, rank, title, period: pick(b, "prfpd") ?? "", venue: rankVenue(pick(b, "prfplcnm")), poster: kopisImage(pick(b, "poster")) }];
   });
 }
 
@@ -139,15 +139,23 @@ const names = (text: string | null) =>
 //   "샤롯데씨어터 (샤롯데씨어터)" → "샤롯데씨어터"
 //   "블루스퀘어 (우리은행홀 (구. 인터파크홀, 구. 신한카드홀) )" → "블루스퀘어 우리은행홀"
 //   "링크더스페이스(LINK THE SPACE) (1관)" → "링크더스페이스 1관"
+const tidy = (s: string) =>
+  s
+    .replace(/\s*\(구[.\s][^()]*\)/g, "")
+    .replace(/\s*\[[^\]]*\]/g, "")
+    .replace(/\s*\([^가-힣()]*\)/g, "")
+    .replace(/\s+/g, " ")
+    .trim();
+
+// 예매 순위 응답의 공연장은 "시설 관" 한 줄이라, 시설과 관 이름이 같으면 두 번 붙어 온다 ("롯데콘서트홀 롯데콘서트홀" → 한 번)
+function rankVenue(raw: string | null): string {
+  const w = tidy(raw ?? "").split(" ");
+  const n = w.length / 2;
+  return Number.isInteger(n) && n > 0 && w.slice(0, n).join(" ") === w.slice(n).join(" ") ? w.slice(0, n).join(" ") : w.join(" ");
+}
+
 function venueName(raw: string | null): string | undefined {
   if (!raw) return undefined;
-  const tidy = (s: string) =>
-    s
-      .replace(/\s*\(구[.\s][^()]*\)/g, "")
-      .replace(/\s*\[[^\]]*\]/g, "")
-      .replace(/\s*\([^가-힣()]*\)/g, "")
-      .replace(/\s+/g, " ")
-      .trim();
   // 맨 끝 괄호 묶음(안에 괄호가 또 있어도)이 관 이름
   let name = raw;
   let hall = "";

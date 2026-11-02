@@ -12,6 +12,7 @@ const colorOf = (l: Listing) =>
 const SIZE = {
   md: "h-12 w-8 text-sm",
   lg: "h-[60px] w-10 text-lg",
+  hero: "h-[120px] w-20 text-2xl @3xl:h-36 @3xl:w-24", // 작품 화면 머리글
   xl: "h-[168px] w-28 text-3xl", // 홈 이야기 줄
 };
 

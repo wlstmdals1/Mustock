@@ -303,6 +303,15 @@ export function statusText(l: Listing): string | undefined {
   return l.status.replace("상영", "공연").replace("개봉", "개막");
 }
 
+// 공연이 막을 내리기까지 남은 날 (공연 기간 "2026.08.13 ~ 2026.11.15" 의 끝 날짜, 한국 날짜 기준). 0 = 오늘이 마지막 공연.
+// 기간이 없으면(영화·상세 정보를 못 받은 공연) undefined
+export function closingIn(l: Listing, now = Date.now()): number | undefined {
+  const m = /~\s*(\d{4})\.(\d{2})\.(\d{2})/.exec(l.info.period ?? "");
+  if (!m) return undefined;
+  const today = Math.floor((now + KST_MS) / 86400000);
+  return Date.UTC(+m[1], +m[2] - 1, +m[3]) / 86400000 - today;
+}
+
 // 상장까지 남은 일수 (개봉 예정 영화는 개봉일에 상장, 그 전엔 거래 불가). 상장된 작품이면 undefined
 export function daysToListing(l: Listing): number | undefined {
   return l.status === "개봉 예정" && (l.info.openDay ?? 0) > 0 ? l.info.openDay : undefined;

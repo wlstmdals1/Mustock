@@ -5,12 +5,13 @@ import Link from "next/link";
 import { useParams, useRouter, useSelectedLayoutSegment } from "next/navigation";
 import { Activity, CalendarClock, ChevronLeft, Columns2, Heart, TriangleAlert } from "lucide-react";
 import { useMarket, type Live } from "@/app/lib/market";
-import { ACTIVE_TRADING, CATEGORY_COLOR, daysToListing, statusText, type Listing } from "@/app/lib/data";
-import { groupDigits, won } from "@/app/lib/format";
+import { ACTIVE_TRADING, CATEGORY_COLOR, closingIn, daysToListing, statusText, type Listing } from "@/app/lib/data";
+import { openLabel } from "@/app/lib/explore";
+import { groupDigits, people, won } from "@/app/lib/format";
 import { dailySeries } from "@/app/lib/series";
 import { compareHref, loadCompare, saveCompare, withAdded } from "@/app/lib/compare";
 import { pushRecent, useWatchlist } from "@/app/lib/lists";
-import { useCurrency, useMoney, usd, USD_KRW, type Currency, type Money } from "@/app/lib/currency";
+import { useCurrency, useMoney, USD_KRW, type Currency, type Money } from "@/app/lib/currency";
 import { Term } from "@/app/components/Term";
 import { changeClass } from "@/app/components/ChangeBadge";
 import { buyPressure } from "@/app/components/OrderBook";
@@ -126,19 +127,23 @@ function ListingHeader({ listing, live, segment }: { listing: Listing; live: Liv
           >
             <ChevronLeft className="h-5 w-5" />
           </Link>
-          {/* 포스터는 제목·가격 두 줄 높이에 맞춘 왼쪽 한 칸 */}
-          <div className="ml-1.5 mr-3 shrink-0">
-            <PosterThumb l={listing} size="lg" />
+          {/* 포스터가 머리글의 주인공: 제목·공연 정보·가격 옆 왼쪽 한 칸 (종목이 아니라 작품으로 보이게) */}
+          <div className="ml-1.5 mr-4 shrink-0">
+            <PosterThumb l={listing} size="hero" />
           </div>
           <div className="min-w-0">
-            <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-              <h1 className="text-[15px] font-bold tracking-tight">{listing.title}</h1>
+            <div className="flex items-center gap-2">
+              <h1 className="text-lg font-bold leading-snug tracking-tight @3xl:text-xl">{listing.title}</h1>
               <span
                 aria-hidden
                 title={listing.category}
-                className="inline-block h-2 w-2 rounded-full"
+                className="inline-block h-2 w-2 shrink-0 rounded-full"
                 style={{ backgroundColor: CATEGORY_COLOR[listing.category] }}
               />
+            </div>
+            <WorkFacts listing={listing} />
+            <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1">
+              <RunChips listing={listing} />
               {fund && (
                 <span className="rounded-full border border-green-600/40 px-2 py-0.5 text-xs font-medium text-green-600">
                   실데이터 {fund.source} #{fund.rank}
@@ -147,14 +152,16 @@ function ListingHeader({ listing, live, segment }: { listing: Listing; live: Liv
               {dday !== undefined ? (
                 <span
                   title={`${listing.category === "영화" ? "개봉일" : "개막일"}에 상장돼요. 그 전날까지 공모가로 청약할 수 있어요.`}
-                  className="flex items-center gap-1 rounded-full bg-amber-500/15 px-2 py-0.5 text-xs font-bold text-amber-600 dark:text-amber-400"
+                  className="flex items-center gap-1 rounded-full bg-amber-500/15 px-2 py-0.5 text-xs font-bold text-warn"
                 >
                   <CalendarClock className="h-3.5 w-3.5" />
                   상장 D-{dday}
                 </span>
               ) : (
+                // 상영·공연 중은 RunChips 가 '개막 n일째·막 내림 D-n'으로 보여 준다
                 !fund &&
-                listing.status && (
+                listing.status &&
+                listing.status !== "상영 중" && (
                   <span className="rounded-full border border-foreground/15 px-2 py-0.5 text-xs font-medium text-muted">
                     {statusText(listing)}
                   </span>
@@ -169,7 +176,7 @@ function ListingHeader({ listing, live, segment }: { listing: Listing; live: Liv
                         ? "박스오피스 10위 밖으로 밀려나 관객 수 기준에 못 미치면 상장 폐지돼요. 다시 10위 안에 들거나 실거래가 활발하면 상장이 유지돼요."
                         : "개봉 첫 주 안에 박스오피스 10위에 들지 못하면 상장 폐지돼요."
                   }
-                  className="flex items-center gap-1 rounded-full bg-red-600/10 px-2 py-0.5 text-xs font-bold text-up"
+                  className="flex items-center gap-1 rounded-full bg-red-600/10 px-2 py-0.5 text-xs font-bold text-danger"
                 >
                   <TriangleAlert className="h-3.5 w-3.5" />
                   {listing.category === "영화" ? "흥행 부진 시 " : ""}상장 폐지 D-{listing.delistIn}
@@ -185,11 +192,10 @@ function ListingHeader({ listing, live, segment }: { listing: Listing; live: Liv
                 </span>
               )}
             </div>
-            <div className="mt-0.5 flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+            <div className="mt-2 flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
               <span className="text-2xl font-bold tabular-nums tracking-tight">{m.amount(live.price)}</span>
-              <span className="text-sm font-medium tabular-nums text-muted">
-                {m.cur === "USD" ? won(live.price) : usd(live.price)}
-              </span>
+              {/* 달러로 볼 때만 원화를 옆에 (원화로 볼 때 달러 환산은 처음 온 사람에게 낯선 숫자라 뺐다) */}
+              {m.cur === "USD" && <span className="text-sm font-medium tabular-nums text-muted">{won(live.price)}</span>}
               {dday !== undefined ? (
                 <span className="text-sm text-muted">· 상장 예정가</span>
               ) : (
@@ -206,7 +212,7 @@ function ListingHeader({ listing, live, segment }: { listing: Listing; live: Liv
                       <span className="font-medium tabular-nums text-foreground">{m.compact(live.volume)}</span>
                     </span>
                     <span className="flex items-baseline gap-x-1.5 whitespace-nowrap">
-                      · 체결강도
+                      · <Term k="pressure" align="left" />
                       <span className={`font-medium tabular-nums ${pressure >= 100 ? "text-up" : "text-down"}`}>
                         {pressure.toFixed(2)}%
                       </span>
@@ -260,6 +266,46 @@ function ListingHeader({ listing, live, segment }: { listing: Listing; live: Liv
   );
 }
 
+// 작품 정보: 어디서·누가 (공연: 분야·공연장, 영화: 국내/해외·감독) + 출연 앞 3명. 전부는 '기본 정보'에
+function WorkFacts({ listing }: { listing: Listing }) {
+  const i = listing.info;
+  const where =
+    listing.category === "영화"
+      ? [i.origin && `${i.origin} 영화`, i.director].filter(Boolean).join(" · ")
+      : [listing.category, i.venue].filter(Boolean).join(" · ");
+  const cast = i.cast.slice(0, 3).join(" · ") + (i.cast.length > 3 ? " 외" : "");
+  return (
+    <div className="mt-0.5 text-sm text-muted">
+      {where && <p className="truncate">{where}</p>}
+      {cast && <p className="truncate">{cast}</p>}
+    </div>
+  );
+}
+
+// 지금 무대에 올라 있는 작품의 시간: 막 내림까지(공연 기간이 있을 때) · 개봉·개막 며칠째 · 영화 누적 관객
+function RunChips({ listing }: { listing: Listing }) {
+  if (listing.status !== "상영 중") return null;
+  const left = listing.category === "영화" ? undefined : closingIn(listing);
+  const chip = "rounded-full border border-foreground/15 px-2 py-0.5 text-xs font-medium text-muted";
+  return (
+    <>
+      {left !== undefined && left >= 0 ? (
+        <span
+          title={`공연 기간 ${listing.info.period}`}
+          className={left <= 14 ? "rounded-full bg-amber-500/15 px-2 py-0.5 text-xs font-bold text-warn" : chip}
+        >
+          {left === 0 ? "오늘 막 내림" : `막 내림 D-${left}`}
+        </span>
+      ) : (
+        listing.info.openDay !== undefined && <span className={chip}>{openLabel(listing)}</span>
+      )}
+      {listing.category === "영화" && listing.info.audience ? (
+        <span className={chip}>누적 관객 {people(listing.info.audience)}</span>
+      ) : null}
+    </>
+  );
+}
+
 // 머리글 오른쪽 요약: 1일·52주 범위, 거래 규모·체결강도 (넓은 화면에서만)
 function HeaderStats({ listing, live, m }: { listing: Listing; live: Live; m: Money }) {
   const dayLo = Math.min(live.price, ...live.history);
@@ -290,7 +336,9 @@ function HeaderStats({ listing, live, m }: { listing: Listing; live: Live; m: Mo
           <Term k="volume" />
         </span>
         <span className="text-right">{m.compact(live.volume)}</span>
-        <span className="text-muted">체결강도</span>
+        <span className="text-muted">
+          <Term k="pressure" align="right" />
+        </span>
         <span className={`text-right ${pressure >= 100 ? "text-up" : "text-down"}`}>{pressure.toFixed(2)}%</span>
       </div>
     </div>

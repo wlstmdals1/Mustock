@@ -210,7 +210,7 @@ export function TradePanel({
             ))}
           </div>
           {type === "market" ? (
-            <p className="mt-2 text-xs text-muted">지금 가치로 바로 {st.verb}돼요. (시장가)</p>
+            <p className="mt-2 text-xs text-muted">지금 가치로 바로 {st.verb}돼요.</p>
           ) : (
             <>
               <div className="mt-2 flex items-center rounded-xl border border-foreground/15 has-[input:focus]:border-foreground/60">
@@ -243,7 +243,7 @@ export function TradePanel({
                 ))}
               </div>
               <p className="mt-1.5 text-xs text-muted">
-                {side === "buy" ? "가치가 이 가격 이하로 내려오면" : "가치가 이 가격 이상으로 오르면"} 자동으로 {st.verb}돼요. (지정가)
+                {side === "buy" ? "가치가 이 가격 이하로 내려오면" : "가치가 이 가격 이상으로 오르면"} 자동으로 {st.verb}돼요.
               </p>
             </>
           )}
@@ -427,7 +427,7 @@ export function TradePanel({
               {qty}주 {st.verb}할까요?
             </h3>
             <dl className="mt-4 flex flex-col gap-2 text-sm">
-              <Row label="주문 방식">{type === "market" ? "바로 체결 (시장가)" : "가격 지정 (지정가)"}</Row>
+              <Row label="주문 방식">{type === "market" ? "바로 체결" : "가격 지정"}</Row>
               <Row label="1주 가격">{type === "market" ? `약 ${won(price)}` : won(limit)}</Row>
               <Row label={side === "buy" ? "총 투자금" : "총 회수금"}>
                 <span className="font-bold">{won(total)}</span>
@@ -473,7 +473,7 @@ export function OrderRow({ o, action }: { o: Order; action?: React.ReactNode }) 
   const buy = o.side === "buy";
   const p = o.status === "filled" ? o.fillPrice! : o.type === "stop" ? o.trigger! : o.limit!;
   const kind =
-    o.type === "limit" ? "지정가" : o.type === "stop" ? `조건 · ${o.when === "above" ? "이상" : "이하"}` : "시장가";
+    o.type === "limit" ? "가격 지정" : o.type === "stop" ? `조건 · ${o.when === "above" ? "이상" : "이하"}` : "바로 체결";
   return (
     <li className="flex items-center gap-2 text-sm">
       <span className={`rounded px-1.5 py-0.5 text-[11px] font-bold ${buy ? "bg-red-600/10 text-up" : "bg-blue-600/10 text-down"}`}>

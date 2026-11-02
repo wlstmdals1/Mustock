@@ -236,10 +236,10 @@ function HistoryRow({ o, title, today, onCancel }: { o: Order; title?: string; t
     : o.ipo
       ? "공모주 배정"
       : o.type === "limit"
-      ? "지정가"
+      ? "가격 지정"
       : o.type === "stop"
         ? `조건 ${o.when === "above" ? "이상" : "이하"}`
-        : "시장가";
+        : "바로 체결";
   const status = o.status === "filled" ? "체결" : o.status === "cancelled" ? "취소" : "대기";
 
   return (

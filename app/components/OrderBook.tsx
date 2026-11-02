@@ -8,6 +8,7 @@ import { groupDigits } from "@/app/lib/format";
 import { useMoney } from "@/app/lib/currency";
 import { priceStep } from "@/app/lib/orders";
 import { tickRows, timeText } from "@/app/lib/quotes";
+import { Term } from "./Term";
 
 const LEVELS = 10; // 매도·매수 각 10호가
 export const PICK_PRICE_EVENT = "mustock:pick-price";
@@ -141,7 +142,7 @@ export function OrderBook({ listing, controls }: { listing: Listing; controls?: 
         ))}
         {controls}
         <span className="ml-auto whitespace-nowrap py-1 pr-2 text-xs text-muted">
-          체결강도{" "}
+          <Term k="pressure" align="right" />{" "}
           <span className={`font-semibold tabular-nums ${pressure >= 100 ? "text-up" : "text-down"}`}>
             {pressure.toFixed(1)}%
           </span>
