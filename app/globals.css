@@ -134,3 +134,8 @@ body {
     animation: none;
   }
 }
+
+/* 이 브라우저에서 로그인한 회원에게는 홈 소개를 숨긴다 (data-member 는 첫 페인트 전에 붙는다 — auth-context 의 memberHintScript) */
+html[data-member] .home-intro {
+  display: none;
+}

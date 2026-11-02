@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { MarketProvider } from "./lib/market";
 import { AuthProvider } from "./lib/auth-context";
+import { memberHintScript } from "./lib/member-hint";
 import { Header } from "./components/Header";
 import { FillToast } from "./components/FillToast";
 import { RankingSync } from "./components/RankingSync";
@@ -42,6 +43,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     >
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
+        <script dangerouslySetInnerHTML={{ __html: memberHintScript }} />
         {/* RSS 리더·브라우저가 피드를 자동으로 찾도록 */}
         <link rel="alternate" type="application/rss+xml" title="뮤즈증권 작품 소식" href="/rss.xml" />
       </head>

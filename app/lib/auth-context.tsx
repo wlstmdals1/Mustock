@@ -15,6 +15,7 @@ import {
   type ReactNode,
 } from "react";
 import { useRouter } from "next/navigation";
+import { MEMBER_KEY } from "./member-hint";
 import { FirebaseError } from "firebase/app";
 import {
   deleteUser,
@@ -159,6 +160,15 @@ function recordProfile(u: User, s: SessionUser) {
   ).catch(() => {});
 }
 
+// 로그인 여부를 다음 방문의 첫 페인트용으로 기억한다 (member-hint.ts)
+function rememberMember(on: boolean) {
+  document.documentElement.toggleAttribute("data-member", on);
+  try {
+    if (on) localStorage.setItem(MEMBER_KEY, "1");
+    else localStorage.removeItem(MEMBER_KEY);
+  } catch {}
+}
+
 export function AuthProvider({ children }: { children: ReactNode }) {
   const router = useRouter();
   const [user, setUser] = useState<SessionUser | null>(null);
@@ -176,6 +186,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setQuick(base ? loadQuick(base.id) : {});
     setUnlockedFor(base && isUnlocked(base.id) ? base.id : null);
     setReady(true);
+    rememberMember(Boolean(base));
     if (!u || !base) return;
     if (known !== undefined) {
       recordProfile(u, base);

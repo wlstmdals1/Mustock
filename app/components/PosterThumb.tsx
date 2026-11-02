@@ -12,6 +12,7 @@ const colorOf = (l: Listing) =>
 const SIZE = {
   md: "h-12 w-8 text-sm",
   lg: "h-[60px] w-10 text-lg",
+  xl: "h-[168px] w-28 text-3xl", // 홈 이야기 줄
 };
 
 // 작품 썸네일: 포스터가 있으면 포스터, 없거나 이미지가 안 열리면 제목 첫 글자 (분야 색)

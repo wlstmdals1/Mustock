@@ -16,6 +16,10 @@ import { changeRate, statusLabel } from "@/app/lib/explore";
 import { groupDigits } from "@/app/lib/format";
 import { DOWN, UP } from "./ValueChart";
 import { PosterThumb } from "./PosterThumb";
+import { HomeStories } from "./HomeStories";
+
+// 홈 순위표는 앞부분만 (전체는 작품 둘러보기에서 필터와 함께)
+const HOME_ROWS = 10;
 
 // ── 지표 · 탭 · 정렬 정의 ───────────────────────────────
 
@@ -121,8 +125,11 @@ export default function MovieDashboard() {
   return (
     // 폭은 본문 기준 (사이드 탭을 펼쳐 좁아지면 지수 카드는 2줄, 표는 가로 스크롤)
     <div className="mx-auto w-full max-w-[1600px] px-4 py-6 sm:px-8">
+      {/* 오늘 이야기: 막 오른 · 곧 막 내리는 · 상장 예정 작품 */}
+      <HomeStories tradable={tradable} lives={lives} />
+
       {/* 상단 마켓 지표 */}
-      <section className="grid grid-cols-2 gap-3 @page-xl:grid-cols-4">
+      <section className="mt-8 grid grid-cols-2 gap-3 @page-xl:grid-cols-4">
         {INDICES.map((def) => (
           <IndexCard
             key={def.name}
@@ -207,7 +214,7 @@ export default function MovieDashboard() {
                 </tr>
               </thead>
               <tbody>
-                {rows.map((l, i) => {
+                {rows.slice(0, HOME_ROWS).map((l, i) => {
                   const live = lives[l.id];
                   const rate = changeRate(live);
                   const watched = watch.includes(l.id);
@@ -275,6 +282,15 @@ export default function MovieDashboard() {
               </tbody>
             </table>
           </div>
+          {rows.length > HOME_ROWS && (
+            <Link
+              href="/explore"
+              className="mt-3 flex min-h-11 items-center justify-center gap-1 rounded-xl bg-foreground/[0.04] text-sm font-medium hover:bg-foreground/[0.07]"
+            >
+              전체 {tradable.length.toLocaleString("ko-KR")}편 보기
+              <ChevronRight className="h-4 w-4" />
+            </Link>
+          )}
         </section>
 
       </div>
@@ -292,13 +308,19 @@ function ColHead({ main, sub, wide = false }: { main: string; sub?: string; wide
   );
 }
 
-// 지수 카드 4개 + 순위표 몇 줄 크기의 빈 자리 (받은 뒤에 화면이 덜 밀리게 실제 배치와 같은 틀)
+// 이야기 줄 + 지수 카드 4개 + 순위표 몇 줄 크기의 빈 자리 (받은 뒤에 화면이 덜 밀리게 실제 배치와 같은 틀)
 function DashboardSkeleton() {
   return (
     <div className="mx-auto w-full max-w-[1600px] px-4 py-6 sm:px-8" aria-busy>
       <span className="sr-only">작품 시세를 불러오는 중이에요</span>
       <div aria-hidden className="animate-pulse motion-reduce:animate-none">
-        <div className="grid grid-cols-2 gap-3 @page-xl:grid-cols-4">
+        <div className="h-6 w-36 rounded bg-foreground/[0.08]" />
+        <div className="mt-3 flex gap-3 overflow-hidden">
+          {[0, 1, 2, 3, 4, 5, 6, 7].map((i) => (
+            <div key={i} className="h-[230px] w-28 shrink-0 rounded-lg bg-foreground/[0.06]" />
+          ))}
+        </div>
+        <div className="mt-8 grid grid-cols-2 gap-3 @page-xl:grid-cols-4">
           {[0, 1, 2, 3].map((i) => (
             <div key={i} className="h-[88px] rounded-2xl bg-foreground/[0.04]" />
           ))}
