@@ -192,7 +192,7 @@ export function FillToast() {
 
   return (
     <div
-      className="fixed left-1/2 z-50 w-[calc(100%-2rem)] max-w-sm -translate-x-1/2"
+      className="fixed left-1/2 z-50 w-80 max-w-[calc(100%-2rem)] -translate-x-1/2"
       style={{ bottom: "calc(env(safe-area-inset-bottom, 0px) + 96px)" }}
     >
       <FillTicket

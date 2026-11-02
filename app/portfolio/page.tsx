@@ -87,9 +87,10 @@ const SETTLED_SHOWN_DAYS = 30; // 상장 폐지 정산 내역은 최근 30일만
 
 function Portfolio() {
   const { listings, lives, holdings, orders, subs, dividends, cancelIpo, reset } = useMarket();
-  // 내 티켓: 체결된 투자(매수)만, 최신순 (orders 는 이미 최신순)
-  const tickets = orders.filter((o) => o.side === "buy" && o.status === "filled" && o.fillPrice !== undefined);
-  const curtained = new Set(orders.filter((o) => o.delisted).map((o) => o.listingId));
+  // 내 티켓: 체결된 투자(매수)만, 최신순 (orders 는 이미 최신순).
+  // 지금 작품 목록에서 빠진 작품(최종 막으로 정산·상장 폐지)의 티켓은 보여 주지 않는다 — 주문 기록은 그대로 남는다
+  const listed = new Set(listings.map((l) => l.id));
+  const tickets = orders.filter((o) => o.side === "buy" && o.status === "filled" && o.fillPrice !== undefined && listed.has(o.listingId));
   const openSubs = subs.filter((s) => s.status === "open");
   const { cash, stockValue, total, totalReturn, evalPL } = usePortfolioTotals();
 
@@ -347,7 +348,7 @@ function Portfolio() {
         </div>
       )}
 
-      {/* 내 티켓: 투자한 표를 모아 본다. 다 회수한 작품은 '사용 완료', 최종 막으로 정산된 작품은 '커튼콜' 도장 */}
+      {/* 내 티켓: 지금 목록에 있는 작품에 투자한 표를 모아 본다. 다 회수한 작품은 '사용 완료' 도장 */}
       {tickets.length > 0 && (
         <>
           <h2 className="mb-1 mt-8 flex items-baseline gap-2 font-semibold">
@@ -356,12 +357,12 @@ function Portfolio() {
           </h2>
           <Rail label="내 티켓" arrowTop="top-[60px]">
             {tickets.slice(0, TICKET_MAX).map((o) => (
-              <li key={o.id} className="w-[22rem] max-w-[85vw] shrink-0 snap-start py-1">
+              <li key={o.id} className="w-80 shrink-0 snap-start py-1">
                 <FillTicket
                   order={o}
                   listing={listings.find((l) => l.id === o.listingId)}
                   link
-                  stamp={curtained.has(o.listingId) ? "커튼콜" : holdings[o.listingId] ? "" : "사용 완료"}
+                  stamp={holdings[o.listingId] ? "" : "사용 완료"}
                 />
               </li>
             ))}

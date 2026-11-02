@@ -7,8 +7,9 @@ import type { Order } from "@/app/lib/orders";
 import { KST, won } from "@/app/lib/format";
 import { PosterThumb } from "./PosterThumb";
 
-const KIND = { market: "지금 가치로", limit: "가격 지정", stop: "예약" };
-// 오른쪽 꼬리표 폭(--stub) — 절취선과 위아래 반원 홈이 이 자리에 온다. 티켓이 좁은 칸(넓은 화면의 주문 패널 등)에 놓이면 꼬리표를 줄이고 포스터를 뺀다
+// 오른쪽 꼬리표 폭(--stub) — 절취선과 위아래 반원 홈이 이 자리에 온다.
+// 티켓은 어디서나 같은 크기(320×92px): 놓이는 칸 폭·작품 이름 길이에 따라 포스터가 빠지거나 줄이 늘어 들쭉날쭉했다.
+// 칸이 320px 보다 좁을 때만(넓은 화면의 좁은 주문 패널) 폭이 그만큼 줄고, 높이·모양은 그대로
 const STUB = "var(--stub)";
 const NOTCH = `radial-gradient(circle at calc(100% - ${STUB}) 0, transparent 7px, #000 7.5px) top / 100% 51% no-repeat, radial-gradient(circle at calc(100% - ${STUB}) 100%, transparent 7px, #000 7.5px) bottom / 100% 51% no-repeat`;
 
@@ -26,7 +27,7 @@ export function FillTicket({
   listing?: Listing;
   link?: boolean; // 다른 화면에 뜰 때는 작품 이름을 작품 화면 링크로
   onClose?: () => void;
-  stamp?: string; // 내 계좌 '내 티켓'에서: 다 회수한 표는 '사용 완료', 최종 막으로 정산된 표는 '커튼콜' (있으면 알림이 아닌 보관용 티켓)
+  stamp?: string; // 내 계좌 '내 티켓'에서: 다 회수한 표는 '사용 완료' (빈 문자열이어도 있으면 알림이 아닌 보관용 티켓)
 }) {
   const buy = order.side === "buy";
   const price = order.fillPrice!;
@@ -34,22 +35,19 @@ export function FillTicket({
   const part = (t: string) => STAMP.formatToParts(new Date(order.filledAt ?? order.createdAt)).find((p) => p.type === t)?.value;
 
   return (
-    <div role={stamp === undefined ? "status" : undefined} className={`@container drop-shadow-lg ${stamp === undefined ? "animate-ticket-in" : ""}`}>
+    <div role={stamp === undefined ? "status" : undefined} className={`mx-auto w-80 max-w-full drop-shadow-lg ${stamp === undefined ? "animate-ticket-in" : ""}`}>
       <div
-        className="relative flex overflow-hidden rounded-xl bg-[color-mix(in_srgb,var(--foreground)_7%,var(--background))] [--stub:4.25rem] @min-[21rem]:[--stub:5.5rem]"
+        className="relative flex h-[92px] overflow-hidden rounded-xl bg-[color-mix(in_srgb,var(--foreground)_7%,var(--background))] [--stub:5rem]"
         style={{ mask: NOTCH, WebkitMask: NOTCH }}
       >
         <div className="flex min-w-0 flex-1 gap-3 p-3.5">
-          {listing && (
-            <span className="hidden shrink-0 @min-[21rem]:block">
-              <PosterThumb l={listing} size="lg" />
-            </span>
-          )}
+          {/* 포스터 자리는 늘 같은 폭 (작품이 목록에서 빠졌으면 빈 자리) */}
+          {listing ? <PosterThumb l={listing} size="lg" /> : <span aria-hidden className="h-[60px] w-10 shrink-0 rounded-lg bg-foreground/[0.06]" />}
           <div className="min-w-0 flex-1">
             <div className="flex items-start justify-between gap-2">
-              <p className="text-xs">
+              <p className="min-w-0 truncate text-xs">
                 <span className={`whitespace-nowrap font-bold ${buy ? "text-up" : "text-down"}`}>{buy ? "투자" : "회수"} 완료</span>
-                <span className="whitespace-nowrap text-muted"> · {KIND[order.type]}</span>
+                <span className="whitespace-nowrap tabular-nums text-muted"> · 1주 {won(price)}</span>
               </p>
               {onClose && (
                 <button type="button" onClick={onClose} aria-label="거래 알림 닫기" className="-m-1.5 shrink-0 rounded-md p-1.5 text-muted hover:text-foreground">
@@ -57,7 +55,7 @@ export function FillTicket({
                 </button>
               )}
             </div>
-            <p className="mt-0.5 line-clamp-2 font-semibold leading-snug">
+            <p className="mt-0.5 truncate font-semibold leading-snug">
               {link ? (
                 <Link href={`/listing/${order.listingId}`} className="hover:underline">
                   {title}
@@ -66,12 +64,12 @@ export function FillTicket({
                 title
               )}
             </p>
-            {/* 금액이 길면 합계만 다음 줄로 (수량 × 가격 중간에서 끊기지 않게) */}
-            <p className="mt-1 flex flex-wrap items-baseline justify-between gap-x-2 whitespace-nowrap text-sm tabular-nums">
-              <span className="text-muted">
-                {order.qty}주 × {won(price)}
+            {/* 고정 폭이라 '수량 × 가격'은 다 들어가지 않는다 → 1주 가격은 윗줄, 여기는 수량과 합계만 */}
+            <p className="mt-1 flex items-baseline justify-between gap-x-2 whitespace-nowrap text-sm tabular-nums">
+              <span className="min-w-0 truncate text-muted">
+                {order.qty.toLocaleString("ko-KR")}주
               </span>
-              <span className="font-bold">{won(order.qty * price)}</span>
+              <span className="shrink-0 font-bold">{won(order.qty * price)}</span>
             </p>
           </div>
         </div>
@@ -80,7 +78,7 @@ export function FillTicket({
           className={`flex shrink-0 flex-col items-center justify-center text-center ${buy ? "bg-up/10" : "bg-down/10"}`}
           style={{ width: STUB }}
         >
-          <span className="text-base font-bold tabular-nums @min-[21rem]:text-lg">
+          <span className="text-lg font-bold tabular-nums">
             {part("month")}.{part("day")}
           </span>
           <span className="text-xs tabular-nums text-muted">
