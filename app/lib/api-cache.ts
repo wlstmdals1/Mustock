@@ -1,6 +1,6 @@
 // 서버 전용: 공공 API 응답 저장 (성공한 응답만). 동시 요청 한도는 fetch-limit.ts
 
-import { unstable_cache } from "next/cache";
+import { sharedCache } from "./shared-cache";
 import { isApiError, politeFetch } from "./fetch-limit";
 
 // 로그에는 주소의 경로만 (물음표 뒤에 API 키가 있다)
@@ -17,7 +17,7 @@ const stores = new Map<number, (url: string) => Promise<string>>();
 export async function cachedText(url: string, revalidate: number): Promise<string | null> {
   let store = stores.get(revalidate);
   if (!store) {
-    store = unstable_cache(
+    store = sharedCache(
       async (u: string) => {
         const res = await politeFetch(u, { cache: "no-store" });
         const body = res?.ok ? await res.text() : null;

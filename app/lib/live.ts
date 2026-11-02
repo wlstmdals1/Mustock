@@ -9,7 +9,7 @@ import { SHOCK_FADE_HOURS } from "./impact";
 import { newsFor } from "./naver-news";
 import { fetchMovies, manualMovie, type RealEntry } from "./live-movies";
 import { fetchShows, manualShow, showKeepDays } from "./live-shows";
-import { unstable_cache } from "next/cache";
+import { sharedCache } from "./shared-cache";
 import { PHASE_PRODUCTION_BUILD } from "next/constants";
 import { loadManual, MANUAL_TAG } from "./manual-server";
 import { loadTrades } from "./trades-server";
@@ -231,7 +231,7 @@ class IncompleteListings extends Error {
 // 순위를 하나라도 못 받으면(KOBIS·KOPIS 장애·이용량 초과, KOBIS 가 어제 집계를 내기 전 새벽) 던져서 저장하지 않는다
 // → 저장된 목록이 있으면 Next 가 그것을 계속 주고 다음 요청 때 다시 만든다 (일부 작품이 빠진 목록을 1시간 동안 보여 주지 않게).
 // 관리자가 직접 상장·상장 폐지를 바꾸면 MANUAL_TAG 로 바로 비운다 (/api/admin/refresh)
-const cachedLiveListings = unstable_cache(
+const cachedLiveListings = sharedCache(
   async () => {
     const { listings, complete } = await getLiveListings();
     if (!complete || listings.length === 0) throw new IncompleteListings(listings);
@@ -244,7 +244,7 @@ const cachedLiveListings = unstable_cache(
 // 정상 목록이 이만큼 오래됐다 = 그동안 다시 만들 때마다 순위 하나가 계속 실패했다 (예: KOPIS 가 지역 코드를 바꿈)
 // → 며칠 전 목록에 멈춰 있지 않게, 일부만 받은 목록이라도 따로 1시간 저장해서 쓴다
 const STALE_AFTER_MS = 6 * 3600_000;
-const cachedPartialListings = unstable_cache(
+const cachedPartialListings = sharedCache(
   async () => {
     const { listings } = await getLiveListings();
     if (listings.length === 0) throw new IncompleteListings(listings);
