@@ -29,7 +29,15 @@ import { PanelEditor, ShowDetails } from "./PanelEditor";
 // 작품 페이지 공통 틀: 머리글(제목·가격·메뉴) + 본문 + 주문.
 // 차트·호가(기본 페이지)는 한 화면에 다 들어오게 높이를 창에 맞추고(창이 900px 보다 낮으면 900px 로 두고 페이지가 스크롤 — 포스터 머리글이 커져서 그보다 낮으면 시세 창에 한 줄도 안 보였다. 각 창은 안에서 스크롤),
 // 정보 페이지는 오른쪽에 주문 창을 붙인다.
-export function ListingShell({ children }: { children: React.ReactNode }) {
+// preview: 서버가 찾아 준 작품 이름·줄거리 (layout.tsx). 작품 목록을 받기 전에 보여 줘서 검색 로봇이 읽는 HTML 에도 들어간다
+export interface ListingPreview {
+  title: string;
+  category: string;
+  status?: string;
+  summary: string;
+}
+
+export function ListingShell({ children, preview }: { children: React.ReactNode; preview?: ListingPreview }) {
   const { id } = useParams<{ id: string }>();
   const segment = useSelectedLayoutSegment();
   const { listings, lives, listingsLoaded } = useMarket();
@@ -43,12 +51,13 @@ export function ListingShell({ children }: { children: React.ReactNode }) {
     if (found) pushRecent(id);
   }, [id, found]);
 
-  // 브라우저 탭 제목을 작품 이름으로 (작품 목록을 화면에서 받아서 서버 metadata 로는 못 정한다). 떠나면 되돌린다
-  const title = listing?.title;
+  // 브라우저 탭 제목을 작품 이름으로. 보통은 서버 metadata(layout.tsx)가 정하지만, 서버가 작품 목록을 제때 못 받았을 때를 위해 화면에서도
+  // (서버와 같은 모양으로). 떠나면 되돌린다
+  const title = listing && `${listing.title} · ${listing.category} · 뮤즈증권`;
   useEffect(() => {
     if (!title) return;
     const before = document.title;
-    document.title = `${title} · 뮤즈증권`;
+    document.title = title;
     return () => {
       document.title = before;
     };
@@ -77,6 +86,18 @@ export function ListingShell({ children }: { children: React.ReactNode }) {
             </div>
             <div className="mt-10 text-left">
               <TopTraded limit={5} />
+            </div>
+          </div>
+        ) : preview ? (
+          // 서버가 알려 준 작품: 이름·분야·줄거리는 바로, 가격·포스터 자리는 받을 때까지 비워 둔다
+          <div className="mt-4 flex gap-4">
+            <span className="sr-only">시세를 불러오는 중이에요</span>
+            <div aria-hidden className="h-20 w-14 shrink-0 animate-pulse rounded-lg bg-foreground/[0.08] motion-reduce:animate-none" />
+            <div className="min-w-0 flex-1 pt-1">
+              <p className="text-sm text-muted">{[preview.category, preview.status].filter(Boolean).join(" · ")}</p>
+              <h1 className="mt-0.5 text-xl font-bold tracking-tight">{preview.title}</h1>
+              <div aria-hidden className="mt-2 h-7 w-40 animate-pulse rounded bg-foreground/[0.08] motion-reduce:animate-none" />
+              {preview.summary && <p className="mt-3 max-w-2xl text-[15px] leading-relaxed text-muted">{preview.summary}</p>}
             </div>
           </div>
         ) : (

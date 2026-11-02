@@ -1,10 +1,20 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
+import { THEMES } from "@/app/lib/explore";
 import { ExploreView } from "./ExploreView";
 
-export const metadata: Metadata = {
-  title: "작품 둘러보기 · 뮤즈증권",
-};
+// 테마(?theme=)마다 제목·설명·canonical 을 따로 (사이트맵에 테마별 주소가 있는데 모두 같은 제목이었다).
+// 검색어(?q=)·정렬 같은 나머지 조건은 같은 페이지로 본다
+export async function generateMetadata({ searchParams }: PageProps<"/explore">): Promise<Metadata> {
+  const { theme } = await searchParams;
+  const t = THEMES.find((x) => x.key === theme && x.key !== "all");
+  if (!t) return { title: "작품 둘러보기 · 뮤즈증권", alternates: { canonical: "/explore" } };
+  return {
+    title: `${t.label} · 작품 둘러보기 · 뮤즈증권`,
+    description: `${t.desc} — 뮤지컬·영화·연극에 투자하는 모의 주식시장 뮤즈증권`,
+    alternates: { canonical: `/explore?theme=${t.key}` },
+  };
+}
 
 export default async function ExplorePage({ searchParams }: PageProps<"/explore">) {
   const { q } = await searchParams;
