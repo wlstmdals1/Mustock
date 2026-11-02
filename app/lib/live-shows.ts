@@ -251,9 +251,10 @@ export async function fetchShows(
 
   const lists = await Promise.all(
     SHOW_RULES.filter((s) => !only || s.category === only).map(async (s) => {
-      const [weekCharts, weekList, dayList] = await Promise.all([
-        // 최근 7일 예매 순위: 전국 → 지역 순서로 이어 붙인다 (같은 작품은 아래에서 한 번만 센다)
-        Promise.all(s.areas.map((area) => boxOffice(key, s.code, kstYmd(7), dt, 3600, area))),
+      // 최근 7일 예매 순위: 전국 → 지역 순서로 이어 붙인다 (같은 작품은 아래에서 한 번만 센다).
+      // 작품을 고르는 데 가장 중요해서 지난 주 순위 수십 건보다 먼저 보낸다 (접속이 끊기기 시작하면 뒤 요청부터 막힌다)
+      const weekCharts = await Promise.all(s.areas.map((area) => boxOffice(key, s.code, kstYmd(7), dt, 3600, area)));
+      const [weekList, dayList] = await Promise.all([
         Promise.all(Array.from({ length: SCAN_WEEKS }, (_, i) => boxOffice(key, s.code, ...pastWeek(i), 7 * DAY))),
         // 공시용 일별 순위: 어제는 1시간, 지난날은 하루 캐시
         Promise.all(

@@ -4,6 +4,23 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { isApiError, isDailyLimit, isPaused, pauseUntilMidnight, politeFetch } from "./fetch-limit.ts";
 
+test("접속이 계속 끊긴 곳은 잠깐 다시 부르지 않는다", async () => {
+  let calls = 0;
+  const real = globalThis.fetch;
+  globalThis.fetch = (async () => {
+    calls++;
+    throw new TypeError("fetch failed");
+  }) as typeof fetch;
+  try {
+    assert.equal(await politeFetch("https://cooldown.test/a"), null);
+    assert.equal(calls, 3); // 세 번까지 시도
+    assert.equal(await politeFetch("https://cooldown.test/b"), null);
+    assert.equal(calls, 3); // 쉬는 동안에는 보내지 않는다
+  } finally {
+    globalThis.fetch = real;
+  }
+});
+
 test("요청이 계속 몰려와도 KOPIS 로는 동시에 2건까지만", async () => {
   let active = 0;
   let peak = 0;

@@ -28,10 +28,18 @@ function release(host: string): void {
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
+// 접속이 계속 끊기는 곳(host)은 잠깐 새 요청을 보내지 않는다 (서버 인스턴스마다).
+// 운영 서버에서 KOPIS 접속이 끊기기 시작하면, 받아 둔 것이 없는 연극이 1분마다 요청 수십 건을 재시도까지 해서 보내
+// 더 막히는 악순환으로 연극이 계속 0편이었다
+export const COOLDOWN_MS = 120_000;
+const coolUntil = new Map<string, number>();
+
 // 실패하면(연결 끊김·거절·서버 오류) 최대 TRIES 번까지. 끝내 못 받으면 null
 export async function politeFetch(url: string, init?: RequestInit): Promise<Response | null> {
   const host = new URL(url).host;
+  if (Date.now() < (coolUntil.get(host) ?? 0)) return null;
   const max = LIMITS[host];
+  let dropped = 0; // 접속 자체가 끊긴 횟수
   for (let attempt = 0; attempt < TRIES; attempt++) {
     if (attempt) await sleep(BACKOFF_MS * attempt);
     if (max) await acquire(host, max);
@@ -41,9 +49,14 @@ export async function politeFetch(url: string, init?: RequestInit): Promise<Resp
       if (res.ok || (res.status !== 400 && res.status !== 429 && res.status < 500)) return res;
     } catch {
       // 연결이 끊겼다 → 다시
+      dropped++;
     } finally {
       if (max) release(host);
     }
+  }
+  if (dropped === TRIES) {
+    coolUntil.set(host, Date.now() + COOLDOWN_MS);
+    console.warn(`[api] ${host} 접속이 계속 끊김 → ${COOLDOWN_MS / 60_000}분 동안 새로 받지 않음 (저장된 응답은 그대로)`);
   }
   return null;
 }

@@ -199,15 +199,18 @@ async function getLiveListings(): Promise<{ listings: Listing[]; complete: boole
   // 운영자가 직접 상장한 작품은 뒤에 붙인다 (박스오피스로 이미 상장된 작품이면 그쪽이 남는다).
   // 운영자가 상장 폐지한 작품은 어느 쪽이든 뺀다
   const [{ activity, flows }, manual] = await Promise.all([loadTrades(), loadManual()]);
+  // 받아 둔 것이 적은 분야부터 요청이 먼저 줄을 서게 연극을 뮤지컬보다 먼저 시작한다 (목록 순서는 CATEGORIES 그대로)
+  const started = new Map(
+    (["영화", "연극", "뮤지컬"] as Category[]).map((c) => [
+      c,
+      cachedEntries(c).then(
+        (entries) => ({ entries, complete: true }),
+        (e) => ({ entries: e instanceof IncompleteEntries ? e.entries : [], complete: false })
+      ),
+    ])
+  );
   const [got, picked] = await Promise.all([
-    Promise.all(
-      CATEGORIES.map((c) =>
-        cachedEntries(c).then(
-          (entries) => ({ entries, complete: true }),
-          (e) => ({ entries: e instanceof IncompleteEntries ? e.entries : [], complete: false })
-        )
-      )
-    ),
+    Promise.all(CATEGORIES.map((c) => started.get(c)!)),
     Promise.all(manual.adds.map((m) => (m.source === "KOBIS" ? manualMovie(m) : manualShow(m, activity)))),
   ]);
   const found = got.flatMap((g) => g.entries);
