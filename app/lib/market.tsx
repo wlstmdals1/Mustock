@@ -138,6 +138,7 @@ interface MarketState {
   ready: boolean; // 내 포트폴리오 불러오기 완료 여부 (로그인 전에는 바로 true)
   live: boolean; // 실데이터 라이브 모드 여부
   listingsLoaded: boolean; // 종목 로드 시도 완료 여부
+  listingsFailed: boolean; // 시도는 끝났는데 실제 작품 목록을 한 번도 못 받음 (화면에는 아직 예시 작품뿐)
   reloadListings: () => Promise<void>; // 작품 목록을 지금 다시 받는다 (관리자가 직접 상장·상장 폐지한 뒤)
   fundamentals: Record<string, Fundamental>;
   liveFlows: Record<string, TradeFlow[]>; // 서버 목록 이후 실시간으로 받은 회원 체결 (작품의 orderFlow 와 합쳐 본다)
@@ -260,6 +261,7 @@ export function MarketProvider({ children }: { children: ReactNode }) {
   const [ready, setReady] = useState(false);
   const [live, setLive] = useState(false);
   const [listingsLoaded, setListingsLoaded] = useState(false);
+  const [listingsReal, setListingsReal] = useState(false);
 
   // 주문 검증·틱 루프가 즉시 최신 값을 읽도록 ref 를 진실의 원천으로 두고,
   // 바꿀 때는 ref 를 먼저 갱신한 뒤 상태로 반영한다 (연속 클릭에도 잔고 초과 불가).
@@ -471,6 +473,7 @@ export function MarketProvider({ children }: { children: ReactNode }) {
         // 시세 계산이 끝난 뒤에 '받음'으로 (먼저 표시하면 계산하는 동안 받은 작품을 아직 없는 작품으로 본다)
         await applyListings(json.listings);
         setLive(Boolean(json.live));
+        setListingsReal(true);
       } catch {
       } finally {
         if (alive) setListingsLoaded(true);
@@ -894,6 +897,7 @@ export function MarketProvider({ children }: { children: ReactNode }) {
         ready,
         live,
         listingsLoaded,
+        listingsFailed: listingsLoaded && !listingsReal,
         reloadListings: loadListings,
         fundamentals,
         liveFlows,

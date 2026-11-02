@@ -4,7 +4,7 @@
 // 상단 마켓 지표 · 작품 순위 테이블 (관심 작품·내 투자는 오른쪽 사이드 탭에서)
 // 실제로 거래되는 작품과 실시간 시세(useMarket)를 그대로 보여준다.
 
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Line, LineChart, YAxis } from "recharts";
@@ -20,8 +20,6 @@ import { HomeStories } from "./HomeStories";
 
 // 홈 순위표는 앞부분만 (전체는 작품 둘러보기에서 필터와 함께)
 const HOME_ROWS = 10;
-// 작품 목록을 이만큼 기다려도 안 오면 뼈대 대신 예시 작품
-const WAIT_MS = 6000;
 
 // ── 지표 · 탭 · 정렬 정의 ───────────────────────────────
 
@@ -97,7 +95,7 @@ function revenueText(eok: number | undefined): string {
 
 export default function MovieDashboard() {
   const router = useRouter();
-  const { listings, lives, listingsLoaded } = useMarket();
+  const { listings, lives, listingsLoaded, listingsFailed } = useMarket();
   const [tab, setTab] = useState<Tab>("전체");
   const [sort, setSort] = useState<SortKey>("volume");
 
@@ -120,27 +118,15 @@ export default function MovieDashboard() {
     });
   }, [tradable, tab, sort, lives]);
 
-  // 목록이 오래 안 오면(공공 API 가 느리거나 저장해 둔 응답이 없을 때 처음 받기는 수십 초) 빈 화면 대신 예시 작품을 보여 준다
-  const [waitedLong, setWaitedLong] = useState(false);
-  useEffect(() => {
-    if (listingsLoaded) return;
-    const t = setTimeout(() => setWaitedLong(true), WAIT_MS);
-    return () => clearTimeout(t);
-  }, [listingsLoaded]);
-
-  // 실제 작품을 받기 전에는 샘플 작품을 가격처럼 보여 주지 않고 자리만 잡아 둔다 (곧 다른 목록으로 바뀌어 헷갈린다)
-  if (!listingsLoaded && !waitedLong) return <DashboardSkeleton />;
+  // 실제 작품을 받기 전(또는 받지 못했을 때)에는 예시 작품을 가격처럼 보여 주지 않고 자리만 잡아 둔다.
+  // 그동안 화면은 막(HomeStage)이 덮고 있다가, 받으면 막이 열린다
+  if (!listingsLoaded || listingsFailed) return <DashboardSkeleton />;
   if (tradable.length === 0) return null;
 
   return (
     // 폭은 본문 기준 (사이드 탭을 펼쳐 좁아지면 지수 카드는 2줄, 표는 가로 스크롤)
     <div className="mx-auto w-full max-w-[1600px] px-4 py-6 sm:px-8">
-      {!listingsLoaded && (
-        <p role="status" className="mb-6 rounded-xl bg-foreground/[0.04] px-4 py-3 text-sm text-muted">
-          실시간 작품 목록을 불러오는 중이에요. 그동안 예시 작품을 보여 드려요.
-        </p>
-      )}
-      {/* 오늘 이야기: 막 오른 · 곧 막 내리는 · 상장 예정 작품 */}
+      {/* 오늘 이야기: 막 오른 · 곧 막 내리는 · 개봉·개막 예정 작품 */}
       <HomeStories tradable={tradable} lives={lives} />
 
       {/* 상단 마켓 지표 */}
