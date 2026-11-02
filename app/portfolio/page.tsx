@@ -4,12 +4,15 @@ import { useState } from "react";
 import Link from "next/link";
 import { TriangleAlert } from "lucide-react";
 import { useMarket, usePortfolioTotals } from "@/app/lib/market";
-import { DELIST_GRACE_MS } from "@/app/lib/orders";
+import { DELIST_GRACE_MS, type Order } from "@/app/lib/orders";
+import { CurtainCall } from "@/app/components/CurtainCall";
 import { won, pct, signed, KST } from "@/app/lib/format";
 import { ChangeBadge, signClass } from "@/app/components/ChangeBadge";
 import { AuthGate } from "@/app/components/AuthGate";
 import { Term } from "@/app/components/Term";
+import { RangeBar } from "@/app/components/RangeBar";
 import { TERMS } from "@/app/lib/terms";
+import { daySummary } from "@/app/lib/day-summary";
 
 export default function PortfolioPage() {
   return (
@@ -40,11 +43,14 @@ function Portfolio() {
       const value = price * h.qty;
       const cost = h.avg * h.qty;
       const title = listing?.title ?? h.title ?? (missing ? "상장 폐지된 작품" : "작품");
-      return { id, title, missing, loading: !listing && !missing, price, h, value, pl: value - cost };
+      const live = listing && lives[id];
+      const day = live ? daySummary(live.minutes ?? [], live.price, live.prevClose) : undefined;
+      return { id, title, missing, loading: !listing && !missing, price, h, value, pl: value - cost, day };
     })
     .sort((a, b) => b.value - a.value);
 
   const [openedAt] = useState(() => Date.now());
+  const [curtain, setCurtain] = useState<Order | null>(null);
   const recentSettled = orders.filter(
     (o) => o.delisted && o.status === "filled" && (o.filledAt ?? 0) > openedAt - SETTLED_SHOWN_DAYS * 86400000
   );
@@ -78,6 +84,10 @@ function Portfolio() {
                 <span className="text-muted">
                   {o.qty}주 × {won(o.fillPrice!)} = <span className="font-semibold text-foreground">{won(o.fillPrice! * o.qty)}</span> 회수 ·{" "}
                   {new Date(o.filledAt!).toLocaleDateString("ko-KR", KST)}
+                  {" · "}
+                  <button type="button" onClick={() => setCurtain(o)} className="font-medium text-foreground underline-offset-2 hover:underline">
+                    커튼콜 다시 보기
+                  </button>
                 </span>
               </li>
             ))}
@@ -85,6 +95,7 @@ function Portfolio() {
           <p className="mt-2 text-xs text-muted">마지막으로 거래된 가치로 전량 회수해서 투자 가능 금액에 넣었어요.</p>
         </div>
       )}
+      {curtain && <CurtainCall orders={[curtain]} onClose={() => setCurtain(null)} />}
 
       {/* 자산 요약 */}
       <div className="grid gap-3 rounded-xl border border-foreground/10 p-5 sm:grid-cols-4">
@@ -192,7 +203,7 @@ function Portfolio() {
               </tr>
             </thead>
             <tbody>
-              {rows.map(({ id, title, missing, loading, price, h, pl }) => (
+              {rows.map(({ id, title, missing, loading, price, h, pl, day }) => (
                 <tr
                   key={id}
                   className="border-b border-foreground/5 last:border-0 hover:bg-accent/[0.06]"
@@ -221,6 +232,14 @@ function Portfolio() {
                     <div className="mt-0.5 text-xs text-muted tabular-nums @2xl:hidden">
                       평균 {won(h.avg)} · 현재 {won(price)}
                     </div>
+                    {/* 오늘 최저~최고 사이 지금 위치 (작품이 여러 개라 문장 없이 막대만 — 문장은 마우스를 올리면·화면 읽기 프로그램에) */}
+                    {day && (
+                      <div className="mt-1.5 flex items-center gap-2 text-xs text-muted" title={day.text}>
+                        오늘
+                        <RangeBar lo={day.low} hi={day.high} value={price} className="w-20" />
+                        <span className="sr-only">{day.text}</span>
+                      </div>
+                    )}
                   </td>
                   <td className="px-3 py-3 text-right tabular-nums @2xl:px-4">{h.qty}</td>
                   <td className="hidden px-4 py-3 text-right tabular-nums @2xl:table-cell">{won(h.avg)}</td>

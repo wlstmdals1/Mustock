@@ -2,7 +2,9 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { BellRing, CheckCircle2, Coins, Medal, PartyPopper, Sparkles, TriangleAlert } from "lucide-react";
+import { BellRing, Coins, Medal, PartyPopper, Sparkles } from "lucide-react";
+import { FillTicket } from "./FillTicket";
+import { CurtainCall } from "./CurtainCall";
 import { useMarket } from "@/app/lib/market";
 import { badgeOf } from "@/app/lib/badges";
 import { won } from "@/app/lib/format";
@@ -10,8 +12,8 @@ import { IPO_OFFER, rateText } from "@/app/lib/orders";
 
 const SHOW_MS = 5000;
 
-// 가격 지정(지정가)·조건 주문이 시세에 닿아 자동 체결되면 어느 화면에서든 알려준다.
-// 상장 폐지 정산·공모주 배정·목표가·흥행 배당·흥행 예측 결과·새 업적도 알려준다 (이 순서로 하나씩, 직접 닫을 때까지)
+// 가격 지정(지정가)·조건 주문이 시세에 닿아 자동 체결되면 어느 화면에서든 티켓으로 알려준다.
+// 상장 폐지 정산(커튼콜 창)·공모주 배정·목표가·흥행 배당·흥행 예측 결과·새 업적도 알려준다 (이 순서로 하나씩, 직접 닫을 때까지)
 export function FillToast() {
   const { lastFill, lastSettled, lastAllotted, lastDividends, lastFired, lastBadges, lastPredictions, listings } = useMarket();
   const [dismissed, setDismissed] = useState<string | null>(null);
@@ -24,30 +26,7 @@ export function FillToast() {
 
   const settledKey = lastSettled.map((o) => o.id).join(",");
   if (settledKey && settledKey !== dismissed) {
-    const amount = lastSettled.reduce((s, o) => s + o.fillPrice! * o.qty, 0);
-    return (
-      <div
-        role="status"
-        className="fixed left-1/2 z-50 w-[calc(100%-2rem)] max-w-sm -translate-x-1/2 rounded-2xl border border-amber-500/30 bg-background p-4 shadow-2xl"
-        style={{ bottom: "calc(env(safe-area-inset-bottom, 0px) + 96px)" }}
-      >
-        <div className="flex items-start gap-3">
-          <TriangleAlert className="mt-0.5 h-5 w-5 shrink-0 text-amber-600" />
-          <div className="min-w-0 flex-1 text-sm">
-            <p className="font-semibold">상장 폐지된 작품을 정산했어요</p>
-            <p className="mt-0.5 text-muted">
-              {lastSettled.map((o) => o.title ?? "작품").join(", ")} · 마지막 가치로 {won(amount)} 회수
-            </p>
-            <Link href="/portfolio" className="mt-1 inline-block text-xs font-medium text-foreground hover:underline">
-              내 계좌에서 보기
-            </Link>
-          </div>
-          <button type="button" onClick={() => setDismissed(settledKey)} className="text-xs text-muted hover:text-foreground">
-            닫기
-          </button>
-        </div>
-      </div>
-    );
+    return <CurtainCall orders={lastSettled} onClose={() => setDismissed(settledKey)} />;
   }
 
   // 공모주 배정 결과 (직접 닫을 때까지)
@@ -209,34 +188,18 @@ export function FillToast() {
   }
 
   if (!lastFill || lastFill.id === dismissed) return null;
-  const title = listings.find((l) => l.id === lastFill.listingId)?.title ?? "작품";
-  const buy = lastFill.side === "buy";
 
   return (
     <div
-      role="status"
-      className="fixed left-1/2 z-50 w-[calc(100%-2rem)] max-w-sm -translate-x-1/2 rounded-2xl border border-foreground/10 bg-background p-4 shadow-2xl"
+      className="fixed left-1/2 z-50 w-[calc(100%-2rem)] max-w-sm -translate-x-1/2"
       style={{ bottom: "calc(env(safe-area-inset-bottom, 0px) + 96px)" }}
     >
-      <div className="flex items-start gap-3">
-        <CheckCircle2 className={`mt-0.5 h-5 w-5 shrink-0 ${buy ? "text-up" : "text-down"}`} />
-        <div className="min-w-0 flex-1 text-sm">
-          <p className="font-semibold">{lastFill.type === "stop" ? "조건" : "가격 지정"} 주문이 완료됐어요</p>
-          <p className="mt-0.5 text-muted">
-            <Link href={`/listing/${lastFill.listingId}`} className="font-medium text-foreground hover:underline">
-              {title}
-            </Link>{" "}
-            {lastFill.qty}주 {buy ? "투자" : "회수"} · 1주 {won(lastFill.fillPrice!)}
-          </p>
-        </div>
-        <button
-          type="button"
-          onClick={() => setDismissed(lastFill.id)}
-          className="text-xs text-muted hover:text-foreground"
-        >
-          닫기
-        </button>
-      </div>
+      <FillTicket
+        order={lastFill}
+        listing={listings.find((l) => l.id === lastFill.listingId)}
+        link
+        onClose={() => setDismissed(lastFill.id)}
+      />
     </div>
   );
 }

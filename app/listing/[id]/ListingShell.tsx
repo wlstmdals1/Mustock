@@ -9,6 +9,7 @@ import { ACTIVE_TRADING, CATEGORY_COLOR, closingIn, daysToListing, statusText, t
 import { openLabel } from "@/app/lib/explore";
 import { groupDigits, people, won } from "@/app/lib/format";
 import { dailySeries } from "@/app/lib/series";
+import { daySummary } from "@/app/lib/day-summary";
 import { compareHref, loadCompare, saveCompare, withAdded } from "@/app/lib/compare";
 import { pushRecent, useWatchlist } from "@/app/lib/lists";
 import { useCurrency, useMoney, USD_KRW, type Currency, type Money } from "@/app/lib/currency";
@@ -21,6 +22,7 @@ import { OrderBar } from "@/app/components/OrderBar";
 import { PosterThumb } from "@/app/components/PosterThumb";
 import { TopTraded } from "@/app/components/TopTraded";
 import { PriceAlertButton } from "@/app/components/PriceAlertButton";
+import { RangeBar } from "@/app/components/RangeBar";
 import { SECTIONS } from "./sections";
 import { PanelEditor } from "./PanelEditor";
 
@@ -131,6 +133,7 @@ function ListingHeader({ listing, live, segment }: { listing: Listing; live: Liv
   const diff = live.price - live.prevClose;
   const rate = live.prevClose ? (diff / live.prevClose) * 100 : 0;
   const pressure = buyPressure(live.history);
+  const day = daySummary(live.minutes ?? [], live.price, live.prevClose);
 
   function addToCompare() {
     const ids = withAdded(loadCompare(), listing.id);
@@ -250,6 +253,8 @@ function ListingHeader({ listing, live, segment }: { listing: Listing; live: Liv
                 </>
               )}
             </div>
+            {/* 오늘 흐름 한 줄: 차트를 읽지 않아도 언제 오르고 내렸는지 */}
+            {dday === undefined && day && <p className="mt-1 text-sm text-muted">{day.text}</p>}
           </div>
         </div>
 
@@ -338,8 +343,10 @@ function RunChips({ listing }: { listing: Listing }) {
 
 // 머리글 오른쪽 요약: 1일·52주 범위, 거래 규모·체결강도 (넓은 화면에서만)
 function HeaderStats({ listing, live, m }: { listing: Listing; live: Live; m: Money }) {
-  const dayLo = Math.min(live.price, ...live.history);
-  const dayHi = Math.max(live.price, ...live.history);
+  // 1일 범위는 오늘 0시부터 (history 는 최근 90틱 ≈ 6분뿐이라 분봉이 없을 때만)
+  const day = daySummary(live.minutes ?? [], live.price, live.prevClose);
+  const dayLo = day?.low ?? Math.min(live.price, ...live.history);
+  const dayHi = day?.high ?? Math.max(live.price, ...live.history);
   const year = useMemo(() => dailySeries(listing, live, 365), [listing, live]);
   const yearLo = Math.min(...year.map((p) => p.low));
   const yearHi = Math.max(...year.map((p) => p.high));
@@ -372,19 +379,6 @@ function HeaderStats({ listing, live, m }: { listing: Listing; live: Live; m: Mo
         <span className={`text-right ${pressure >= 100 ? "text-up" : "text-down"}`}>{pressure.toFixed(2)}%</span>
       </div>
     </div>
-  );
-}
-
-// 범위 막대: 최저~최고 사이에서 지금 가치의 위치를 점으로
-function RangeBar({ lo, hi, value }: { lo: number; hi: number; value: number }) {
-  const pos = hi > lo ? Math.min(1, Math.max(0, (value - lo) / (hi - lo))) : 0.5;
-  return (
-    <span className="relative h-1 rounded-full bg-foreground/15" aria-hidden>
-      <span
-        className="absolute top-1/2 h-2 w-2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-green-500"
-        style={{ left: `${pos * 100}%` }}
-      />
-    </span>
   );
 }
 

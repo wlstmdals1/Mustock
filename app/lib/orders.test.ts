@@ -40,8 +40,8 @@ test("가격 지정 매수: 지정가만큼 묶고, 더 싸게 체결되면 차�
 });
 
 test("상장 폐지 정산: 6시간 유예 뒤 마지막 가치로 전량 회수, 그 전에 돌아오면 그대로", () => {
-  const l = ok(placeOrder(fresh(), { listingId: "a", side: "buy", type: "market", qty: 10 }, 10_000)).ledger;
-  const seen = reconcileHoldings(l, () => ({ price: 12_000, title: "작품" }), 0).ledger;
+  const l = ok(placeOrder(fresh(), { listingId: "a", side: "buy", type: "market", qty: 10 }, 10_000, 500)).ledger;
+  const seen = reconcileHoldings(l, () => ({ price: 12_000, title: "작품", poster: "p.jpg" }), 0).ledger;
   const gone = reconcileHoldings(seen, () => undefined, 1_000).ledger;
   assert.equal(gone.holdings.a.missingSince, 1_000);
   assert.equal(reconcileHoldings(gone, () => undefined, 1_000 + DELIST_GRACE_MS - 1).settled.length, 0);
@@ -51,6 +51,8 @@ test("상장 폐지 정산: 6시간 유예 뒤 마지막 가치로 전량 회수
   assert.equal(s.settled.length, 1);
   assert.equal(s.ledger.holdings.a, undefined);
   assert.equal(s.ledger.cash, l.cash + 12_000 * 10); // 마지막으로 본 가치
+  // 커튼콜 화면용: 보유 기록이 지워져도 평균 단가·처음 산 때·포스터가 정산 주문에 남는다
+  assert.deepEqual([s.settled[0].avg, s.settled[0].since, s.settled[0].poster], [10_000, 500, "p.jpg"]);
 });
 
 test("흥행 배당: 공시 전부터 갖고 있던 만큼, 같은 배당은 한 번만", () => {

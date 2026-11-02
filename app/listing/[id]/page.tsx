@@ -19,6 +19,9 @@ import { ChartToolbar } from "@/app/components/ChartToolbar";
 import { QuotesPanel } from "./QuotesTab";
 import { PanelControls } from "./PanelControls";
 import { IMPACT_CLASS } from "./WorkSections";
+import { RangeBar } from "@/app/components/RangeBar";
+import { daySummary } from "@/app/lib/day-summary";
+import { won } from "@/app/lib/format";
 
 // 차트·호가: 머리글·메뉴·하단 주문 바는 layout(ListingShell)이 그린다.
 // 본문이 넓으면(@page-xl, 본문 880px~) 증권사 화면처럼 한 화면에 다 들어오게: 각 창이 안에서 스크롤.
@@ -174,6 +177,7 @@ function WhyCard({ listing }: { listing: Listing }) {
   if (!live) return null;
   const fund = fundamentals[listing.id];
   const pressure = buyPressure(live.history);
+  const day = daySummary(live.minutes ?? [], live.price, live.prevClose);
   const latest = [...(listing.disclosures ?? []), ...(listing.newsImpacts ?? [])].sort((a, b) => b.at - a.at)[0];
   const booking = listing.info.booking;
   return (
@@ -192,6 +196,17 @@ function WhyCard({ listing }: { listing: Listing }) {
           <div>
             <dt className="text-xs text-muted">예매율</dt>
             <dd className="mt-0.5 font-semibold tabular-nums">{booking.toFixed(1)}%</dd>
+          </div>
+        )}
+        {/* 폰에는 머리글의 1일 범위 막대가 없어서 여기에 (오늘 흐름 문장은 머리글에) */}
+        {day && (
+          <div className="col-span-2">
+            <dt className="text-xs text-muted">오늘 범위</dt>
+            <dd className="mt-1 flex items-center gap-2 text-xs tabular-nums">
+              <span>{won(day.low)}</span>
+              <RangeBar lo={day.low} hi={day.high} value={live.price} className="flex-1" />
+              <span>{won(day.high)}</span>
+            </dd>
           </div>
         )}
         <div className="col-span-2">

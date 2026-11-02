@@ -130,13 +130,68 @@ body {
   animation: flash 1.2s ease-out;
 }
 
+/* 체결 티켓: 아래에서 살짝 올라오며 나타난다 */
+@keyframes ticket-in {
+  from { opacity: 0; transform: translateY(10px) scale(0.98); }
+  to { opacity: 1; transform: none; }
+}
+
+.animate-ticket-in {
+  animation: ticket-in 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* 커튼콜: 붉은 막 두 장이 닫혀 있다가 잠깐 멈춘 뒤 양옆으로 열린다.
+   평소 자리는 화면 밖이라, 애니메이션이 없으면(동작 줄이기) 처음부터 열린 채로 보인다 */
+.curtain,
+.curtain-valance {
+  background:
+    linear-gradient(180deg, rgb(0 0 0 / 0.25), transparent 30%, transparent 75%, rgb(0 0 0 / 0.35)),
+    repeating-linear-gradient(90deg, #7f1d1d 0 10px, #991b1b 10px 18px, #b91c1c 18px 22px, #991b1b 22px 30px);
+}
+
+.curtain {
+  position: absolute;
+  inset-block: 0;
+  z-index: 2;
+  width: 51%;
+  pointer-events: none;
+}
+
+.curtain-l {
+  left: 0;
+  transform: translateX(-101%);
+  animation: curtain-l 1.6s forwards;
+}
+
+.curtain-r {
+  right: 0;
+  transform: translateX(101%);
+  animation: curtain-r 1.6s forwards;
+}
+
+.curtain-valance {
+  z-index: 3;
+}
+
+@keyframes curtain-l {
+  0%, 35% { transform: translateX(0); animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1); }
+  100% { transform: translateX(-101%); }
+}
+
+@keyframes curtain-r {
+  0%, 35% { transform: translateX(0); animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1); }
+  100% { transform: translateX(101%); }
+}
+
 /* 기기에서 '동작 줄이기'를 켠 사람에게는 반복·흔들림 애니메이션을 멈춘다 */
 @media (prefers-reduced-motion: reduce) {
   .animate-shake,
   .animate-float,
   .animate-tilt,
   .animate-pulse-red,
-  .animate-flash {
+  .animate-flash,
+  .animate-ticket-in,
+  .curtain {
     animation: none;
   }
 }

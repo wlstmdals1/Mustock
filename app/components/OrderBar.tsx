@@ -105,7 +105,17 @@ export function OrderBar({ id }: { id: string }) {
 
 // 아래에서 올라오는 시트: 브라우저 기본 모달(<dialog> showModal)이라 뒤 화면을 막고, 포커스를 시트 안으로 옮기고,
 // Esc 로 닫히고, 닫으면 눌렀던 버튼으로 포커스를 돌려준다. 바깥 어두운 곳을 눌러도 닫힌다
-export function Sheet({ label, onClose, children }: { label: string; onClose: () => void; children: React.ReactNode }) {
+export function Sheet({
+  label,
+  onClose,
+  children,
+  center = false,
+}: {
+  label: string;
+  onClose: () => void;
+  children: React.ReactNode;
+  center?: boolean; // 아래에 붙이지 않고 화면 가운데에 (커튼콜)
+}) {
   const ref = useRef<HTMLDialogElement>(null);
   // layout effect: 화면에서 빠지기 직전에 close() 해야 브라우저가 포커스를 돌려준다
   useLayoutEffect(() => {
@@ -124,7 +134,9 @@ export function Sheet({ label, onClose, children }: { label: string; onClose: ()
         onClose();
       }}
       onClick={(e) => e.target === e.currentTarget && onClose()}
-      className="mx-auto mb-0 mt-auto max-h-[90vh] w-full max-w-md overflow-y-auto overscroll-contain rounded-t-2xl bg-transparent text-foreground backdrop:bg-black/50"
+      className={`max-h-[90vh] max-w-md overflow-y-auto overscroll-contain bg-transparent text-foreground backdrop:bg-black/50 ${
+        center ? "m-auto w-[calc(100%-2rem)] rounded-2xl" : "mx-auto mb-0 mt-auto w-full rounded-t-2xl"
+      }`}
       style={{ paddingBottom: "env(safe-area-inset-bottom, 0px)" }}
     >
       {children}

@@ -11,6 +11,7 @@ import { LIMIT_BAND, priceStep, roundToStep, type OrderType, type Side } from "@
 import { TERMS } from "@/app/lib/terms";
 import { Term } from "./Term";
 import { signClass } from "./ChangeBadge";
+import { FillTicket } from "./FillTicket";
 
 type Unit = "qty" | "amount";
 
@@ -47,7 +48,7 @@ export function TradePanel({
   const [qty, setQty] = useState(1);
   const [amountText, setAmountText] = useState("");
   const [confirming, setConfirming] = useState(false);
-  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [msg, setMsg] = useState<{ ok: boolean; text: string; fill?: Order } | null>(null);
 
   // 호가창에서 가격을 누르면 '가격 지정'으로 바꾸고 그 가격을 넣는다
   useEffect(() => {
@@ -154,6 +155,7 @@ export function TradePanel({
         o.status === "filled"
           ? `${o.qty}주 ${st.verb} 완료 · 1주 ${won(o.fillPrice!)}`
           : `가격 지정 주문 접수 · ${won(o.limit!)}에 닿으면 ${st.verb}돼요`,
+      fill: o.status === "filled" ? o : undefined,
     });
     // 다음 주문을 위해 수량만 되돌린다 (방금 띄운 결과 메시지는 유지)
     setQty(1);
@@ -379,7 +381,9 @@ export function TradePanel({
           </button>
         </div>
 
-        {msg && (
+        {msg?.fill ? (
+          <FillTicket order={msg.fill} listing={listing} />
+        ) : msg && (
           <p role="status" className={`text-center text-sm ${msg.ok ? st.text : "text-muted"}`}>
             {msg.text}
           </p>

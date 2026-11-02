@@ -20,6 +20,7 @@ export interface Holding {
   // 상장 폐지 정산용: 목록에 있을 때 마지막으로 본 가치·제목, 목록에서 사라진 시각
   last?: number;
   title?: string;
+  poster?: string;
   missingSince?: number;
 }
 
@@ -40,6 +41,10 @@ export interface Order {
   ipo?: boolean; // 공모주 배정 (공모가로 투자)
   missingSince?: number; // 대기 주문의 작품이 목록에서 사라진 시각 (DELIST_GRACE_MS 뒤 취소)
   title?: string; // 상장 폐지 정산: 작품이 목록에서 사라져도 이름을 보여 주려고
+  // 상장 폐지 정산의 커튼콜 화면용 (보유 기록은 정산하면서 지워진다): 평균 단가·처음 산 때·포스터
+  avg?: number;
+  since?: number;
+  poster?: string;
 }
 
 export interface Ledger {
@@ -450,7 +455,7 @@ const MARK_MOVE = 0.005; // 마지막 가치는 0.5% 넘게 달라졌을 때만 
 
 export function reconcileHoldings(
   l: Ledger,
-  listed: (listingId: string) => { price: number; title: string } | undefined,
+  listed: (listingId: string) => { price: number; title: string; poster?: string } | undefined,
   now = Date.now()
 ): { ledger: Ledger; settled: Order[] } {
   let ledger = l;
@@ -459,8 +464,11 @@ export function reconcileHoldings(
     const seen = listed(id);
     if (seen) {
       const moved = !h.last || Math.abs(seen.price / h.last - 1) > MARK_MOVE;
-      if (moved || h.title !== seen.title || h.missingSince) {
-        ledger = { ...ledger, holdings: { ...ledger.holdings, [id]: { ...h, last: seen.price, title: seen.title, missingSince: undefined } } };
+      if (moved || h.title !== seen.title || h.poster !== seen.poster || h.missingSince) {
+        ledger = {
+          ...ledger,
+          holdings: { ...ledger.holdings, [id]: { ...h, last: seen.price, title: seen.title, poster: seen.poster, missingSince: undefined } },
+        };
       }
       continue;
     }
@@ -480,6 +488,9 @@ export function reconcileHoldings(
       createdAt: now,
       delisted: true,
       title: h.title,
+      avg: h.avg,
+      since: h.since,
+      poster: h.poster,
     };
     ledger = settle(ledger, order, h.last ?? h.avg, now);
     settled.push(ledger.orders.find((x) => x.id === order.id)!);

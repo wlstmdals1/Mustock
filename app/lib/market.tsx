@@ -717,7 +717,7 @@ export function MarketProvider({ children }: { children: ReactNode }) {
     const r = reconcileHoldings(ledgerRef.current, (id) => {
       const l = byId.get(id);
       const price = livesRef.current[id]?.price;
-      return l && price ? { price, title: l.title } : undefined;
+      return l && price ? { price, title: l.title, poster: l.poster } : undefined;
     });
     if (r.ledger === ledgerRef.current) return;
     commitLedger(r.ledger);
