@@ -41,8 +41,15 @@ export function FillTicket({
         style={{ mask: NOTCH, WebkitMask: NOTCH }}
       >
         <div className="flex min-w-0 flex-1 gap-3 p-3.5">
-          {/* 포스터 자리는 늘 같은 폭 (작품이 목록에서 빠졌으면 빈 자리) */}
-          {listing ? <PosterThumb l={listing} size="lg" /> : <span aria-hidden className="h-[60px] w-10 shrink-0 rounded-lg bg-foreground/[0.06]" />}
+          {/* 포스터 자리는 늘 같은 폭: 작품이 목록에서 빠졌으면 주문에 적어 둔 포스터, 그것도 없으면 빈 자리 */}
+          {listing ? (
+            <PosterThumb l={listing} size="lg" />
+          ) : order.poster ? (
+            // eslint-disable-next-line @next/next/no-img-element -- 외부(TMDB·KOPIS) 포스터, 작은 썸네일이라 최적화 불필요
+            <img src={order.poster} alt="" className="h-[60px] w-10 shrink-0 rounded-lg bg-foreground/[0.06] object-cover" />
+          ) : (
+            <span aria-hidden className="h-[60px] w-10 shrink-0 rounded-lg bg-foreground/[0.06]" />
+          )}
           <div className="min-w-0 flex-1">
             <div className="flex items-start justify-between gap-2">
               <p className="min-w-0 truncate text-xs">

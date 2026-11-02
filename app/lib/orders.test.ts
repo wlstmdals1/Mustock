@@ -30,6 +30,13 @@ test("바로 체결: 돈이 모자라면 거절, 사면 평균 단가와 현금�
   assert.equal(placeOrder(l, { listingId: "a", side: "sell", type: "market", qty: 16 }, 30_000).ok, false);
 });
 
+test("주문에 작품 이름·포스터를 적어 두고, 없으면 칸째로 뺀다 (Firestore 는 undefined 를 받지 않는다)", () => {
+  const a = ok(placeOrder(fresh(), { listingId: "a", side: "buy", type: "market", qty: 1, title: "레베카", poster: "https://p/x.gif" }, 10_000)).order;
+  assert.deepEqual([a.title, a.poster], ["레베카", "https://p/x.gif"]);
+  const b = ok(placeOrder(fresh(), { listingId: "a", side: "buy", type: "market", qty: 1, title: undefined, poster: undefined }, 10_000)).order;
+  assert.equal("title" in b || "poster" in b, false);
+});
+
 test("가격 지정 매수: 지정가만큼 묶고, 더 싸게 체결되면 차액을 돌려준다", () => {
   const r = ok(placeOrder(fresh(), { listingId: "a", side: "buy", type: "limit", qty: 10, limit: 9_000 }, 10_000));
   assert.equal(r.ledger.cash, 910_000); // 9,000 × 10 묶임

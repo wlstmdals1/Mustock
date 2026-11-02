@@ -40,7 +40,7 @@ export interface Order {
   delisted?: boolean; // 상장 폐지로 마지막 가치에 정산한 회수
   ipo?: boolean; // 공모주 배정 (공모가로 투자)
   missingSince?: number; // 대기 주문의 작품이 목록에서 사라진 시각 (DELIST_GRACE_MS 뒤 취소)
-  title?: string; // 상장 폐지 정산: 작품이 목록에서 사라져도 이름을 보여 주려고
+  title?: string; // 작품 이름: 작품이 목록에서 사라져도(최종 막·목록 일부 누락) 티켓·내역에 이름을 보여 주려고
   // 상장 폐지 정산의 커튼콜 화면용 (보유 기록은 정산하면서 지워진다): 평균 단가·처음 산 때·포스터
   avg?: number;
   since?: number;
@@ -105,6 +105,7 @@ export interface Dividend {
 export interface Subscription {
   listingId: string;
   title: string;
+  poster?: string; // 배정 주문의 티켓용
   qty: number; // 청약 수량
   price: number; // 공모가
   at: number;
@@ -122,6 +123,8 @@ export interface OrderRequest {
   limit?: number;
   trigger?: number;
   when?: Trigger;
+  title?: string; // 티켓·내역용 (작품이 목록에서 빠져도 이름·포스터가 남게)
+  poster?: string;
 }
 
 export type OrderOutcome =
@@ -204,7 +207,18 @@ export function placeOrder(l: Ledger, req: OrderRequest, price: number, now = Da
   if (!Number.isInteger(qty) || qty < 1) return { ok: false, error: "수량은 1주 이상의 정수여야 해요." };
   if (!(price > 0)) return { ok: false, error: "존재하지 않는 작품이에요." };
 
-  const base: Order = { id: newId(now), listingId, side, type, qty, status: "open", createdAt: now };
+  // 값이 없는 칸은 넣지 않는다 (Firestore 는 undefined 를 받지 않는다)
+  const base: Order = {
+    id: newId(now),
+    listingId,
+    side,
+    type,
+    qty,
+    status: "open",
+    createdAt: now,
+    ...(req.title && { title: req.title }),
+    ...(req.poster && { poster: req.poster }),
+  };
 
   if (type === "market") {
     if (side === "buy" && price * qty > l.cash) return { ok: false, error: "투자 가능 금액이 부족해요." };
@@ -327,7 +341,7 @@ export function allotmentOf(qty: number, total: number): number {
 // 청약 (같은 작품에 이미 청약했으면 수량을 바꾼다: 먼저 낸 청약금을 돌려받고 새로 낸다)
 export function subscribe(
   l: Ledger,
-  s: { listingId: string; title: string; qty: number; price: number },
+  s: { listingId: string; title: string; poster?: string; qty: number; price: number },
   now = Date.now()
 ): { ok: true; ledger: Ledger } | { ok: false; error: string } {
   if (!Number.isInteger(s.qty) || s.qty < 1) return { ok: false, error: "수량은 1주 이상의 정수여야 해요." };
@@ -336,7 +350,9 @@ export function subscribe(
   const cash = l.cash + (prev ? prev.price * prev.qty : 0);
   if (s.price * s.qty > cash) return { ok: false, error: "투자 가능 금액이 부족해요." };
   const others = (l.subs ?? []).filter((x) => x !== prev);
-  const sub: Subscription = { ...s, at: now, status: "open" };
+  // Firestore 는 값이 없는(undefined) 칸을 받지 않는다 → 포스터가 없으면 칸째로 뺀다
+  const { poster, ...rest } = s;
+  const sub: Subscription = { ...rest, ...(poster && { poster }), at: now, status: "open" };
   return { ok: true, ledger: { ...l, cash: cash - s.price * s.qty, subs: trimSubs([sub, ...others]) } };
 }
 
@@ -372,6 +388,7 @@ export function allotSubscription(l: Ledger, listingId: string, total: number, n
     createdAt: now,
     ipo: true,
     title: sub.title,
+    ...(sub.poster && { poster: sub.poster }),
   };
   ledger = settle(ledger, order, sub.price, now);
   return { ledger, sub: done };
