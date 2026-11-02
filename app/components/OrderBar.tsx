@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useMarket } from "@/app/lib/market";
+import { useAuth } from "@/app/lib/auth-context";
 import { daysToListing } from "@/app/lib/data";
 import { won } from "@/app/lib/format";
 import { TERMS } from "@/app/lib/terms";
@@ -15,10 +16,14 @@ import { Sheet } from "./Sheet";
 // 좁은 화면용: 화면 하단에 항상 떠 있는 투자하기/투자금 회수 버튼 → 주문 시트
 // (넓은 화면에서는 오른쪽에 주문 패널이 고정되어 있으므로 숨긴다)
 export function OrderBar({ id }: { id: string }) {
-  const { lives, listings, holdings, sellable } = useMarket();
+  const { lives, listings, holdings, orders, sellable } = useMarket();
+  const { user } = useAuth();
   const [open, setOpen] = useState<Side | null>(null);
   const [pickedLimit, setPickedLimit] = useState<number | undefined>(undefined);
   const [ipoOpen, setIpoOpen] = useState(false);
+  // 처음 보는 사람(로그인 전·아직 거래 안 함)에게는 PC 주문 패널처럼 '바로 체결 + 수량'만. 호가로 가격을 골랐으면 전부 보인다
+  const [advanced, setAdvanced] = useState(false);
+  const simple = !advanced && pickedLimit === undefined && (!user || orders.length === 0);
   const live = lives[id];
   const listing = listings.find((l) => l.id === id);
   const dday = listing && daysToListing(listing);
@@ -103,7 +108,7 @@ export function OrderBar({ id }: { id: string }) {
 
       {open && (
         <Sheet label="주문" onClose={close}>
-          <TradePanel id={id} initialSide={open} initialLimit={pickedLimit} onClose={close} />
+          <TradePanel id={id} initialSide={open} initialLimit={pickedLimit} onClose={close} simple={simple} onMore={() => setAdvanced(true)} />
         </Sheet>
       )}
     </>

@@ -31,6 +31,7 @@ export function TradePanel({
   onClose,
   embedded = false,
   simple = false,
+  onMore,
 }: {
   id: string;
   initialSide?: Side;
@@ -38,6 +39,7 @@ export function TradePanel({
   onClose?: () => void; // 하단 시트로 열렸을 때 닫기
   embedded?: boolean; // 주문 방식 탭 안에 들어갈 때는 테두리 없이
   simple?: boolean; // 처음 보는 사람: 바로 체결 + 수량만 (가격 지정·금액·슬라이더·비율은 '다른 주문 방식'에서)
+  onMore?: () => void; // simple 일 때 '다른 주문 방식 보기' (폰 주문 창)
 }) {
   const router = useRouter();
   const pathname = usePathname();
@@ -397,6 +399,12 @@ export function TradePanel({
           <p role={msg.ok ? "status" : "alert"} className={`text-center text-sm ${msg.ok ? st.text : "font-medium text-danger"}`}>
             {msg.text}
           </p>
+        )}
+
+        {simple && onMore && (
+          <button type="button" onClick={onMore} className="-mt-1 text-left text-sm text-muted hover:text-foreground">
+            다른 주문 방식 보기 <span className="text-xs">(가격 지정 · 금액으로)</span>
+          </button>
         )}
 
         {/* 내 지분 (탭 안에서는 아래 ‘보유 주식’ 창이 대신 보여 준다) */}
