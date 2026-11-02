@@ -93,7 +93,9 @@ export default function ListingPage() {
               {upcoming ? <PresaleStage listing={listing} /> : <ChartCard listing={listing} />}
             </div>
           )}
-          <WhyCard listing={listing} />
+          <div className={right ? "@page-xl:hidden" : ""}>
+            <WhyCard listing={listing} />
+          </div>
           {upcoming ? null : !show.quotes && !show.book && !show.orders ? (
             // 자세한 창을 모두 끈 상태(처음 기본값): 폰에서 한 번에 켠다 (넓은 본문은 메뉴 줄의 ShowDetails)
             <button
@@ -173,6 +175,9 @@ export default function ListingPage() {
               <OrderPanel id={id} controls={<PanelControls panel="order" align="right" className="rounded-lg bg-background" />} />
             </div>
           )}
+          <div className="hidden shrink-0 @page-xl:block">
+            <WhyCard listing={listing} side />
+          </div>
           {/* 로그인 전에는 '로그인하면 볼 수 있어요'뿐인 빈 창이라 숨긴다 (주문 창의 로그인 버튼이 같은 말을 한다) */}
           {show.holdings && user && (
             <div className="@page-xl:flex @page-xl:min-h-[140px] @page-xl:flex-1 @page-xl:flex-col">
@@ -192,7 +197,8 @@ export default function ListingPage() {
 }
 
 // 차트 바로 아래: 가치가 왜 이렇게 움직이는지 (실제 순위·예매율 · 객석 반응 · 최근 공시·소식). 거래 규모·오늘 범위는 넓은 본문에선 머리글에 있어서 폰에서만
-function WhyCard({ listing }: { listing: Listing }) {
+// side: 한 화면 배치에서 주문 창 아래 좁은 열에 (두 칸으로)
+function WhyCard({ listing, side = false }: { listing: Listing; side?: boolean }) {
   const { lives, fundamentals } = useMarket();
   const m = useMoney();
   const live = lives[listing.id];
@@ -204,10 +210,9 @@ function WhyCard({ listing }: { listing: Listing }) {
   const booking = listing.info.booking;
   // 개봉·개막 전에는 거래가 없어 거래 규모(0원)·오늘 범위·객석 반응(100%)가 틀린 신호가 된다 → 숨긴다
   const trading = daysToListing(listing) === undefined;
-  return (
-    <section aria-labelledby="why-title" className="rounded-2xl border border-foreground/10 p-4">
-      <h2 id="why-title" className="font-bold">왜 이 가치?</h2>
-      <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-3 text-sm @page-lg:grid-cols-3">
+  const body = (
+    <>
+      <dl className={`mt-3 grid grid-cols-2 gap-x-4 gap-y-3 text-sm ${side ? "" : "@page-lg:grid-cols-3"}`}>
         {fund && (
           <div>
             <dt className="text-xs text-muted">실제 순위 ({fund.source})</dt>
@@ -242,7 +247,7 @@ function WhyCard({ listing }: { listing: Listing }) {
           </div>
         )}
         {trading && (
-          <div className="col-span-2 @page-lg:col-span-1">
+          <div className={`col-span-2 ${side ? "" : "@page-lg:col-span-1"}`}>
             <dt className="text-xs text-muted">
               <Term k="pressure" align="left" />
             </dt>
@@ -270,6 +275,28 @@ function WhyCard({ listing }: { listing: Listing }) {
           ? "4초마다 움직이는 가치는 그 흐름과 회원 거래를 따라가는 모의 가치예요."
           : `${listing.category === "영화" ? "개봉" : "개막"}일부터 가치가 그 흐름을 따라 움직여요.`}
       </p>
+    </>
+  );
+  // 주문 창 아래 좁은 열은 높이가 화면에 묶여 있어 펼쳐 두면 주문 창이 눌린다 → 한 줄로 접어 두고 누르면 펼친다
+  if (side)
+    return (
+      <details className="group rounded-2xl border border-foreground/10 p-4">
+        <summary className="flex cursor-pointer list-none items-center gap-2 [&::-webkit-details-marker]:hidden">
+          <h2 className="shrink-0 font-bold">왜 이 가치?</h2>
+          {fund && (
+            <span className="min-w-0 truncate text-sm text-muted">
+              {fund.source === "KOBIS" ? "박스오피스" : "예매"} {fund.rank}위{booking !== undefined && ` · 예매율 ${booking.toFixed(1)}%`}
+            </span>
+          )}
+          <ChevronDown className="ml-auto h-4 w-4 shrink-0 text-muted transition-transform group-open:rotate-180" aria-hidden />
+        </summary>
+        {body}
+      </details>
+    );
+  return (
+    <section aria-labelledby="why-title" className="rounded-2xl border border-foreground/10 p-4">
+      <h2 id="why-title" className="font-bold">왜 이 가치?</h2>
+      {body}
     </section>
   );
 }
