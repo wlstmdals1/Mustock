@@ -3,10 +3,13 @@
 import { sharedCache } from "./shared-cache";
 import { isApiError, isDailyLimit, isPaused, pauseUntilMidnight, politeFetch } from "./fetch-limit";
 
-// 로그에는 주소의 경로만 (물음표 뒤에 API 키가 있다)
+// 로그에는 주소의 경로와 키가 아닌 값만 (물음표 뒤 service·key 에 API 키가 있다).
+// 분야(catecode)·지역·날짜를 남겨야 어느 순위 요청이 실패했는지 안다 (연극만 계속 빠질 때 로그로 구분이 안 됐다)
+const SAFE_PARAMS = ["catecode", "area", "stdate", "eddate", "targetDt", "movieCd"];
 const where = (url: string) => {
   const u = new URL(url);
-  return `${u.host}${u.pathname}`;
+  const q = SAFE_PARAMS.filter((k) => u.searchParams.has(k)).map((k) => `${k}=${u.searchParams.get(k)}`).join("&");
+  return `${u.host}${u.pathname}${q ? `?${q}` : ""}`;
 };
 
 // 응답 본문을 revalidate 초 동안 저장해 두고 같이 쓴다. 오류 응답은 저장하지 않는다.

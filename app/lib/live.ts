@@ -183,7 +183,10 @@ const cachedEntries = sharedCache(
     // 실거래가 활발한 종목은 상영·공연 종료여도 상장 폐지하지 않는다
     const { activity } = await loadTrades();
     const r = category === "영화" ? await fetchMovies(dt, activity) : await fetchShows(dt, activity, category);
-    if (!r.complete || r.entries.length === 0) throw new IncompleteEntries(r.entries);
+    if (!r.complete || r.entries.length === 0) {
+      console.warn(`[listings] ${category} 순위 일부를 받지 못함 · 받은 작품 ${r.entries.length}편 (저장 안 함)`);
+      throw new IncompleteEntries(r.entries);
+    }
     return r.entries;
   },
   ["live-entries"],
