@@ -46,7 +46,13 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
         <script dangerouslySetInnerHTML={{ __html: memberHintScript }} />
         {/* RSS 리더·브라우저가 피드를 자동으로 찾도록 */}
-        <link rel="alternate" type="application/rss+xml" title="뮤즈증권 작품 소식" href="/rss.xml" />
+        <link rel="alternate" type="application/rss+xml" title="뮤즈증권 공지사항" href="/rss.xml" />
+        {/* Google 애드센스 (사이트 확인·광고) */}
+        <script
+          async
+          src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-7504445554276073"
+          crossOrigin="anonymous"
+        />
       </head>
       {/* 넓은 화면: 오른쪽 사이드 탭만큼 비워 둔다 (아이콘 줄 3.5rem, 펼치면 + 창 20rem — SideDock 이 data-dock 을 바꾼다) */}
       <body className="min-h-full flex flex-col lg:pr-14 lg:data-[dock=open]:pr-[23.5rem]">
