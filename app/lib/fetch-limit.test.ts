@@ -2,7 +2,7 @@
 // KOPIS 는 같은 키로 3건 이상이 동시에 오면 400 으로 거절하므로, 요청이 몰려도 동시에 2건을 넘으면 안 된다
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { isApiError, politeFetch } from "./fetch-limit.ts";
+import { isApiError, isDailyLimit, isPaused, pauseUntilMidnight, politeFetch } from "./fetch-limit.ts";
 
 test("요청이 계속 몰려와도 KOPIS 로는 동시에 2건까지만", async () => {
   let active = 0;
@@ -36,4 +36,16 @@ test("HTTP 200 으로 오는 오류만 오류로 본다 (저장하지 않을 응
   // 오류: KOPIS 키 오류, KOBIS 이용량 초과
   assert.equal(isApiError("<dbs><db><returncode>02</returncode><errmsg>SERVICE_KEY_IS_NOT_REGISTERED_ERROR</errmsg></db></dbs>"), true);
   assert.equal(isApiError('{"faultInfo":{"message":"일일 이용량을 초과하였습니다.","errorCode":"320011"}}'), true);
+});
+
+test("하루 이용량을 넘기면 그 곳만 한국 시간 자정까지 멈춘다", () => {
+  assert.equal(isDailyLimit('{"faultInfo":{"message":"키의 하루 이용량을 초과하였습니다.","errorCode":"320011"}}'), true);
+  assert.equal(isDailyLimit('{"faultInfo":{"message":"유효하지않은 키값입니다.","errorCode":"320010"}}'), false);
+  // 2026-11-02 20:00 KST 에 초과 → 11-03 00:00 KST(= 11-02 15:00 UTC) 직전까지 멈춤
+  const at = Date.parse("2026-11-02T20:00:00+09:00");
+  pauseUntilMidnight("www.kobis.or.kr", at);
+  assert.equal(isPaused("www.kobis.or.kr", at), true);
+  assert.equal(isPaused("www.kobis.or.kr", Date.parse("2026-11-02T23:59:59+09:00")), true);
+  assert.equal(isPaused("www.kobis.or.kr", Date.parse("2026-11-03T00:00:00+09:00")), false);
+  assert.equal(isPaused("kopis.or.kr", at), false);
 });

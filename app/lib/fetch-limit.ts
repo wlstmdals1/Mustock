@@ -2,6 +2,8 @@
 // KOPIS 는 같은 키로 3건 이상이 동시에 오면 400 Bad Request 로 거절한다 — 캐시가 빈 배포 직후에 요청 수백 건이
 // 한꺼번에 나가 공연 목록이 통째로 비고 시드 작품이 보인 적이 있다. (저장된 응답은 api-cache.ts 가 바로 돌려줘서 금방 지나간다)
 
+import { kstDayStart } from "./impact.ts";
+
 const LIMITS: Record<string, number> = {
   "kopis.or.kr": 2,
   "www.kobis.or.kr": 3,
@@ -44,6 +46,21 @@ export async function politeFetch(url: string, init?: RequestInit): Promise<Resp
     }
   }
   return null;
+}
+
+// 하루 이용량을 넘긴 곳(host)은 한국 시간 자정까지 부르지 않는다 (서버 인스턴스마다).
+// 넘긴 뒤에도 작품 목록을 다시 만들 때마다(1분마다) 어차피 거절될 요청을 보내 로그만 쌓였다
+const pausedUntil = new Map<string, number>();
+
+// KOBIS 는 하루 이용량을 넘기면 HTTP 200 + faultInfo errorCode 320011 ("키의 하루 이용량을 초과하였습니다")
+export const isDailyLimit = (body: string) => body.includes('"errorCode":"320011"');
+
+export function pauseUntilMidnight(host: string, now = Date.now()): void {
+  pausedUntil.set(host, kstDayStart(now) + 24 * 3600_000);
+}
+
+export function isPaused(host: string, now = Date.now()): boolean {
+  return now < (pausedUntil.get(host) ?? 0);
 }
 
 // 오류 응답인지: KOPIS 는 <returncode>(NODATA = 자료 없음은 정상), KOBIS 는 faultInfo 를 HTTP 200 으로 준다.

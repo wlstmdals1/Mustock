@@ -1,7 +1,7 @@
 // 서버 전용: 공공 API 응답 저장 (성공한 응답만). 동시 요청 한도는 fetch-limit.ts
 
 import { sharedCache } from "./shared-cache";
-import { isApiError, politeFetch } from "./fetch-limit";
+import { isApiError, isDailyLimit, isPaused, pauseUntilMidnight, politeFetch } from "./fetch-limit";
 
 // 로그에는 주소의 경로만 (물음표 뒤에 API 키가 있다)
 const where = (url: string) => {
@@ -19,10 +19,17 @@ export async function cachedText(url: string, revalidate: number): Promise<strin
   if (!store) {
     store = sharedCache(
       async (u: string) => {
+        // 하루 이용량을 넘긴 곳은 자정까지 부르지 않는다 (저장된 응답은 그대로 쓰고, 새로 받기만 건너뛴다)
+        const host = new URL(u).host;
+        if (isPaused(host)) throw new Error("daily limit");
         const res = await politeFetch(u, { cache: "no-store" });
         const body = res?.ok ? await res.text() : null;
         if (body === null || isApiError(body)) {
           console.warn(`[api] 받지 못함 ${where(u)} (${body === null ? `HTTP ${res?.status ?? "연결 실패"}` : body.slice(0, 120).replace(/\s+/g, " ")})`);
+          if (body !== null && isDailyLimit(body)) {
+            pauseUntilMidnight(host);
+            console.warn(`[api] ${host} 하루 이용량 초과 → 한국 시간 자정까지 부르지 않음`);
+          }
           throw new Error("api error");
         }
         return body;
