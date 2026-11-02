@@ -247,7 +247,7 @@ export default function MovieDashboard() {
                             toggleWatch(l.id);
                           }}
                           aria-label={watched ? "관심 작품 해제" : "관심 작품 추가"}
-                          className="flex h-7 w-7 items-center justify-center rounded-full hover:bg-foreground/10"
+                          className="-m-1 flex h-9 w-9 items-center justify-center rounded-full hover:bg-foreground/10"
                         >
                           <Heart
                             className={`h-4 w-4 ${watched ? "text-red-500" : "text-muted/50"}`}

@@ -185,6 +185,7 @@ export function ExploreView() {
             ? members.reduce((s, l) => s + changeRate(lives[l.id]), 0) / members.length
             : 0;
           const on = t.key === theme.key;
+          if (members.length === 0 && !on) return null; // 지금 작품이 없는 테마 (예: 마니아 연극 0편)
           return (
             <button
               key={t.key}

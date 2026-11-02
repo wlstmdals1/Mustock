@@ -19,6 +19,7 @@ import { OrderPanel } from "@/app/components/OrderPanel";
 import { HoldingsPanel, OrdersPanel } from "@/app/components/MyPanel";
 import { OrderBar } from "@/app/components/OrderBar";
 import { PosterThumb } from "@/app/components/PosterThumb";
+import { TopTraded } from "@/app/components/TopTraded";
 import { PriceAlertButton } from "@/app/components/PriceAlertButton";
 import { SECTIONS } from "./sections";
 import { PanelEditor } from "./PanelEditor";
@@ -47,7 +48,24 @@ export function ListingShell({ children }: { children: React.ReactNode }) {
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-8" aria-busy={!missing}>
         <BackLink />
         {missing ? (
-          <div className="mt-10 text-center text-muted">작품을 찾을 수 없어요. 종영됐을 수 있어요.</div>
+          // 없는 작품: 이유와 갈 곳, 그리고 지금 거래가 활발한 작품을 바로 고를 수 있게
+          <div className="mx-auto mt-10 max-w-md text-center">
+            <h1 className="text-xl font-bold">작품을 찾을 수 없어요</h1>
+            <p className="mt-2 text-[15px] leading-relaxed text-muted">
+              상장 폐지돼 거래가 끝났거나 주소가 바뀌었을 수 있어요. 작품 둘러보기에서 제목·배우·감독으로 찾아보세요.
+            </p>
+            <div className="mt-6 flex flex-wrap justify-center gap-2">
+              <Link href="/explore" className="rounded-full bg-accent px-5 py-2.5 text-sm font-semibold text-background hover:opacity-90">
+                작품 둘러보기
+              </Link>
+              <Link href="/" className="rounded-full border border-foreground/15 px-5 py-2.5 text-sm font-medium hover:bg-foreground/[0.06]">
+                홈으로 가기
+              </Link>
+            </div>
+            <div className="mt-10 text-left">
+              <TopTraded limit={5} />
+            </div>
+          </div>
         ) : (
           <div className="mt-4 flex animate-pulse gap-4 motion-reduce:animate-none">
             <span className="sr-only">작품 정보를 불러오는 중이에요</span>
@@ -253,7 +271,8 @@ function ListingHeader({ listing, live, segment }: { listing: Listing; live: Liv
 
       <div className="flex items-center justify-between gap-2">
         {/* 메뉴: 누르면 각 페이지로 */}
-        <nav aria-label="작품 메뉴" className="-mx-1 flex min-w-0 gap-1 overflow-x-auto px-1 [scrollbar-width:none]">
+        {/* 좁은 본문에서는 메뉴가 옆으로 넘친다: 오른쪽 끝을 흐리게 해서 더 있다는 걸 보여 준다 (다 들어오는 폭에서는 흐림 없음) */}
+        <nav aria-label="작품 메뉴" className="-mx-1 flex min-w-0 gap-1 overflow-x-auto px-1 [mask-image:linear-gradient(to_right,#000_calc(100%-2rem),transparent)] [scrollbar-width:none] @min-[34rem]:[mask-image:none]">
           {menu.map((x) => (
             <Link
               key={x.href}

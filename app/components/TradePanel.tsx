@@ -326,7 +326,7 @@ export function TradePanel({
                 type="button"
                 onClick={() => changeQty(Math.max(maxQty > 0 ? 1 : 0, Math.floor((maxQty * p) / 100)))}
                 disabled={maxQty < 1}
-                className="rounded-lg bg-foreground/[0.05] py-2 text-muted hover:text-foreground disabled:opacity-40"
+                className="rounded-lg bg-foreground/[0.05] py-2 text-muted hover:text-foreground disabled:cursor-not-allowed disabled:opacity-60"
               >
                 {p === 100 ? "최대" : `${p}%`}
               </button>
@@ -362,7 +362,13 @@ export function TradePanel({
         {problem && qty > 0 && <p className="-mt-1 text-sm text-muted">{problem}</p>}
 
         {/* 탭 안(창 높이가 모자라 스크롤될 때)에서는 주문 버튼이 늘 아래에 보이게 붙여 둔다 */}
-        <div className={embedded ? "sticky bottom-0 z-[1] -mx-4 flex flex-col bg-background px-4 py-2" : "contents"}>
+        <div
+          className={
+            embedded
+              ? "sticky bottom-0 z-[1] -mx-4 flex flex-col bg-background px-4 py-2 before:pointer-events-none before:absolute before:inset-x-0 before:-top-6 before:h-6 before:bg-gradient-to-t before:from-background before:to-transparent"
+              : "contents"
+          }
+        >
           <button
             type="button"
             onClick={review}
