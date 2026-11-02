@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { TERMS, type TermKey } from "@/app/lib/terms";
 import { useKeepInView } from "@/app/lib/keep-in-view";
 
@@ -26,6 +26,7 @@ export function Term({
   const [dismissed, setDismissed] = useState(false);
   // 폰에서 화면 오른쪽(또는 왼쪽) 끝의 용어는 설명이 화면 밖으로 나가 잘린다 → 열릴 때 화면 안으로 민다
   const tip = useRef<HTMLSpanElement>(null);
+  const tipId = useId();
   useKeepInView(tip, active && !dismissed);
   useEffect(() => {
     if (!active) return;
@@ -42,6 +43,7 @@ export function Term({
   return (
     <span
       tabIndex={0}
+      aria-describedby={tipId}
       onMouseEnter={on}
       onMouseLeave={off}
       onFocus={on}
@@ -52,6 +54,7 @@ export function Term({
       {children ?? t.label}
       <span
         ref={tip}
+        id={tipId}
         role="tooltip"
         // 평소에는 그리지 않아야(display:none) 화면 끝에서 페이지 폭을 넓히지 않는다.
         // whitespace-normal: 줄바꿈 금지(whitespace-nowrap)인 묶음 안에 있어도 설명은 상자 안에서 줄을 바꾼다

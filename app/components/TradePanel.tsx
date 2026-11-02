@@ -208,7 +208,7 @@ export function TradePanel({
                 onClick={() => changeType(t)}
                 aria-pressed={type === t}
                 className={`rounded-lg py-1.5 font-medium transition-colors ${
-                  type === t ? "bg-background shadow-sm" : "text-muted hover:text-foreground"
+                  type === t ? "bg-background font-semibold shadow-sm ring-1 ring-foreground/25" : "text-muted hover:text-foreground"
                 }`}
               >
                 {t === "market" ? "바로 체결" : "가격 지정"}
@@ -269,7 +269,7 @@ export function TradePanel({
                     setUnit(u);
                     setAmountText(qty ? groupDigits(qty * execPrice) : "");
                   }}
-                  className={`rounded-md px-2.5 py-1.5 ${unit === u ? "bg-background font-medium shadow-sm" : "text-muted"}`}
+                  className={`rounded-md px-2.5 py-1.5 ${unit === u ? "bg-background font-semibold shadow-sm ring-1 ring-foreground/25" : "text-muted"}`}
                 >
                   {u === "qty" ? "수량" : "금액"}
                 </button>

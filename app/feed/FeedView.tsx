@@ -183,7 +183,7 @@ function Feed() {
 
         <div className="mt-5 flex flex-wrap items-center justify-between gap-2 border-b border-foreground/10">
           <div role="tablist" className="flex gap-1">
-            {TABS.map((t) => (
+            {(user ? TABS : TABS.slice(0, 1)).map((t) => (
               <button
                 key={t.key}
                 role="tab"

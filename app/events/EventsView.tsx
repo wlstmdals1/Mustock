@@ -363,7 +363,7 @@ function Badges() {
           const v = Math.max(0, Math.min(b.goal, Math.floor(b.value(stats))));
           return (
             <li key={b.id} className={`rounded-2xl border p-3 ${at ? "border-amber-500/40 bg-amber-500/[0.06]" : "border-foreground/10"}`}>
-              <div className={`text-2xl ${at ? "" : "opacity-30 grayscale"}`} aria-hidden>
+              <div className={`text-2xl ${at ? "" : "opacity-60 grayscale"}`} aria-hidden>
                 {b.icon}
               </div>
               <p className="mt-1 text-sm font-semibold">{b.name}</p>

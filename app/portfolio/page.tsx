@@ -6,6 +6,7 @@ import { TriangleAlert } from "lucide-react";
 import { useMarket, usePortfolioTotals } from "@/app/lib/market";
 import { DELIST_GRACE_MS, type Order } from "@/app/lib/orders";
 import { CurtainCall } from "@/app/components/CurtainCall";
+import { Sheet } from "@/app/components/Sheet";
 import { won, pct, signed, KST } from "@/app/lib/format";
 import { ChangeBadge, signClass } from "@/app/components/ChangeBadge";
 import { AuthGate } from "@/app/components/AuthGate";
@@ -71,7 +72,7 @@ function PortfolioPreview() {
           1,000만 원으로 시작하기
         </Link>
         <Link href="/explore" className="rounded-full border border-foreground/15 px-6 py-3 text-center font-medium hover:bg-foreground/[0.06]">
-          로그인 없이 먼저 둘러보기
+          작품 둘러보기
         </Link>
       </div>
     </>
@@ -105,6 +106,7 @@ function Portfolio() {
 
   const [openedAt] = useState(() => Date.now());
   const [curtain, setCurtain] = useState<Order | null>(null);
+  const [resetting, setResetting] = useState(false);
   const recentSettled = orders.filter(
     (o) => o.delisted && o.status === "filled" && (o.filledAt ?? 0) > openedAt - SETTLED_SHOWN_DAYS * 86400000
   );
@@ -115,14 +117,37 @@ function Portfolio() {
         <h1 className="text-2xl font-bold tracking-tight">{TERMS.portfolio.label}</h1>
         <button
           type="button"
-          onClick={() => {
-            if (confirm("투자 가능 금액과 투자한 작품을 처음으로 되돌릴까요?")) reset();
-          }}
+          onClick={() => setResetting(true)}
           className="rounded-lg border border-foreground/10 px-3 py-1.5 text-sm text-muted hover:text-foreground"
         >
           연습 초기화
         </button>
       </div>
+      {resetting && (
+        <Sheet label="연습 초기화 확인" onClose={() => setResetting(false)} center="sm">
+          <div className="rounded-t-2xl border border-foreground/10 bg-background p-5 shadow-2xl sm:rounded-2xl">
+            <h2 className="text-xl font-bold">처음부터 다시 할까요?</h2>
+            <p className="mt-2 text-sm leading-relaxed text-muted">
+              투자 가능 금액이 {won(SEED_CASH)}으로 돌아가고, 투자한 작품·주문 내역·업적·출석 기록이 모두 지워져요. 되돌릴 수 없어요.
+            </p>
+            <div className="mt-5 grid grid-cols-2 gap-2">
+              <button type="button" onClick={() => setResetting(false)} className="rounded-xl bg-foreground/[0.06] py-3 font-semibold">
+                취소
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  reset();
+                  setResetting(false);
+                }}
+                className="rounded-xl bg-red-600 py-3 font-bold text-white"
+              >
+                처음부터 다시 하기
+              </button>
+            </div>
+          </div>
+        </Sheet>
+      )}
 
       {/* 상장 폐지 정산 알림 */}
       {recentSettled.length > 0 && (
