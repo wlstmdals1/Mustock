@@ -67,8 +67,9 @@ export function Header() {
         </Link>
         {/* 한글이 줄 상자 안에서 살짝 위에 그려져서, 제목과 같은 높이(헤더 가운데)로 조금 내린다 */}
         {/* 폰에서는 메뉴가 화면보다 길어 옆으로 밀어서 본다 (넘친 메뉴가 페이지 전체를 가로로 늘리지 않게).
-            오른쪽 끝을 흐리게 해서 메뉴가 더 있다는 걸 보여 준다. 폰에서는 하단 탭 바(BottomNav)가 대신하고, 탭 바가 없는 작품 화면에서만 보인다 */}
-        <nav className={`intro-hide order-last -mx-4 h-10 w-[calc(100%+2rem)] md:flex ${pathname.startsWith("/listing/") ? "flex" : "hidden"} translate-y-[0.05em] items-center gap-5 overflow-x-auto whitespace-nowrap px-4 text-sm [mask-image:linear-gradient(to_right,#000_calc(100%-2.5rem),transparent)] [scrollbar-width:none] @3xl:order-none @3xl:mx-0 @3xl:h-auto @3xl:w-auto @3xl:gap-6 @3xl:overflow-visible @3xl:px-0 @3xl:text-[15px] @3xl:[mask-image:none]`}>
+            오른쪽 끝을 흐리게 해서 메뉴가 더 있다는 걸 보여 준다. 폰에서는 하단 탭 바(BottomNav)가 대신한다.
+            탭 바가 없는 작품 화면에서도 띄우지 않는다 (제목 위를 메뉴 10개가 차지했다 — 나갈 때는 ‹ 뒤로·로고) */}
+        <nav className={`intro-hide order-last -mx-4 h-10 w-[calc(100%+2rem)] hidden md:flex translate-y-[0.05em] items-center gap-5 overflow-x-auto whitespace-nowrap px-4 text-sm [mask-image:linear-gradient(to_right,#000_calc(100%-2.5rem),transparent)] [scrollbar-width:none] @3xl:order-none @3xl:mx-0 @3xl:h-auto @3xl:w-auto @3xl:gap-6 @3xl:overflow-visible @3xl:px-0 @3xl:text-[15px] @3xl:[mask-image:none]`}>
           {[...NAV, ...MORE].map((n) => {
             const active = isOn(pathname, n.href);
             return (
