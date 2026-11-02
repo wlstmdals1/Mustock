@@ -100,7 +100,7 @@ export function PriceAlertButton({ id }: { id: string }) {
               </button>
             ))}
           </div>
-          {msg && <p className={`mt-2 text-xs ${msg.ok ? "text-green-600" : "text-danger"}`}>{msg.text}</p>}
+          {msg && <p className={`mt-2 text-xs ${msg.ok ? "text-good" : "text-danger"}`}>{msg.text}</p>}
 
           {waiting.length > 0 && (
             <ul className="mt-3 divide-y divide-foreground/5 border-t border-foreground/10 pt-1">

@@ -8,6 +8,7 @@ import { RankingSync } from "./components/RankingSync";
 import { RewardsSync } from "./components/RewardsSync";
 import { Footer } from "./components/Footer";
 import { SideDock } from "./components/SideDock";
+import { BottomNav } from "./components/BottomNav";
 import { themeInitScript } from "./theme-toggle";
 import { SITE_DESCRIPTION, SITE_HOME, SITE_NAME, SITE_TITLE } from "./lib/site";
 import "./globals.css";
@@ -67,6 +68,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             <RankingSync />
             <RewardsSync />
             <SideDock />
+            <BottomNav />
           </MarketProvider>
         </AuthProvider>
       </body>

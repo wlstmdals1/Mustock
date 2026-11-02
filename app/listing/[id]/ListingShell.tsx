@@ -25,7 +25,7 @@ import { SECTIONS } from "./sections";
 import { PanelEditor } from "./PanelEditor";
 
 // 작품 페이지 공통 틀: 머리글(제목·가격·메뉴) + 본문 + 주문.
-// 차트·호가(기본 페이지)는 한 화면에 다 들어오게 높이를 창에 맞추고(창이 아주 낮아도 540px 까지는 창에 맞춘다 — 각 창은 안에서 스크롤),
+// 차트·호가(기본 페이지)는 한 화면에 다 들어오게 높이를 창에 맞추고(창이 900px 보다 낮으면 900px 로 두고 페이지가 스크롤 — 포스터 머리글이 커져서 그보다 낮으면 시세 창에 한 줄도 안 보였다. 각 창은 안에서 스크롤),
 // 정보 페이지는 오른쪽에 주문 창을 붙인다.
 export function ListingShell({ children }: { children: React.ReactNode }) {
   const { id } = useParams<{ id: string }>();
@@ -84,7 +84,7 @@ export function ListingShell({ children }: { children: React.ReactNode }) {
   return (
     <main
       className={`mx-auto w-full max-w-[1600px] flex-1 px-4 pb-6 pt-3 sm:px-8 ${
-        chart ? "@page-xl:flex @page-xl:h-[max(calc(100dvh-4rem),540px)] @page-xl:flex-none @page-xl:flex-col @page-xl:pb-3" : ""
+        chart ? "@page-xl:flex @page-xl:h-[max(calc(100dvh-4rem),900px)] @page-xl:flex-none @page-xl:flex-col @page-xl:pb-3" : ""
       }`}
     >
       <ListingHeader listing={listing} live={live} segment={segment} />
@@ -171,7 +171,10 @@ function ListingHeader({ listing, live, segment }: { listing: Listing; live: Liv
             <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1">
               <RunChips listing={listing} />
               {fund && (
-                <span className="rounded-full border border-green-600/40 px-2 py-0.5 text-xs font-medium text-green-600">
+                <span
+                  title={`${fund.source} 실제 ${fund.source === "KOBIS" ? "박스오피스" : "예매"} ${fund.rank}위 작품이에요. 순위·관객·예매율은 하루 한 번 실제 데이터로 바뀌고, 4초마다 움직이는 가치는 그 흐름을 따라가는 모의 시세예요.`}
+                  className="rounded-full border border-green-600/40 px-2 py-0.5 text-xs font-medium text-good"
+                >
                   실데이터 {fund.source} #{fund.rank}
                 </span>
               )}
@@ -211,7 +214,7 @@ function ListingHeader({ listing, live, segment }: { listing: Listing; live: Liv
               {listing.tradeActive && (
                 <span
                   title={`최근 ${ACTIVE_TRADING.days}일 동안 회원 ${listing.tradeActive.traders}명이 ${listing.tradeActive.trades}번 거래해서 상장 폐지 없이 계속 거래돼요. 거래가 줄면 원래 기준대로 상장 폐지될 수 있어요.`}
-                  className="flex items-center gap-1 rounded-full bg-green-600/10 px-2 py-0.5 text-xs font-bold text-green-600"
+                  className="flex items-center gap-1 rounded-full bg-green-600/10 px-2 py-0.5 text-xs font-bold text-good"
                 >
                   <Activity className="h-3.5 w-3.5" />
                   실거래 활발 · 상장 유지

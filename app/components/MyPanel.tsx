@@ -240,7 +240,7 @@ function HistoryRow({ o, title, today, onCancel }: { o: Order; title?: string; t
       : o.type === "stop"
         ? `조건 ${o.when === "above" ? "이상" : "이하"}`
         : "바로 체결";
-  const status = o.status === "filled" ? "체결" : o.status === "cancelled" ? "취소" : "대기";
+  const status = o.status === "filled" ? "완료" : o.status === "cancelled" ? "취소" : "대기";
 
   return (
     <li className="flex items-center gap-2 py-2 text-sm">

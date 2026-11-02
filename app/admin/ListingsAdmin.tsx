@@ -64,7 +64,7 @@ export function ListingsAdmin({ initialQuery = "" }: { initialQuery?: string }) 
       />
 
       {msg && (
-        <p role="status" className={`rounded-lg px-3 py-2 text-sm ${msg.ok ? "bg-green-600/10 text-green-600" : "bg-red-600/10 text-danger"}`}>
+        <p role="status" className={`rounded-lg px-3 py-2 text-sm ${msg.ok ? "bg-green-600/10 text-good" : "bg-red-600/10 text-danger"}`}>
           {msg.text}
         </p>
       )}
@@ -235,7 +235,7 @@ function Finder({
                     </p>
                   </div>
                   {already ? (
-                    <span className="shrink-0 rounded-full bg-green-600/10 px-2.5 py-1 text-xs font-semibold text-green-600">상장 중</span>
+                    <span className="shrink-0 rounded-full bg-green-600/10 px-2.5 py-1 text-xs font-semibold text-good">상장 중</span>
                   ) : mine ? (
                     <span className="shrink-0 rounded-full bg-foreground/10 px-2.5 py-1 text-xs text-muted">상장함 · 목록에 없음</span>
                   ) : (

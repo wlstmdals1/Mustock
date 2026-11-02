@@ -221,7 +221,7 @@ export function FillToast() {
       <div className="flex items-start gap-3">
         <CheckCircle2 className={`mt-0.5 h-5 w-5 shrink-0 ${buy ? "text-up" : "text-down"}`} />
         <div className="min-w-0 flex-1 text-sm">
-          <p className="font-semibold">{lastFill.type === "stop" ? "조건" : "가격 지정"} 주문이 체결됐어요</p>
+          <p className="font-semibold">{lastFill.type === "stop" ? "조건" : "가격 지정"} 주문이 완료됐어요</p>
           <p className="mt-0.5 text-muted">
             <Link href={`/listing/${lastFill.listingId}`} className="font-medium text-foreground hover:underline">
               {title}

@@ -151,7 +151,7 @@ export function ChartToolbar({
                   </span>
                 </Toggle>
                 <Toggle on={indicators.volume} onClick={() => onIndicators({ volume: !indicators.volume })} title="거래량">
-                  <span className="text-xs text-muted">상승 봉 빨강 · 하락 봉 파랑</span>
+                  <span className="text-xs text-muted">오른 칸 빨강 · 내린 칸 파랑</span>
                 </Toggle>
                 <Toggle on={indicators.hilo} onClick={() => onIndicators({ hilo: !indicators.hilo })} title="최고·최저 표시">
                   <span className="text-xs text-muted">기간 안 가장 높고 낮았던 가격</span>
@@ -176,7 +176,7 @@ function IntervalPicker({ interval, onInterval }: { interval: Interval; onInterv
   return (
     <>
       <Menu
-        ariaLabel="분봉 간격"
+        ariaLabel="분 단위 간격"
         buttonClass={`flex items-center gap-1 ${tabClass(minute !== undefined)}`}
         label={minute ? `${minute}분` : "분"}
       >

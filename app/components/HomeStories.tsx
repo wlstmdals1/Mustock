@@ -61,7 +61,7 @@ export function HomeStories({ tradable, lives }: { tradable: Listing[]; lives: R
               const live = lives[l.id];
               return (
                 <li key={l.id} className="snap-start">
-                  <Link href={`/listing/${l.id}`} className="group flex w-28 flex-col gap-1 rounded-lg">
+                  <Link href={`/listing/${l.id}`} className="group flex w-28 flex-col gap-1 rounded-lg @3xl:w-36">
                     <PosterThumb l={l} size="xl" />
                     <span className="mt-1 truncate text-sm font-semibold group-hover:underline">{l.title}</span>
                     <span className="text-xs text-muted">{s.meta(l)}</span>

@@ -133,7 +133,7 @@ function QuickOrder({ id }: { id: string }) {
         <QtyStepper qty={qty} onChange={setQty} />
       </div>
       <p className="text-xs text-muted">
-        가격 옆 칸을 누르면 바로 주문돼요. 지금 가치보다 유리한 가격이면 즉시 체결되고, 아니면 그 가격에 대기해요.
+        가격 옆 칸을 누르면 바로 주문돼요. 지금 가치보다 유리한 가격이면 바로 거래되고, 아니면 그 가격에 대기해요.
       </p>
 
       <div>
@@ -234,7 +234,7 @@ function LadderCell({
           type="button"
           onClick={onCancel}
           title="이 가격의 대기 주문 취소"
-          className="relative mx-1 rounded bg-amber-500/20 px-1.5 text-[10px] font-semibold tabular-nums text-amber-600 hover:bg-amber-500/30"
+          className="relative mx-1 rounded bg-amber-500/20 px-1.5 text-xs font-semibold tabular-nums text-warn hover:bg-amber-500/30"
         >
           {waiting}주 ✕
         </button>

@@ -261,7 +261,7 @@ function BookRow({
 }
 
 function Mine() {
-  return <span className="mx-1 rounded bg-amber-500/20 px-1 text-[10px] font-semibold text-amber-600">내 주문</span>;
+  return <span className="mx-1 rounded bg-amber-500/20 px-1 text-xs font-semibold text-warn">내 주문</span>;
 }
 
 // 최근 체결: 시세 엔진이 기록한 체결 내역 (시세 탭의 실시간 시세와 같은 데이터)

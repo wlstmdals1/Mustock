@@ -166,7 +166,7 @@ export function ExploreView() {
           </span>
           <span>
             {live ? (
-              <span className="font-semibold text-green-600">
+              <span className="font-semibold text-good">
                 실데이터 라이브 · 박스오피스 {Object.keys(fundamentals).length}편
               </span>
             ) : (
@@ -224,7 +224,8 @@ export function ExploreView() {
         <section className="min-w-0">
           {/* 검색 + 상세 필터 */}
           <div className="flex flex-wrap items-center gap-2">
-            <label className="flex h-9 w-48 items-center gap-2 rounded-full bg-foreground/[0.06] px-3.5 text-base sm:text-sm">
+            {/* 폰에서는 한 줄을 다 써서 안내 글(작품·배우·감독·제작사)이 잘리지 않게 */}
+            <label className="flex h-9 w-full items-center gap-2 rounded-full bg-foreground/[0.06] px-3.5 text-base sm:w-48 sm:text-sm">
               <Search className="h-4 w-4 shrink-0 text-muted" />
               <input
                 value={q}

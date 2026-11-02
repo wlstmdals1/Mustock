@@ -105,7 +105,7 @@ function CheckinCard({ signedIn, loginHref }: { signedIn: boolean; loginHref: st
               }`}
             >
               {on ? <Check className="h-4 w-4" /> : <span>{i + 1}일</span>}
-              {last && <span className={`mt-0.5 text-[10px] ${on ? "text-white/90" : "text-red-500"}`}>+{compactWon(STREAK_BONUS)}</span>}
+              {last && <span className={`mt-0.5 text-xs ${on ? "text-white/90" : "text-red-500"}`}>+{compactWon(STREAK_BONUS)}</span>}
             </li>
           );
         })}
@@ -298,7 +298,8 @@ function QuestionCard({
                 )}
                 <span className="relative min-w-0 flex-1">
                   <span className={`block truncate ${picked ? "font-semibold" : ""}`}>{c.title === OTHER ? "그 밖의 작품 (후보 밖에서 1위)" : c.title}</span>
-                  {total > 0 && <span className="text-xs text-muted">회원 {share}%</span>}
+                  {/* 아무도 안 고른 후보에 '회원 0%'를 줄줄이 달지 않는다 */}
+                  {share > 0 && <span className="text-xs text-muted">회원 {share}%</span>}
                 </span>
                 <span className="relative shrink-0 text-xs font-semibold tabular-nums text-up">+{compactWon(c.reward)}</span>
                 {picked && <Check className="relative h-4 w-4 shrink-0 text-red-500" />}

@@ -49,7 +49,7 @@ export const STATUS_LABEL: Record<TicketStatus, string> = {
 export const STATUS_CLASS: Record<TicketStatus, string> = {
   open: "bg-foreground/10 text-muted",
   progress: "bg-amber-500/15 text-amber-600",
-  answered: "bg-green-600/10 text-green-600",
+  answered: "bg-green-600/10 text-good",
 };
 
 export interface Ticket {

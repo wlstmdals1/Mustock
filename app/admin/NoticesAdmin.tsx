@@ -161,7 +161,7 @@ export function NoticesAdmin() {
             {saving ? "올리는 중…" : "공시 올리기"}
           </button>
         </div>
-        {done && <p className="rounded-lg bg-green-600/10 px-3 py-2 text-sm text-green-600">{done}</p>}
+        {done && <p className="rounded-lg bg-green-600/10 px-3 py-2 text-sm text-good">{done}</p>}
       </form>
 
       <section className="rounded-2xl border border-foreground/10">

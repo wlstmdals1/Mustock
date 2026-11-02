@@ -79,8 +79,9 @@ export default function ListingPage() {
             aWide ? "" : "@page-xl:hidden"
           } ${show.chart || belowLg ? "" : "@page-lg:hidden"}`}
         >
+          {/* 차트 1.3 : 시세 1 — 시세 창은 제목·탭·칸 이름만 170px 라 그보다 차트 쪽으로 기울면 낮은 창에서 내용 줄이 안 보인다 */}
           {show.chart && (
-            <div className="min-w-0 @page-xl:min-h-0 @page-xl:flex-[1.6_1_0%]">
+            <div className="min-w-0 @page-xl:min-h-0 @page-xl:flex-[1.3_1_0%]">
               <ChartCard listing={listing} />
             </div>
           )}
@@ -213,6 +214,10 @@ function WhyCard({ listing }: { listing: Listing }) {
           <ChevronRight className="mt-0.5 h-4 w-4 shrink-0 text-muted" aria-hidden />
         </Link>
       )}
+      {/* 실데이터 배지 옆에서 가격이 4초마다 움직여 헷갈리지 않게: 무엇이 실제이고 무엇이 모의인지 */}
+      <p className="mt-3 text-xs leading-relaxed text-muted">
+        순위·예매율은 하루 한 번 실제 데이터(KOBIS·KOPIS)로 바뀌어요. 4초마다 움직이는 가치는 그 흐름과 회원 거래를 따라가는 모의 시세예요.
+      </p>
     </section>
   );
 }

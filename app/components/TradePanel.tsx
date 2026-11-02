@@ -170,7 +170,7 @@ export function TradePanel({
             type="button"
             onClick={() => changeSide(s)}
             aria-pressed={side === s}
-            className={`relative flex-1 font-bold transition-colors ${embedded ? "py-2.5" : "py-3.5"} ${
+            className={`relative flex-1 font-bold transition-colors focus-visible:-outline-offset-2 ${embedded ? "py-2.5" : "py-3.5"} ${
               side === s ? SIDE_STYLE[s].text : "text-muted hover:text-foreground"
             }`}
           >
@@ -415,7 +415,7 @@ export function TradePanel({
           </OrderList>
         )}
         {!embedded && recentFills.length > 0 && (
-          <OrderList title="최근 체결">
+          <OrderList title="최근 거래">
             {recentFills.map((o) => (
               <OrderRow key={o.id} o={o} />
             ))}
@@ -440,7 +440,7 @@ export function TradePanel({
               </Row>
             </dl>
             {type === "market" && (
-              <p className="mt-2 text-xs text-muted">가치가 계속 움직여서 실제 체결 가격은 조금 다를 수 있어요.</p>
+              <p className="mt-2 text-xs text-muted">가치가 계속 움직여서 실제 거래 가격은 조금 다를 수 있어요.</p>
             )}
             <div className="mt-5 grid grid-cols-2 gap-2">
               <button type="button" onClick={() => setConfirming(false)} className="rounded-xl bg-foreground/[0.06] py-3 font-semibold">

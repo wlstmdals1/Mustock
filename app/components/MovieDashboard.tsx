@@ -333,7 +333,7 @@ function DashboardSkeleton() {
         <div className="h-6 w-36 rounded bg-foreground/[0.08]" />
         <div className="mt-3 flex gap-3 overflow-hidden">
           {[0, 1, 2, 3, 4, 5, 6, 7].map((i) => (
-            <div key={i} className="h-[230px] w-28 shrink-0 rounded-lg bg-foreground/[0.06]" />
+            <div key={i} className="h-[230px] w-28 shrink-0 rounded-lg bg-foreground/[0.06] @3xl:h-[278px] @3xl:w-36" />
           ))}
         </div>
         <div className="mt-8 grid grid-cols-2 gap-3 @page-xl:grid-cols-4">

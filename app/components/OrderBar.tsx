@@ -105,7 +105,7 @@ export function OrderBar({ id }: { id: string }) {
 
 // 아래에서 올라오는 시트: 브라우저 기본 모달(<dialog> showModal)이라 뒤 화면을 막고, 포커스를 시트 안으로 옮기고,
 // Esc 로 닫히고, 닫으면 눌렀던 버튼으로 포커스를 돌려준다. 바깥 어두운 곳을 눌러도 닫힌다
-function Sheet({ label, onClose, children }: { label: string; onClose: () => void; children: React.ReactNode }) {
+export function Sheet({ label, onClose, children }: { label: string; onClose: () => void; children: React.ReactNode }) {
   const ref = useRef<HTMLDialogElement>(null);
   // layout effect: 화면에서 빠지기 직전에 close() 해야 브라우저가 포커스를 돌려준다
   useLayoutEffect(() => {
@@ -117,7 +117,12 @@ function Sheet({ label, onClose, children }: { label: string; onClose: () => voi
     <dialog
       ref={ref}
       aria-label={label}
-      onClose={onClose}
+      // Esc 는 'cancel' 로 받는다. 'close' 는 화면에서 빠질 때(아래 close())에도 와서, 개발 모드처럼 붙였다 뗐다 다시 붙이면
+      // 열리자마자 닫혀 버린다. 기본 닫기는 막고 상태로 닫는다 (빠지면서 close() 가 된다)
+      onCancel={(e) => {
+        e.preventDefault();
+        onClose();
+      }}
       onClick={(e) => e.target === e.currentTarget && onClose()}
       className="mx-auto mb-0 mt-auto max-h-[90vh] w-full max-w-md overflow-y-auto overscroll-contain rounded-t-2xl bg-transparent text-foreground backdrop:bg-black/50"
       style={{ paddingBottom: "env(safe-area-inset-bottom, 0px)" }}

@@ -106,7 +106,7 @@ function TickTable({ live }: { live: Live }) {
               >
                 <td className="px-2 py-1.5 text-muted">
                   {timeText(r.at)}
-                  {r.mine && <span className="ml-1 rounded bg-amber-500/20 px-1 text-[10px] font-semibold text-amber-600">내 체결</span>}
+                  {r.mine && <span className="ml-1 rounded bg-amber-500/20 px-1 text-xs font-semibold text-warn">내 거래</span>}
                 </td>
                 <td className={`px-2 py-1.5 text-right font-semibold ${tone(r.diff)}`}>{m.num(r.price)}</td>
                 <td className={`px-2 py-1.5 text-right ${tone(r.diff)}`}>{signedNum(r.diff, m.num)}</td>
@@ -169,7 +169,7 @@ function DayTable({ listing, live }: { listing: Listing; live: Live }) {
               <tr key={r.t} className={`border-b border-foreground/5 last:border-0 ${r.today ? "bg-accent/[0.04]" : ""}`}>
                 <td className="whitespace-nowrap px-2 py-1.5 text-muted">
                   {dateText(r.t)}
-                  {r.today && <span className="ml-1 rounded bg-foreground/10 px-1 text-[10px] font-semibold text-foreground">오늘</span>}
+                  {r.today && <span className="ml-1 rounded bg-foreground/10 px-1 text-xs font-semibold text-foreground">오늘</span>}
                 </td>
                 <td className={`px-2 py-1.5 text-right font-semibold ${tone(r.diff)}`}>{m.num(r.close)}</td>
                 <td className={`px-2 py-1.5 text-right ${tone(r.diff)}`}>{signedNum(r.diff, m.num)}</td>

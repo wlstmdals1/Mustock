@@ -601,7 +601,7 @@ function PostItem({
       <div className="min-w-0 flex-1">
         <div className="flex items-center gap-1.5 text-sm">
           <span className="truncate font-semibold">{post.author}</span>
-          {shared && post.uid === user?.id && <span className="rounded bg-foreground/10 px-1 text-[10px] font-semibold">나</span>}
+          {shared && post.uid === user?.id && <span className="rounded bg-foreground/10 px-1 text-xs font-semibold">나</span>}
           <span className="shrink-0 text-xs text-muted">· {timeAgo(post.at, now)}</span>
           {onDelete && (
             <button

@@ -17,6 +17,7 @@ const PERIODS: { key: Period; label: string; desc: string }[] = [
   { key: "all", label: "전체", desc: "처음 투자금 대비 수익률" },
 ];
 const SHOWN = 50;
+const FEW = 5; // 이보다 적으면 '지금 시작하면 바로 순위에 올라요' 안내
 const MEDAL = ["text-amber-400", "text-slate-400", "text-amber-700"];
 
 // 수익률 랭킹: 참여한 회원만, 기간별로. 내 순위는 위에 따로
@@ -108,7 +109,7 @@ export function RankingView() {
                 </span>
                 <span className="min-w-0 flex-1 truncate font-medium">
                   {e.name}
-                  {me && <span className="ml-1.5 rounded bg-amber-500/15 px-1.5 py-0.5 text-xs font-semibold text-amber-600">나</span>}
+                  {me && <span className="ml-1.5 rounded bg-amber-500/15 px-1.5 py-0.5 text-xs font-semibold text-warn">나</span>}
                   {e.badges.length > 0 && (
                     <span
                       className="ml-1.5 text-sm"
@@ -131,6 +132,15 @@ export function RankingView() {
             );
           })}
         </ol>
+      )}
+      {/* 참여자가 적을 때: 빈 방처럼 보이지 않게, 지금 시작하면 바로 순위에 오른다고 알려 준다 */}
+      {entries !== null && ranked.length < FEW && (
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-foreground/[0.04] px-4 py-3 text-sm">
+          <span className="text-muted">아직 참여자가 적어요. 지금 투자를 시작하면 바로 순위에 올라요.</span>
+          <Link href={user ? "/explore" : "/login?next=/ranking"} className="shrink-0 font-semibold hover:underline">
+            {user ? "작품 둘러보기" : "로그인하고 참여하기"}
+          </Link>
+        </div>
       )}
 
       <p className="mt-4 text-xs leading-relaxed text-muted">

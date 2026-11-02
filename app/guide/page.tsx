@@ -14,7 +14,19 @@ export default function GuidePage() {
         점선 밑줄이 있는 단어를 누르거나 마우스를 올리면 언제든 다시 볼 수 있어요.
       </p>
 
-      <div className="mt-6 overflow-x-auto rounded-xl border border-foreground/10">
+      {/* 폰: 용어마다 카드 한 장 (세 칸 표는 뜻이 4~6줄로 꺾여 읽기 힘들다) */}
+      <ul className="mt-6 flex flex-col gap-2 sm:hidden">
+        {Object.entries(TERMS).map(([k, t]) => (
+          <li key={k} className="rounded-xl border border-foreground/10 px-4 py-3">
+            <p className="font-semibold">
+              {t.label}
+              <span className="ml-2 text-sm font-normal text-muted">주식 용어 {t.stock}</span>
+            </p>
+            <p className="mt-1 text-sm text-muted">{t.desc}</p>
+          </li>
+        ))}
+      </ul>
+      <div className="mt-6 hidden overflow-x-auto rounded-xl border border-foreground/10 sm:block">
         <table className="w-full text-sm">
           <thead className="border-b border-foreground/10 bg-foreground/[0.02] text-muted">
             <tr>

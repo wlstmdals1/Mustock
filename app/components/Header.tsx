@@ -26,15 +26,20 @@ const NAV = [
   { href: "/events", label: "이벤트" },
 ];
 
+// 로그인했는데 오늘 아직 출석 안 했으면 '이벤트'에 빨간 점 (머리글 메뉴·폰 하단 탭 바)
+export function useCheckinDue(): boolean {
+  const { user } = useAuth();
+  const { ready, checkin } = useMarket();
+  const today = useKstToday();
+  return Boolean(user) && ready && checkin?.last !== today;
+}
+
 export function Header() {
   const pathname = usePathname();
   const { user, ready } = useAuth();
   const onLogin = pathname.startsWith("/login");
   const unread = useUnreadNotices();
-  // 로그인했는데 오늘 아직 출석 안 했으면 '이벤트'에 빨간 점
-  const { ready: ledgerReady, checkin } = useMarket();
-  const today = useKstToday();
-  const checkinDue = Boolean(user) && ledgerReady && checkin?.last !== today;
+  const checkinDue = useCheckinDue();
   // 좁은 헤더에서 펼친 검색창 (다른 화면으로 가면 닫는다)
   const [searching, setSearching] = useState(false);
   const [searchedAt, setSearchedAt] = useState(pathname);
@@ -55,8 +60,8 @@ export function Header() {
         </Link>
         {/* 한글이 줄 상자 안에서 살짝 위에 그려져서, 제목과 같은 높이(헤더 가운데)로 조금 내린다 */}
         {/* 폰에서는 메뉴가 화면보다 길어 옆으로 밀어서 본다 (넘친 메뉴가 페이지 전체를 가로로 늘리지 않게).
-            오른쪽 끝을 흐리게 해서 메뉴가 더 있다는 걸 보여 준다 */}
-        <nav className="order-last -mx-4 flex h-10 w-[calc(100%+2rem)] translate-y-[0.05em] items-center gap-5 overflow-x-auto whitespace-nowrap px-4 text-sm [mask-image:linear-gradient(to_right,#000_calc(100%-2.5rem),transparent)] [scrollbar-width:none] @3xl:order-none @3xl:mx-0 @3xl:h-auto @3xl:w-auto @3xl:gap-6 @3xl:overflow-visible @3xl:px-0 @3xl:text-[15px] @3xl:[mask-image:none]">
+            오른쪽 끝을 흐리게 해서 메뉴가 더 있다는 걸 보여 준다. 폰에서는 하단 탭 바(BottomNav)가 대신하고, 탭 바가 없는 작품 화면에서만 보인다 */}
+        <nav className={`order-last -mx-4 h-10 w-[calc(100%+2rem)] md:flex ${pathname.startsWith("/listing/") ? "flex" : "hidden"} translate-y-[0.05em] items-center gap-5 overflow-x-auto whitespace-nowrap px-4 text-sm [mask-image:linear-gradient(to_right,#000_calc(100%-2.5rem),transparent)] [scrollbar-width:none] @3xl:order-none @3xl:mx-0 @3xl:h-auto @3xl:w-auto @3xl:gap-6 @3xl:overflow-visible @3xl:px-0 @3xl:text-[15px] @3xl:[mask-image:none]`}>
           {NAV.map((n) => {
             const active = n.href === "/" ? pathname === "/" : pathname.startsWith(n.href);
             return (

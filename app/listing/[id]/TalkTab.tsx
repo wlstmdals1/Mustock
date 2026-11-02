@@ -217,7 +217,7 @@ export function TalkTab({ listing }: { listing: Listing }) {
                   {p.author.slice(0, 1)}
                 </span>
                 <span className="font-semibold">{p.author}</span>
-                {p.uid && p.uid === user?.id && <span className="rounded bg-foreground/10 px-1 text-[10px] font-semibold">나</span>}
+                {p.uid && p.uid === user?.id && <span className="rounded bg-foreground/10 px-1 text-xs font-semibold">나</span>}
                 <span
                   className={`rounded px-1.5 py-0.5 ${
                     p.holding > 0 ? "bg-amber-500/15 text-amber-600" : "bg-foreground/[0.06] text-muted"
