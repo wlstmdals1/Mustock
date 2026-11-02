@@ -240,6 +240,8 @@ function QuestionCard({
   const [error, setError] = useState<string | null>(null);
   const byId = useMemo(() => new Map(listings.map((l) => [l.id, l])), [listings]);
   const closed = q.deadline <= now;
+  // 결과는 다음 날 아침에 나온다. 하루 반이 지나도 없으면 실제 집계를 아직 못 받은 것
+  const late = closed && now - q.deadline > 36 * 3600_000;
   const total = Object.values(counts).reduce((s, n) => s + n, 0);
   const what = q.category === "영화" ? "박스오피스" : "뮤지컬 예매";
 
@@ -265,7 +267,7 @@ function QuestionCard({
           </h3>
         </div>
         <span className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-semibold ${closed ? "bg-foreground/10 text-muted" : "bg-red-500/10 text-up"}`}>
-          {closed ? "결과 대기" : leftText(q.deadline - now)}
+          {late ? "집계 지연" : closed ? "결과 대기" : leftText(q.deadline - now)}
         </span>
       </div>
       <p className="mt-1 text-xs text-muted">후보 순위는 {dayLabel(q.date, -2)} 기준</p>
@@ -311,13 +313,13 @@ function QuestionCard({
       </ul>
 
       <div className="mt-3 text-xs text-muted">
-        {!signedIn ? (
+        {!signedIn && !closed ? (
           <Link href={loginHref} className="font-medium text-foreground hover:underline">
             로그인하고 예측하기
           </Link>
         ) : mine ? (
           closed ? (
-            <>내 예측: <b className="text-foreground">{mine.pick}</b> · 다음 날 아침 결과가 나오면 자동으로 채점돼요</>
+            <>내 예측: <b className="text-foreground">{mine.pick}</b> · {late ? "실제 집계를 받는 대로 채점돼요" : "다음 날 아침 결과가 나오면 자동으로 채점돼요"}</>
           ) : (
             <>내 예측: <b className="text-foreground">{mine.pick}</b> · 마감 전까지 바꿀 수 있어요</>
           )

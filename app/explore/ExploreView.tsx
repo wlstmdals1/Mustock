@@ -152,7 +152,7 @@ export function ExploreView() {
             </Link>
           </h1>
           <p className="mt-1 text-sm text-muted">
-            테마로 고르고, 장르·배우·감독으로 좁혀 보세요. 실제 작품의 흥행과 무관한 모의투자예요.
+            테마로 고르고, 장르·배우·감독으로 좁혀 보세요. 순위·예매율은 실제 집계(KOBIS·KOPIS), 가치와 거래는 모의투자예요.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-x-5 gap-y-1 text-sm text-muted">
@@ -171,8 +171,8 @@ export function ExploreView() {
           </span>
           <span>
             {live ? (
-              <span className="font-semibold text-good">
-                실데이터 라이브 · 박스오피스 {Object.keys(fundamentals).length}편
+              <span>
+                실제 순위 연결 <span className="tabular-nums">{Object.keys(fundamentals).length}</span>편
               </span>
             ) : (
               "시드 모드"

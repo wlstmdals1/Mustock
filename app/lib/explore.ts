@@ -5,8 +5,9 @@ import type { Live } from "./market";
 
 // ── 상태·표시 ──────────────────────────────────────────
 
+// 홈 '개봉·개막 예정'과 같은 기준: 상태가 정해진 실데이터는 상태로, 샘플 작품은 개봉·개막일로
 export function isUpcoming(l: Listing): boolean {
-  return (l.info.openDay ?? 0) > 0;
+  return l.status ? daysToListing(l) !== undefined : (l.info.openDay ?? 0) > 0;
 }
 
 // 지금 극장·무대에서 볼 수 있는 작품. 상태가 정해진 실데이터는 그 상태로, 샘플 작품은 개봉·개막일로 판단
@@ -70,7 +71,7 @@ export interface Theme {
 }
 
 export const THEMES: Theme[] = [
-  { key: "all", label: "전체 작품", desc: "지금 거래할 수 있는 모든 작품", match: () => true },
+  { key: "all", label: "전체 작품", desc: "개봉 전부터 막 내린 작품까지 모두", match: () => true },
   {
     key: "now",
     label: "현재 상영·공연작",
