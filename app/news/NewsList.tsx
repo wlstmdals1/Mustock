@@ -72,7 +72,7 @@ export function NewsList({ items, kind }: { items: NewsItem[]; kind?: string | n
         })}
       </ul>
       <div className="mt-3 flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5">
-        <p className="text-[11px] text-muted">
+        <p className="text-xs text-muted">
           박스오피스 공시는 영화진흥위원회 통합전산망(KOBIS) 집계를 바탕으로 해요. 모의투자용 정보이며 투자 권유가 아니에요.
         </p>
         <Link

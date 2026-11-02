@@ -26,6 +26,12 @@ export type { ChartKind } from "@/app/lib/chart";
 
 export const UP = "#ef4444";
 export const DOWN = "#3b82f6";
+// 현재가 꼬리표 바탕: 흰 11px 글자가 4.5:1 을 넘는 한 단계 진한 색 (봉·선 색 UP·DOWN 으로는 3.7:1)
+const TAG_UP = "#dc2626";
+const TAG_DOWN = "#2563eb";
+// 차트 위 글자(최고·최저, 주문 표시)는 테마마다 대비를 맞춘 글자색 (globals.css --up·--down)
+const TEXT_UP = { fill: "var(--up)" };
+const TEXT_DOWN = { fill: "var(--down)" };
 
 // Y축 눈금을 1·2·2.5·5 단위의 보기 좋은 값으로 (예: 110,000 / 115,000 / 120,000)
 function niceTicks(lo: number, hi: number, count = 4): number[] {
@@ -212,8 +218,8 @@ function StSignalDot({ cx, cy, signal }: { cx: number; cy: number; signal: "buy"
   return (
     <g>
       <path d={d} fill={buy ? UP : DOWN} />
-      <text x={cx} y={buy ? y + 15 : y - 8} textAnchor="middle" fontSize={10} fontWeight={700} fill={buy ? UP : DOWN}>
-        {buy ? "매수" : "매도"}
+      <text x={cx} y={buy ? y + 15 : y - 8} textAnchor="middle" fontSize={10} fontWeight={700} style={buy ? TEXT_UP : TEXT_DOWN}>
+        {buy ? "투자" : "회수"}
       </text>
     </g>
   );
@@ -456,7 +462,7 @@ export function ValueChart({
           {zoomable && rows.length > 0 && (
             <div className="flex shrink-0 items-center gap-1 text-xs">
               <span className="mr-1 tabular-nums text-muted">
-                {span}/{total}봉
+                {span}/{total}개
               </span>
               <ZoomButton label="축소" onClick={() => zoomStep(1, 1)} disabled={span >= total}>
                 <Minus className="h-3.5 w-3.5" />
@@ -591,7 +597,7 @@ export function ValueChart({
                     textAnchor={anchorOf(hiIdx)}
                     fontSize={11}
                     fontWeight={600}
-                    fill={UP}
+                    style={TEXT_UP}
                   >
                     최고 {groupDigits(hiOf(rows[hiIdx]))}
                   </text>
@@ -602,7 +608,7 @@ export function ValueChart({
                     textAnchor={anchorOf(loIdx)}
                     fontSize={11}
                     fontWeight={600}
-                    fill={DOWN}
+                    style={TEXT_DOWN}
                   >
                     최저 {groupDigits(loOf(rows[loIdx]))}
                   </text>
@@ -621,7 +627,7 @@ export function ValueChart({
               {!compact && inPlot(yOf(live.price)) && (
                 <>
                   <line x1={0} x2={plotW} y1={yOf(live.price)} y2={yOf(live.price)} stroke={color} strokeOpacity={0.5} strokeDasharray="2 3" />
-                  <rect x={plotW + 2} y={yOf(live.price) - 9} width={AXIS_W - 4} height={18} rx={4} fill={color} />
+                  <rect x={plotW + 2} y={yOf(live.price) - 9} width={AXIS_W - 4} height={18} rx={4} fill={live.price >= base ? TAG_UP : TAG_DOWN} />
                   <text x={plotW + 2 + (AXIS_W - 4) / 2} y={yOf(live.price) + 4} textAnchor="middle" fontSize={11} fontWeight={700} fill="#fff">
                     {groupDigits(live.price)}
                   </text>

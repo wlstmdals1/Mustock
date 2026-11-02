@@ -177,7 +177,7 @@ export function PostsAdmin() {
               ))}
         </ul>
       )}
-      <p className="border-t border-foreground/10 px-3 py-2 text-[11px] text-muted">
+      <p className="border-t border-foreground/10 px-3 py-2 text-xs text-muted">
         최근 200개까지 보여요. 분위기를 위한 모의 글은 서버에 없어서 여기에 나오지 않아요. 댓글 하나만 지울 때는 피드에서 글을 펼쳐 바로 지우면 돼요.
       </p>
     </section>

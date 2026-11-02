@@ -104,7 +104,7 @@ function InfoTab({ l, live }: { l: Listing; live: Live }) {
         <Info label={<Term k="shares" align="left" />} value={`${groupDigits(l.sharesTotal)}주`} />
         <Info label={<Term k="prevClose" align="left" />} value={won(live.prevClose)} />
       </dl>
-      <p className="text-[11px] text-muted">
+      <p className="text-xs text-muted">
         {l.source === "KOBIS"
           ? "작품 정보는 KOBIS, 줄거리·평점은 TMDB 이용자 평가(10표 이상일 때)예요. 예매율은 흥행 순위·상영 상태로 어림한 모의 값이에요."
           : l.source === "TMDB"
@@ -238,7 +238,7 @@ function MetricsTab({ l, live }: { l: Listing; live: Live }) {
             )}
           </>
         )}
-        <p className="mt-3 text-[11px] text-muted">
+        <p className="mt-3 text-xs text-muted">
           관객 1명당 제작사 몫을 약 4,300원으로 잡은 모의 추정치예요. 실제 정산과 달라요.
         </p>
       </div>
@@ -288,7 +288,7 @@ function MemberFlow({ l }: { l: Listing }) {
           </dd>
         </div>
       </dl>
-      <p className="mt-3 text-[11px] text-muted">
+      <p className="mt-3 text-xs text-muted">
         회원이 사면 오르고 팔면 내려요. 발행 지분의 1%(1,000주)를 순매수하면 약 +2%이고, 효과는 {FLOW_FADE_HOURS}시간에 걸쳐
         사라져요. 회원 거래로 움직이는 폭은 모두 합쳐 ±{FLOW_CAP * 100}%까지예요.
       </p>
@@ -309,7 +309,7 @@ function Progress({ value, label }: { value: number; label: string }) {
 
 // ── 뉴스·공시 ──────────────────────────────────────────
 
-const IMPACT_CLASS: Record<Impact, string> = {
+export const IMPACT_CLASS: Record<Impact, string> = {
   호재: "bg-red-600/10 text-up",
   악재: "bg-blue-600/10 text-down",
   중립: "bg-foreground/10 text-muted",
@@ -415,7 +415,7 @@ function NewsTab({ l, live }: { l: Listing; live: Live }) {
         </ul>
       )}
       <div className="mt-2 flex items-center justify-between gap-2">
-        <p className="text-[11px] text-muted">
+        <p className="text-xs text-muted">
           {realNews.length > 0
             ? "뉴스는 네이버 뉴스 검색 결과예요. 제목을 누르면 언론사 원문으로 이동해요. 호재·악재는 제목 키워드로 자동 분류해요."
             : "모의 뉴스예요. 호재·악재는 제목 키워드로 자동 분류해요."}

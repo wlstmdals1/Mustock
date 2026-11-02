@@ -136,7 +136,7 @@ function Portfolio() {
                     {s.title}
                   </Link>
                   {dday !== undefined && dday > 0 && (
-                    <span className="rounded bg-amber-500/15 px-1.5 py-0.5 text-[11px] font-semibold text-amber-600">상장 D-{dday}</span>
+                    <span className="rounded bg-amber-500/15 px-1.5 py-0.5 text-xs font-semibold text-amber-600">상장 D-{dday}</span>
                   )}
                   <span className="ml-auto tabular-nums text-muted">
                     {s.qty}주 × 공모가 {won(s.price)} = <span className="font-semibold text-foreground">{won(s.qty * s.price)}</span>
@@ -203,7 +203,7 @@ function Portfolio() {
                         <span className="font-medium text-muted">{title}</span>
                         <span
                           title={`목록에서 사라진 작품이에요. ${DELIST_GRACE_MS / 3600000}시간 넘게 돌아오지 않으면 마지막 가치로 전량 회수돼요.`}
-                          className="ml-1.5 whitespace-nowrap rounded bg-amber-500/15 px-1.5 py-0.5 text-[11px] font-semibold text-amber-600"
+                          className="ml-1.5 whitespace-nowrap rounded bg-amber-500/15 px-1.5 py-0.5 text-xs font-semibold text-amber-600"
                         >
                           상장 폐지 · 정산 대기
                         </span>
@@ -211,7 +211,7 @@ function Portfolio() {
                     ) : loading ? (
                       <>
                         <span className="font-medium text-muted">{title}</span>
-                        <span className="ml-1.5 whitespace-nowrap text-[11px] text-muted">불러오는 중…</span>
+                        <span className="ml-1.5 whitespace-nowrap text-xs text-muted">불러오는 중…</span>
                       </>
                     ) : (
                       <Link href={`/listing/${id}`} className="font-medium hover:underline">

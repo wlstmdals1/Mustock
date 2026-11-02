@@ -107,7 +107,7 @@ export function AlertBell() {
               {items.map((i) => (
                 <li key={i.id}>
                   <Link href={i.href} onClick={() => setOpen(false)} className={`block px-4 py-3 hover:bg-foreground/[0.03] ${i.at > seen ? "bg-amber-500/[0.05]" : ""}`}>
-                    <div className="flex items-center gap-1.5 text-[11px]">
+                    <div className="flex items-center gap-1.5 text-xs">
                       <span className={`rounded px-1.5 py-0.5 font-semibold ${TONE[i.tone]}`}>{i.kind}</span>
                       <span className="ml-auto text-muted">{now ? timeAgo(i.at, now) : ""}</span>
                     </div>

@@ -51,13 +51,20 @@ export function FeedView() {
 }
 
 function Feed() {
-  const { listings, holdings } = useMarket();
+  const { listings, holdings, listingsLoaded } = useMarket();
   const { user } = useAuth();
   const router = useRouter();
   const pathname = usePathname();
   const [now, setNow] = useState(() => Date.now());
   const [shared, setShared] = useState<FeedPost[]>([]); // 회원 글
   const [others, setOthers] = useState<FeedPost[]>(() => seedFeed(listings, Date.now())); // 모의 글
+  // 처음 그린 모의 글은 샘플 작품으로 만들어져, 실제 작품이 들어오면 태그(작품 id)가 맞지 않아 작품 칩이 사라진다
+  // → 실제 목록을 받는 순간 한 번 다시 만든다 (글 id 는 날짜·순번이라 그대로 → 좋아요·댓글은 유지)
+  const [seededReal, setSeededReal] = useState(listingsLoaded);
+  if (listingsLoaded && !seededReal) {
+    setSeededReal(true);
+    setOthers(seedFeed(listings, now));
+  }
   const [liked, setLiked] = useState<Set<string>>(loadLikes);
   const [replies, setReplies] = useState<Record<string, Reply[]>>(loadReplies);
   const [tab, setTab] = useState<Tab>("all");
@@ -412,7 +419,7 @@ function TagPicker({ selected, onToggle, onClose }: { selected: string[]; onTogg
         aria-label="태그할 작품 검색"
         className="mb-1 w-full rounded-lg border border-foreground/15 bg-transparent px-2.5 py-1.5 text-sm outline-none focus:border-foreground/40"
       />
-      <p className="px-2 pb-1 text-[11px] text-muted">최대 {TAG_MAX}개까지 붙일 수 있어요.</p>
+      <p className="px-2 pb-1 text-xs text-muted">최대 {TAG_MAX}개까지 붙일 수 있어요.</p>
       <ul className="max-h-60 overflow-y-auto">
         {shown.map((l) => {
           const on = selected.includes(l.id);
@@ -852,7 +859,7 @@ function Trending({ posts, onPick, active }: { posts: FeedPost[]; onPick: (id: s
           );
         })}
       </ol>
-      <p className="mt-2 text-[11px] text-muted">누르면 그 작품 글만 모아 봐요.</p>
+      <p className="mt-2 text-xs text-muted">누르면 그 작품 글만 모아 봐요.</p>
     </div>
   );
 }

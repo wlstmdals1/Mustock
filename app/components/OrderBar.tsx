@@ -44,7 +44,8 @@ export function OrderBar({ id }: { id: string }) {
   return (
     <>
       <div
-        className="fixed inset-x-0 bottom-0 z-30 border-t border-foreground/10 bg-background/95 px-4 pt-3 backdrop-blur @page-lg:hidden"
+        // 넓은 화면에서는 오른쪽 사이드 탭(아이콘 줄 3.5rem, 펼치면 + 창 20rem)을 덮지 않게 그만큼 비운다 (body 여백과 같은 값·속도)
+        className="fixed inset-x-0 bottom-0 z-30 border-t border-foreground/10 bg-background/95 px-4 pt-3 backdrop-blur transition-[right] duration-300 ease-out lg:right-14 lg:in-data-[dock=open]:right-[23.5rem] @page-lg:hidden"
         style={{ paddingBottom: "calc(env(safe-area-inset-bottom, 0px) + 12px)" }}
       >
         <div className="mx-auto flex max-w-3xl items-center gap-3">

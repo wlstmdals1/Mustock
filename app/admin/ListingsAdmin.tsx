@@ -122,7 +122,7 @@ export function ListingsAdmin({ initialQuery = "" }: { initialQuery?: string }) 
         onRelist={(d) => run(() => removeManual(d.id), `'${d.title}' 상장 폐지를 취소했어요. 기준에 맞으면 다시 목록에 나와요.`)}
       />
 
-      <p className="text-[11px] leading-relaxed text-muted">
+      <p className="text-xs leading-relaxed text-muted">
         직접 상장한 공연은 공연 기간으로 상태가 정해지고(개막 전 = 개막 예정, 막을 내리면 4주 뒤 상장 폐지), 영화는 개봉일로 정해져요(개봉 전 = 개봉 예정,
         90일 안 = 상영 중, 그 전 = 명작). 예매·박스오피스 순위가 없어서 가치는 순위권 아래쪽에서 시작해요. 박스오피스로 이미 상장된 작품이면 그쪽 정보가 쓰여요.
       </p>

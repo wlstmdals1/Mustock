@@ -265,7 +265,7 @@ function TicketDetail({
           {msg.text}
         </p>
       )}
-      <p className="text-[11px] text-muted">
+      <p className="text-xs text-muted">
         답변은 쓴 회원의 고객센터 내역과 🔔 알림에 바로 나와요. 상장 건의는 상장 관리 탭에서 작품을 찾아 바로 상장할 수 있어요.
       </p>
     </div>

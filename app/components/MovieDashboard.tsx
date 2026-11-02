@@ -224,7 +224,7 @@ export default function MovieDashboard() {
                   <ColHead main="예매율" sub="거래대금" wide />
                   <ColHead main="누적매출" sub="시가총액" wide />
                   <th className="hidden whitespace-nowrap py-3 pl-6 text-left font-medium @3xl:table-cell">
-                    장르<span className="ml-1 text-[11px] opacity-70">산업</span>
+                    장르<span className="ml-1 text-xs opacity-70">산업</span>
                   </th>
                 </tr>
               </thead>
@@ -319,7 +319,7 @@ function ColHead({ main, sub, wide = false }: { main: string; sub?: string; wide
   return (
     <th className={`whitespace-nowrap py-3 text-right font-medium @3xl:w-32 ${wide ? "hidden @3xl:table-cell" : ""}`}>
       {main}
-      {sub && <span className="ml-1 text-[11px] opacity-70">{sub}</span>}
+      {sub && <span className="ml-1 text-xs opacity-70">{sub}</span>}
     </th>
   );
 }

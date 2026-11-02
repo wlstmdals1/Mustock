@@ -77,9 +77,17 @@ export function ListingShell({ children }: { children: React.ReactNode }) {
         <div className="mt-4 grid items-start gap-4 @page-lg:grid-cols-[minmax(0,1fr)_320px]">
           <div className="min-w-0">{children}</div>
           <div className="hidden min-w-0 [scrollbar-width:thin] @page-lg:sticky @page-lg:top-20 @page-lg:flex @page-lg:max-h-[calc(100dvh-6rem)] @page-lg:flex-col @page-lg:gap-4 @page-lg:overflow-y-auto">
-            <OrderPanel id={id} />
-            <HoldingsPanel id={id} />
-            <OrdersPanel id={id} />
+            {/* 창마다 제 높이 그대로 쌓고, 넘치면 이 열이 스크롤한다. 창들은 차트 화면(한 화면 배치)용으로 남은 높이를 나눠 갖게
+                되어 있어서, 감싸지 않으면 주문 창이 길 때 보유 주식·주문 내역이 납작하게 눌린다 */}
+            <div className="shrink-0">
+              <OrderPanel id={id} />
+            </div>
+            <div className="shrink-0">
+              <HoldingsPanel id={id} />
+            </div>
+            <div className="shrink-0">
+              <OrdersPanel id={id} />
+            </div>
           </div>
         </div>
       )}
@@ -99,7 +107,7 @@ function ListingHeader({ listing, live, segment }: { listing: Listing; live: Liv
   const fund = fundamentals[listing.id];
   const dday = daysToListing(listing);
   const base = `/listing/${listing.id}`;
-  const menu = [{ href: base, label: "차트·호가", active: segment === null }].concat(
+  const menu = [{ href: base, label: "차트·주문", active: segment === null }].concat(
     SECTIONS.map((s) => ({ href: `${base}/${s.key}`, label: s.label, active: segment === s.key }))
   );
   const diff = live.price - live.prevClose;

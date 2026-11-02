@@ -339,7 +339,8 @@ export function ExploreView() {
             // 표는 640px 아래로 줄이지 않는다 (열이 찌그러져 글자가 세로로 쌓이지 않게) — 더 좁으면 가로 스크롤.
             // 본문이 충분히 넓으면 머리글 용어 풀이 말풍선이 잘리지 않도록 overflow 를 풀어 둔다.
             <div className="mt-3 overflow-x-auto rounded-2xl border border-foreground/10 @page-table:overflow-visible">
-              <table className="w-full min-w-[640px] text-sm">
+              {/* 폰(본문 768px 미만): 작품 + 현재 가치(아래에 등락)만 — 다른 열까지 넣으면 표가 옆으로 밀려 가치가 화면 밖으로 나간다 */}
+              <table className="w-full text-sm @page-md:min-w-[640px]">
                 <thead className="whitespace-nowrap border-b border-foreground/10 bg-foreground/[0.02] text-muted">
                   <tr>
                     <th className="px-4 py-2.5 text-left font-medium">
@@ -348,18 +349,18 @@ export function ExploreView() {
                     <th className="px-4 py-2.5 text-right font-medium">
                       <Term k="price" align="right" />
                     </th>
-                    <th className="px-4 py-2.5 text-right font-medium">
+                    <th className="hidden px-4 py-2.5 text-right font-medium @page-md:table-cell">
                       <Term k="change" align="right" />
                     </th>
-                    <th className="px-4 py-2.5 text-right font-medium">
+                    <th className="hidden px-4 py-2.5 text-right font-medium @page-md:table-cell">
                       <Term k="volume" align="right" />
                     </th>
                     {theme.key === "ten-million" ? (
-                      <th className="px-4 py-2.5 text-left font-medium">누적 관객</th>
+                      <th className="hidden px-4 py-2.5 text-left font-medium @page-md:table-cell">누적 관객</th>
                     ) : (
-                      <th className="px-4 py-2.5 text-right font-medium">개봉·개막</th>
+                      <th className="hidden px-4 py-2.5 text-right font-medium @page-md:table-cell">개봉·개막</th>
                     )}
-                    <th className="px-4 py-2.5 text-center font-medium">등급</th>
+                    <th className="hidden px-4 py-2.5 text-center font-medium @page-md:table-cell">등급</th>
                     {/* 흐름(작은 차트)은 본문이 좁으면 빼서 표가 가로로 넘치지 않게 */}
                     <th className="hidden px-4 py-2.5 text-right font-medium @page-table:table-cell">흐름</th>
                   </tr>
@@ -405,6 +406,8 @@ function Row({
   const i = l.info;
   const reason = matchReason(l, q);
   const meta = [
+    // 폰에서는 누적 관객 열이 빠지므로 천만 관객 테마에서는 설명 줄 맨 앞에
+    audienceMode && i.audience ? `누적 ${people(i.audience)}` : undefined,
     statusLabel(l),
     i.origin ? `${i.origin} ${l.category}` : l.category,
     i.genres.slice(0, 2).join("·"),
@@ -416,11 +419,12 @@ function Row({
       onClick={onOpen}
       className="cursor-pointer whitespace-nowrap border-b border-foreground/5 transition-colors last:border-0 hover:bg-accent/[0.05]"
     >
-      <td className="px-4 py-3">
+      {/* 폰: max-w-0 + w-full 로 남는 폭만 쓰고 제목은 말줄임 (홈 순위표와 같은 방식) */}
+      <td className="w-full max-w-0 px-4 py-3 @page-md:w-auto @page-md:max-w-none">
         <div className="flex items-center gap-3">
           <PosterThumb l={l} />
           {/* 작품 칸 폭을 묶어 두어 긴 제목·설명이 표를 밀어내지 않게 (넘치면 말줄임) */}
-          <div className="min-w-0 max-w-[15rem]">
+          <div className="min-w-0 @page-md:max-w-[15rem]">
             <Link
               href={`/listing/${l.id}`}
               onClick={(e) => e.stopPropagation()}
@@ -434,28 +438,33 @@ function Row({
           </div>
         </div>
       </td>
-      <td className="px-4 py-3 text-right font-medium tabular-nums">{won(live.price)}</td>
-      <td className="px-4 py-3 text-right">
+      <td className="px-4 py-3 text-right font-medium tabular-nums">
+        {won(live.price)}
+        <div className="text-xs @page-md:hidden">
+          <ChangeBadge current={live.price} base={live.prevClose} />
+        </div>
+      </td>
+      <td className="hidden px-4 py-3 text-right @page-md:table-cell">
         <ChangeBadge current={live.price} base={live.prevClose} />
       </td>
-      <td className="px-4 py-3 text-right tabular-nums text-muted">{compactWon(live.volume)}</td>
+      <td className="hidden px-4 py-3 text-right tabular-nums text-muted @page-md:table-cell">{compactWon(live.volume)}</td>
       {audienceMode ? (
-        <td className="px-4 py-3">
+        <td className="hidden px-4 py-3 @page-md:table-cell">
           <AudienceBar audience={i.audience ?? 0} />
         </td>
       ) : (
         <td
-          className={`px-4 py-3 text-right tabular-nums ${
+          className={`hidden px-4 py-3 text-right tabular-nums @page-md:table-cell ${
             (i.openDay ?? 0) > 0 ? "font-semibold text-amber-600" : "text-muted"
           }`}
         >
           {openLabel(l)}
         </td>
       )}
-      <td className="px-4 py-3 text-center">
+      <td className="hidden px-4 py-3 text-center @page-md:table-cell">
         {i.rating ? (
           <span
-            className="inline-flex h-6 min-w-6 items-center justify-center rounded-full px-1.5 text-[11px] font-bold text-white"
+            className="inline-flex h-6 min-w-6 items-center justify-center rounded-full px-1.5 text-xs font-bold text-white"
             style={{ backgroundColor: RATING_COLOR[i.rating] }}
             title={RATING_LABEL[i.rating]}
           >

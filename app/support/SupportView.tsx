@@ -343,7 +343,7 @@ function MyTicket({ t }: { t: Ticket }) {
     <li>
       <details className="group rounded-2xl border border-foreground/10">
         <summary className="flex cursor-pointer list-none items-center gap-2 px-4 py-3 [&::-webkit-details-marker]:hidden">
-          <span className={`shrink-0 rounded px-1.5 py-0.5 text-[11px] font-semibold ${STATUS_CLASS[t.status]}`}>
+          <span className={`shrink-0 rounded px-1.5 py-0.5 text-xs font-semibold ${STATUS_CLASS[t.status]}`}>
             {STATUS_LABEL[t.status]}
           </span>
           <span className="shrink-0 text-xs text-muted">{KIND_LABEL[t.kind]}</span>

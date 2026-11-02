@@ -157,7 +157,7 @@ export function IpoPanel({ id, controls }: { id: string; controls?: ReactNode })
         </button>
         {msg && <p className={`text-sm ${msg.ok ? "text-green-600" : "text-danger"}`}>{msg.text}</p>}
 
-        <p className="text-[11px] leading-relaxed text-muted">
+        <p className="text-xs leading-relaxed text-muted">
           {verb} 전날까지 청약할 수 있고, 청약금은 그동안 묶여 있어요. 상장일에 청약이 공모 물량보다 많으면 청약한 수량에 비례해 나눠
           배정하고(최소 1주), 배정받지 못한 청약금은 돌려받아요. 상장 뒤 가치는 흥행에 따라 공모가보다 오를 수도, 내릴 수도 있어요.
         </p>

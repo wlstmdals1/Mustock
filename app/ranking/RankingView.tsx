@@ -108,7 +108,7 @@ export function RankingView() {
                 </span>
                 <span className="min-w-0 flex-1 truncate font-medium">
                   {e.name}
-                  {me && <span className="ml-1.5 rounded bg-amber-500/15 px-1.5 py-0.5 text-[11px] font-semibold text-amber-600">나</span>}
+                  {me && <span className="ml-1.5 rounded bg-amber-500/15 px-1.5 py-0.5 text-xs font-semibold text-amber-600">나</span>}
                   {e.badges.length > 0 && (
                     <span
                       className="ml-1.5 text-sm"
@@ -119,7 +119,7 @@ export function RankingView() {
                         .slice(-4)
                         .map((b) => badgeOf(b)?.icon)
                         .join("")}
-                      {e.badges.length > 4 && <span className="ml-0.5 text-[11px] text-muted">+{e.badges.length - 4}</span>}
+                      {e.badges.length > 4 && <span className="ml-0.5 text-xs text-muted">+{e.badges.length - 4}</span>}
                     </span>
                   )}
                 </span>
@@ -133,7 +133,7 @@ export function RankingView() {
         </ol>
       )}
 
-      <p className="mt-4 text-[11px] leading-relaxed text-muted">
+      <p className="mt-4 text-xs leading-relaxed text-muted">
         주간·월간 수익률은 그 기간에 처음 기록된 수익률과의 차이예요. 관리자가 더 준 투자금과 출석·흥행 예측 보상은 수익이 아니라 원금으로 봐요. 순위는 참여한 회원이
         사이트를 열어 둔 동안 10분마다, 거래할 때마다 갱신돼요.
       </p>

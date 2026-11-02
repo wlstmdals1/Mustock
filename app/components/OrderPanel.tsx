@@ -137,7 +137,7 @@ function QuickOrder({ id }: { id: string }) {
       </p>
 
       <div>
-        <div className="grid grid-cols-[1fr_auto_1fr] pb-1 text-[11px] text-muted">
+        <div className="grid grid-cols-[1fr_auto_1fr] pb-1 text-xs text-muted">
           <span className="text-down">회수</span>
           <span className="text-center">가격</span>
           <span className="text-right text-up">투자</span>
@@ -150,7 +150,7 @@ function QuickOrder({ id }: { id: string }) {
                 <LadderCell side="sell" mine={mineAt("sell", p)} onOrder={() => order("sell", p)} onCancel={() => cancelAt("sell", p)} label={`${won(p)}에 ${qty}주 회수`} />
                 <span className={`min-w-[92px] text-center tabular-nums ${tone(p)}`}>
                   <span className="font-semibold">{groupDigits(p)}</span>
-                  <span className="ml-1 text-[11px]">
+                  <span className="ml-1 text-xs">
                     {rateOf(p) > 0 ? "+" : ""}
                     {rateOf(p).toFixed(2)}%
                   </span>
@@ -240,7 +240,7 @@ function LadderCell({
         </button>
       ) : (
         <span
-          className={`pointer-events-none relative mx-2 text-[11px] font-semibold opacity-0 group-hover:opacity-100 ${buy ? "text-up" : "text-down"}`}
+          className={`pointer-events-none relative mx-2 text-xs font-semibold opacity-0 group-hover:opacity-100 ${buy ? "text-up" : "text-down"}`}
         >
           {buy ? "투자" : "회수"}
         </span>
@@ -381,7 +381,7 @@ function ConditionOrder({ id }: { id: string }) {
             +
           </button>
         </div>
-        <div className="mt-1.5 grid grid-cols-4 gap-1 text-[11px]">
+        <div className="mt-1.5 grid grid-cols-4 gap-1 text-xs">
           {PRESETS[side].map((p) => (
             <button
               key={p.pct}
@@ -455,7 +455,7 @@ function ConditionOrder({ id }: { id: string }) {
         </p>
       )}
 
-      <p className="text-[11px] text-muted">
+      <p className="text-xs text-muted">
         조건 주문은 돈·지분을 미리 묶어 두지 않아요. 조건에 닿은 순간 투자 가능 금액이나 지분이 모자라면 주문은 취소돼요.
         {myStops.length > 0 && ` 걸어 둔 조건 주문 ${myStops.length}건은 아래 ‘주문 내역 › 조건주문’에서 볼 수 있어요.`}
       </p>

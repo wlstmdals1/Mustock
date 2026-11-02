@@ -6,6 +6,7 @@ import { useMarket, type Live } from "@/app/lib/market";
 import { groupDigits } from "@/app/lib/format";
 import { useMoney } from "@/app/lib/currency";
 import { dateText, dayRows, tickRows, timeText } from "@/app/lib/quotes";
+import { Term } from "@/app/components/Term";
 
 type Mode = "tick" | "day";
 
@@ -83,10 +84,16 @@ function TickTable({ live }: { live: Live }) {
           <thead className="sticky top-0 bg-background text-muted">
             <tr className="border-b border-foreground/10">
               <th className="px-2 py-2 text-left font-medium">시간</th>
-              <th className="px-2 py-2 text-right font-medium">체결가</th>
-              <th className="px-2 py-2 text-right font-medium">전일비</th>
+              <th className="px-2 py-2 text-right font-medium">
+                <Term k="tradePrice" align="right" />
+              </th>
+              <th className="px-2 py-2 text-right font-medium">
+                <Term k="prevDiff" align="right" />
+              </th>
               <th className="px-2 py-2 text-right font-medium">등락률</th>
-              <th className="px-2 py-2 text-right font-medium">체결량</th>
+              <th className="px-2 py-2 text-right font-medium">
+                <Term k="tradeQty" align="right" />
+              </th>
               <th className="px-2 py-2 text-right font-medium">거래량</th>
             </tr>
           </thead>
@@ -113,8 +120,8 @@ function TickTable({ live }: { live: Live }) {
           </tbody>
         </table>
       </div>
-      <p className="mt-2 text-[11px] text-muted @page-xl:hidden">
-        4초마다 체결이 생기는 모의 시세예요. 전일비·등락률은 어제 마감 가치 기준이고, 체결량 색은 직전 체결보다 오르면 빨강·내리면 파랑이에요.
+      <p className="mt-2 text-xs text-muted @page-xl:hidden">
+        4초마다 거래가 생기는 모의 시세예요. 어제보다·등락률은 어제 마감 가치 기준이고, 거래 수량 색은 직전 거래보다 오르면 빨강·내리면 파랑이에요.
         거래량은 그 시각까지의 오늘 누적이에요.
       </p>
     </>
@@ -142,8 +149,10 @@ function DayTable({ listing, live }: { listing: Listing; live: Live }) {
           <thead className="sticky top-0 bg-background text-muted">
             <tr className="border-b border-foreground/10">
               <th className="whitespace-nowrap px-2 py-2 text-left font-medium">날짜</th>
-              <th className="px-2 py-2 text-right font-medium">종가</th>
-              <th className="px-2 py-2 text-right font-medium">전일비</th>
+              <th className="px-2 py-2 text-right font-medium">마감</th>
+              <th className="px-2 py-2 text-right font-medium">
+                <Term k="prevDiff" align="right" />
+              </th>
               <th className="px-2 py-2 text-right font-medium">등락률</th>
               {wide && (
                 <>
@@ -188,7 +197,7 @@ function DayTable({ listing, live }: { listing: Listing; live: Live }) {
           </button>
         )}
       </div>
-      <p className="mt-2 text-[11px] text-muted @page-xl:hidden">
+      <p className="mt-2 text-xs text-muted @page-xl:hidden">
         오늘 행은 실시간 값이에요. 과거 시세는 거래를 시작한 날부터의 모의 데이터예요.
       </p>
     </>

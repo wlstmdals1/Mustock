@@ -245,7 +245,7 @@ function HistoryRow({ o, title, today, onCancel }: { o: Order; title?: string; t
   return (
     <li className="flex items-center gap-2 py-2 text-sm">
       <span
-        className={`shrink-0 rounded px-1.5 py-0.5 text-[11px] font-bold ${buy ? "bg-red-600/10 text-up" : "bg-blue-600/10 text-down"}`}
+        className={`shrink-0 rounded px-1.5 py-0.5 text-xs font-bold ${buy ? "bg-red-600/10 text-up" : "bg-blue-600/10 text-down"}`}
       >
         {buy ? "투자" : "회수"}
       </span>
@@ -254,7 +254,7 @@ function HistoryRow({ o, title, today, onCancel }: { o: Order; title?: string; t
         <span className="tabular-nums">
           {groupDigits(o.qty)}주 · {m.amount(price)}
         </span>
-        <span className="block text-[11px] text-muted">
+        <span className="block text-xs text-muted">
           {kind} · {isToday ? timeText(at) : dateText(at)}
         </span>
       </span>

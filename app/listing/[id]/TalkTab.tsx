@@ -157,7 +157,7 @@ export function TalkTab({ listing }: { listing: Listing }) {
               {busy ? "등록 중" : "등록"}
             </button>
           </div>
-          <p className="mt-1.5 text-[11px] text-muted">
+          <p className="mt-1.5 text-xs text-muted">
             {myQty > 0 ? `내 글에 ‘보유 ${myQty}주’ 뱃지가 붙어요.` : "보유하지 않은 작품이라 ‘미보유’로 표시돼요."}{" "}
             투자 권유·비방 글은 삼가 주세요.
           </p>
@@ -258,7 +258,7 @@ export function TalkTab({ listing }: { listing: Listing }) {
           );
         })}
       </ul>
-      <p className="text-[11px] text-muted">
+      <p className="text-xs text-muted">
         회원 글은 모든 투자자에게 보여요. 이름 옆에 ‘나’ 표시가 없는 글 중 일부는 분위기를 위한 모의 글이에요.
       </p>
     </div>

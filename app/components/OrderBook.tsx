@@ -102,12 +102,12 @@ export function OrderBook({ listing, controls }: { listing: Listing; controls?: 
     return (
       <section className="group/panel flex flex-col rounded-2xl border border-foreground/10 text-center text-sm text-muted @page-xl:h-full">
         <div className="flex items-center gap-1 border-b border-foreground/10 px-5 py-2.5">
-          <span className="text-[15px] font-semibold text-foreground">호가</span>
+          <span className="text-[15px] font-semibold text-foreground">대기 주문</span>
           {controls}
         </div>
         <div className="flex flex-1 flex-col items-center justify-center px-5 py-10">
-        <span className="font-semibold text-foreground">상장 전이라 호가가 없어요</span>
-        <span className="mt-1">개봉일(D-{dday})에 거래가 시작되면 호가와 체결이 보여요.</span>
+        <span className="font-semibold text-foreground">상장 전이라 대기 주문이 없어요</span>
+        <span className="mt-1">개봉일(D-{dday})에 거래가 시작되면 대기 주문과 거래 내역이 보여요.</span>
         </div>
       </section>
     );
@@ -136,7 +136,7 @@ export function OrderBook({ listing, controls }: { listing: Listing; controls?: 
             aria-pressed={tab === t}
             className={`relative shrink-0 whitespace-nowrap px-3 py-3 text-[15px] font-semibold ${tab === t ? "" : "text-muted hover:text-foreground"}`}
           >
-            {t === "book" ? "호가" : "체결"}
+            {t === "book" ? "대기 주문" : "거래 내역"}
             {tab === t && <span className="absolute inset-x-2 -bottom-px h-0.5 rounded-full bg-foreground" />}
           </button>
         ))}
@@ -151,12 +151,16 @@ export function OrderBook({ listing, controls }: { listing: Listing; controls?: 
 
       {tab === "book" ? (
         <>
-          <div className="grid grid-cols-[1fr_auto_1fr] px-2 pt-2 text-[11px] text-muted">
-            <span className="pl-1">매도 잔량</span>
+          <div className="grid grid-cols-[1fr_auto_1fr] px-2 pt-2 text-xs text-muted">
+            <span className="pl-1">
+              <Term k="askQty" align="left" />
+            </span>
             <span className="text-center">가격</span>
-            <span className="pr-1 text-right">매수 잔량</span>
+            <span className="pr-1 text-right">
+              <Term k="bidQty" align="right" />
+            </span>
           </div>
-          <ul ref={scrollRef} className="relative max-h-[392px] overflow-y-auto px-2 py-1 text-sm [scrollbar-width:thin] @page-xl:max-h-none @page-xl:min-h-0 @page-xl:flex-1" aria-label="호가">
+          <ul ref={scrollRef} className="relative max-h-[392px] overflow-y-auto px-2 py-1 text-sm [scrollbar-width:thin] @page-xl:max-h-none @page-xl:min-h-0 @page-xl:flex-1" aria-label="대기 주문">
             {asks.map((a) => (
               <BookRow key={`a${a.price}`} level={a} side="ask" maxQty={maxQty} rate={rateOf(a.price)} tone={tone(a.price)} current={false} onPick={() => pickPrice({ id: listing.id, price: a.price })} />
             ))}
@@ -175,11 +179,11 @@ export function OrderBook({ listing, controls }: { listing: Listing; controls?: 
           </ul>
           <div className="grid grid-cols-[1fr_auto_1fr] items-center border-t border-foreground/10 px-3 py-2 text-xs tabular-nums">
             <span className="text-down">{groupDigits(totalAsk)}</span>
-            <span className="text-muted">총 잔량</span>
+            <span className="text-muted">총 대기</span>
             <span className="text-right text-up">{groupDigits(totalBid)}</span>
           </div>
-          <p className="px-3 pb-3 text-[11px] text-muted">
-            호가를 누르면 주문의 ‘가격 지정’에 그 가격이 들어가요. 모의 호가예요.
+          <p className="px-3 pb-3 text-xs text-muted">
+            가격을 누르면 주문의 ‘가격 지정’에 그 가격이 들어가요. 모의 대기 주문이에요.
           </p>
         </>
       ) : (
@@ -234,7 +238,7 @@ function BookRow({
         {/* 가격 */}
         <span className={`min-w-[96px] text-center tabular-nums ${tone}`}>
           <span className="font-semibold">{m.num(level.price)}</span>
-          <span className="ml-1 text-[11px]">
+          <span className="ml-1 text-xs">
             {rate > 0 ? "+" : ""}
             {rate.toFixed(2)}%
           </span>
@@ -267,10 +271,14 @@ function Trades({ live }: { live: Live }) {
   const rows = tickRows(live, now).slice(0, 20);
   return (
     <div className="px-3 pb-3 [scrollbar-width:thin] @page-xl:min-h-0 @page-xl:flex-1 @page-xl:overflow-y-auto">
-      <div className="grid grid-cols-3 py-2 text-[11px] text-muted">
+      <div className="grid grid-cols-3 py-2 text-xs text-muted">
         <span>시간</span>
-        <span className="text-right">체결가</span>
-        <span className="text-right">체결량</span>
+        <span className="text-right">
+          <Term k="tradePrice" align="right" />
+        </span>
+        <span className="text-right">
+          <Term k="tradeQty" align="right" />
+        </span>
       </div>
       <ul className="text-sm tabular-nums">
         {rows.map((r, i) => {
@@ -287,8 +295,8 @@ function Trades({ live }: { live: Live }) {
           );
         })}
       </ul>
-      <p className="mt-2 text-[11px] text-muted">
-        4초마다 체결되는 모의 시세예요. 빨강은 오른 체결, 파랑은 내린 체결이에요. 더 많은 내역은 ‘시세’ 창에서 볼 수 있어요.
+      <p className="mt-2 text-xs text-muted">
+        4초마다 거래가 생기는 모의 시세예요. 빨강은 오른 거래, 파랑은 내린 거래예요. 더 많은 내역은 ‘시세’ 창에서 볼 수 있어요.
       </p>
     </div>
   );

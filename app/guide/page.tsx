@@ -11,7 +11,7 @@ export default function GuidePage() {
       <h1 className="text-2xl font-bold tracking-tight">용어 사전</h1>
       <p className="mt-1 text-sm text-muted">
         뮤즈증권은 어려운 주식 용어 대신 익숙한 공연·영화 용어를 써요. 화면에서
-        점선 밑줄이 있는 단어에 마우스를 올리면 언제든 다시 볼 수 있어요.
+        점선 밑줄이 있는 단어를 누르거나 마우스를 올리면 언제든 다시 볼 수 있어요.
       </p>
 
       <div className="mt-6 overflow-x-auto rounded-xl border border-foreground/10">

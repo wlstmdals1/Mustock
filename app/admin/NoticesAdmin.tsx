@@ -226,7 +226,7 @@ export function NoticesAdmin() {
             ))}
           </ul>
         )}
-        <p className="border-t border-foreground/10 px-3 py-2 text-[11px] text-muted">
+        <p className="border-t border-foreground/10 px-3 py-2 text-xs text-muted">
           올린 공지는 공지사항에 나오고(1분 안), 작품을 고르면 그 작품의 뉴스·공시 탭에도 바로 나와요. &lsquo;사이트 공지&rsquo;는 공지사항에만 나와요. 새 공지가 올라오면 머리글 📣 버튼에 빨간 점이 떠요. 작품을 고른 호재·악재 공시는 올리는 즉시 그 작품 가치를 ±3% 움직이고, 효과는 사흘에 걸쳐 사라져요. 박스오피스·상장 공시는 자동으로 만들어져서 여기에 없어요.
         </p>
       </section>

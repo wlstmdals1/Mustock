@@ -476,7 +476,7 @@ export function OrderRow({ o, action }: { o: Order; action?: React.ReactNode }) 
     o.type === "limit" ? "가격 지정" : o.type === "stop" ? `조건 · ${o.when === "above" ? "이상" : "이하"}` : "바로 체결";
   return (
     <li className="flex items-center gap-2 text-sm">
-      <span className={`rounded px-1.5 py-0.5 text-[11px] font-bold ${buy ? "bg-red-600/10 text-up" : "bg-blue-600/10 text-down"}`}>
+      <span className={`rounded px-1.5 py-0.5 text-xs font-bold ${buy ? "bg-red-600/10 text-up" : "bg-blue-600/10 text-down"}`}>
         {buy ? "투자" : "회수"}
       </span>
       <span className="tabular-nums">

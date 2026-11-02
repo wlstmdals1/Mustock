@@ -331,7 +331,7 @@ function AvatarEditor({ onMessage }: { onMessage: (m: { ok: boolean; text: strin
           <Camera className="h-3.5 w-3.5" />
         </span>
         {busy && (
-          <span className="absolute inset-0 flex items-center justify-center rounded-full bg-black/50 text-[11px] font-semibold text-white">
+          <span className="absolute inset-0 flex items-center justify-center rounded-full bg-black/50 text-xs font-semibold text-white">
             저장 중
           </span>
         )}
@@ -351,7 +351,7 @@ function AvatarEditor({ onMessage }: { onMessage: (m: { ok: boolean; text: strin
           type="button"
           onClick={() => run(null)}
           disabled={busy}
-          className="text-[11px] text-muted hover:text-foreground disabled:opacity-40"
+          className="text-xs text-muted hover:text-foreground disabled:opacity-40"
         >
           기본 사진으로
         </button>

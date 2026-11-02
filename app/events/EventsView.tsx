@@ -51,7 +51,7 @@ export function EventsView() {
       <Predictions signedIn={ready && !!user} uid={user?.provider === "google" ? user.id : undefined} loginHref={loginHref} />
       <Badges />
 
-      <p className="mt-8 text-[11px] leading-relaxed text-muted">
+      <p className="mt-8 text-xs leading-relaxed text-muted">
         출석·흥행 예측 보상은 투자 가능 금액으로 바로 들어와요. 수익률·랭킹을 계산할 때는 수익이 아니라 원금으로 봐요.
       </p>
     </>
@@ -100,7 +100,7 @@ function CheckinCard({ signedIn, loginHref }: { signedIn: boolean; loginHref: st
           return (
             <li
               key={i}
-              className={`flex aspect-square flex-col items-center justify-center rounded-xl text-[11px] font-semibold ${
+              className={`flex aspect-square flex-col items-center justify-center rounded-xl text-xs font-semibold ${
                 on ? "bg-red-500 text-white" : "bg-foreground/[0.05] text-muted"
               }`}
             >
@@ -199,7 +199,7 @@ function Predictions({ signedIn, uid, loginHref }: { signedIn: boolean; uid?: st
           <ul className="mt-2 divide-y divide-foreground/5 rounded-2xl border border-foreground/10 text-sm">
             {settled.slice(0, 14).map((p) => (
               <li key={p.qid} className="flex items-center gap-3 px-4 py-2.5">
-                <span className={`shrink-0 rounded px-1.5 py-0.5 text-[11px] font-semibold ${p.result === "win" ? "bg-red-500/10 text-up" : "bg-foreground/10 text-muted"}`}>
+                <span className={`shrink-0 rounded px-1.5 py-0.5 text-xs font-semibold ${p.result === "win" ? "bg-red-500/10 text-up" : "bg-foreground/10 text-muted"}`}>
                   {p.result === "win" ? "적중" : "빗나감"}
                 </span>
                 <span className="min-w-0 flex-1 truncate">
@@ -263,11 +263,11 @@ function QuestionCard({
             {q.category === "영화" ? "🎬" : "🎭"} {what} 1위는?
           </h3>
         </div>
-        <span className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-semibold ${closed ? "bg-foreground/10 text-muted" : "bg-red-500/10 text-up"}`}>
+        <span className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-semibold ${closed ? "bg-foreground/10 text-muted" : "bg-red-500/10 text-up"}`}>
           {closed ? "결과 대기" : leftText(q.deadline - now)}
         </span>
       </div>
-      <p className="mt-1 text-[11px] text-muted">후보 순위는 {dayLabel(q.date, -2)} 기준</p>
+      <p className="mt-1 text-xs text-muted">후보 순위는 {dayLabel(q.date, -2)} 기준</p>
 
       <ul className="mt-3 flex flex-col gap-1.5" role="radiogroup" aria-label={`${dayLabel(q.date)} ${what} 1위 예측`}>
         {q.candidates.map((c) => {
@@ -298,7 +298,7 @@ function QuestionCard({
                 )}
                 <span className="relative min-w-0 flex-1">
                   <span className={`block truncate ${picked ? "font-semibold" : ""}`}>{c.title === OTHER ? "그 밖의 작품 (후보 밖에서 1위)" : c.title}</span>
-                  {total > 0 && <span className="text-[11px] text-muted">회원 {share}%</span>}
+                  {total > 0 && <span className="text-xs text-muted">회원 {share}%</span>}
                 </span>
                 <span className="relative shrink-0 text-xs font-semibold tabular-nums text-up">+{compactWon(c.reward)}</span>
                 {picked && <Check className="relative h-4 w-4 shrink-0 text-red-500" />}
@@ -366,13 +366,13 @@ function Badges() {
               <p className="mt-1 text-sm font-semibold">{b.name}</p>
               <p className="text-xs text-muted">{b.desc}</p>
               {at ? (
-                <p className="mt-2 text-[11px] font-medium text-amber-600">{new Date(at).toLocaleDateString("ko-KR", KST)} 달성</p>
+                <p className="mt-2 text-xs font-medium text-amber-600">{new Date(at).toLocaleDateString("ko-KR", KST)} 달성</p>
               ) : (
                 <div className="mt-2">
                   <div className="h-1.5 overflow-hidden rounded-full bg-foreground/10">
                     <div className="h-full rounded-full bg-amber-500" style={{ width: `${(v / b.goal) * 100}%` }} />
                   </div>
-                  <p className="mt-1 text-[11px] tabular-nums text-muted">
+                  <p className="mt-1 text-xs tabular-nums text-muted">
                     {v} / {b.goal}
                     {b.id.startsWith("return") && "%"}
                   </p>

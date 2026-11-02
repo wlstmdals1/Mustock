@@ -56,7 +56,7 @@ export function HomeStories({ tradable, lives }: { tradable: Listing[]; lives: R
             <p className="text-xs text-muted">{s.note}</p>
           </div>
           {/* 폰에서는 화면 끝까지 넘겨 보고 다음 포스터가 살짝 보인다 (더 있다는 표시) */}
-          <ul className="-mx-4 mt-3 flex snap-x gap-3 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:-mx-8 sm:px-8">
+          <ul className="-mx-4 mt-3 flex snap-x scroll-px-4 gap-3 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:-mx-8 sm:scroll-px-8 sm:px-8">
             {s.items.slice(0, MAX).map((l) => {
               const live = lives[l.id];
               return (

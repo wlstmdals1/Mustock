@@ -1,20 +1,24 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Maximize2, Minimize2 } from "lucide-react";
+import Link from "next/link";
+import { ChevronDown, ChevronRight, Maximize2, Minimize2 } from "lucide-react";
 import { useParams } from "next/navigation";
 import { useMarket } from "@/app/lib/market";
+import { useAuth } from "@/app/lib/auth-context";
 import type { Listing } from "@/app/lib/data";
 import { intervalLabel, MA_COLORS, minutesOf, SUPERTREND, type Interval } from "@/app/lib/chart";
 import { useChartPrefs } from "@/app/lib/chart-prefs";
 import { usePanelPrefs } from "@/app/lib/panel-prefs";
 import { OrderPanel } from "@/app/components/OrderPanel";
 import { HoldingsPanel, OrdersPanel } from "@/app/components/MyPanel";
-import { OrderBook } from "@/app/components/OrderBook";
+import { buyPressure, OrderBook } from "@/app/components/OrderBook";
+import { Term } from "@/app/components/Term";
 import { ValueChart } from "@/app/components/ValueChart";
 import { ChartToolbar } from "@/app/components/ChartToolbar";
 import { QuotesPanel } from "./QuotesTab";
 import { PanelControls } from "./PanelControls";
+import { IMPACT_CLASS } from "./WorkSections";
 
 // 차트·호가: 머리글·메뉴·하단 주문 바는 layout(ListingShell)이 그린다.
 // 본문이 넓으면(@page-xl, 본문 880px~) 증권사 화면처럼 한 화면에 다 들어오게: 각 창이 안에서 스크롤.
@@ -24,8 +28,12 @@ export default function ListingPage() {
   const { id } = useParams<{ id: string }>();
   const { listings } = useMarket();
   const [show] = usePanelPrefs();
+  const { user } = useAuth();
+  // 좁은 본문(폰): 시세·대기 주문은 '자세한 거래 보기'를 눌러야 펼친다 (처음 온 사람에게는 차트와 '왜 이 가치?'가 먼저)
+  const [trades, setTrades] = useState(false);
   const listing = listings.find((l) => l.id === id);
   if (!listing) return null;
+  const folded = trades ? "" : "hidden @page-lg:block"; // 접혔을 때 폰에서만 숨김 (넓은 본문은 늘 보임)
 
   // 열 구성 (토스증권처럼 열마다 비율을 맞추고, 보이는 창이 없는 열은 뺀다)
   //  A: 차트 / 시세   B: 호가 (/ 주문 내역)   C: 주문 / 보유 주식   D: 주문 내역
@@ -76,6 +84,18 @@ export default function ListingPage() {
               <ChartCard listing={listing} />
             </div>
           )}
+          <WhyCard listing={listing} />
+          {(show.quotes || show.book) && (
+            <button
+              type="button"
+              onClick={() => setTrades((v) => !v)}
+              aria-expanded={trades}
+              className="flex min-h-11 items-center justify-center gap-1 rounded-xl bg-foreground/[0.04] text-sm font-medium hover:bg-foreground/[0.07] @page-lg:hidden"
+            >
+              {trades ? "자세한 거래 접기" : "자세한 거래 보기 (시세·대기 주문)"}
+              <ChevronDown className={`h-4 w-4 transition-transform ${trades ? "rotate-180" : ""}`} />
+            </button>
+          )}
           {(show.quotes || show.orders || show.holdings) && (
             <div
               className={`grid min-w-0 items-start gap-4 @page-md:grid-cols-[repeat(auto-fit,minmax(260px,1fr))] @page-xl:min-h-0 @page-xl:flex-[1_1_0%] @page-xl:grid-cols-1 @page-xl:grid-rows-[minmax(0,1fr)] @page-xl:items-stretch @page-xl:gap-3 ${
@@ -83,16 +103,17 @@ export default function ListingPage() {
               } ${show.quotes ? "" : "@page-xl:hidden"}`}
             >
               {show.quotes && (
-                <div className="min-w-0 @page-xl:flex @page-xl:min-h-0 @page-xl:flex-col">
+                <div className={`min-w-0 @page-xl:flex @page-xl:min-h-0 @page-xl:flex-col ${folded}`}>
                   <QuotesPanel listing={listing} controls={<PanelControls panel="quotes" />} />
                 </div>
               )}
               {show.orders && (
-                <div className="min-w-0 @page-xl:hidden">
+                // 로그인 전에는 '로그인하면 볼 수 있어요'뿐인 빈 창이라 폰에서는 숨긴다
+                <div className={`min-w-0 @page-xl:hidden ${user ? "" : "hidden @page-lg:block"}`}>
                   <OrdersPanel id={id} controls={<PanelControls panel="orders" />} />
                 </div>
               )}
-              {show.holdings && (
+              {show.holdings && user && (
                 <div className="min-w-0 @page-lg:hidden">
                   <HoldingsPanel id={id} controls={<PanelControls panel="holdings" />} />
                 </div>
@@ -109,7 +130,7 @@ export default function ListingPage() {
           }`}
         >
           {show.book && (
-            <div className="min-w-0 @page-xl:min-h-0 @page-xl:flex-[1.7_1_0%]">
+            <div className={`min-w-0 @page-xl:min-h-0 @page-xl:flex-[1.7_1_0%] ${folded}`}>
               <OrderBook listing={listing} controls={<PanelControls panel="book" />} />
             </div>
           )}
@@ -142,6 +163,57 @@ export default function ListingPage() {
         </div>
       )}
     </div>
+  );
+}
+
+// 폰에서 차트 바로 아래: 가치가 왜 이렇게 움직이는지 (실제 순위·예매율 · 관객 열기 · 최근 공시·소식). 넓은 본문에서는 머리글·창들이 보여 준다
+function WhyCard({ listing }: { listing: Listing }) {
+  const { lives, fundamentals } = useMarket();
+  const live = lives[listing.id];
+  if (!live) return null;
+  const fund = fundamentals[listing.id];
+  const pressure = buyPressure(live.history);
+  const latest = [...(listing.disclosures ?? []), ...(listing.newsImpacts ?? [])].sort((a, b) => b.at - a.at)[0];
+  const booking = listing.info.booking;
+  return (
+    <section aria-labelledby="why-title" className="rounded-2xl border border-foreground/10 p-4 @page-lg:hidden">
+      <h2 id="why-title" className="font-bold">왜 이 가치?</h2>
+      <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-3 text-sm">
+        {fund && (
+          <div>
+            <dt className="text-xs text-muted">실제 순위 ({fund.source})</dt>
+            <dd className="mt-0.5 font-semibold">
+              {fund.source === "KOBIS" ? "박스오피스" : "예매"} {fund.rank}위
+            </dd>
+          </div>
+        )}
+        {booking !== undefined && (
+          <div>
+            <dt className="text-xs text-muted">예매율</dt>
+            <dd className="mt-0.5 font-semibold tabular-nums">{booking.toFixed(1)}%</dd>
+          </div>
+        )}
+        <div className="col-span-2">
+          <dt className="text-xs text-muted">
+            <Term k="pressure" align="left" />
+          </dt>
+          <dd className="mt-0.5">
+            <span className="font-semibold tabular-nums">{pressure.toFixed(0)}%</span>
+            <span className="text-muted"> · {pressure >= 100 ? "사려는 사람이 더 많아요" : "팔려는 사람이 더 많아요"}</span>
+          </dd>
+        </div>
+      </dl>
+      {latest && (
+        <Link
+          href={`/listing/${listing.id}/news`}
+          className="mt-3 flex items-start gap-2 rounded-xl bg-foreground/[0.04] p-3 text-sm hover:bg-foreground/[0.07]"
+        >
+          <span className={`shrink-0 rounded px-1.5 py-0.5 text-xs font-semibold ${IMPACT_CLASS[latest.impact]}`}>{latest.impact}</span>
+          <span className="min-w-0 flex-1">{latest.title}</span>
+          <ChevronRight className="mt-0.5 h-4 w-4 shrink-0 text-muted" aria-hidden />
+        </Link>
+      )}
+    </section>
   );
 }
 
@@ -234,10 +306,10 @@ function ChartCard({ listing }: { listing: Listing }) {
             fill
           />
         </div>
-        <p className={`mt-1 text-[11px] text-muted ${expanded ? "" : "@page-xl:hidden"}`}>
+        <p className={`mt-1 text-xs text-muted ${expanded ? "" : "@page-xl:hidden"}`}>
           {minutesOf(interval)
-            ? `봉 하나는 ${intervalLabel(interval)}, 최근 이틀치예요. 점선은 어제 마감 가치, 가로선 봉은 거래가 없던 구간이에요.`
-            : `봉 하나는 ${intervalLabel(interval)}이에요. 마지막 봉은 오늘 실시간 값을 반영해요. 차트 모양과 지표는 다른 작품에서도 그대로 유지돼요.`}
+            ? `한 칸이 ${intervalLabel(interval)}이고, 최근 이틀치예요. 점선은 어제 마감 가치, 가로선만 있는 칸은 거래가 없던 구간이에요.`
+            : `한 칸이 ${intervalLabel(interval)}이에요. 마지막 칸은 오늘 실시간 값을 반영해요. 차트 모양과 지표는 다른 작품에서도 그대로 유지돼요.`}
           <br />
           {/* 터치 화면에는 마우스 휠이 없다 */}
           <span className="[@media(pointer:coarse)]:hidden">

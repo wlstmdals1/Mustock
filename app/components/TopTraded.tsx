@@ -65,7 +65,7 @@ export function TopTraded({ limit = 10 }: { limit?: number }) {
                 className="flex items-center gap-3 rounded-xl px-2 py-2 transition-colors hover:bg-accent/[0.05]"
               >
                 <span className="w-5 text-center font-bold tabular-nums">{i + 1}</span>
-                <span className="w-8 text-center text-[11px] font-medium tabular-nums">
+                <span className="w-8 text-center text-xs font-medium tabular-nums">
                   <RankMove before={before} now={i + 1} />
                 </span>
                 <span className="min-w-0 flex-1">

@@ -264,7 +264,7 @@ function HeaderSearch({ wide = false, onDone }: { wide?: boolean; onDone?: () =>
             })
           )}
           {results.length > 0 && (
-            <li className="border-t border-foreground/10 px-4 pb-1 pt-2 text-[11px] text-muted">
+            <li className="border-t border-foreground/10 px-4 pb-1 pt-2 text-xs text-muted">
               Enter 를 누르면 전체 결과를 필터와 함께 볼 수 있어요
             </li>
           )}

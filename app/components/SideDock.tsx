@@ -116,7 +116,7 @@ export function SideDock() {
               onClick={() => setDock(on ? { ...dock, open: false } : { open: true, tab: t.key })}
               aria-pressed={on}
               aria-controls="side-dock-panel"
-              className={`flex w-12 flex-col items-center gap-1 rounded-xl py-2 text-[11px] font-medium transition-colors ${
+              className={`flex w-12 flex-col items-center gap-1 rounded-xl py-2 text-xs font-medium transition-colors ${
                 on ? "bg-foreground/[0.08] text-foreground" : "text-muted hover:bg-foreground/[0.04] hover:text-foreground"
               }`}
             >
@@ -349,7 +349,7 @@ function LiveTab() {
           <StockRow key={l.id} l={l} rank={i + 1} showVolume={sort === "volume"} />
         ))}
       </ol>
-      <p className="mt-2 px-1 text-[11px] text-muted">모의 시세가 4초마다 바뀌어 순위도 실시간으로 바뀌어요.</p>
+      <p className="mt-2 px-1 text-xs text-muted">모의 시세가 4초마다 바뀌어 순위도 실시간으로 바뀌어요.</p>
     </div>
   );
 }
