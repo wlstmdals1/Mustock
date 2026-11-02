@@ -257,6 +257,12 @@ body {
 }
 
 /* 이 브라우저에서 로그인한 회원에게는 홈 소개를 숨긴다 (data-member 는 첫 페인트 전에 붙는다 — auth-context 의 memberHintScript) */
-html[data-member] .home-intro {
+html[data-member] .home-intro,
+html[data-intro-seen] .home-intro {
+  display: none;
+}
+
+/* 처음 온 사람은 소개에서 '시작하기'나 '먼저 둘러보기'를 고르기 전까지 메인을 숨긴다 (그동안 작품 목록은 뒤에서 받는다) */
+html:not([data-member]):not([data-intro-seen]) .home-main {
   display: none;
 }

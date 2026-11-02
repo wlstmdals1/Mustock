@@ -21,10 +21,13 @@ export default function Home() {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(websiteJsonLd).replace(/</g, "\\u003c") }}
       />
-      <HomeStage>
-        <HomeIntro />
-        <MovieDashboard />
-      </HomeStage>
+      {/* 처음 온 사람: 화면 전체 소개 → 고르면 메인(막이 열림). 회원·이미 고른 사람: 바로 메인 (globals.css 의 data-member·data-intro-seen) */}
+      <HomeIntro />
+      <div className="home-main">
+        <HomeStage>
+          <MovieDashboard />
+        </HomeStage>
+      </div>
     </main>
   );
 }

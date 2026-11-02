@@ -2,6 +2,7 @@
 
 import { useEffect, useState, type ReactNode } from "react";
 import { useMarket } from "@/app/lib/market";
+import { CURTAIN_EVENT, CURTAIN_FLAG } from "@/app/lib/member-hint";
 
 const SLOW_MS = 8000;
 
@@ -11,7 +12,24 @@ const SLOW_MS = 8000;
 export function HomeStage({ children }: { children: ReactNode }) {
   const { listingsLoaded, listingsFailed, reloadListings } = useMarket();
   const ready = listingsLoaded && !listingsFailed;
-  const [gone, setGone] = useState(ready);
+  // 소개에서 고르고 왔으면(로그인을 거쳐 와서 이미 받은 뒤여도) 막이 열리는 장면을 한 번 보여 준다
+  const [gone, setGone] = useState(() => {
+    let flagged = false;
+    try {
+      flagged = sessionStorage.getItem(CURTAIN_FLAG) === "1";
+    } catch {}
+    return ready && !flagged;
+  });
+
+  useEffect(() => {
+    try {
+      sessionStorage.removeItem(CURTAIN_FLAG);
+    } catch {}
+    // 같은 화면의 소개에서 '먼저 둘러보기'를 누르면 (숨어 있는 동안 막을 이미 치웠어도) 다시 연다
+    const replay = () => setGone(false);
+    window.addEventListener(CURTAIN_EVENT, replay);
+    return () => window.removeEventListener(CURTAIN_EVENT, replay);
+  }, []);
   const [slow, setSlow] = useState(false);
   const [retrying, setRetrying] = useState(false);
 
