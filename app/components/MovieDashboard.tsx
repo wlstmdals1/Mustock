@@ -198,7 +198,7 @@ export default function MovieDashboard() {
               <thead>
                 <tr className="border-b border-foreground/10 text-xs text-muted">
                   <th className="w-9 py-3 text-left font-medium @3xl:w-10" />
-                  <th className="w-8 py-3 text-left font-medium @3xl:w-12">
+                  <th className="w-8 py-3 pr-3 text-right font-medium @3xl:w-12">
                     {/* 폰에서는 칸이 좁아 "순위작품명"으로 붙어 보인다 */}
                     <span className="hidden @3xl:inline">순위</span>
                   </th>
@@ -240,7 +240,8 @@ export default function MovieDashboard() {
                           />
                         </button>
                       </td>
-                      <td className="py-3 font-semibold tabular-nums text-muted">{i + 1}</td>
+                      {/* 오른쪽 정렬 + 고정 간격: 두 자리 순위(10)도 한 자리와 같은 거리에서 포스터가 시작한다 */}
+                      <td className="whitespace-nowrap py-3 pr-3 text-right font-semibold tabular-nums text-muted">{i + 1}</td>
                       {/* 폰: max-w-0 + w-full 로 남는 폭만 쓰고 작품명은 말줄임 */}
                       <td className="w-full max-w-0 py-3 @3xl:w-auto @3xl:max-w-none">
                         {/* 행 어디를 눌러도 작품 상세(주문) 화면으로 */}
