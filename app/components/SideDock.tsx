@@ -349,7 +349,7 @@ function LiveTab() {
           <StockRow key={l.id} l={l} rank={i + 1} showVolume={sort === "volume"} />
         ))}
       </ol>
-      <p className="mt-2 px-1 text-xs text-muted">모의 시세가 4초마다 바뀌어 순위도 실시간으로 바뀌어요.</p>
+      <p className="mt-2 px-1 text-xs text-muted">모의 가치가 4초마다 바뀌어 순위도 실시간으로 바뀌어요.</p>
     </div>
   );
 }

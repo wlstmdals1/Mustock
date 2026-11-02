@@ -41,16 +41,16 @@ export function FillToast() {
         <div className="flex items-start gap-3">
           <PartyPopper className="mt-0.5 h-5 w-5 shrink-0 text-up" />
           <div className="min-w-0 flex-1 text-sm">
-            <p className="font-semibold">공모주가 배정됐어요</p>
+            <p className="font-semibold">사전 예매한 지분이 배정됐어요</p>
             {lastAllotted.map((s) => (
               <p key={s.listingId} className="mt-0.5 text-muted">
                 <Link href={`/listing/${s.listingId}`} className="font-medium text-foreground hover:underline">
                   {s.title}
                 </Link>{" "}
-                {s.allotted}주 (청약 {s.qty}주 · 경쟁률 {rateText((s.rate ?? 0) * IPO_OFFER)})
+                {s.allotted}주 (예매 {s.qty}주 · 경쟁률 {rateText((s.rate ?? 0) * IPO_OFFER)})
               </p>
             ))}
-            <p className="mt-1 text-xs text-muted">배정받지 못한 청약금은 돌려받았어요.</p>
+            <p className="mt-1 text-xs text-muted">배정받지 못한 예매금은 돌려받았어요.</p>
           </div>
           <button type="button" onClick={() => setDismissed(allottedKey)} className="text-xs text-muted hover:text-foreground">
             닫기
@@ -72,7 +72,7 @@ export function FillToast() {
         <div className="flex items-start gap-3">
           <BellRing className="mt-0.5 h-5 w-5 shrink-0 text-amber-500" />
           <div className="min-w-0 flex-1 text-sm">
-            <p className="font-semibold">목표가에 닿았어요</p>
+            <p className="font-semibold">알림 가격에 닿았어요</p>
             {lastFired.map((a) => (
               <p key={a.id} className="mt-0.5 text-muted">
                 <Link href={`/listing/${a.listingId}`} className="font-medium text-foreground hover:underline">
@@ -103,7 +103,7 @@ export function FillToast() {
         <div className="flex items-start gap-3">
           <Coins className="mt-0.5 h-5 w-5 shrink-0 text-amber-500" />
           <div className="min-w-0 flex-1 text-sm">
-            <p className="font-semibold">흥행 배당금 {won(sum)}이 들어왔어요</p>
+            <p className="font-semibold">흥행 보너스 {won(sum)}이 들어왔어요</p>
             {lastDividends.map((d) => (
               <p key={d.key} className="mt-0.5 text-muted">
                 <Link href={`/listing/${d.listingId}`} className="font-medium text-foreground hover:underline">

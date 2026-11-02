@@ -331,7 +331,7 @@ export function subscribe(
   now = Date.now()
 ): { ok: true; ledger: Ledger } | { ok: false; error: string } {
   if (!Number.isInteger(s.qty) || s.qty < 1) return { ok: false, error: "수량은 1주 이상의 정수여야 해요." };
-  if (s.qty > IPO_MAX_QTY) return { ok: false, error: `한 사람이 ${IPO_MAX_QTY.toLocaleString("ko-KR")}주까지 청약할 수 있어요.` };
+  if (s.qty > IPO_MAX_QTY) return { ok: false, error: `한 사람이 ${IPO_MAX_QTY.toLocaleString("ko-KR")}주까지 예매할 수 있어요.` };
   const prev = (l.subs ?? []).find((x) => x.listingId === s.listingId && x.status === "open");
   const cash = l.cash + (prev ? prev.price * prev.qty : 0);
   if (s.price * s.qty > cash) return { ok: false, error: "투자 가능 금액이 부족해요." };
@@ -397,7 +397,7 @@ export function addAlert(
   if (!Number.isInteger(a.price) || a.price < 1) return { ok: false, error: "알림 가격을 입력해 주세요." };
   if (a.price === current) return { ok: false, error: "지금 가치와 다른 가격으로 정해 주세요." };
   if ((l.alerts ?? []).filter((x) => !x.triggeredAt).length >= MAX_ALERTS)
-    return { ok: false, error: `목표가 알림은 ${MAX_ALERTS}개까지 걸 수 있어요.` };
+    return { ok: false, error: `가격 알림은 ${MAX_ALERTS}개까지 걸 수 있어요.` };
   const alert: PriceAlert = { id: newId(now), ...a, when: a.price > current ? "above" : "below", createdAt: now };
   return { ok: true, ledger: { ...l, alerts: trimAlerts([alert, ...(l.alerts ?? [])]) } };
 }

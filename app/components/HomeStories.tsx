@@ -20,7 +20,7 @@ interface Story {
   note: string;
   items: Listing[];
   meta: (l: Listing) => string;
-  ipo?: boolean; // 아직 거래 전: 등락률 대신 공모가
+  ipo?: boolean; // 아직 거래 전: 흥행 등락 대신 예매가
 }
 
 function stories(tradable: Listing[]): Story[] {
@@ -36,7 +36,7 @@ function stories(tradable: Listing[]): Story[] {
   const all: Story[] = [
     { id: "opened", title: "막 오른 작품", note: "개봉·개막 7일 이내", items: opened, meta: openLabel },
     { id: "closing", title: "곧 막 내리는 작품", note: "상장 폐지 7일 이내 · 마지막 거래 기회", items: closing, meta: (l) => `상장 폐지 D-${l.delistIn}` },
-    { id: "upcoming", title: "상장 예정", note: "개봉·개막일에 상장 · 지금은 공모주 청약", items: upcoming, meta: (l) => `상장 D-${daysToListing(l)}`, ipo: true },
+    { id: "upcoming", title: "개봉·개막 예정", note: "개봉·개막일부터 거래 · 지금은 사전 예매", items: upcoming, meta: (l) => `${l.category === "영화" ? "개봉" : "개막"} D-${daysToListing(l)}`, ipo: true },
   ];
   return all.filter((s) => s.items.length > 0);
 }
@@ -68,7 +68,7 @@ export function HomeStories({ tradable, lives }: { tradable: Listing[]; lives: R
                     <span className="text-xs tabular-nums">
                       <span className="font-medium">{won(live.price)}</span>{" "}
                       {s.ipo ? (
-                        <span className="text-muted">공모가</span>
+                        <span className="text-muted">예매가</span>
                       ) : (
                         <span className={signClass(changeRate(live))}>{pct(changeRate(live))}</span>
                       )}

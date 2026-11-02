@@ -14,9 +14,9 @@ import { LIMIT_BAND, priceStep, roundToStep, type Side, type Trigger } from "@/a
 type Tab = "normal" | "quick" | "cond";
 
 const TABS: { key: Tab; label: string }[] = [
-  { key: "normal", label: "일반주문" },
-  { key: "quick", label: "빠른주문" },
-  { key: "cond", label: "조건주문" },
+  { key: "normal", label: "기본 주문" },
+  { key: "quick", label: "빠른 주문" },
+  { key: "cond", label: "예약 주문" },
 ];
 
 type Msg = { ok: boolean; text: string } | null;
@@ -142,7 +142,7 @@ function QuickOrder({ id }: { id: string }) {
           <span className="text-center">가격</span>
           <span className="text-right text-up">투자</span>
         </div>
-        <ul className="text-sm" aria-label="빠른주문 가격">
+        <ul className="text-sm" aria-label="빠른 주문 가격">
           {levels.map((p) => (
             <li key={p}>
               {p === bestBid && <CurrentRow price={price} rate={rateOf(price)} tone={tone(price)} />}
@@ -174,7 +174,7 @@ function QuickOrder({ id }: { id: string }) {
           <Row label="회수 가능">{groupDigits(sellable(id))}주</Row>
         </dl>
       ) : (
-        <p className="border-t border-foreground/10 pt-3 text-center text-sm text-muted">로그인하면 빠른주문을 쓸 수 있어요.</p>
+        <p className="border-t border-foreground/10 pt-3 text-center text-sm text-muted">로그인하면 빠른 주문을 쓸 수 있어요.</p>
       )}
       {open.length > 0 && (
         <button
@@ -331,7 +331,7 @@ function ConditionOrder({ id }: { id: string }) {
       setMsg({ ok: false, text: r.error ?? "주문하지 못했어요. 잠시 후 다시 시도해 주세요." });
       return;
     }
-    setMsg({ ok: true, text: `조건 주문 접수 · ${won(trigger)} ${when === "above" ? "이상이" : "이하가"} 되면 ${st.verb}돼요` });
+    setMsg({ ok: true, text: `예약 주문 접수 · ${won(trigger)} ${when === "above" ? "이상이" : "이하가"} 되면 ${st.verb}돼요` });
     setQty(1);
   }
 
@@ -446,7 +446,7 @@ function ConditionOrder({ id }: { id: string }) {
         disabled={Boolean(user) && Boolean(problem)}
         className={`rounded-xl py-3.5 font-bold text-white transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40 ${st.bg}`}
       >
-        {user ? `조건 ${st.verb} 주문하기` : "로그인하고 조건주문 하기"}
+        {user ? `예약 ${st.verb} 주문하기` : "로그인하고 예약 주문하기"}
       </button>
 
       {msg && (
@@ -456,8 +456,8 @@ function ConditionOrder({ id }: { id: string }) {
       )}
 
       <p className="text-xs text-muted">
-        조건 주문은 돈·지분을 미리 묶어 두지 않아요. 조건에 닿은 순간 투자 가능 금액이나 지분이 모자라면 주문은 취소돼요.
-        {myStops.length > 0 && ` 걸어 둔 조건 주문 ${myStops.length}건은 아래 ‘주문 내역 › 조건주문’에서 볼 수 있어요.`}
+        예약 주문은 돈·지분을 미리 묶어 두지 않아요. 조건에 닿은 순간 투자 가능 금액이나 지분이 모자라면 주문은 취소돼요.
+        {myStops.length > 0 && ` 걸어 둔 예약 주문 ${myStops.length}건은 아래 ‘주문 내역 › 예약 주문’에서 볼 수 있어요.`}
       </p>
     </div>
   );

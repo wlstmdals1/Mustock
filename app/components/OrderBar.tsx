@@ -66,7 +66,7 @@ export function OrderBar({ id }: { id: string }) {
               onClick={() => setIpoOpen(true)}
               className="ml-auto whitespace-nowrap rounded-xl bg-red-600 px-5 py-3 font-bold text-white hover:opacity-90"
             >
-              공모주 청약 · D-{dday}
+              사전 예매 · D-{dday}
             </button>
           ) : (
             <>
@@ -90,7 +90,7 @@ export function OrderBar({ id }: { id: string }) {
       </div>
 
       {ipoOpen && (
-        <Sheet label="공모주 청약" onClose={() => setIpoOpen(false)}>
+        <Sheet label="사전 예매" onClose={() => setIpoOpen(false)}>
           <IpoPanel id={id} />
         </Sheet>
       )}

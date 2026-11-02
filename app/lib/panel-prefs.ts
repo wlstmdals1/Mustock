@@ -7,10 +7,10 @@ import { useCallback, useSyncExternalStore } from "react";
 
 export const PANELS = [
   { key: "chart", label: "차트" },
-  { key: "quotes", label: "시세" },
-  { key: "book", label: "호가" },
+  { key: "quotes", label: "거래 기록" },
+  { key: "book", label: "대기 주문" },
   { key: "order", label: "주문" },
-  { key: "holdings", label: "보유 주식" },
+  { key: "holdings", label: "투자한 작품" },
   { key: "orders", label: "주문 내역" },
 ] as const;
 

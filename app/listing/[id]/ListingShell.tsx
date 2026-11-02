@@ -175,7 +175,7 @@ function ListingHeader({ listing, live, segment }: { listing: Listing; live: Liv
               <RunChips listing={listing} />
               {fund && (
                 <span
-                  title={`${fund.source} 실제 ${fund.source === "KOBIS" ? "박스오피스" : "예매"} ${fund.rank}위 작품이에요. 순위·관객·예매율은 하루 한 번 실제 데이터로 바뀌고, 4초마다 움직이는 가치는 그 흐름을 따라가는 모의 시세예요.`}
+                  title={`${fund.source} 실제 ${fund.source === "KOBIS" ? "박스오피스" : "예매"} ${fund.rank}위 작품이에요. 순위·관객·예매율은 하루 한 번 실제 데이터로 바뀌고, 4초마다 움직이는 가치는 그 흐름을 따라가는 모의 가치예요.`}
                   className="rounded-full border border-green-600/40 px-2 py-0.5 text-xs font-medium text-good"
                 >
                   실데이터 {fund.source} #{fund.rank}
@@ -183,11 +183,11 @@ function ListingHeader({ listing, live, segment }: { listing: Listing; live: Liv
               )}
               {dday !== undefined ? (
                 <span
-                  title={`${listing.category === "영화" ? "개봉일" : "개막일"}에 상장돼요. 그 전날까지 공모가로 청약할 수 있어요.`}
+                  title={`${listing.category === "영화" ? "개봉일" : "개막일"}부터 거래할 수 있어요. 그 전날까지 예매가로 사전 예매할 수 있어요.`}
                   className="flex items-center gap-1 rounded-full bg-amber-500/15 px-2 py-0.5 text-xs font-bold text-warn"
                 >
                   <CalendarClock className="h-3.5 w-3.5" />
-                  상장 D-{dday}
+                  {listing.category === "영화" ? "개봉" : "개막"} D-{dday}
                 </span>
               ) : (
                 // 상영·공연 중은 RunChips 가 '개막 n일째·막 내림 D-n'으로 보여 준다
@@ -229,7 +229,7 @@ function ListingHeader({ listing, live, segment }: { listing: Listing; live: Liv
               {/* 달러로 볼 때만 원화를 옆에 (원화로 볼 때 달러 환산은 처음 온 사람에게 낯선 숫자라 뺐다) */}
               {m.cur === "USD" && <span className="text-sm font-medium tabular-nums text-muted">{won(live.price)}</span>}
               {dday !== undefined ? (
-                <span className="text-sm text-muted">· 상장 예정가</span>
+                <span className="text-sm text-muted">· 예매가</span>
               ) : (
                 <>
                   <span className="text-sm text-muted">· 어제보다</span>

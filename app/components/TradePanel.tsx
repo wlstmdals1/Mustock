@@ -456,7 +456,7 @@ export function TradePanel({
               <p className="mt-2 text-xs text-muted">가치가 계속 움직여서 실제 거래 가격은 조금 다를 수 있어요.</p>
             ) : (
               <p className="mt-2 text-xs text-muted">
-                {side === "buy" ? "투자금은 체결되거나 주문을 취소할 때까지 묶여 있어요." : "체결되면 회수금이 투자 가능 금액에 들어와요."}
+                {side === "buy" ? "투자금은 거래되거나 주문을 취소할 때까지 묶여 있어요." : "거래되면 회수금이 투자 가능 금액에 들어와요."}
               </p>
             )}
             <div className="mt-5 grid grid-cols-2 gap-2">
@@ -496,7 +496,7 @@ export function OrderRow({ o, action }: { o: Order; action?: React.ReactNode }) 
   const buy = o.side === "buy";
   const p = o.status === "filled" ? o.fillPrice! : o.type === "stop" ? o.trigger! : o.limit!;
   const kind =
-    o.type === "limit" ? "가격 지정" : o.type === "stop" ? `조건 · ${o.when === "above" ? "이상" : "이하"}` : "바로 체결";
+    o.type === "limit" ? "가격 지정" : o.type === "stop" ? `예약 · ${o.when === "above" ? "이상" : "이하"}` : "바로 체결";
   return (
     <li className="flex items-center gap-2 text-sm">
       <span className={`rounded px-1.5 py-0.5 text-xs font-bold ${buy ? "bg-red-600/10 text-up" : "bg-blue-600/10 text-down"}`}>

@@ -36,5 +36,5 @@ export function dividendOf(d: Pick<Disclosure, "id">): { perShare: number; reaso
 // 공시 본문에 덧붙이는 배당 안내
 export function dividendNote(id: string): string {
   const div = dividendOf({ id });
-  return div ? ` 이 공시 시점에 보유한 회원에게 1주당 ${div.perShare.toLocaleString("ko-KR")}원을 배당해요.` : "";
+  return div ? ` 이 공시 시점에 지분을 가진 회원은 1주당 ${div.perShare.toLocaleString("ko-KR")}원의 흥행 보너스를 받아요.` : "";
 }

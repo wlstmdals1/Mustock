@@ -12,10 +12,10 @@ export function isUpcoming(l: Listing): boolean {
 // 지금 극장·무대에서 볼 수 있는 작품. 상태가 정해진 실데이터는 그 상태로, 샘플 작품은 개봉·개막일로 판단
 const isShowing = (l: Listing) => (l.status ? l.status === "상영 중" : !isUpcoming(l));
 
-// 목록의 작은 상태 글씨: "상장 D-9" / "상영 종료" / "공연 종료" / "명작" (상영 중·공연 중은 없음)
+// 목록의 작은 상태 글씨: "개봉 D-9" / "상영 종료" / "공연 종료" / "명작" (상영 중·공연 중은 없음)
 export function statusLabel(l: Listing): string | undefined {
   const dday = daysToListing(l);
-  if (dday !== undefined) return `상장 D-${dday}`;
+  if (dday !== undefined) return `${l.category === "영화" ? "개봉" : "개막"} D-${dday}`;
   return l.status && l.status !== "상영 중" ? statusText(l) : undefined;
 }
 

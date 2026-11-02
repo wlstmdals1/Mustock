@@ -686,7 +686,7 @@ export function MarketProvider({ children }: { children: ReactNode }) {
     (req: OrderRequest): TradeResult => {
       const l = listingsRef.current.find((x) => x.id === req.listingId);
       const dday = l && daysToListing(l);
-      if (dday !== undefined) return { ok: false, error: `상장 전이라 아직 거래할 수 없어요 (상장 D-${dday})` };
+      if (dday !== undefined) return { ok: false, error: `${l?.category === "영화" ? "개봉" : "개막"} 전이라 아직 거래할 수 없어요 (D-${dday})` };
       const price = livesRef.current[req.listingId]?.price ?? 0;
       const r = placeInLedger(ledgerRef.current, req, price);
       if (!r.ok) return { ok: false, error: r.error };
@@ -746,8 +746,8 @@ export function MarketProvider({ children }: { children: ReactNode }) {
     (listingId: string, qty: number): TradeResult => {
       const l = listingsRef.current.find((x) => x.id === listingId);
       const uid = loadedUid.current;
-      if (!l || daysToListing(l) === undefined) return { ok: false, error: "청약 기간이 아니에요." };
-      if (!uid) return { ok: false, error: "로그인하고 청약해 주세요." };
+      if (!l || daysToListing(l) === undefined) return { ok: false, error: "사전 예매 기간이 아니에요." };
+      if (!uid) return { ok: false, error: "로그인하고 예매해 주세요." };
       const r = subscribe(ledgerRef.current, { listingId, title: l.title, qty, price: l.basePrice });
       if (!r.ok) return { ok: false, error: r.error };
       commitLedger(r.ledger);

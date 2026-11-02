@@ -27,7 +27,7 @@ export function QuotesPanel({ listing, controls }: { listing: Listing; controls?
   return (
     <section className="group/panel flex flex-col rounded-2xl border border-foreground/10 @page-xl:min-h-0 @page-xl:flex-1">
       <div className="flex h-12 shrink-0 items-center gap-1 border-b border-foreground/10 px-5">
-        <h2 className="text-sm font-semibold">시세</h2>
+        <h2 className="text-sm font-semibold">거래 기록</h2>
         {controls}
       </div>
       <div className="flex flex-col p-5 [scrollbar-width:thin] @page-xl:min-h-0 @page-xl:flex-1 @page-xl:overflow-y-auto">
@@ -61,7 +61,7 @@ export function QuotesTab({ listing, live }: { listing: Listing; live: Live }) {
           ))}
         </div>
         <span className="text-xs text-muted">
-          오늘 거래량 <span className="font-semibold tabular-nums text-foreground">{groupDigits(live.volumeQty)}주</span>
+          오늘 거래 수량 <span className="font-semibold tabular-nums text-foreground">{groupDigits(live.volumeQty)}주</span>
         </span>
       </div>
       {/* 작품이 바뀌면 key 로 새로 그려 처음 20일부터 보여준다 */}
@@ -90,11 +90,11 @@ function TickTable({ live }: { live: Live }) {
               <th className="px-2 py-2 text-right font-medium">
                 <Term k="prevDiff" align="right" />
               </th>
-              <th className="px-2 py-2 text-right font-medium">등락률</th>
+              <th className="px-2 py-2 text-right font-medium">흥행 등락</th>
               <th className="px-2 py-2 text-right font-medium">
                 <Term k="tradeQty" align="right" />
               </th>
-              <th className="px-2 py-2 text-right font-medium">거래량</th>
+              <th className="px-2 py-2 text-right font-medium">누적 수량</th>
             </tr>
           </thead>
           <tbody>
@@ -121,8 +121,8 @@ function TickTable({ live }: { live: Live }) {
         </table>
       </div>
       <p className="mt-2 text-xs text-muted @page-xl:hidden">
-        4초마다 거래가 생기는 모의 시세예요. 어제보다·등락률은 어제 마감 가치 기준이고, 거래 수량 색은 직전 거래보다 오르면 빨강·내리면 파랑이에요.
-        거래량은 그 시각까지의 오늘 누적이에요.
+        4초마다 거래가 생기는 모의 거래예요. 어제보다·흥행 등락은 어제 마감 가치 기준이고, 거래 수량 색은 직전 거래보다 오르면 빨강·내리면 파랑이에요.
+        누적 수량은 그 시각까지의 오늘 누적이에요.
       </p>
     </>
   );
@@ -153,7 +153,7 @@ function DayTable({ listing, live }: { listing: Listing; live: Live }) {
               <th className="px-2 py-2 text-right font-medium">
                 <Term k="prevDiff" align="right" />
               </th>
-              <th className="px-2 py-2 text-right font-medium">등락률</th>
+              <th className="px-2 py-2 text-right font-medium">흥행 등락</th>
               {wide && (
                 <>
                   <th className="px-2 py-2 text-right font-medium">시가</th>
@@ -161,7 +161,7 @@ function DayTable({ listing, live }: { listing: Listing; live: Live }) {
                   <th className="px-2 py-2 text-right font-medium">저가</th>
                 </>
               )}
-              <th className="px-2 py-2 text-right font-medium">거래량</th>
+              <th className="px-2 py-2 text-right font-medium">누적 수량</th>
             </tr>
           </thead>
           <tbody>
@@ -198,7 +198,7 @@ function DayTable({ listing, live }: { listing: Listing; live: Live }) {
         )}
       </div>
       <p className="mt-2 text-xs text-muted @page-xl:hidden">
-        오늘 행은 실시간 값이에요. 과거 시세는 거래를 시작한 날부터의 모의 데이터예요.
+        오늘 행은 실시간 값이에요. 지난 기록은 거래를 시작한 날부터의 모의 데이터예요.
       </p>
     </>
   );

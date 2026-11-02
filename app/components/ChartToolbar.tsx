@@ -150,7 +150,7 @@ export function ChartToolbar({
                     ATR {SUPERTREND.period} · 배수 {SUPERTREND.multiplier} · 추세 전환 신호
                   </span>
                 </Toggle>
-                <Toggle on={indicators.volume} onClick={() => onIndicators({ volume: !indicators.volume })} title="거래량">
+                <Toggle on={indicators.volume} onClick={() => onIndicators({ volume: !indicators.volume })} title="거래 규모">
                   <span className="text-xs text-muted">오른 칸 빨강 · 내린 칸 파랑</span>
                 </Toggle>
                 <Toggle on={indicators.hilo} onClick={() => onIndicators({ hilo: !indicators.hilo })} title="최고·최저 표시">

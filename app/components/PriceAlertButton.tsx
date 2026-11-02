@@ -56,8 +56,8 @@ export function PriceAlertButton({ id }: { id: string }) {
         type="button"
         onClick={toggle}
         aria-expanded={open}
-        aria-label={waiting.length ? `목표가 알림 ${waiting.length}개` : "목표가 알림 걸기"}
-        title={waiting.length ? `목표가 알림 ${waiting.length}개` : "목표가 알림 걸기"}
+        aria-label={waiting.length ? `가격 알림 ${waiting.length}개` : "가격 알림 걸기"}
+        title={waiting.length ? `가격 알림 ${waiting.length}개` : "가격 알림 걸기"}
         className={`flex h-9 w-9 items-center justify-center rounded-xl bg-foreground/[0.06] hover:bg-foreground/[0.1] ${
           waiting.length ? "text-amber-500" : "text-muted hover:text-foreground"
         }`}
@@ -67,7 +67,7 @@ export function PriceAlertButton({ id }: { id: string }) {
 
       {open && (
         <div ref={panel} className="absolute right-0 top-11 z-30 w-72 rounded-2xl border border-foreground/10 bg-background p-4 text-sm shadow-2xl">
-          <p className="font-semibold">목표가 알림</p>
+          <p className="font-semibold">가격 알림</p>
           <p className="mt-0.5 text-xs text-muted">지금 {won(price)} · 이 가격에 닿으면 알려 드려요</p>
           <form
             onSubmit={(e) => {

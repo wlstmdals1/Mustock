@@ -273,11 +273,11 @@ function MemberFlow({ l }: { l: Listing }) {
       <h3 className="text-sm font-semibold">회원 거래 · 최근 {FLOW_FADE_HOURS}시간</h3>
       <dl className="mt-3 grid grid-cols-3 gap-x-4 text-sm">
         <div>
-          <dt className="text-muted">매수</dt>
+          <dt className="text-muted">투자</dt>
           <dd className="mt-0.5 font-semibold tabular-nums text-up">{groupDigits(buy)}주</dd>
         </div>
         <div>
-          <dt className="text-muted">매도</dt>
+          <dt className="text-muted">회수</dt>
           <dd className="mt-0.5 font-semibold tabular-nums text-down">{groupDigits(sell)}주</dd>
         </div>
         <div>
@@ -289,7 +289,7 @@ function MemberFlow({ l }: { l: Listing }) {
         </div>
       </dl>
       <p className="mt-3 text-xs text-muted">
-        회원이 사면 오르고 팔면 내려요. 발행 지분의 1%(1,000주)를 순매수하면 약 +2%이고, 효과는 {FLOW_FADE_HOURS}시간에 걸쳐
+        회원이 사면 오르고 팔면 내려요. 발행 지분의 1%(1,000주)만큼 투자가 회수보다 많으면 약 +2%이고, 효과는 {FLOW_FADE_HOURS}시간에 걸쳐
         사라져요. 회원 거래로 움직이는 폭은 모두 합쳐 ±{FLOW_CAP * 100}%까지예요.
       </p>
     </div>
@@ -392,10 +392,10 @@ function NewsTab({ l, live }: { l: Listing; live: Live }) {
                 ) : null}
                 {n.dividend ? (
                   <span
-                    title="이 공시가 나올 때 보유한 회원은 1주당 배당금을 받아요."
+                    title="이 공시가 나올 때 지분을 가진 회원은 1주당 흥행 보너스를 받아요."
                     className="whitespace-nowrap rounded bg-amber-500/15 px-1.5 py-0.5 font-semibold text-amber-600"
                   >
-                    배당 1주당 {groupDigits(n.dividend)}원
+                    보너스 1주당 {groupDigits(n.dividend)}원
                   </span>
                 ) : null}
                 {n.source && <span className="truncate text-muted">{n.source}</span>}

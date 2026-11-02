@@ -122,8 +122,8 @@ export function statusDisclosures(f: {
     out.push({
       id: "ended",
       at: kstAt(monday, 8),
-      title: "[공시] 상영 종료 종목 지정",
-      body: "주간 박스오피스 10위 밖으로 밀려나 상영 종료 종목이 됐어요. 흥행 기준에 못 미치면 일정 기간 뒤 상장 폐지돼요.",
+      title: "[공시] 상영 종료 작품 지정",
+      body: "주간 박스오피스 10위 밖으로 밀려나 상영 종료 작품이 됐어요. 흥행 기준에 못 미치면 일정 기간 뒤 상장 폐지돼요.",
       impact: "악재",
     });
   }
@@ -139,8 +139,8 @@ export function debutDisclosures(releaseDate: string, openDay: number, delistIn?
       {
         id: "prelist",
         at: kstAt(todayYmd(), 8),
-        title: `[공시] 상장 예정 · ${md(open)} 개봉일 상장 (D-${openDay})`,
-        body: "개봉 전에는 거래할 수 없어요. 상장 예정가는 기대 인기도로 정해져요.",
+        title: `[공시] 개봉 예정 · ${md(open)} 개봉일부터 거래 (D-${openDay})`,
+        body: "개봉 전에는 거래할 수 없고, 예매가로 사전 예매할 수 있어요. 예매가는 기대 인기도로 정해져요.",
         impact: "중립",
       },
     ];
@@ -168,8 +168,8 @@ export function showDisclosures(s: {
       {
         id: "prelist",
         at: kstAt(todayYmd(), 8),
-        title: `[공시] 상장 예정 · ${md(open)} 개막일 상장 (D-${s.openDay})`,
-        body: "개막 전에는 거래할 수 없어요. 상장 예정가는 예매 순위로 정해져요.",
+        title: `[공시] 개막 예정 · ${md(open)} 개막일부터 거래 (D-${s.openDay})`,
+        body: "개막 전에는 거래할 수 없고, 예매가로 사전 예매할 수 있어요. 예매가는 예매 순위로 정해져요.",
         impact: "중립",
       },
     ];
@@ -187,7 +187,7 @@ export function showDisclosures(s: {
       id: "closing",
       at: kstAt(addDays(end, -14), 8), // 폐막 2주 전에 안내
       title: `[공시] 폐막 예정 안내 (${md(end)})`,
-      body: `${md(end)} 마지막 공연 뒤에는 공연 종료 종목이 되고, ${keep} 동안 거래된 뒤 상장 폐지돼요.`,
+      body: `${md(end)} 마지막 공연 뒤에는 공연 종료 작품이 되고, ${keep} 동안 거래된 뒤 상장 폐지돼요.`,
       impact: "악재",
     });
   }
@@ -195,7 +195,7 @@ export function showDisclosures(s: {
     out.push({
       id: "ended",
       at: kstAt(addDays(end, 1), 8),
-      title: "[공시] 공연 종료 종목 지정",
+      title: "[공시] 공연 종료 작품 지정",
       body: `${md(end)} 마지막 공연으로 막을 내렸어요. ${keep} 동안 거래된 뒤 상장 폐지돼요.`,
       impact: "악재",
     });

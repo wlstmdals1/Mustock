@@ -219,12 +219,12 @@ export default function MovieDashboard() {
                   </th>
                   {/* 작품명·숫자 열은 폭을 정해 두고 남는 폭은 마지막 장르 열이 가져간다 (작품명과 현재가가 멀어지지 않게) */}
                   <th className="py-3 text-left font-medium @3xl:w-[280px]">작품명</th>
-                  <ColHead main="현재가" sub="티켓파워 가치" />
-                  <ColHead main="등락률" wide />
-                  <ColHead main="예매율" sub="거래대금" wide />
-                  <ColHead main="누적매출" sub="시가총액" wide />
+                  <ColHead main="현재 가치" />
+                  <ColHead main="흥행 등락" wide />
+                  <ColHead main="예매율" wide />
+                  <ColHead main="누적 매출" wide />
                   <th className="hidden whitespace-nowrap py-3 pl-6 text-left font-medium @3xl:table-cell">
-                    장르<span className="ml-1 text-xs opacity-70">산업</span>
+                    장르
                   </th>
                 </tr>
               </thead>
@@ -315,11 +315,10 @@ export default function MovieDashboard() {
 }
 
 // wide: 폰에서는 숨기는 열
-function ColHead({ main, sub, wide = false }: { main: string; sub?: string; wide?: boolean }) {
+function ColHead({ main, wide = false }: { main: string; wide?: boolean }) {
   return (
     <th className={`whitespace-nowrap py-3 text-right font-medium @3xl:w-32 ${wide ? "hidden @3xl:table-cell" : ""}`}>
       {main}
-      {sub && <span className="ml-1 text-xs opacity-70">{sub}</span>}
     </th>
   );
 }
@@ -328,7 +327,7 @@ function ColHead({ main, sub, wide = false }: { main: string; sub?: string; wide
 function DashboardSkeleton() {
   return (
     <div className="mx-auto w-full max-w-[1600px] px-4 py-6 sm:px-8" aria-busy>
-      <span className="sr-only">작품 시세를 불러오는 중이에요</span>
+      <span className="sr-only">작품 가치를 불러오는 중이에요</span>
       <div aria-hidden className="animate-pulse motion-reduce:animate-none">
         <div className="h-6 w-36 rounded bg-foreground/[0.08]" />
         <div className="mt-3 flex gap-3 overflow-hidden">

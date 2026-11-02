@@ -96,7 +96,7 @@ export default function ListingPage() {
               aria-expanded={trades}
               className="flex min-h-11 items-center justify-center gap-1 rounded-xl bg-foreground/[0.04] text-sm font-medium hover:bg-foreground/[0.07] @page-lg:hidden"
             >
-              {trades ? "자세한 거래 접기" : "자세한 거래 보기 (시세·대기 주문)"}
+              {trades ? "자세한 거래 접기" : "자세한 거래 보기 (거래 기록·대기 주문)"}
               <ChevronDown className={`h-4 w-4 transition-transform ${trades ? "rotate-180" : ""}`} />
             </button>
           )}
@@ -231,7 +231,7 @@ function WhyCard({ listing }: { listing: Listing }) {
       )}
       {/* 실데이터 배지 옆에서 가격이 4초마다 움직여 헷갈리지 않게: 무엇이 실제이고 무엇이 모의인지 */}
       <p className="mt-3 text-xs leading-relaxed text-muted">
-        순위·예매율은 하루 한 번 실제 데이터(KOBIS·KOPIS)로 바뀌어요. 4초마다 움직이는 가치는 그 흐름과 회원 거래를 따라가는 모의 시세예요.
+        순위·예매율은 하루 한 번 실제 데이터(KOBIS·KOPIS)로 바뀌어요. 4초마다 움직이는 가치는 그 흐름과 회원 거래를 따라가는 모의 가치예요.
       </p>
     </section>
   );
@@ -308,7 +308,7 @@ function ChartCard({ listing }: { listing: Listing }) {
               <span className="flex items-center gap-1">
                 <span className="h-0.5 w-3 rounded-full bg-red-500" />
                 <span className="h-0.5 w-3 rounded-full bg-blue-500" />
-                슈퍼트렌드 {SUPERTREND.period}·{SUPERTREND.multiplier} (▲매수 ▼매도 신호)
+                슈퍼트렌드 {SUPERTREND.period}·{SUPERTREND.multiplier} (▲투자 ▼회수 신호)
               </span>
             )}
           </div>

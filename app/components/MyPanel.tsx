@@ -17,7 +17,7 @@ type OrderTab = "open" | "done" | "stop";
 const ORDER_TABS: { key: OrderTab; label: string }[] = [
   { key: "open", label: "대기" },
   { key: "done", label: "완료" },
-  { key: "stop", label: "조건주문" },
+  { key: "stop", label: "예약 주문" },
 ];
 
 const toneOf = (v: number) => (v > 0 ? "text-up" : v < 0 ? "text-down" : "");
@@ -25,7 +25,7 @@ const toneOf = (v: number) => (v > 0 ? "text-up" : v < 0 ? "text-down" : "");
 // 내 보유 주식 창
 export function HoldingsPanel({ id, controls }: { id: string; controls?: ReactNode }) {
   return (
-    <MyPanel title="보유 주식" controls={controls}>
+    <MyPanel title={TERMS.holdings.label} controls={controls}>
       <Holdings id={id} />
     </MyPanel>
   );
@@ -206,7 +206,7 @@ function OrderHistory({ id }: { id: string }) {
 
       {rows.length === 0 ? (
         <p className="py-6 text-center text-sm text-muted">
-          {tab === "open" ? "대기 중인 주문이 없어요." : tab === "done" ? "완료된 주문이 없어요." : "대기 중인 조건 주문이 없어요."}
+          {tab === "open" ? "대기 중인 주문이 없어요." : tab === "done" ? "완료된 주문이 없어요." : "대기 중인 예약 주문이 없어요."}
         </p>
       ) : (
         <ul className="flex flex-col divide-y divide-foreground/5">
@@ -234,11 +234,11 @@ function HistoryRow({ o, title, today, onCancel }: { o: Order; title?: string; t
   const kind = o.delisted
     ? "상장 폐지 정산"
     : o.ipo
-      ? "공모주 배정"
+      ? "사전 예매 배정"
       : o.type === "limit"
       ? "가격 지정"
       : o.type === "stop"
-        ? `조건 ${o.when === "above" ? "이상" : "이하"}`
+        ? `예약 ${o.when === "above" ? "이상" : "이하"}`
         : "바로 체결";
   const status = o.status === "filled" ? "완료" : o.status === "cancelled" ? "취소" : "대기";
 

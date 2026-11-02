@@ -15,7 +15,7 @@ import { badgeOf } from "./badges";
 import { useWatchlist } from "./lists";
 import { won } from "./format";
 
-export type AlertKind = "관심 작품" | "목표가" | "체결" | "공모주" | "배당" | "정산" | "고객센터" | "업적" | "예측";
+export type AlertKind = "관심 작품" | "가격 알림" | "거래" | "사전 예매" | "보너스" | "정산" | "고객센터" | "업적" | "예측";
 
 export interface AlertItem {
   id: string;
@@ -81,7 +81,7 @@ export function useAlertItems(): AlertItem[] {
       items.push({
         id: `a:${a.id}`,
         at: a.triggeredAt,
-        kind: "목표가",
+        kind: "가격 알림",
         title: `${won(a.price)} ${a.when === "above" ? "이상" : "이하"}이 됐어요`,
         body: `${titleOf(a.listingId, a.title)} · 지금 ${won(a.hitPrice ?? a.price)}`,
         href: `/listing/${a.listingId}`,
@@ -96,14 +96,14 @@ export function useAlertItems(): AlertItem[] {
       if (o.delisted) {
         items.push({ id: `o:${o.id}`, at: o.filledAt, kind: "정산", title: "상장 폐지 정산", body: `${title} ${o.qty}주 · ${won(o.fillPrice! * o.qty)} 회수`, href: "/portfolio", tone: "neutral" });
       } else if (o.ipo) {
-        items.push({ id: `o:${o.id}`, at: o.filledAt, kind: "공모주", title: "공모주 배정", body: `${title} ${o.qty}주 · 공모가 ${won(o.fillPrice!)}`, href: `/listing/${o.listingId}`, tone: "up" });
+        items.push({ id: `o:${o.id}`, at: o.filledAt, kind: "사전 예매", title: "사전 예매 배정", body: `${title} ${o.qty}주 · 예매가 ${won(o.fillPrice!)}`, href: `/listing/${o.listingId}`, tone: "up" });
       } else if (o.type !== "market") {
         const buy = o.side === "buy";
         items.push({
           id: `o:${o.id}`,
           at: o.filledAt,
-          kind: "체결",
-          title: `${o.type === "stop" ? "조건" : "가격 지정"} 주문 체결`,
+          kind: "거래",
+          title: `${o.type === "stop" ? "예약" : "가격 지정"} 주문 완료`,
           body: `${title} ${o.qty}주 ${buy ? "투자" : "회수"} · 1주 ${won(o.fillPrice!)}`,
           href: `/listing/${o.listingId}`,
           tone: buy ? "up" : "down",
@@ -111,7 +111,7 @@ export function useAlertItems(): AlertItem[] {
       }
     }
     for (const d of dividends) {
-      items.push({ id: `v:${d.key}`, at: d.at, kind: "배당", title: `흥행 배당 ${won(d.perShare * d.qty)}`, body: `${d.title} · ${d.reason}`, href: "/portfolio", tone: "up" });
+      items.push({ id: `v:${d.key}`, at: d.at, kind: "보너스", title: `흥행 보너스 ${won(d.perShare * d.qty)}`, body: `${d.title} · ${d.reason}`, href: "/portfolio", tone: "up" });
     }
 
     // 이벤트

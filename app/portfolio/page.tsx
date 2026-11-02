@@ -133,10 +133,10 @@ function Portfolio() {
         </div>
       </div>
 
-      {/* 청약 중인 공모주 */}
+      {/* 사전 예매한 작품 */}
       {openSubs.length > 0 && (
         <>
-          <h2 className="mb-3 mt-8 font-semibold">청약 중인 공모주</h2>
+          <h2 className="mb-3 mt-8 font-semibold">사전 예매한 작품</h2>
           <ul className="divide-y divide-foreground/5 rounded-xl border border-foreground/10">
             {openSubs.map((s) => {
               const l = byId.get(s.listingId);
@@ -147,23 +147,23 @@ function Portfolio() {
                     {s.title}
                   </Link>
                   {dday !== undefined && dday > 0 && (
-                    <span className="rounded bg-amber-500/15 px-1.5 py-0.5 text-xs font-semibold text-amber-600">상장 D-{dday}</span>
+                    <span className="rounded bg-amber-500/15 px-1.5 py-0.5 text-xs font-semibold text-amber-600">{l?.category === "영화" ? "개봉" : "개막"} D-{dday}</span>
                   )}
                   <span className="ml-auto tabular-nums text-muted">
-                    {s.qty}주 × 공모가 {won(s.price)} = <span className="font-semibold text-foreground">{won(s.qty * s.price)}</span>
+                    {s.qty}주 × 예매가 {won(s.price)} = <span className="font-semibold text-foreground">{won(s.qty * s.price)}</span>
                   </span>
                   <button
                     type="button"
                     onClick={() => cancelIpo(s.listingId)}
                     className="text-xs text-muted underline-offset-2 hover:text-foreground hover:underline"
                   >
-                    청약 취소
+                    예매 취소
                   </button>
                 </li>
               );
             })}
           </ul>
-          <p className="mt-1.5 text-xs text-muted">청약금은 상장일까지 묶여 있고, 배정받지 못한 만큼 돌려받아요.</p>
+          <p className="mt-1.5 text-xs text-muted">예매금은 개봉·개막일까지 묶여 있고, 배정받지 못한 만큼 돌려받아요.</p>
         </>
       )}
 
@@ -261,11 +261,11 @@ function Portfolio() {
         </div>
       )}
 
-      {/* 흥행 배당 내역 */}
+      {/* 흥행 보너스 내역 */}
       {dividends.length > 0 && (
         <>
           <h2 className="mb-3 mt-8 flex items-baseline gap-2 font-semibold">
-            흥행 배당
+            흥행 보너스
             <span className="text-sm font-normal text-muted">
               모두 {won(dividends.reduce((s, d) => s + d.perShare * d.qty, 0))}
             </span>
@@ -285,7 +285,7 @@ function Portfolio() {
             ))}
           </ul>
           <p className="mt-1.5 text-xs text-muted">
-            누적 관객 돌파·박스오피스 1위 등극 공시가 나올 때 갖고 있던 작품은 1주당 배당금을 받아요.
+            누적 관객 돌파·박스오피스 1위 등극 공시가 나올 때 갖고 있던 작품은 1주당 흥행 보너스를 받아요.
           </p>
         </>
       )}

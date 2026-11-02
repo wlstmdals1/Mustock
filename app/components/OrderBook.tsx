@@ -107,8 +107,8 @@ export function OrderBook({ listing, controls }: { listing: Listing; controls?: 
           {controls}
         </div>
         <div className="flex flex-1 flex-col items-center justify-center px-5 py-10">
-        <span className="font-semibold text-foreground">상장 전이라 대기 주문이 없어요</span>
-        <span className="mt-1">개봉일(D-{dday})에 거래가 시작되면 대기 주문과 거래 내역이 보여요.</span>
+        <span className="font-semibold text-foreground">{listing.category === "영화" ? "개봉" : "개막"} 전이라 대기 주문이 없어요</span>
+        <span className="mt-1">{listing.category === "영화" ? "개봉" : "개막"}일(D-{dday})에 거래가 시작되면 대기 주문과 거래 내역이 보여요.</span>
         </div>
       </section>
     );
@@ -297,7 +297,7 @@ function Trades({ live }: { live: Live }) {
         })}
       </ul>
       <p className="mt-2 text-xs text-muted">
-        4초마다 거래가 생기는 모의 시세예요. 빨강은 오른 거래, 파랑은 내린 거래예요. 더 많은 내역은 ‘시세’ 창에서 볼 수 있어요.
+        4초마다 거래가 생기는 모의 거래예요. 빨강은 오른 거래, 파랑은 내린 거래예요. 더 많은 내역은 ‘거래 기록’ 창에서 볼 수 있어요.
       </p>
     </div>
   );

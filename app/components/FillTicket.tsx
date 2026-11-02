@@ -7,7 +7,7 @@ import type { Order } from "@/app/lib/orders";
 import { KST, won } from "@/app/lib/format";
 import { PosterThumb } from "./PosterThumb";
 
-const KIND = { market: "바로 체결", limit: "가격 지정", stop: "조건" };
+const KIND = { market: "바로 체결", limit: "가격 지정", stop: "예약" };
 // 오른쪽 꼬리표 폭(--stub) — 절취선과 위아래 반원 홈이 이 자리에 온다. 티켓이 좁은 칸(넓은 화면의 주문 패널 등)에 놓이면 꼬리표를 줄이고 포스터를 뺀다
 const STUB = "var(--stub)";
 const NOTCH = `radial-gradient(circle at calc(100% - ${STUB}) 0, transparent 7px, #000 7.5px) top / 100% 51% no-repeat, radial-gradient(circle at calc(100% - ${STUB}) 100%, transparent 7px, #000 7.5px) bottom / 100% 51% no-repeat`;
@@ -50,7 +50,7 @@ export function FillTicket({
                 <span className="whitespace-nowrap text-muted"> · {KIND[order.type]}</span>
               </p>
               {onClose && (
-                <button type="button" onClick={onClose} aria-label="체결 알림 닫기" className="-m-1.5 shrink-0 rounded-md p-1.5 text-muted hover:text-foreground">
+                <button type="button" onClick={onClose} aria-label="거래 알림 닫기" className="-m-1.5 shrink-0 rounded-md p-1.5 text-muted hover:text-foreground">
                   <X className="h-4 w-4" />
                 </button>
               )}

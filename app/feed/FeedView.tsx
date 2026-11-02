@@ -44,7 +44,7 @@ export function FeedView() {
   return (
     <main className="mx-auto w-full max-w-[1100px] flex-1 px-4 py-6 sm:px-8">
       <h1 className="text-2xl font-bold tracking-tight">피드</h1>
-      <p className="mt-1 text-sm text-muted">내 작품 투자 이야기와 사진, 보유 주식을 나눠 보세요. 회원 글은 모두에게 보이고, 일부 글은 분위기를 위한 모의 데이터예요.</p>
+      <p className="mt-1 text-sm text-muted">내 작품 투자 이야기와 사진, 투자한 작품을 나눠 보세요. 회원 글은 모두에게 보이고, 일부 글은 분위기를 위한 모의 데이터예요.</p>
       {mounted ? <Feed /> : <p className="py-16 text-center text-sm text-muted">불러오는 중…</p>}
     </main>
   );
@@ -337,7 +337,7 @@ function Composer({ onPosted }: { onPosted: () => void }) {
             <div className="relative mt-2">
               <HoldingShare card={card} />
               {/* 카드 오른쪽의 수익률을 가리지 않게 모서리 바깥에 */}
-              <RemoveButton label="보유 주식 카드 빼기" onClick={() => setCard(null)} className="-right-2 -top-2 h-6 w-6" />
+              <RemoveButton label="투자 카드 빼기" onClick={() => setCard(null)} className="-right-2 -top-2 h-6 w-6" />
             </div>
           )}
 
@@ -359,7 +359,7 @@ function Composer({ onPosted }: { onPosted: () => void }) {
             <ToolButton label="작품 태그" onClick={() => setPicker((p) => (p === "tag" ? null : "tag"))} active={picker === "tag"}>
               <Tag className="h-4 w-4" />
             </ToolButton>
-            <ToolButton label="보유 주식" onClick={() => setPicker((p) => (p === "card" ? null : "card"))} active={picker === "card"}>
+            <ToolButton label="투자 카드" onClick={() => setPicker((p) => (p === "card" ? null : "card"))} active={picker === "card"}>
               <Briefcase className="h-4 w-4" />
             </ToolButton>
             <span className={`ml-auto text-xs tabular-nums ${text.length > FEED_MAX - 20 ? "text-amber-600" : "text-muted"}`}>
