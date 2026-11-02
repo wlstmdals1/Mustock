@@ -12,6 +12,7 @@ import { TERMS } from "@/app/lib/terms";
 import { Term } from "./Term";
 import { signClass } from "./ChangeBadge";
 import { FillTicket } from "./FillTicket";
+import { Sheet } from "./Sheet";
 
 type Unit = "qty" | "amount";
 
@@ -315,7 +316,7 @@ export function TradePanel({
             min={0}
             max={Math.max(1, maxQty)}
             step={1}
-            value={Math.min(qty, Math.max(1, maxQty))}
+            value={maxQty < 1 ? 0 : Math.min(qty, maxQty)} // 살 수 있는 게 없으면(로그아웃·돈 부족) 맨 왼쪽에
             onChange={(e) => changeQty(Number(e.target.value))}
             disabled={maxQty < 1}
             aria-label="수량 슬라이더"
@@ -384,7 +385,8 @@ export function TradePanel({
         {msg?.fill ? (
           <FillTicket order={msg.fill} listing={listing} />
         ) : msg && (
-          <p role="status" className={`text-center text-sm ${msg.ok ? st.text : "text-muted"}`}>
+          // 주문이 안 됐으면 바로 읽어 주고(alert) 오류 색으로 — 회색 안내문과 헷갈리지 않게
+          <p role={msg.ok ? "status" : "alert"} className={`text-center text-sm ${msg.ok ? st.text : "font-medium text-danger"}`}>
             {msg.text}
           </p>
         )}
@@ -427,11 +429,10 @@ export function TradePanel({
         )}
       </div>
 
-      {/* 확인 시트 */}
+      {/* 확인 창: 브라우저 기본 모달 — Esc·바깥 누르기로 취소, 열리면 포커스가 '취소'로(돈이 나가는 쪽이 아니라), 닫으면 주문 버튼으로 돌아온다 */}
       {confirming && (
-        <div className="absolute inset-0 z-10 flex flex-col justify-end rounded-2xl bg-background/70 backdrop-blur-sm">
-          {/* 스크롤된 창 안에서도 확인 시트가 화면 아래에 보이도록 */}
-          <div className="sticky bottom-0 rounded-2xl border border-foreground/10 bg-background p-5 shadow-2xl">
+        <Sheet label={`${listing.title} ${qty}주 ${st.verb} 확인`} onClose={() => setConfirming(false)} center="sm">
+          <div className="rounded-t-2xl border border-foreground/10 bg-background p-5 shadow-2xl sm:rounded-2xl">
             <p className="text-sm text-muted">{listing.title}</p>
             <h3 className="mt-0.5 text-xl font-bold">
               {qty}주 {st.verb}할까요?
@@ -442,9 +443,20 @@ export function TradePanel({
               <Row label={side === "buy" ? "총 투자금" : "총 회수금"}>
                 <span className="font-bold">{won(total)}</span>
               </Row>
+              {side === "sell" && holding && (
+                <Row label={TERMS.pl.label}>
+                  <span className={signClass((execPrice - holding.avg) * qty)}>{signed((execPrice - holding.avg) * qty)}원</span>
+                </Row>
+              )}
+              {/* 가격 지정 매수는 지금 투자금이 묶인다 → 어느 쪽이든 주문 직후 남는 돈 */}
+              <Row label={`${st.verb} 후 투자 가능 금액`}>{won(side === "buy" ? cash - total : cash + (type === "market" ? total : 0))}</Row>
             </dl>
-            {type === "market" && (
+            {type === "market" ? (
               <p className="mt-2 text-xs text-muted">가치가 계속 움직여서 실제 거래 가격은 조금 다를 수 있어요.</p>
+            ) : (
+              <p className="mt-2 text-xs text-muted">
+                {side === "buy" ? "투자금은 체결되거나 주문을 취소할 때까지 묶여 있어요." : "체결되면 회수금이 투자 가능 금액에 들어와요."}
+              </p>
             )}
             <div className="mt-5 grid grid-cols-2 gap-2">
               <button type="button" onClick={() => setConfirming(false)} className="rounded-xl bg-foreground/[0.06] py-3 font-semibold">
@@ -455,7 +467,7 @@ export function TradePanel({
               </button>
             </div>
           </div>
-        </div>
+        </Sheet>
       )}
     </div>
   );

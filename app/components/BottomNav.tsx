@@ -4,7 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { BookOpen, Compass, Gift, Headset, Home, Megaphone, MessageCircle, MoreHorizontal, Newspaper, Trophy, Wallet, X } from "lucide-react";
-import { Sheet } from "./OrderBar";
+import { Sheet } from "./Sheet";
 import { useCheckinDue } from "./Header";
 
 const TABS = [

@@ -1,0 +1,46 @@
+"use client";
+
+import { useLayoutEffect, useRef } from "react";
+
+// 아래에서 올라오는 시트: 브라우저 기본 모달(<dialog> showModal)이라 뒤 화면을 막고, 포커스를 시트 안으로 옮기고,
+// Esc 로 닫히고, 닫으면 눌렀던 버튼으로 포커스를 돌려준다. 바깥 어두운 곳을 눌러도 닫힌다
+export function Sheet({
+  label,
+  onClose,
+  children,
+  center = false,
+}: {
+  label: string;
+  onClose: () => void;
+  children: React.ReactNode;
+  center?: boolean | "sm"; // 아래에 붙이지 않고 화면 가운데에 (커튼콜). "sm": 폰에서는 아래, 넓은 화면에서는 가운데 (주문 확인·간편 인증)
+}) {
+  const ref = useRef<HTMLDialogElement>(null);
+  // layout effect: 화면에서 빠지기 직전에 close() 해야 브라우저가 포커스를 돌려준다
+  useLayoutEffect(() => {
+    const d = ref.current;
+    d?.showModal();
+    return () => d?.close();
+  }, []);
+  return (
+    <dialog
+      ref={ref}
+      aria-label={label}
+      // Esc 는 'cancel' 로 받는다. 'close' 는 화면에서 빠질 때(아래 close())에도 와서, 개발 모드처럼 붙였다 뗐다 다시 붙이면
+      // 열리자마자 닫혀 버린다. 기본 닫기는 막고 상태로 닫는다 (빠지면서 close() 가 된다)
+      onCancel={(e) => {
+        e.preventDefault();
+        onClose();
+      }}
+      onClick={(e) => e.target === e.currentTarget && onClose()}
+      className={`max-h-[90vh] max-w-md overflow-y-auto overscroll-contain bg-transparent text-foreground backdrop:bg-black/50 ${
+        center === true
+          ? "m-auto w-[calc(100%-2rem)] rounded-2xl"
+          : `mx-auto mb-0 mt-auto w-full rounded-t-2xl ${center === "sm" ? "sm:m-auto sm:w-[calc(100%-2rem)] sm:rounded-2xl" : ""}`
+      }`}
+      style={{ paddingBottom: "env(safe-area-inset-bottom, 0px)" }}
+    >
+      {children}
+    </dialog>
+  );
+}

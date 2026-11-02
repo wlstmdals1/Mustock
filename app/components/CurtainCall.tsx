@@ -6,7 +6,7 @@ import { ChevronLeft, ChevronRight, X } from "lucide-react";
 import type { Order } from "@/app/lib/orders";
 import { signed, won } from "@/app/lib/format";
 import { signClass } from "./ChangeBadge";
-import { Sheet } from "./OrderBar";
+import { Sheet } from "./Sheet";
 
 // 커튼콜: 보유한 작품이 막을 내려 상장 폐지 정산되면, 막이 다시 열리며 그 작품과 함께한 결과를 보여 준다.
 // 잃은 사람에게 축하는 놀림이라 문구는 담담하게, 숫자만 정직하게. 예전 정산(평균 단가를 적기 전)은 손익 없이 회수 금액만

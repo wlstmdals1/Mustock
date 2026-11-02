@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import type { SessionUser } from "@/app/lib/auth-context";
 import {
   checkPin,
@@ -9,6 +9,7 @@ import {
   type QuickConfig,
 } from "@/app/lib/quick-auth";
 import { PinPad } from "./PinPad";
+import { Sheet } from "./Sheet";
 
 // 투자·자산 확인 직전에 뜨는 간편 인증 시트 (PIN 또는 생체 인증)
 export function LockSheet({
@@ -26,14 +27,6 @@ export function LockSheet({
 }) {
   const [error, setError] = useState<string | null>(null);
   const [bioBusy, setBioBusy] = useState(false);
-
-  useEffect(() => {
-    function onKey(e: KeyboardEvent) {
-      if (e.key === "Escape") onCancel();
-    }
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [onCancel]);
 
   async function onPin(pin: string) {
     const r = await checkPin(user.id, pin);
@@ -57,18 +50,10 @@ export function LockSheet({
     else setError("생체 인증에 실패했어요. 비밀번호를 입력해 주세요.");
   }
 
+  // 브라우저 기본 모달(<dialog>): 폰 주문 시트도 모달이라, 그 위(맨 앞 층)에 떠야 비밀번호를 누를 수 있다. Esc·바깥 누르기 = 취소
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 backdrop-blur-sm sm:items-center"
-      onClick={onCancel}
-    >
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-label="간편 인증"
-        onClick={(e) => e.stopPropagation()}
-        className="relative w-full max-w-sm rounded-t-2xl border border-foreground/10 bg-background px-6 pb-6 pt-8 shadow-2xl sm:rounded-2xl"
-      >
+    <Sheet label="간편 인증" onClose={onCancel} center="sm">
+      <div className="relative rounded-t-2xl border border-foreground/10 bg-background px-6 pb-6 pt-8 shadow-2xl sm:rounded-2xl">
         <button
           type="button"
           onClick={onCancel}
@@ -105,6 +90,6 @@ export function LockSheet({
           }
         />
       </div>
-    </div>
+    </Sheet>
   );
 }
