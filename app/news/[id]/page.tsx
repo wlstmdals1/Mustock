@@ -7,12 +7,10 @@ import { IMPACT_LABEL } from "@/app/lib/feed";
 import { CATEGORY_COLOR } from "@/app/lib/data";
 import { openLabel, RATING_LABEL } from "@/app/lib/explore";
 
-// 기사마다 처음 열릴 때 그려서 저장해 두고 그다음부터는 바로 보낸다 (빈 목록 = 빌드 때는 아무것도 미리 그리지 않음).
-// 요청마다 그리면 한동안 쉬던 서버가 깨어나는 동안 10초 넘게 걸려, 기사를 눌러도 이동하지 않는 것처럼 보였다
-export async function generateStaticParams() {
-  return [];
-}
-export const revalidate = 300;
+// 요청마다 그린다 (RSS·사이트맵과 같은 작품 목록으로).
+// 처음 열릴 때 그려 저장하던(ISR) 때는 그 순간 작품 목록을 일부만 받으면 RSS·사이트맵에 있는 기사가 404 로 저장돼,
+// 네이버 수집 로봇이 RSS 링크 50개 중 40개에서 404 를 받았다
+export const dynamic = "force-dynamic";
 
 export async function generateMetadata({ params }: PageProps<"/news/[id]">): Promise<Metadata> {
   const { id } = await params;
