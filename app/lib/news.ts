@@ -1,5 +1,5 @@
-// 서버 전용: 작품 소식 기사. RSS·기사 페이지·사이트맵이 같은 목록을 쓴다.
-// - 소식마다 고유 주소(/news/{id})를 갖는다 (RSS 항목 링크가 겹치지 않도록)
+// 서버 전용: 작품 소식 기사. 소식 목록·기사 페이지가 같은 목록을 쓴다.
+// - 소식마다 고유 주소(/news/{id})를 갖는다. 작품 목록에서 그때그때 만들어져 검색엔진(사이트맵·RSS)에는 싣지 않는다
 // - 발행 시각은 고정: 시드 작품은 기준 시각, 실데이터 작품은 그날 집계 시각에서 '몇 시간 전'
 //   (요청할 때마다·날마다 발행일이 바뀌면 검색 엔진이 같은 글을 새 글로 오인한다)
 
@@ -72,7 +72,7 @@ function noticeArticles(notices: Notice[], listings: Listing[]): Article[] {
   });
 }
 
-export function articlesFor(listings: Listing[], notices: Notice[] = []): Article[] {
+function articlesFor(listings: Listing[], notices: Notice[] = []): Article[] {
   const liveAnchor = todayKst9();
   const fromListings = listings
     .flatMap((l) => {
@@ -102,11 +102,6 @@ export function articlesFor(listings: Listing[], notices: Notice[] = []): Articl
   return [...noticeArticles(notices, listings), ...fromListings].sort(
     (a, b) => b.publishedAt.getTime() - a.publishedAt.getTime() || a.id.localeCompare(b.id)
   );
-}
-
-// 기사 주소: 관리자 공지는 공지사항 상세, 나머지는 소식 기사
-export function articlePath(a: Pick<Article, "id">): string {
-  return a.id.startsWith("notice-") ? `/notices/${a.id.slice("notice-".length)}` : `/news/${a.id}`;
 }
 
 export async function getArticles(): Promise<Article[]> {

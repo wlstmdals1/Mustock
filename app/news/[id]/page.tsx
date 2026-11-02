@@ -20,11 +20,13 @@ export async function generateMetadata({ params }: PageProps<"/news/[id]">): Pro
     title: `${a.title} · ${a.listing?.title ?? "공지"} · 뮤즈증권`,
     description: a.body,
     alternates: { canonical: `/news/${a.id}` },
+    // 기사는 작품 목록에서 그때그때 만들어져 주소가 생겼다 없어진다 → 검색엔진에는 싣지 않는다 (사이트맵·RSS 에도 없음)
+    robots: { index: false, follow: true },
     openGraph: { title: a.title, description: a.body, type: "article", publishedTime: a.publishedAt.toISOString() },
   };
 }
 
-// 작품 소식 기사: RSS 항목 하나가 이 페이지 하나와 1:1 로 연결된다
+// 작품 소식 기사 (작품 소식 목록에서 들어온다)
 export default async function NewsArticlePage({ params }: PageProps<"/news/[id]">) {
   const { id } = await params;
   // 관리자 공지는 공지사항 상세로 옮겼다 (예전 RSS 링크도 그쪽으로)
