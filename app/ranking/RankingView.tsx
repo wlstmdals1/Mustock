@@ -128,10 +128,10 @@ export function RankingView() {
                       title={e.badges.map((b) => badgeOf(b)?.name).filter(Boolean).join(", ")}
                       aria-label={`업적 ${e.badges.length}개`}
                     >
-                      {e.badges
-                        .slice(-4)
-                        .map((b) => badgeOf(b)?.icon)
-                        .join("")}
+                      {e.badges.slice(-4).map((id) => {
+                        const B = badgeOf(id)?.icon;
+                        return B ? <B key={id} className="inline h-3.5 w-3.5 align-[-2px] text-amber-500" aria-hidden /> : null;
+                      })}
                       {e.badges.length > 4 && <span className="ml-0.5 text-xs text-muted">+{e.badges.length - 4}</span>}
                     </span>
                   )}

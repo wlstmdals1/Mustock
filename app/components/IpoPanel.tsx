@@ -113,7 +113,7 @@ export function IpoPanel({ id, controls }: { id: string; controls?: ReactNode })
             <span className="font-semibold">{mine ? "수량 바꾸기" : "몇 주 예매할까요"}</span>
             {user && <span className="text-xs text-muted">최대 {groupDigits(Math.max(0, maxQty))}주</span>}
           </div>
-          <div className="flex items-center rounded-xl border border-foreground/15 has-[input:focus]:border-foreground/60">
+          <div className="flex items-center rounded-xl border border-foreground/15 has-[input:focus]:outline-2 has-[input:focus]:outline-offset-2 has-[input:focus]:outline-accent">
             <button type="button" aria-label="1주 빼기" onClick={() => setQty((q) => Math.max(1, q - 1))} className="p-3 text-muted hover:text-foreground">
               <Minus className="h-4 w-4" />
             </button>

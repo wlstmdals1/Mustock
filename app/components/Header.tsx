@@ -45,7 +45,7 @@ export function Header() {
   const pathname = usePathname();
   const { user, ready } = useAuth();
   const onLogin = pathname.startsWith("/login");
-  const unread = useUnreadNotices();
+  const unread = useUnreadNotices() && Boolean(user);
   const checkinDue = useCheckinDue();
   // 좁은 헤더에서 펼친 검색창 (다른 화면으로 가면 닫는다)
   const [searching, setSearching] = useState(false);
@@ -268,7 +268,7 @@ function HeaderSearch({ wide = false, onDone }: { wide?: boolean; onDone?: () =>
   return (
     <div className="relative">
       <label
-        className={`flex h-10 items-center gap-2 rounded-full bg-foreground/[0.06] px-4 focus-within:ring-2 focus-within:ring-foreground/15 ${
+        className={`flex h-10 items-center gap-2 rounded-full bg-foreground/[0.06] px-4 focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-accent ${
           wide ? "w-full text-base" : "w-[340px] text-sm"
         }`}
       >

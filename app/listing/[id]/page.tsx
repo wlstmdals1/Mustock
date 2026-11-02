@@ -303,6 +303,12 @@ function WhyCard({ listing, side = false }: { listing: Listing; side?: boolean }
   );
 }
 
+// 차트 한 칸의 길이를 말로: 툴바 이름(일·주·월·년)을 그대로 쓰면 "한 칸이 일이에요"처럼 어색했다
+const CELL_WORD: Record<string, string> = { 일: "하루", 주: "일주일", 월: "한 달", 년: "1년" };
+const cellLabel = (i: Parameters<typeof intervalLabel>[0]) => CELL_WORD[intervalLabel(i)] ?? intervalLabel(i);
+// 받침이 있으면 '이에요', 없으면 '예요' (하루예요 · 한 달이에요)
+const josaIeyo = (w: string) => ((w.charCodeAt(w.length - 1) - 0xac00) % 28 ? "이에요" : "예요");
+
 function ChartCard({ listing }: { listing: Listing }) {
   const { lives } = useMarket();
   const live = lives[listing.id];
@@ -397,8 +403,8 @@ function ChartCard({ listing }: { listing: Listing }) {
         </div>
         <p className={`mt-1 text-xs text-muted ${expanded ? "" : "@page-xl:hidden"}`}>
           {minutesOf(interval)
-            ? `한 칸이 ${intervalLabel(interval)}이고, 최근 이틀치예요. 점선은 어제 마감 가치, 가로선만 있는 칸은 거래가 없던 구간이에요.`
-            : `한 칸이 ${intervalLabel(interval)}이에요. 마지막 칸은 오늘 실시간 값을 반영해요. 차트 모양과 지표는 다른 작품에서도 그대로 유지돼요.`}
+            ? `한 칸이 ${cellLabel(interval)}이고, 최근 이틀치예요. 점선은 어제 마감 가치, 가로선만 있는 칸은 거래가 없던 구간이에요.`
+            : `한 칸이 ${cellLabel(interval)}${josaIeyo(cellLabel(interval))}. 마지막 칸은 오늘 실시간 값을 반영해요. 차트 모양과 지표는 다른 작품에서도 그대로 유지돼요.`}
           <br />
           {/* 터치 화면에는 마우스 휠이 없다 */}
           <span className="[@media(pointer:coarse)]:hidden">

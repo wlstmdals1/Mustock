@@ -221,7 +221,7 @@ export function TradePanel({
             <p className="mt-2 text-xs text-muted">지금 가치로 바로 {st.verb}돼요.</p>
           ) : (
             <>
-              <div className="mt-2 flex items-center rounded-xl border border-foreground/15 has-[input:focus]:border-foreground/60">
+              <div className="mt-2 flex items-center rounded-xl border border-foreground/15 has-[input:focus]:outline-2 has-[input:focus]:outline-offset-2 has-[input:focus]:outline-accent">
                 <button type="button" onClick={() => nudgeLimit(-1)} aria-label="지정 가격 내리기" className="px-3 py-2 text-muted hover:text-foreground">
                   −
                 </button>
@@ -279,7 +279,7 @@ export function TradePanel({
             </div>
           </div>
           {unit === "qty" ? (
-            <div className="flex items-center rounded-xl border border-foreground/15 has-[input:focus]:border-foreground/60">
+            <div className="flex items-center rounded-xl border border-foreground/15 has-[input:focus]:outline-2 has-[input:focus]:outline-offset-2 has-[input:focus]:outline-accent">
               <button type="button" onClick={() => changeQty(qty - 1)} aria-label="수량 감소" className="px-3 py-2 text-muted hover:text-foreground">
                 −
               </button>
@@ -297,7 +297,7 @@ export function TradePanel({
               </button>
             </div>
           ) : (
-            <div className="flex items-center rounded-xl border border-foreground/15 has-[input:focus]:border-foreground/60 px-3">
+            <div className="flex items-center rounded-xl border border-foreground/15 has-[input:focus]:outline-2 has-[input:focus]:outline-offset-2 has-[input:focus]:outline-accent px-3">
               <input
                 inputMode="numeric"
                 value={amountText}

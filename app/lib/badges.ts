@@ -1,6 +1,7 @@
 // 업적 뱃지: 내 원장에서 바로 셀 수 있는 것들. 한 번 달성하면 원장(badges)에 시각을 남겨 계속 갖고 있다
 // (연속 출석처럼 나중에 줄어드는 값도 달성한 뱃지는 그대로). 달성 확인은 RewardsSync 가 한다
 
+import { CalendarCheck, Coins, Crosshair, Drama, Landmark, Medal, Rocket, Sparkles, Sprout, Ticket, TrendingUp, WandSparkles, Zap, type LucideIcon } from "lucide-react";
 import type { Category } from "./data";
 import type { Ledger } from "./orders";
 
@@ -19,7 +20,7 @@ export interface BadgeStats {
 
 export interface Badge {
   id: string;
-  icon: string;
+  icon: LucideIcon;
   name: string;
   desc: string;
   goal: number;
@@ -27,19 +28,19 @@ export interface Badge {
 }
 
 export const BADGES: Badge[] = [
-  { id: "first-buy", icon: "🌱", name: "첫 투자", desc: "작품에 처음 투자하기", goal: 1, value: (s) => s.buys },
-  { id: "diversified", icon: "🎭", name: "분산 투자", desc: "영화·뮤지컬·연극을 한꺼번에 갖고 있기", goal: 3, value: (s) => s.categoriesHeld },
-  { id: "sniper", icon: "🎯", name: "가격 지정 장인", desc: "가격 지정·예약 주문 10번 완료", goal: 10, value: (s) => s.limitFills },
-  { id: "trader", icon: "⚡", name: "거래왕", desc: "주문 50번 완료", goal: 50, value: (s) => s.fills },
-  { id: "ipo", icon: "🎟️", name: "사전 예매 당첨", desc: "사전 예매 배정받기", goal: 1, value: (s) => s.ipo },
-  { id: "dividend", icon: "💰", name: "첫 보너스", desc: "흥행 보너스 받기", goal: 1, value: (s) => s.dividends },
-  { id: "dividend-10", icon: "🏦", name: "보너스 부자", desc: "흥행 보너스 10번 받기", goal: 10, value: (s) => s.dividends },
-  { id: "streak-7", icon: "📅", name: "일주일 개근", desc: "7일 연속 출석", goal: 7, value: (s) => s.streak },
-  { id: "days-30", icon: "🏅", name: "한 달 출석", desc: "모두 30일 출석", goal: 30, value: (s) => s.days },
-  { id: "predict-1", icon: "🔮", name: "첫 적중", desc: "흥행 예측 맞히기", goal: 1, value: (s) => s.predictionWins },
-  { id: "predict-5", icon: "🧙", name: "흥행 예언가", desc: "흥행 예측 5번 맞히기", goal: 5, value: (s) => s.predictionWins },
-  { id: "return-10", icon: "📈", name: "수익률 +10%", desc: "전체 수익률 10% 넘기기", goal: 10, value: (s) => s.totalReturn },
-  { id: "return-30", icon: "🚀", name: "수익률 +30%", desc: "전체 수익률 30% 넘기기", goal: 30, value: (s) => s.totalReturn },
+  { id: "first-buy", icon: Sprout, name: "첫 투자", desc: "작품에 처음 투자하기", goal: 1, value: (s) => s.buys },
+  { id: "diversified", icon: Drama, name: "분산 투자", desc: "영화·뮤지컬·연극을 한꺼번에 갖고 있기", goal: 3, value: (s) => s.categoriesHeld },
+  { id: "sniper", icon: Crosshair, name: "가격 지정 장인", desc: "가격 지정·예약 주문 10번 완료", goal: 10, value: (s) => s.limitFills },
+  { id: "trader", icon: Zap, name: "거래왕", desc: "주문 50번 완료", goal: 50, value: (s) => s.fills },
+  { id: "ipo", icon: Ticket, name: "사전 예매 당첨", desc: "사전 예매 배정받기", goal: 1, value: (s) => s.ipo },
+  { id: "dividend", icon: Coins, name: "첫 보너스", desc: "흥행 보너스 받기", goal: 1, value: (s) => s.dividends },
+  { id: "dividend-10", icon: Landmark, name: "보너스 부자", desc: "흥행 보너스 10번 받기", goal: 10, value: (s) => s.dividends },
+  { id: "streak-7", icon: CalendarCheck, name: "일주일 개근", desc: "7일 연속 출석", goal: 7, value: (s) => s.streak },
+  { id: "days-30", icon: Medal, name: "한 달 출석", desc: "모두 30일 출석", goal: 30, value: (s) => s.days },
+  { id: "predict-1", icon: Sparkles, name: "첫 적중", desc: "흥행 예측 맞히기", goal: 1, value: (s) => s.predictionWins },
+  { id: "predict-5", icon: WandSparkles, name: "흥행 예언가", desc: "흥행 예측 5번 맞히기", goal: 5, value: (s) => s.predictionWins },
+  { id: "return-10", icon: TrendingUp, name: "수익률 +10%", desc: "전체 수익률 10% 넘기기", goal: 10, value: (s) => s.totalReturn },
+  { id: "return-30", icon: Rocket, name: "수익률 +30%", desc: "전체 수익률 30% 넘기기", goal: 30, value: (s) => s.totalReturn },
 ];
 
 export const badgeOf = (id: string) => BADGES.find((b) => b.id === id);

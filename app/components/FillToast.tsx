@@ -171,7 +171,8 @@ export function FillToast() {
               const b = badgeOf(id);
               return b ? (
                 <p key={id} className="mt-0.5 text-muted">
-                  {b.icon} <span className="font-medium text-foreground">{b.name}</span> · {b.desc}
+                  <b.icon className="mr-1 inline h-4 w-4 align-[-3px] text-amber-500" aria-hidden />
+                  <span className="font-medium text-foreground">{b.name}</span> · {b.desc}
                 </p>
               ) : null;
             })}
