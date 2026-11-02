@@ -4,6 +4,7 @@ import { CompareView } from "./CompareView";
 
 export const metadata: Metadata = {
   title: "멀티 차트 · 뮤즈증권",
+  alternates: { canonical: "/compare" },
 };
 
 export default function ComparePage() {

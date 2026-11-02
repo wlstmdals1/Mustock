@@ -3,6 +3,7 @@ import { TERMS } from "@/app/lib/terms";
 
 export const metadata: Metadata = {
   title: "용어 사전 · 뮤즈증권",
+  alternates: { canonical: "/guide" },
 };
 
 export default function GuidePage() {

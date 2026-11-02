@@ -1,7 +1,13 @@
+import type { Metadata } from "next";
 import MovieDashboard from "./components/MovieDashboard";
 import { HomeIntro } from "./components/HomeIntro";
 import { HomeStage } from "./components/HomeStage";
 import { SITE_ALT_NAMES, SITE_DESCRIPTION, SITE_HOME, SITE_NAME } from "./lib/site";
+
+// 대표 주소 (같은 화면이 my-dmu.vercel.app 같은 다른 주소로도 열려서, 검색엔진이 www.mustock.kr 을 고르게)
+export const metadata: Metadata = {
+  alternates: { canonical: "/" },
+};
 
 // 검색엔진용 사이트 정보 (구글 검색 결과의 사이트 이름 · 예전 이름 MUSTOCK 과 같은 사이트임을 알린다)
 const websiteJsonLd = {

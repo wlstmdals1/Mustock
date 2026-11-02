@@ -6,6 +6,7 @@ import { CONTACT_EMAIL, OPERATOR } from "@/app/lib/legal";
 export const metadata: Metadata = {
   title: "이용약관 · 뮤즈증권",
   description: "뮤즈증권 이용약관",
+  alternates: { canonical: "/terms" },
 };
 
 export default function TermsPage() {

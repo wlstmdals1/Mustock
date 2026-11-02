@@ -6,6 +6,7 @@ import { CONTACT_EMAIL, EFFECTIVE_DATE, OPERATOR } from "@/app/lib/legal";
 export const metadata: Metadata = {
   title: "개인정보처리방침 · 뮤즈증권",
   description: "뮤즈증권 개인정보처리방침",
+  alternates: { canonical: "/privacy" },
 };
 
 // 적은 항목은 실제로 저장하는 곳과 맞춘다 — users(회원 정보) · portfolios(모의투자 계좌) · rankings · posts/talks/likes ·
