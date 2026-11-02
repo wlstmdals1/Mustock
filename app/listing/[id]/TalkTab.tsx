@@ -8,13 +8,13 @@ import type { Listing } from "@/app/lib/data";
 import { useMarket } from "@/app/lib/market";
 import { useAuth } from "@/app/lib/auth-context";
 import { bumpLike, createTalk, deleteTalk, subscribeTalks } from "@/app/lib/community";
-import { botPost, seedPosts, timeAgo, type Post, type Stance } from "@/app/lib/feed";
+import { timeAgo, type Post, type Stance } from "@/app/lib/feed";
 import { loadLikes, setLike } from "@/app/lib/social";
 
 const MAX_LEN = 300;
 
 // 토스증권 커뮤니티처럼: 같은 작품 투자자들의 실시간 의견 교환.
-// 회원 글은 Firestore 에서 실시간으로 받고(모두가 같은 글을 본다), 모의 투자자 글을 섞는다.
+// 회원 글은 Firestore 에서 실시간으로 받는다(모두가 같은 글을 본다). 예시 글은 섞지 않는다 (빈 방을 연출한 것처럼 보였다).
 // 이 탭은 클릭해야 열리므로 항상 클라이언트에서 처음 렌더된다(localStorage·시각 사용 가능).
 export function TalkTab({ listing }: { listing: Listing }) {
   const pathname = usePathname();
@@ -23,7 +23,6 @@ export function TalkTab({ listing }: { listing: Listing }) {
   const { user } = useAuth();
   const [now, setNow] = useState(() => Date.now());
   const [shared, setShared] = useState<Post[]>([]); // 회원 글
-  const [others, setOthers] = useState<Post[]>(() => seedPosts(listing, Date.now())); // 모의 글
   const [liked, setLiked] = useState<Set<string>>(loadLikes);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -41,34 +40,22 @@ export function TalkTab({ listing }: { listing: Listing }) {
     [listing.id]
   );
 
-  // 모의 투자자 글이 15~25초마다 올라온다 + 상대 시각 갱신
+  // 상대 시각("3분 전") 갱신
   useEffect(() => {
-    let timer: ReturnType<typeof setTimeout>;
-    const schedule = () => {
-      timer = setTimeout(() => {
-        setOthers((p) => [botPost(listing, Date.now()), ...p].slice(0, 60));
-        schedule();
-      }, 15000 + Math.random() * 10000);
-    };
-    schedule();
     const clock = setInterval(() => setNow(Date.now()), 10000);
-    return () => {
-      clearTimeout(timer);
-      clearInterval(clock);
-    };
-  }, [listing]);
+    return () => clearInterval(clock);
+  }, []);
 
-  // 회원 글의 좋아요 수에는 내 좋아요가 이미 들어 있다. 모의 글만 내 좋아요를 더해서 보여준다
-  const likesOf = (p: Post) => p.likes + (!p.uid && liked.has(p.id) ? 1 : 0);
+  // 회원 글의 좋아요 수에는 내 좋아요가 이미 들어 있다
+  const likesOf = (p: Post) => p.likes;
 
   const all = useMemo(() => {
-    const list = [...shared, ...others].filter((p) => !onlyHolders || p.holding > 0);
-    const count = (p: Post) => p.likes + (!p.uid && liked.has(p.id) ? 1 : 0);
-    return list.sort((a, b) => (order === "top" ? count(b) - count(a) : b.at - a.at));
-  }, [shared, others, onlyHolders, order, liked]);
+    const list = shared.filter((p) => !onlyHolders || p.holding > 0);
+    return list.sort((a, b) => (order === "top" ? b.likes - a.likes : b.at - a.at));
+  }, [shared, onlyHolders, order]);
 
-  const ups = [...shared, ...others].filter((p) => p.stance === "up").length;
-  const downs = [...shared, ...others].filter((p) => p.stance === "down").length;
+  const ups = shared.filter((p) => p.stance === "up").length;
+  const downs = shared.filter((p) => p.stance === "down").length;
   const upPct = ups + downs ? Math.round((ups / (ups + downs)) * 100) : 50;
   const myQty = holdings[listing.id]?.qty ?? 0;
 
@@ -113,6 +100,9 @@ export function TalkTab({ listing }: { listing: Listing }) {
   return (
     <div className="flex flex-col gap-4">
       {/* 의견 게이지 */}
+      {ups + downs === 0 ? (
+        <p className="text-sm text-muted">아직 오를지 내릴지 의견을 남긴 투자자가 없어요.</p>
+      ) : (
       <div>
         <div className="flex justify-between text-sm font-semibold">
           <span className="text-up">오를 것 같아요 {upPct}%</span>
@@ -123,6 +113,7 @@ export function TalkTab({ listing }: { listing: Listing }) {
         </div>
         <p className="mt-1 text-xs text-muted">의견을 남긴 투자자 {ups + downs}명 기준</p>
       </div>
+      )}
 
       {/* 글쓰기 */}
       {user ? (
@@ -206,6 +197,11 @@ export function TalkTab({ listing }: { listing: Listing }) {
       </div>
 
       {/* 글 목록 */}
+      {all.length === 0 && (
+        <p className="py-10 text-center text-sm text-muted">
+          {onlyHolders ? "보유한 투자자의 글이 아직 없어요." : "아직 글이 없어요. 이 작품에 대한 첫 의견을 남겨 보세요."}
+        </p>
+      )}
       <ul className="flex flex-col">
         {all.map((p) => {
           const isLiked = liked.has(p.id);
@@ -259,7 +255,7 @@ export function TalkTab({ listing }: { listing: Listing }) {
         })}
       </ul>
       <p className="text-xs text-muted">
-        회원 글은 모든 투자자에게 보여요. 이름 옆에 ‘나’ 표시가 없는 글 중 일부는 분위기를 위한 모의 글이에요.
+        회원 글은 모든 투자자에게 보여요.
       </p>
     </div>
   );

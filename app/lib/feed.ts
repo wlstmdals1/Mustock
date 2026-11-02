@@ -1,8 +1,8 @@
 // 뉴스·공시와 관객 토론 피드 (모의 데이터).
 // 뉴스는 작품 정보의 소식을 키워드로 분류하고, 공시는 시세·일정에서 자동 생성한다.
-// 토론은 회원 글을 Firestore 에 저장해 함께 보고(community.ts), 분위기를 위한 모의 투자자 글을 템플릿으로 섞는다.
+// 토론은 회원 글을 Firestore 에 저장해 함께 본다(community.ts).
 
-import { mulberry32, type Listing } from "./data";
+import type { Listing } from "./data";
 import type { Live } from "./market";
 import type { NewsLink } from "./naver-news";
 import type { Notice } from "./data";
@@ -176,63 +176,6 @@ export interface Post {
   text: string;
   likes: number;
   at: number; // 작성 시각(ms)
-}
-
-const NICKS = [
-  "팝콘개미", "커튼콜수집가", "N차관람러", "대학로지박령", "엔딩크레딧",
-  "1열중앙", "스포금지", "자막파", "더빙파", "티켓팅장인", "인터미션", "앵콜요정",
-];
-
-const UP_LINES = [
-  "예매창 열리자마자 주말 좌석이 다 나갔어요. 더 갈 듯합니다",
-  "{title} 관람평 보니까 입소문 제대로 탔네요",
-  "주말 지나면 한 번 더 오를 것 같아요",
-  "N차 관람 굿즈 풀리면 또 뛸 것 같네요",
-  "{genre} 좋아하면 무조건 보는 작품이라 길게 들고 갑니다",
-  "어제 보고 왔는데 {cast} 연기가 정말 좋았어요. 추가로 투자합니다",
-];
-const DOWN_LINES = [
-  "경쟁작 개봉하면 좌석이 빠질 것 같아요",
-  "이 가격은 좀 과열 같아서 절반 회수했어요",
-  "평일 회차는 생각보다 자리가 많이 남아 있더라고요",
-  "기대보단 무난했다는 평이 많아서 관망 중입니다",
-  "상영관이 줄기 시작하면 내려갈 것 같아요",
-];
-const FLAT_LINES = [
-  "다들 평균 투자가 얼마에 들어오셨어요?",
-  "공시 보고 들어왔습니다. 오늘 거래가 활발하네요",
-  "{title} 처음 투자해 봐요. 잘 부탁드립니다",
-  "관람 후기 기다리는 중이에요",
-];
-
-function fill(t: string, l: Listing): string {
-  return t
-    .replace("{title}", l.title)
-    .replace("{genre}", l.info.genres[0] ?? l.category)
-    .replace("{cast}", l.info.cast[0] ?? "배우들");
-}
-
-// 다른 투자자 글 하나 생성 (rnd 를 주면 결정적)
-export function botPost(l: Listing, at: number, rnd: () => number = Math.random): Post {
-  const r = rnd();
-  const stance: Stance = r < 0.45 ? "up" : r < 0.8 ? "down" : null;
-  const pool = stance === "up" ? UP_LINES : stance === "down" ? DOWN_LINES : FLAT_LINES;
-  const holding = rnd() < 0.65 ? 1 + Math.floor(rnd() * 80) : 0;
-  return {
-    id: `b${at}-${Math.floor(rnd() * 1e6)}`,
-    author: `${NICKS[Math.floor(rnd() * NICKS.length)]}${Math.floor(rnd() * 900 + 100)}`,
-    holding,
-    stance,
-    text: fill(pool[Math.floor(rnd() * pool.length)], l),
-    likes: Math.floor(rnd() * 40),
-    at,
-  };
-}
-
-// 처음 보여줄 지난 글들: 작품마다 고정
-export function seedPosts(l: Listing, now: number, n = 8): Post[] {
-  const rnd = mulberry32([...l.id].reduce((a, c) => (a * 31 + c.charCodeAt(0)) | 0, 11));
-  return Array.from({ length: n }, (_, i) => botPost(l, now - (i + 1) * (6 + Math.floor(rnd() * 20)) * 60000, rnd));
 }
 
 export function timeAgo(at: number, now: number): string {

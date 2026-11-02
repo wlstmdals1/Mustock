@@ -12,7 +12,6 @@ import { groupDigits, pct, won } from "@/app/lib/format";
 import { timeAgo } from "@/app/lib/feed";
 import { hasBannedWord } from "@/app/lib/feed-filter";
 import {
-  botFeedPost,
   compressImage,
   FEED_MAX,
   loadLikes,
@@ -20,7 +19,6 @@ import {
   makeReply,
   REPLY_MAX,
   saveReplies,
-  seedFeed,
   setLike,
   TAG_MAX,
   type FeedPost,
@@ -55,27 +53,19 @@ export function FeedView() {
   return (
     <main className="mx-auto w-full max-w-[1100px] flex-1 px-4 py-6 sm:px-8">
       <h1 className="text-2xl font-bold tracking-tight">피드</h1>
-      <p className="mt-1 text-sm text-muted">내 작품 투자 이야기와 사진, 투자한 작품을 나눠 보세요. 회원 글은 모두에게 보이고, 일부 글은 분위기를 위한 모의 데이터예요.</p>
+      <p className="mt-1 text-sm text-muted">내 작품 투자 이야기와 사진, 투자한 작품을 나눠 보세요. 회원 글은 모두에게 보여요.</p>
       {mounted ? <Feed /> : <p className="py-16 text-center text-sm text-muted">불러오는 중…</p>}
     </main>
   );
 }
 
 function Feed() {
-  const { listings, holdings, listingsLoaded } = useMarket();
+  const { listings, holdings } = useMarket();
   const { user } = useAuth();
   const router = useRouter();
   const pathname = usePathname();
   const [now, setNow] = useState(() => Date.now());
   const [shared, setShared] = useState<FeedPost[]>([]); // 회원 글
-  const [others, setOthers] = useState<FeedPost[]>(() => seedFeed(listings, Date.now())); // 모의 글
-  // 처음 그린 모의 글은 샘플 작품으로 만들어져, 실제 작품이 들어오면 태그(작품 id)가 맞지 않아 작품 칩이 사라진다
-  // → 실제 목록을 받는 순간 한 번 다시 만든다 (글 id 는 날짜·순번이라 그대로 → 좋아요·댓글은 유지)
-  const [seededReal, setSeededReal] = useState(listingsLoaded);
-  if (listingsLoaded && !seededReal) {
-    setSeededReal(true);
-    setOthers(seedFeed(listings, now));
-  }
   const [liked, setLiked] = useState<Set<string>>(loadLikes);
   const [hidden, setHidden] = useState<Set<string>>(loadHidden);
   const [replies, setReplies] = useState<Record<string, Reply[]>>(loadReplies);
@@ -89,38 +79,22 @@ function Feed() {
     []
   );
 
-  // 모의 투자자 글이 20~35초마다 올라온다 + 상대 시각 갱신
+  // 상대 시각("3분 전") 갱신
   useEffect(() => {
-    if (listings.length === 0) return;
-    let timer: ReturnType<typeof setTimeout>;
-    const schedule = () => {
-      timer = setTimeout(() => {
-        const l = listings[Math.floor(Math.random() * listings.length)];
-        setOthers((p) => {
-          const b = botFeedPost(l, Date.now());
-          return p.some((x) => x.text === b.text) ? p : [b, ...p].slice(0, 80); // 이미 있는 문장이면 붙이지 않는다
-        });
-        schedule();
-      }, 20000 + Math.random() * 15000);
-    };
-    schedule();
     const clock = setInterval(() => setNow(Date.now()), 15000);
-    return () => {
-      clearTimeout(timer);
-      clearInterval(clock);
-    };
-  }, [listings]);
+    return () => clearInterval(clock);
+  }, []);
 
   const held = useMemo(() => new Set(Object.keys(holdings)), [holdings]);
   const posts = useMemo(() => {
-    const base = tab === "mine" ? shared.filter((p) => p.uid === user?.id) : [...shared, ...others];
+    const base = tab === "mine" ? shared.filter((p) => p.uid === user?.id) : shared;
     return base
       // 내가 숨긴 글, 금칙어가 들어간 다른 회원 글은 빼고 (관리자는 지울 수 있게 다 본다)
       .filter((p) => user?.admin || p.uid === user?.id || (!hidden.has(p.id) && !(p.uid && hasBannedWord(p.text ?? ""))))
       .filter((p) => tab !== "holdings" || p.tags.some((t) => held.has(t)))
       .filter((p) => !tagFilter || p.tags.includes(tagFilter))
       .sort((a, b) => b.at - a.at);
-  }, [tab, shared, others, held, tagFilter, user?.id, user?.admin, hidden]);
+  }, [tab, shared, held, tagFilter, user?.id, user?.admin, hidden]);
 
   function hide(post: FeedPost) {
     const next = new Set(hidden).add(post.id);
@@ -215,7 +189,7 @@ function Feed() {
               ? "아직 올린 글이 없어요. 첫 투자 이야기를 남겨 보세요."
               : tab === "holdings"
               ? "내 보유 작품에 대한 글이 아직 없어요."
-              : "글이 없어요."}
+              : "아직 회원 글이 없어요. 첫 투자 이야기를 남겨 보세요."}
           </p>
         ) : (
           <ul className="divide-y divide-foreground/10">
@@ -239,7 +213,7 @@ function Feed() {
       </section>
 
       <aside className="hidden lg:sticky lg:top-20 lg:block">
-        <Trending posts={[...shared, ...others]} onPick={setTagFilter} active={tagFilter} />
+        <Trending posts={shared} onPick={setTagFilter} active={tagFilter} />
       </aside>
     </div>
   );
@@ -872,6 +846,7 @@ function Trending({ posts, onPick, active }: { posts: FeedPost[]; onPick: (id: s
   const counts = new Map<string, number>();
   for (const p of posts) for (const t of p.tags) counts.set(t, (counts.get(t) ?? 0) + 1);
   const top = [...counts.entries()].sort((a, b) => b[1] - a[1]).slice(0, 6);
+  if (top.length === 0) return null; // 작품을 단 회원 글이 아직 없으면 빈 상자 대신 숨긴다
   return (
     <div className="rounded-2xl border border-foreground/10 p-4">
       <h2 className="text-sm font-semibold">많이 이야기되는 작품</h2>

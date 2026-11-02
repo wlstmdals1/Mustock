@@ -2,10 +2,6 @@
 
 // 피드: 트위터처럼 내 투자 이야기·사진·보유 주식 카드를 올리는 곳.
 // 회원 글·댓글은 Firestore 에 저장해 모두가 함께 본다 (community.ts).
-// 분위기를 위한 모의 투자자 글은 작품 토론(feed.ts)의 문장으로 만들고, 그 글에 단 댓글·좋아요 표시는 이 브라우저에 둔다.
-
-import { mulberry32, type Listing } from "./data";
-import { botPost } from "./feed";
 
 export const FEED_MAX = 280; // 글 최대 길이
 export const REPLY_MAX = 200; // 댓글 최대 길이
@@ -81,42 +77,6 @@ export const saveReplies = (replies: Record<string, Reply[]>) => save(REPLIES_KE
 export function makeReply(author: string, avatar: string | undefined, text: string): Reply {
   const at = Date.now();
   return { id: `r${at}`, author, avatar, text, at };
-}
-
-// 다른 투자자 글 하나 (rnd·id 를 주면 결정적)
-export function botFeedPost(l: Listing, at: number, rnd: () => number = Math.random, id?: string): FeedPost {
-  const p = botPost(l, at, rnd);
-  const withCard = p.holding > 0 && rnd() < 0.35;
-  return {
-    id: id ?? `f${p.id}`,
-    author: p.author,
-    text: p.text,
-    tags: [l.id],
-    card: withCard ? { listingId: l.id, qty: p.holding, avg: Math.round(l.basePrice * (0.85 + rnd() * 0.3)) } : undefined,
-    likes: p.likes,
-    replyCount: Math.floor(rnd() * 12),
-    at,
-  };
-}
-
-// 처음 보이는 다른 투자자 글: 같은 날에는 같은 글(id)이 나와 좋아요가 이어진다
-export function seedFeed(listings: Listing[], now: number, n = 24): FeedPost[] {
-  if (listings.length === 0) return [];
-  const day = Math.floor(now / 86400000);
-  const rnd = mulberry32(day * 7919 + 17);
-  let ago = 0;
-  // 같은 문장이 한 피드에 두 번 나오지 않게 (반복되면 연출된 글이라는 게 바로 보인다)
-  const out: FeedPost[] = [];
-  const seen = new Set<string>();
-  for (let tries = 0; out.length < n && tries < n * 6; tries++) {
-    ago += 3 + Math.floor(rnd() * 25);
-    const l = listings[Math.floor(rnd() * listings.length)];
-    const p = botFeedPost(l, now - ago * 60000, rnd, `s${day}-${out.length}`);
-    if (seen.has(p.text)) continue;
-    seen.add(p.text);
-    out.push(p);
-  }
-  return out;
 }
 
 // 사진은 JPEG 로 줄여 글과 함께 저장한다. Firestore 문서 하나가 1MB 까지라 700KB 안쪽이 될 때까지 줄인다
