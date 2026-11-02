@@ -322,7 +322,7 @@ function ListingHeader({ listing, live, segment }: { listing: Listing; live: Liv
         {/* 창 켜고 끄기는 차트·호가 화면에서만 */}
         {segment === null && (
           <div className="flex shrink-0 items-center gap-2">
-            <ShowDetails />
+            {dday === undefined && <ShowDetails />}
             <PanelEditor />
           </div>
         )}

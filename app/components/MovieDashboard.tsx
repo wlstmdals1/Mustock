@@ -207,15 +207,11 @@ export default function MovieDashboard() {
                     {/* 폰에서는 칸이 좁아 "순위작품명"으로 붙어 보인다 */}
                     <span className="hidden @3xl:inline">순위</span>
                   </th>
-                  {/* 작품명·숫자 열은 폭을 정해 두고 남는 폭은 마지막 장르 열이 가져간다 (작품명과 현재가가 멀어지지 않게) */}
-                  <th className="py-3 text-left font-medium @3xl:w-[280px]">작품명</th>
+                  <th className="py-3 text-left font-medium">작품명</th>
                   <ColHead main="현재 가치" />
                   <ColHead main="흥행 등락" wide />
                   <ColHead main="예매율" wide />
                   <ColHead main="누적 매출" wide />
-                  <th className="hidden whitespace-nowrap py-3 pl-6 text-left font-medium @3xl:table-cell">
-                    장르
-                  </th>
                 </tr>
               </thead>
               <tbody>
@@ -278,11 +274,7 @@ export default function MovieDashboard() {
                       <td className="hidden py-3 text-right tabular-nums @3xl:table-cell">
                         {l.info.booking !== undefined ? `${l.info.booking.toFixed(1)}%` : "-"}
                       </td>
-                      <td className="hidden py-3 text-right tabular-nums @3xl:table-cell">{revenueText(revenueOf(l))}</td>
-                      {/* 한글은 글자마다 줄이 바뀔 수 있어서, 표가 좁아지면 이 칸이 한 글자 폭까지 줄어 세로로 쌓였다 */}
-                      <td className="hidden whitespace-nowrap rounded-r-xl py-3 pl-6 text-sm text-muted @3xl:table-cell">
-                        {l.info.genres.slice(0, 2).join("·") || "-"}
-                      </td>
+                      <td className="hidden rounded-r-xl py-3 pr-2 text-right tabular-nums @3xl:table-cell">{revenueText(revenueOf(l))}</td>
                     </tr>
                   );
                 })}

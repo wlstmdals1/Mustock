@@ -1,9 +1,9 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { BookOpen, Headset, Megaphone, Search, ShieldCheck, X } from "lucide-react";
+import { BookOpen, ChevronDown, Headset, Megaphone, Search, ShieldCheck, X } from "lucide-react";
 import { Logo } from "./Logo";
 import { AlertBell } from "./AlertBell";
 import { useAuth } from "@/app/lib/auth-context";
@@ -18,13 +18,20 @@ import { signClass } from "./ChangeBadge";
 
 const NAV = [
   { href: "/", label: "홈" },
-  { href: "/feed", label: "피드" },
-  { href: "/news", label: "작품 소식" },
   { href: "/explore", label: "작품 둘러보기" },
   { href: "/portfolio", label: "내 계좌" },
+  { href: "/feed", label: "피드" },
+  { href: "/news", label: "작품 소식" },
+];
+// 넓은 머리글에서는 '더보기' 아래로, 좁은 머리글(작품 화면의 옆으로 넘기는 메뉴 줄)에서는 그대로 이어서
+const MORE = [
   { href: "/ranking", label: "랭킹" },
   { href: "/events", label: "이벤트" },
+  { href: "/notices", label: "공지사항" },
+  { href: "/guide", label: "용어 사전" },
+  { href: "/support", label: "고객센터" },
 ];
+const isOn = (pathname: string, href: string) => (href === "/" ? pathname === "/" : pathname.startsWith(href));
 
 // 로그인했는데 오늘 아직 출석 안 했으면 '이벤트'에 빨간 점 (머리글 메뉴·폰 하단 탭 바)
 export function useCheckinDue(): boolean {
@@ -62,23 +69,25 @@ export function Header() {
         {/* 폰에서는 메뉴가 화면보다 길어 옆으로 밀어서 본다 (넘친 메뉴가 페이지 전체를 가로로 늘리지 않게).
             오른쪽 끝을 흐리게 해서 메뉴가 더 있다는 걸 보여 준다. 폰에서는 하단 탭 바(BottomNav)가 대신하고, 탭 바가 없는 작품 화면에서만 보인다 */}
         <nav className={`intro-hide order-last -mx-4 h-10 w-[calc(100%+2rem)] md:flex ${pathname.startsWith("/listing/") ? "flex" : "hidden"} translate-y-[0.05em] items-center gap-5 overflow-x-auto whitespace-nowrap px-4 text-sm [mask-image:linear-gradient(to_right,#000_calc(100%-2.5rem),transparent)] [scrollbar-width:none] @3xl:order-none @3xl:mx-0 @3xl:h-auto @3xl:w-auto @3xl:gap-6 @3xl:overflow-visible @3xl:px-0 @3xl:text-[15px] @3xl:[mask-image:none]`}>
-          {NAV.map((n) => {
-            const active = n.href === "/" ? pathname === "/" : pathname.startsWith(n.href);
+          {[...NAV, ...MORE].map((n) => {
+            const active = isOn(pathname, n.href);
             return (
               <Link
                 key={n.href}
                 href={n.href}
-                className={`flex h-full shrink-0 items-center ${active ? "font-bold text-foreground" : "text-muted hover:text-foreground"}`}
+                aria-current={active ? "page" : undefined}
+                className={`flex h-full shrink-0 items-center ${MORE.includes(n) ? "@3xl:hidden" : ""} ${active ? "font-bold text-foreground" : "text-muted hover:text-foreground"}`}
               >
                 <span className="relative">
                   {n.label}
-                  {n.href === "/events" && checkinDue && (
-                    <span aria-label="오늘 출석 전" className="absolute -right-2 top-0 h-1.5 w-1.5 rounded-full bg-red-500" />
+                  {((n.href === "/events" && checkinDue) || (n.href === "/notices" && unread)) && (
+                    <span aria-label={n.href === "/events" ? "오늘 출석 전" : "새 공지 있음"} className="absolute -right-2 top-0 h-1.5 w-1.5 rounded-full bg-red-500" />
                   )}
                 </span>
               </Link>
             );
           })}
+          <MoreMenu pathname={pathname} checkinDue={checkinDue} unread={unread} />
         </nav>
 
         <div className="ml-auto flex items-center gap-1.5 @3xl:gap-2">
@@ -100,7 +109,7 @@ export function Header() {
             href="/notices"
             title={unread ? "공지사항 · 새 공지가 있어요" : "공지사항"}
             aria-label={unread ? "공지사항, 새 공지 있음" : "공지사항"}
-            className={`intro-hide relative flex h-8 w-8 items-center justify-center rounded-full border border-foreground/10 hover:bg-accent/10 hover:text-foreground ${
+            className={`intro-hide relative flex h-8 w-8 items-center justify-center rounded-full border border-foreground/10 hover:bg-accent/10 hover:text-foreground @3xl:hidden ${
               pathname.startsWith("/notices") ? "bg-accent/10 text-foreground" : "text-muted"
             }`}
           >
@@ -114,7 +123,7 @@ export function Header() {
             href="/guide"
             title="용어 사전"
             aria-label="용어 사전"
-            className="intro-hide hidden h-8 w-8 items-center justify-center rounded-full border border-foreground/10 text-muted hover:bg-accent/10 hover:text-foreground @md:flex"
+            className="intro-hide hidden h-8 w-8 items-center justify-center rounded-full border border-foreground/10 text-muted hover:bg-accent/10 hover:text-foreground @md:flex @3xl:hidden"
           >
             <BookOpen className="h-4 w-4" />
           </Link>
@@ -122,7 +131,7 @@ export function Header() {
             href="/support"
             title="고객센터"
             aria-label="고객센터"
-            className={`intro-hide hidden h-8 w-8 items-center justify-center rounded-full border border-foreground/10 hover:bg-accent/10 hover:text-foreground @md:flex ${
+            className={`intro-hide hidden h-8 w-8 items-center justify-center rounded-full border border-foreground/10 hover:bg-accent/10 hover:text-foreground @md:flex @3xl:hidden ${
               pathname.startsWith("/support") ? "bg-accent/10 text-foreground" : "text-muted"
             }`}
           >
@@ -172,6 +181,67 @@ export function Header() {
         )}
       </div>
     </header>
+  );
+}
+
+// 넓은 머리글의 '더보기': 랭킹·이벤트·공지·용어 사전·고객센터. 바깥을 누르거나 Esc·다른 화면으로 가면 닫힌다
+function MoreMenu({ pathname, checkinDue, unread }: { pathname: string; checkinDue: boolean; unread: boolean }) {
+  const [open, setOpen] = useState(false);
+  const [openedAt, setOpenedAt] = useState(pathname);
+  const box = useRef<HTMLDivElement>(null);
+  if (openedAt !== pathname) {
+    setOpenedAt(pathname);
+    setOpen(false);
+  }
+  useEffect(() => {
+    if (!open) return;
+    const away = (e: PointerEvent) => {
+      if (!box.current?.contains(e.target as Node)) setOpen(false);
+    };
+    const esc = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setOpen(false);
+    };
+    document.addEventListener("pointerdown", away);
+    document.addEventListener("keydown", esc);
+    return () => {
+      document.removeEventListener("pointerdown", away);
+      document.removeEventListener("keydown", esc);
+    };
+  }, [open]);
+  const active = MORE.some((m) => isOn(pathname, m.href));
+  const dotOf = (href: string) => (href === "/events" && checkinDue ? "출석 전" : href === "/notices" && unread ? "새 공지" : null);
+  return (
+    <div ref={box} className="relative hidden h-full @3xl:flex">
+      <button
+        type="button"
+        onClick={() => setOpen((v) => !v)}
+        aria-expanded={open}
+        aria-controls="more-menu"
+        className={`flex h-full items-center ${active ? "font-bold text-foreground" : "text-muted hover:text-foreground"}`}
+      >
+        <span className="relative">
+          더보기
+          {(checkinDue || unread) && <span aria-hidden className="absolute -right-2 top-0 h-1.5 w-1.5 rounded-full bg-red-500" />}
+        </span>
+        <ChevronDown className={`ml-2 h-4 w-4 transition-transform ${open ? "rotate-180" : ""}`} aria-hidden />
+      </button>
+      {open && (
+        <ul id="more-menu" className="absolute left-0 top-full z-30 mt-2 w-44 rounded-xl border border-foreground/10 bg-background p-1 text-sm shadow-xl">
+          {MORE.map((m) => (
+            <li key={m.href}>
+              <Link
+                href={m.href}
+                aria-current={isOn(pathname, m.href) ? "page" : undefined}
+                className={`flex items-center justify-between rounded-lg px-3 py-2 hover:bg-foreground/[0.06] ${isOn(pathname, m.href) ? "font-semibold" : ""}`}
+              >
+                {m.label}
+                {dotOf(m.href) && <span className="text-xs text-up">{dotOf(m.href)}</span>}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
   );
 }
 

@@ -317,7 +317,7 @@ export function TradePanel({
           )}
 
           {/* 슬라이더 */}
-          {!simple && (
+          {!simple && maxQty >= 1 && (
             <>
           <input
             type="range"

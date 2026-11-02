@@ -49,6 +49,7 @@ export function OrderPanel({ id, controls }: { id: string; controls?: ReactNode 
 
   return (
     <section id="order" tabIndex={-1} aria-label="주문" className="group/panel scroll-mt-24 rounded-2xl border border-foreground/10 bg-background">
+      <h2 className="sr-only">주문</h2>
       <div role="tablist" className="relative flex gap-1 border-b border-foreground/10 px-2">
         {(simple ? TABS.slice(0, 1) : TABS).map((t) => (
           <button

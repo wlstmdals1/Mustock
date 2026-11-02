@@ -48,6 +48,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
         <script dangerouslySetInnerHTML={{ __html: memberHintScript }} />
+        {/* 본문 글꼴: 화면에 나온 글자만 나눠 받는 판 (globals.css body) */}
+        <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />
         {/* RSS 리더·브라우저가 피드를 자동으로 찾도록 */}
         <link rel="alternate" type="application/rss+xml" title="뮤즈증권 공지사항" href="/rss.xml" />
         {/* Google 애드센스 (사이트 확인·광고) */}

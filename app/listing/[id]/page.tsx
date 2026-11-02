@@ -247,7 +247,7 @@ function WhyCard({ listing }: { listing: Listing }) {
               <Term k="pressure" align="left" />
             </dt>
             <dd className="mt-0.5">
-              <span className="font-semibold">{pressure >= 100 ? "사려는 사람이 더 많아요" : "팔려는 사람이 더 많아요"}</span>
+              <span className="font-semibold">{pressure >= 100 ? "최근 몇 분은 사려는 사람이 더 많아요" : "최근 몇 분은 팔려는 사람이 더 많아요"}</span>
               <span className="tabular-nums text-muted"> · {pressure.toFixed(0)}%</span>
             </dd>
           </div>
@@ -265,7 +265,10 @@ function WhyCard({ listing }: { listing: Listing }) {
       )}
       {/* 실데이터 배지 옆에서 가격이 4초마다 움직여 헷갈리지 않게: 무엇이 실제이고 무엇이 모의인지 */}
       <p className="mt-3 text-xs leading-relaxed text-muted">
-        순위·예매율은 하루 한 번 실제 데이터(KOBIS·KOPIS)로 바뀌어요. 4초마다 움직이는 가치는 그 흐름과 회원 거래를 따라가는 모의 가치예요.
+        순위·예매율은 하루 한 번 실제 데이터(KOBIS·KOPIS)로 바뀌어요.{" "}
+        {trading
+          ? "4초마다 움직이는 가치는 그 흐름과 회원 거래를 따라가는 모의 가치예요."
+          : `${listing.category === "영화" ? "개봉" : "개막"}일부터 가치가 그 흐름을 따라 움직여요.`}
       </p>
     </section>
   );
@@ -305,6 +308,7 @@ function ChartCard({ listing }: { listing: Listing }) {
           expanded ? "fixed inset-2 z-50 shadow-2xl sm:inset-6" : "@page-xl:h-full"
         }`}
       >
+        <h2 className="sr-only">가치 차트</h2>
         <div className="flex items-start gap-2">
           <div className="min-w-0 flex-1">
             <ChartToolbar
