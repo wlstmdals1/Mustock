@@ -234,7 +234,8 @@ export function TradePanel({
                 </button>
               </div>
               <div className="mt-1.5 grid grid-cols-4 gap-1 text-xs">
-                {(side === "buy" ? [0, -1, -3, -5] : [0, 1, 3, 5]).map((p) => (
+                {/* 하루 폭이 2~4% 라(sim.ts) 그 안에서 닿을 만한 가격으로 */}
+                {(side === "buy" ? [0, -1, -2, -3] : [0, 1, 2, 3]).map((p) => (
                   <button
                     key={p}
                     type="button"

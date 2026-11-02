@@ -17,8 +17,12 @@ const MINUTE = 60000;
 const DAY = 86400000;
 
 const REVERT = 0.002; // 틱마다 평균으로 되돌아가는 비율 (반감기 약 23분) — 하루 종일 한쪽으로 쏠리지 않는다
-const NOISE = 0.15; // 틱당 흔들림 = 분야 변동성 × 이만큼 (평소 ±3~5% 안에서 움직인다)
-const EVENT_P = 0.02; // 가끔 캐스팅·관람평 이슈로 ±1% 안팎 점프
+// 틱당 흔들림 = 분야 변동성 × 이만큼. 하루 최고~최저 폭이 영화 약 2.6%·뮤지컬 2.9%·연극 4.2% —
+// 지난 일봉(series.ts pastDaily)의 하루 폭(2.2·2.6·4.0%)과 비슷하게 (예전 0.15 는 하루 18~31% 로, 실제 하루 한 번 바뀌는 순위에 비해 너무 출렁였다)
+const NOISE = 0.02;
+const EVENT_P = 0.02; // 가끔 캐스팅·관람평 이슈로 ±0.2% 안팎 점프
+const EVENT_SIZE = 0.004;
+const QTY_MOVE = 900; // 크게 움직인 틱일수록 거래가 많다 (흔들림을 줄인 만큼 키워서 거래량은 예전 수준 그대로)
 // 흥행 순위가 정한 방향성(bias) → 하루 동안 움직이는 방향 (1위 ≈ +3%, 10위 ≈ -3%)
 const DRIFT_PER_BIAS = 0.03 / 0.0018;
 const QTY_SCALE = 0.25; // 틱당 체결 수량 규모
@@ -52,10 +56,10 @@ function step(l: Listing, seed: number, n: number, x: number): { x: number; qty:
   const c = hash(seed, n, 2);
   const d = hash(seed, n, 3);
   const g = (lo(a) + hi(a) + lo(b) - 1.5) * 2; // 근사 정규분포
-  const event = hi(b) < EVENT_P ? (lo(c) - 0.5) * 0.02 : 0;
+  const event = hi(b) < EVENT_P ? (lo(c) - 0.5) * EVENT_SIZE : 0;
   const nx = x * (1 - REVERT) + g * l.sigma * NOISE + event;
   const buzz = hi(c) < 0.04 ? 5 + lo(d) * 10 : 1;
-  const qty = Math.max(1, Math.round(popularity(l) * QTY_SCALE * (0.4 + hi(d)) * (1 + Math.abs(nx - x) * 120) * buzz));
+  const qty = Math.max(1, Math.round(popularity(l) * QTY_SCALE * (0.4 + hi(d)) * (1 + Math.abs(nx - x) * QTY_MOVE) * buzz));
   return { x: nx, qty };
 }
 

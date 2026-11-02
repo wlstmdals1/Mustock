@@ -68,7 +68,8 @@ function buildBook(l: Listing, live: Live, mineAt: (side: "buy" | "sell", p: num
 export function buyPressure(history: number[]): number {
   let up = 0;
   let down = 0;
-  const h = history.slice(-21);
+  // 최근 틱 전부(최대 90틱 ≈ 6분): 21틱(80초)만 보면 몇 분 사이에 53% → 122% 로 출렁여 읽을 수가 없다
+  const h = history;
   for (let i = 1; i < h.length; i++) {
     if (h[i] > h[i - 1]) up++;
     else if (h[i] < h[i - 1]) down++;
