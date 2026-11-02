@@ -71,7 +71,7 @@ function PortfolioPreview() {
           1,000만 원으로 시작하기
         </Link>
         <Link href="/explore" className="rounded-full border border-foreground/15 px-6 py-3 text-center font-medium hover:bg-foreground/[0.06]">
-          작품 먼저 둘러보기
+          로그인 없이 먼저 둘러보기
         </Link>
       </div>
     </>

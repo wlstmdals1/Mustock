@@ -6,7 +6,7 @@ import { ChevronDown, ChevronRight, Maximize2, Minimize2 } from "lucide-react";
 import { useParams } from "next/navigation";
 import { useMarket } from "@/app/lib/market";
 import { useAuth } from "@/app/lib/auth-context";
-import type { Listing } from "@/app/lib/data";
+import { daysToListing, type Listing } from "@/app/lib/data";
 import { intervalLabel, MA_COLORS, minutesOf, SUPERTREND, type Interval } from "@/app/lib/chart";
 import { useChartPrefs } from "@/app/lib/chart-prefs";
 import { usePanelPrefs } from "@/app/lib/panel-prefs";
@@ -19,6 +19,7 @@ import { ChartToolbar } from "@/app/components/ChartToolbar";
 import { QuotesPanel } from "./QuotesTab";
 import { PanelControls } from "./PanelControls";
 import { IMPACT_CLASS } from "./WorkSections";
+import { PresaleStage } from "./PresaleStage";
 import { RangeBar } from "@/app/components/RangeBar";
 import { daySummary } from "@/app/lib/day-summary";
 import { won } from "@/app/lib/format";
@@ -37,6 +38,7 @@ export default function ListingPage() {
   const [trades, setTrades] = useState(false);
   const listing = listings.find((l) => l.id === id);
   if (!listing) return null;
+  const upcoming = daysToListing(listing) !== undefined;
   const folded = trades ? "" : "hidden @page-lg:block"; // 접혔을 때 폰에서만 숨김 (넓은 본문은 늘 보임)
 
   // 열 구성 (토스증권처럼 열마다 비율을 맞추고, 보이는 창이 없는 열은 뺀다)
@@ -86,11 +88,12 @@ export default function ListingPage() {
           {/* 차트 1.3 : 시세 1 — 시세 창은 제목·탭·칸 이름만 170px 라 그보다 차트 쪽으로 기울면 낮은 창에서 내용 줄이 안 보인다 */}
           {show.chart && (
             <div className="min-w-0 @page-xl:min-h-0 @page-xl:flex-[1.3_1_0%]">
-              <ChartCard listing={listing} />
+              {/* 개봉·개막 전: 거래가 없어 차트가 점 하나뿐 → 사전 예매 무대 */}
+              {upcoming ? <PresaleStage listing={listing} /> : <ChartCard listing={listing} />}
             </div>
           )}
           <WhyCard listing={listing} />
-          {!show.quotes && !show.book && !show.orders ? (
+          {upcoming ? null : !show.quotes && !show.book && !show.orders ? (
             // 자세한 창을 모두 끈 상태(처음 기본값): 폰에서 한 번에 켠다 (넓은 본문은 메뉴 줄의 ShowDetails)
             <button
               type="button"
@@ -198,6 +201,8 @@ function WhyCard({ listing }: { listing: Listing }) {
   const day = daySummary(live.minutes ?? [], live.price, live.prevClose);
   const latest = [...(listing.disclosures ?? []), ...(listing.newsImpacts ?? [])].sort((a, b) => b.at - a.at)[0];
   const booking = listing.info.booking;
+  // 개봉·개막 전에는 거래가 없어 거래 규모(0원)·오늘 범위·관객 열기(100%)가 틀린 신호가 된다 → 숨긴다
+  const trading = daysToListing(listing) === undefined;
   return (
     <section aria-labelledby="why-title" className="rounded-2xl border border-foreground/10 p-4 @page-lg:hidden">
       <h2 id="why-title" className="font-bold">왜 이 가치?</h2>
@@ -216,14 +221,16 @@ function WhyCard({ listing }: { listing: Listing }) {
             <dd className="mt-0.5 font-semibold tabular-nums">{booking.toFixed(1)}%</dd>
           </div>
         )}
-        <div>
-          <dt className="text-xs text-muted">
-            <Term k="volume" align="left" />
-          </dt>
-          <dd className="mt-0.5 font-semibold tabular-nums">{m.compact(live.volume)}</dd>
-        </div>
+        {trading && (
+          <div>
+            <dt className="text-xs text-muted">
+              <Term k="volume" align="left" />
+            </dt>
+            <dd className="mt-0.5 font-semibold tabular-nums">{m.compact(live.volume)}</dd>
+          </div>
+        )}
         {/* 폰에는 머리글의 1일 범위 막대가 없어서 여기에 (오늘 흐름 문장은 머리글에) */}
-        {day && (
+        {trading && day && (
           <div className="col-span-2">
             <dt className="text-xs text-muted">오늘 범위</dt>
             <dd className="mt-1 flex items-center gap-2 text-xs tabular-nums">
@@ -233,15 +240,17 @@ function WhyCard({ listing }: { listing: Listing }) {
             </dd>
           </div>
         )}
-        <div className="col-span-2">
-          <dt className="text-xs text-muted">
-            <Term k="pressure" align="left" />
-          </dt>
-          <dd className="mt-0.5">
-            <span className="font-semibold tabular-nums">{pressure.toFixed(0)}%</span>
-            <span className="text-muted"> · {pressure >= 100 ? "사려는 사람이 더 많아요" : "팔려는 사람이 더 많아요"}</span>
-          </dd>
-        </div>
+        {trading && (
+          <div className="col-span-2">
+            <dt className="text-xs text-muted">
+              <Term k="pressure" align="left" />
+            </dt>
+            <dd className="mt-0.5">
+              <span className="font-semibold tabular-nums">{pressure.toFixed(0)}%</span>
+              <span className="text-muted"> · {pressure >= 100 ? "사려는 사람이 더 많아요" : "팔려는 사람이 더 많아요"}</span>
+            </dd>
+          </div>
+        )}
       </dl>
       {latest && (
         <Link
@@ -304,6 +313,7 @@ function ChartCard({ listing }: { listing: Listing }) {
               onKind={(k) => setPrefs({ kind: k })}
               indicators={indicators}
               onIndicators={(patch) => setPrefs({ indicators: { ...indicators, ...patch } })}
+              simple={!expanded}
             />
           </div>
           {!expanded && <PanelControls panel="chart" align="right" />}
@@ -348,6 +358,7 @@ function ChartCard({ listing }: { listing: Listing }) {
             indicators={indicators}
             height={300}
             fill
+            simpleTools={!expanded}
           />
         </div>
         <p className={`mt-1 text-xs text-muted ${expanded ? "" : "@page-xl:hidden"}`}>

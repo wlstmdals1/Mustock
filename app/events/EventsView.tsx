@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { CalendarCheck, Check, Gift, Medal, Sparkles } from "lucide-react";
+import { CalendarCheck, Check, Drama, Film, Gift, Medal, Sparkles } from "lucide-react";
 import { useAuth } from "@/app/lib/auth-context";
 import { useMarket, usePortfolioTotals } from "@/app/lib/market";
 import { PosterThumb } from "@/app/components/PosterThumb";
@@ -260,7 +260,8 @@ function QuestionCard({
         <div>
           <p className="text-xs text-muted">{dayLabel(q.date)}</p>
           <h3 className="mt-0.5 font-bold">
-            {q.category === "영화" ? "🎬" : "🎭"} {what} 1위는?
+            {q.category === "영화" ? <Film className="mr-1 inline h-4 w-4 align-[-2px]" aria-hidden /> : <Drama className="mr-1 inline h-4 w-4 align-[-2px]" aria-hidden />}
+            {what} 1위는?
           </h3>
         </div>
         <span className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-semibold ${closed ? "bg-foreground/10 text-muted" : "bg-red-500/10 text-up"}`}>

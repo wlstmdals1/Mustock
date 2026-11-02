@@ -46,7 +46,7 @@ export function BottomNav() {
     <>
       <nav
         aria-label="주요 메뉴"
-        className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-foreground/10 bg-background/95 backdrop-blur md:hidden"
+        className="intro-hide fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-foreground/10 bg-background/95 backdrop-blur md:hidden"
         style={{ paddingBottom: "env(safe-area-inset-bottom, 0px)" }}
       >
         {TABS.map(({ href, label, Icon }) => {

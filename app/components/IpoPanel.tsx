@@ -69,8 +69,9 @@ export function IpoPanel({ id, controls }: { id: string; controls?: ReactNode })
           <div>
             <dt className="text-xs text-muted">경쟁률</dt>
             <dd className="font-bold tabular-nums">
-              {total > 0 ? rateText(total) : "-"}
-              {demand && <span className="ml-1 text-xs font-normal text-muted">{groupDigits(demand.people)}명</span>}
+              {/* 아직 아무도 신청하지 않았으면 "- 0명" 대신 말로 */}
+              {total > 0 ? rateText(total) : <span className="font-medium text-muted">아직 신청 없음</span>}
+              {demand && demand.people > 0 && <span className="ml-1 text-xs font-normal text-muted">{groupDigits(demand.people)}명</span>}
             </dd>
           </div>
           <div>

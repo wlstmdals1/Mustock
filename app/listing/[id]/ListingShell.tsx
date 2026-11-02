@@ -14,7 +14,7 @@ import { compareHref, loadCompare, saveCompare, withAdded } from "@/app/lib/comp
 import { pushRecent, useWatchlist } from "@/app/lib/lists";
 import { useCurrency, useMoney, USD_KRW, type Currency, type Money } from "@/app/lib/currency";
 import { Term } from "@/app/components/Term";
-import { changeClass } from "@/app/components/ChangeBadge";
+import { arrow, changeClass } from "@/app/components/ChangeBadge";
 import { buyPressure } from "@/app/components/OrderBook";
 import { OrderPanel } from "@/app/components/OrderPanel";
 import { HoldingsPanel, OrdersPanel } from "@/app/components/MyPanel";
@@ -245,7 +245,9 @@ function ListingHeader({ listing, live, segment }: { listing: Listing; live: Liv
                 <>
                   <span className="text-sm text-muted">· 어제보다</span>
                   <span className={`text-sm font-medium tabular-nums ${changeClass(live.price, live.prevClose)}`}>
-                    {m.signed(diff)} ({Math.abs(rate).toFixed(2)}%)
+                    {/* 다른 화면과 같은 등락 표기: 화살표 + 부호 (색만으로 구분하지 않게) */}
+                    {arrow(live.price, live.prevClose)} {m.signed(diff)} ({rate > 0 ? "+" : ""}
+                    {rate.toFixed(2)}%)
                   </span>
                   {/* 오른쪽 지표 묶음이 숨는 중간 폭(본문 860~1000px)에서만 가격 줄에.
                       폰에서는 머리글을 가격·등락·오늘 흐름만으로 가볍게 두고, 두 지표는 차트 아래 '왜 이 가치?' 카드가 보여 준다 */}
@@ -277,9 +279,10 @@ function ListingHeader({ listing, live, segment }: { listing: Listing; live: Liv
               onClick={addToCompare}
               aria-label="비교 차트에 담기"
               title="비교 차트에 담기"
-              className="flex h-9 w-9 items-center justify-center rounded-xl bg-foreground/[0.06] text-muted hover:bg-foreground/[0.1] hover:text-foreground"
+              className="flex h-9 items-center justify-center gap-1.5 rounded-xl bg-foreground/[0.06] px-3 text-muted hover:bg-foreground/[0.1] hover:text-foreground @min-[1000px]:w-9 @min-[1000px]:px-0"
             >
               <Columns2 className="h-4 w-4" />
+              <span className="text-xs font-medium @min-[1000px]:hidden">비교</span>
             </button>
             <WatchButton listing={listing} />
             {dday === undefined && <PriceAlertButton id={listing.id} />}
@@ -409,11 +412,12 @@ function WatchButton({ listing }: { listing: Listing }) {
       aria-pressed={on}
       aria-label={on ? "관심 작품에서 빼기" : "관심 작품에 담기"}
       title={on ? "관심 작품에서 빼기" : "관심 작품에 담기"}
-      className={`flex h-9 w-9 items-center justify-center rounded-xl bg-foreground/[0.06] hover:bg-foreground/[0.1] ${
+      className={`flex h-9 items-center justify-center gap-1.5 rounded-xl bg-foreground/[0.06] px-3 hover:bg-foreground/[0.1] @min-[1000px]:w-9 @min-[1000px]:px-0 ${
         on ? "text-red-500" : "text-muted hover:text-foreground"
       }`}
     >
       <Heart className={`h-4 w-4 ${on ? "fill-current" : ""}`} />
+      <span className="text-xs font-medium @min-[1000px]:hidden">관심</span>
     </button>
   );
 }

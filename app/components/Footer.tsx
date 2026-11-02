@@ -37,7 +37,7 @@ const COLUMNS: { title: string; links: { href: string; label: string; external?:
 // (서버에서 그려 링크가 검색 엔진에도 그대로 보인다)
 export function Footer() {
   return (
-    <footer className="mt-12 border-t border-foreground/10 bg-foreground/[0.02]">
+    <footer className="intro-hide mt-12 border-t border-foreground/10 bg-foreground/[0.02]">
       <div className="mx-auto w-full max-w-[1600px] px-4 py-10 sm:px-8">
         <div className="grid grid-cols-2 gap-x-6 gap-y-8 sm:grid-cols-3 md:grid-cols-[minmax(0,1.4fr)_repeat(3,minmax(0,1fr))]">
           <div className="col-span-2 sm:col-span-3 md:col-span-1">

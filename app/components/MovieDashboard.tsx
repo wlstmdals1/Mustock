@@ -16,6 +16,7 @@ import { changeRate, statusLabel } from "@/app/lib/explore";
 import { groupDigits } from "@/app/lib/format";
 import { DOWN, UP } from "./ValueChart";
 import { PosterThumb } from "./PosterThumb";
+import { ChangeBadge } from "./ChangeBadge";
 import { HomeStories } from "./HomeStories";
 
 // 홈 순위표는 앞부분만 (전체는 작품 둘러보기에서 필터와 함께)
@@ -198,7 +199,8 @@ export default function MovieDashboard() {
             <table className="w-full text-[15px] @3xl:min-w-[860px]">
               <thead>
                 <tr className="border-b border-foreground/10 text-xs text-muted">
-                  <th className="w-9 py-3 text-left font-medium @3xl:w-10" />
+                  {/* 하트 칸은 조금 넓게: 바로 옆 순위·포스터(행 전체가 작품 링크)와 붙어 있어 잘못 누르기 쉬웠다 */}
+                  <th className="w-11 py-3 text-left font-medium @3xl:w-12" />
                   <th className="w-8 py-3 pr-3 text-right font-medium @3xl:w-12">
                     {/* 폰에서는 칸이 좁아 "순위작품명"으로 붙어 보인다 */}
                     <span className="hidden @3xl:inline">순위</span>
@@ -217,7 +219,6 @@ export default function MovieDashboard() {
               <tbody>
                 {rows.slice(0, HOME_ROWS).map((l, i) => {
                   const live = lives[l.id];
-                  const rate = changeRate(live);
                   const watched = watch.includes(l.id);
                   return (
                     <tr
@@ -265,10 +266,12 @@ export default function MovieDashboard() {
                       </td>
                       <td className="whitespace-nowrap rounded-r-xl py-3 pl-3 text-right font-semibold tabular-nums @3xl:rounded-none @3xl:pl-0">
                         {groupDigits(live.price)}원
-                        <div className={`text-xs font-medium @3xl:hidden ${toneClass(rate)}`}>{pctText(rate)}</div>
+                        <div className="text-xs @3xl:hidden">
+                          <ChangeBadge current={live.price} base={live.prevClose} />
+                        </div>
                       </td>
-                      <td className={`hidden py-3 text-right font-medium tabular-nums @3xl:table-cell ${toneClass(rate)}`}>
-                        {pctText(rate)}
+                      <td className="hidden py-3 text-right @3xl:table-cell">
+                        <ChangeBadge current={live.price} base={live.prevClose} />
                       </td>
                       <td className="hidden py-3 text-right tabular-nums @3xl:table-cell">
                         {l.info.booking !== undefined ? `${l.info.booking.toFixed(1)}%` : "-"}

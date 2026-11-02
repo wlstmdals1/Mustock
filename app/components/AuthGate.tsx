@@ -3,6 +3,7 @@
 import { useEffect, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { Lock, Ticket } from "lucide-react";
 import { useAuth } from "@/app/lib/auth-context";
 
 // 내 자산처럼 본인만 봐야 하는 화면: 로그인 → 간편 인증 순서로 확인
@@ -25,9 +26,7 @@ export function AuthGate({ children, preview }: { children: ReactNode; preview?:
     if (preview) return <>{preview}</>;
     return (
       <div className="mx-auto max-w-sm py-16 text-center">
-        <div className="text-4xl" aria-hidden>
-          🎟️
-        </div>
+        <Ticket className="mx-auto h-10 w-10 text-muted" aria-hidden />
         <h2 className="mt-3 text-lg font-bold">로그인하고 내 투자를 확인하세요</h2>
         <p className="mt-1 text-sm text-muted">
           Google 계정이나 게스트로 3초 만에 시작할 수 있어요.
@@ -45,9 +44,7 @@ export function AuthGate({ children, preview }: { children: ReactNode; preview?:
   if (!unlocked) {
     return (
       <div className="mx-auto max-w-sm py-16 text-center">
-        <div className="text-4xl" aria-hidden>
-          🔒
-        </div>
+        <Lock className="mx-auto h-10 w-10 text-muted" aria-hidden />
         <h2 className="mt-3 text-lg font-bold">본인 확인이 필요해요</h2>
         <p className="mt-1 text-sm text-muted">
           간편 비밀번호나 생체 인증으로 잠금을 풀어 주세요.

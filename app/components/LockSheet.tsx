@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { Fingerprint } from "lucide-react";
 import type { SessionUser } from "@/app/lib/auth-context";
 import {
   checkPin,
@@ -76,7 +77,12 @@ export function LockSheet({
                   disabled={bioBusy}
                   className="w-full rounded-xl bg-accent py-3 font-semibold text-background transition-opacity hover:opacity-90 disabled:opacity-50"
                 >
-                  {bioBusy ? "확인 중…" : "🔐 생체 인증으로 확인"}
+                  {bioBusy ? "확인 중…" : (
+                    <span className="inline-flex items-center gap-1.5">
+                      <Fingerprint className="h-4 w-4" aria-hidden />
+                      생체 인증으로 확인
+                    </span>
+                  )}
                 </button>
               )}
               <button

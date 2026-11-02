@@ -239,6 +239,7 @@ export function ValueChart({
   compact = false,
   zoomable = !compact,
   fill = false,
+  simpleTools = false,
 }: {
   listing: Listing;
   live: Live;
@@ -250,6 +251,7 @@ export function ValueChart({
   height?: number;
   compact?: boolean; // 멀티 차트용: 축·지표 숨김
   zoomable?: boolean;
+  simpleTools?: boolean; // 좁은 본문(폰)에서는 확대·축소 버튼을 숨긴다 (두 손가락·휠 확대는 그대로, 버튼은 크게 보기에서)
   fill?: boolean; // 부모 높이를 다 채움: 위 정보 줄을 뺀 나머지 높이를 재서 차트가 쓴다 (height 는 첫 렌더 값)
 }) {
   const gid = useId().replace(/:/g, "");
@@ -460,7 +462,7 @@ export function ValueChart({
             <span />
           )}
           {zoomable && rows.length > 0 && (
-            <div className="flex shrink-0 items-center gap-1 text-xs">
+            <div className={`shrink-0 items-center gap-1 text-xs ${simpleTools ? "hidden @min-[34rem]:flex" : "flex"}`}>
               <span className="mr-1 tabular-nums text-muted">
                 {span}/{total}개
               </span>

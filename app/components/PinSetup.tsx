@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { Fingerprint } from "lucide-react";
 import { useAuth } from "@/app/lib/auth-context";
 import { bioSupported, registerBio, setPin } from "@/app/lib/quick-auth";
 import { PinPad } from "./PinPad";
@@ -82,9 +83,7 @@ export function PinSetup({
   if (step === "bio") {
     return (
       <div className="flex flex-col items-center gap-5 text-center">
-        <span className="text-5xl" aria-hidden>
-          🔐
-        </span>
+        <Fingerprint className="h-12 w-12 text-muted" aria-hidden />
         <div>
           <h2 className="text-lg font-bold">생체 인증도 등록할까요?</h2>
           <p className="mt-1 text-sm text-muted">

@@ -8,9 +8,9 @@ import Link from "next/link";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { daysToListing, type Listing } from "@/app/lib/data";
 import type { Live } from "@/app/lib/market";
-import { changeRate, openLabel } from "@/app/lib/explore";
-import { pct, won } from "@/app/lib/format";
-import { signClass } from "./ChangeBadge";
+import { openLabel } from "@/app/lib/explore";
+import { won } from "@/app/lib/format";
+import { ChangeBadge } from "./ChangeBadge";
 import { PosterThumb } from "./PosterThumb";
 
 const MAX = 10;
@@ -72,7 +72,7 @@ export function HomeStories({ tradable, lives }: { tradable: Listing[]; lives: R
                       {s.ipo ? (
                         <span className="text-muted">예매가</span>
                       ) : (
-                        <span className={signClass(changeRate(live))}>{pct(changeRate(live))}</span>
+                        <ChangeBadge current={live.price} base={live.prevClose} />
                       )}
                     </span>
                   </Link>

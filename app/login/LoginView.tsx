@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { Clapperboard } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useAuth, type SignInResult } from "@/app/lib/auth-context";
 
@@ -33,9 +34,7 @@ export function LoginView({ next, initialError }: { next: string; initialError?:
   return (
     <div className="w-full max-w-sm">
       <div className="text-center">
-        <div className="text-4xl" aria-hidden>
-          🎬
-        </div>
+        <Clapperboard className="mx-auto h-10 w-10 text-muted" aria-hidden />
         <h1 className="mt-3 text-2xl font-bold tracking-tight">3초 만에 시작하는 작품 투자</h1>
         <p className="mt-2 text-sm text-muted">
           {isGuest ? (

@@ -3,13 +3,14 @@
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { Briefcase, Heart, ImagePlus, Link2, MessageCircle, Tag, Trash2, X } from "lucide-react";
+import { Briefcase, EyeOff, Heart, ImagePlus, Link2, MessageCircle, Tag, Trash2, X } from "lucide-react";
 import { useMarket, type Holding } from "@/app/lib/market";
 import { useAuth } from "@/app/lib/auth-context";
 import { addReply, bumpLike, createFeedPost, deleteFeedPost, deleteReply, subscribeFeed, subscribeReplies } from "@/app/lib/community";
 import { CATEGORY_COLOR, type Listing } from "@/app/lib/data";
 import { groupDigits, pct, won } from "@/app/lib/format";
 import { timeAgo } from "@/app/lib/feed";
+import { hasBannedWord } from "@/app/lib/feed-filter";
 import {
   botFeedPost,
   compressImage,
@@ -28,6 +29,16 @@ import {
 } from "@/app/lib/social";
 
 const noSubscribe = () => () => {};
+
+// 내 화면에서만 숨긴 글 (다른 사람 글을 '이 글 숨기기')
+const HIDDEN_KEY = "mustock.feed.hidden";
+function loadHidden(): Set<string> {
+  try {
+    return new Set(JSON.parse(localStorage.getItem(HIDDEN_KEY) ?? "[]") as string[]);
+  } catch {
+    return new Set();
+  }
+}
 const toneOf = (v: number) => (v > 0 ? "text-up" : v < 0 ? "text-down" : "text-muted");
 
 type Tab = "all" | "holdings" | "mine";
@@ -66,6 +77,7 @@ function Feed() {
     setOthers(seedFeed(listings, now));
   }
   const [liked, setLiked] = useState<Set<string>>(loadLikes);
+  const [hidden, setHidden] = useState<Set<string>>(loadHidden);
   const [replies, setReplies] = useState<Record<string, Reply[]>>(loadReplies);
   const [tab, setTab] = useState<Tab>("all");
   const [tagFilter, setTagFilter] = useState<string | null>(null);
@@ -100,10 +112,20 @@ function Feed() {
   const posts = useMemo(() => {
     const base = tab === "mine" ? shared.filter((p) => p.uid === user?.id) : [...shared, ...others];
     return base
+      // 내가 숨긴 글, 금칙어가 들어간 다른 회원 글은 빼고 (관리자는 지울 수 있게 다 본다)
+      .filter((p) => user?.admin || p.uid === user?.id || (!hidden.has(p.id) && !(p.uid && hasBannedWord(p.text ?? ""))))
       .filter((p) => tab !== "holdings" || p.tags.some((t) => held.has(t)))
       .filter((p) => !tagFilter || p.tags.includes(tagFilter))
       .sort((a, b) => b.at - a.at);
-  }, [tab, shared, others, held, tagFilter, user?.id]);
+  }, [tab, shared, others, held, tagFilter, user?.id, user?.admin, hidden]);
+
+  function hide(post: FeedPost) {
+    const next = new Set(hidden).add(post.id);
+    setHidden(next);
+    try {
+      localStorage.setItem(HIDDEN_KEY, JSON.stringify([...next].slice(-500)));
+    } catch {}
+  }
 
   // 회원 글의 좋아요는 서버가 회원마다 한 번만 센다 → 로그인 안 했으면 로그인 화면으로 (안내 문구는 화면 위쪽에 떠서 아래 글에서는 안 보였다), 서버 결과로 표시를 맞춘다
   function toggleLike(post: FeedPost) {
@@ -203,6 +225,7 @@ function Feed() {
                 replies={replies[p.id] ?? []}
                 onLike={() => toggleLike(p)}
                 onDelete={deleterFor(p)}
+                onHide={p.uid && p.uid !== user?.id ? () => hide(p) : undefined}
                 onReply={(text) => addMockReply(p.id, text)}
                 onRemoveReply={(rid) => removeMockReply(p.id, rid)}
                 onTag={(id) => setTagFilter(id)}
@@ -274,6 +297,7 @@ function Composer({ onPosted }: { onPosted: () => void }) {
 
   async function submit() {
     if (!user || !canPost) return;
+    if (hasBannedWord(text)) return setError("다른 사람을 불쾌하게 할 수 있는 말이 있어요. 고쳐서 올려 주세요.");
     setBusy(true);
     setError(null);
     try {
@@ -529,6 +553,7 @@ function PostItem({
   replies,
   onLike,
   onDelete,
+  onHide,
   onReply,
   onRemoveReply,
   onTag,
@@ -539,6 +564,7 @@ function PostItem({
   replies: Reply[];
   onLike: () => void;
   onDelete?: () => void;
+  onHide?: () => void;
   onReply: (text: string) => void;
   onRemoveReply: (id: string) => void;
   onTag: (id: string) => void;
@@ -558,7 +584,7 @@ function PostItem({
     return subscribeReplies(post.id, setSharedReplies);
   }, [shared, open, post.id]);
 
-  const shownReplies = shared ? sharedReplies : replies;
+  const shownReplies = (shared ? sharedReplies : replies).filter((r) => user?.admin || r.uid === user?.id || !hasBannedWord(r.text));
   const replyTotal = shared ? post.replyCount : post.replyCount + replies.length;
   const likeTotal = shared ? post.likes : post.likes + (liked ? 1 : 0);
   const canRemoveReply = (r: Reply) =>
@@ -576,6 +602,7 @@ function PostItem({
   async function sendReply() {
     const t = draft.trim();
     if (!t || !user) return;
+    if (hasBannedWord(t)) return setReplyError("다른 사람을 불쾌하게 할 수 있는 말이 있어요. 고쳐서 올려 주세요.");
     setDraft("");
     if (!shared) return onReply(t);
     try {
@@ -612,6 +639,17 @@ function PostItem({
               className="ml-auto rounded-full p-1 text-muted hover:bg-red-600/10 hover:text-danger"
             >
               <Trash2 className="h-4 w-4" />
+            </button>
+          )}
+          {!onDelete && onHide && (
+            <button
+              type="button"
+              onClick={onHide}
+              aria-label="이 글 숨기기"
+              title="이 글 숨기기 (내 화면에서만)"
+              className="ml-auto rounded-full p-1 text-muted hover:bg-foreground/[0.06] hover:text-foreground"
+            >
+              <EyeOff className="h-4 w-4" />
             </button>
           )}
         </div>

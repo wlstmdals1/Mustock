@@ -8,6 +8,7 @@ import type { Live } from "./market";
 import { newsFor, type Impact, type NewsKind } from "./feed";
 import { currentListings } from "./live";
 import { loadNotices } from "./notices-server";
+import { PHASE_PRODUCTION_BUILD } from "next/constants";
 
 export interface Article {
   id: string; // {작품 id}-{소식 id}
@@ -110,6 +111,9 @@ export function articlePath(a: Pick<Article, "id">): string {
 
 export async function getArticles(): Promise<Article[]> {
   const [{ listings }, notices] = await Promise.all([currentListings(), loadNotices()]);
+  // 빌드 중에는 외부 API 를 부르지 않아 시드 작품(지금 거래하지 않는 극한직업·기생충 등)만 있다 → 그 소식은 내보내지 않는다.
+  // 배포 직후 첫 방문이 보는 미리 그린 페이지에 지난 날짜의 엉뚱한 작품 소식이 깔리던 것 (첫 방문이 새로 그리기를 시작한다)
+  if (process.env.NEXT_PHASE === PHASE_PRODUCTION_BUILD) return articlesFor([], notices);
   return articlesFor(listings, notices);
 }
 

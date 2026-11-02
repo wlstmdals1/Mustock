@@ -61,7 +61,7 @@ export function Header() {
         {/* 한글이 줄 상자 안에서 살짝 위에 그려져서, 제목과 같은 높이(헤더 가운데)로 조금 내린다 */}
         {/* 폰에서는 메뉴가 화면보다 길어 옆으로 밀어서 본다 (넘친 메뉴가 페이지 전체를 가로로 늘리지 않게).
             오른쪽 끝을 흐리게 해서 메뉴가 더 있다는 걸 보여 준다. 폰에서는 하단 탭 바(BottomNav)가 대신하고, 탭 바가 없는 작품 화면에서만 보인다 */}
-        <nav className={`order-last -mx-4 h-10 w-[calc(100%+2rem)] md:flex ${pathname.startsWith("/listing/") ? "flex" : "hidden"} translate-y-[0.05em] items-center gap-5 overflow-x-auto whitespace-nowrap px-4 text-sm [mask-image:linear-gradient(to_right,#000_calc(100%-2.5rem),transparent)] [scrollbar-width:none] @3xl:order-none @3xl:mx-0 @3xl:h-auto @3xl:w-auto @3xl:gap-6 @3xl:overflow-visible @3xl:px-0 @3xl:text-[15px] @3xl:[mask-image:none]`}>
+        <nav className={`intro-hide order-last -mx-4 h-10 w-[calc(100%+2rem)] md:flex ${pathname.startsWith("/listing/") ? "flex" : "hidden"} translate-y-[0.05em] items-center gap-5 overflow-x-auto whitespace-nowrap px-4 text-sm [mask-image:linear-gradient(to_right,#000_calc(100%-2.5rem),transparent)] [scrollbar-width:none] @3xl:order-none @3xl:mx-0 @3xl:h-auto @3xl:w-auto @3xl:gap-6 @3xl:overflow-visible @3xl:px-0 @3xl:text-[15px] @3xl:[mask-image:none]`}>
           {NAV.map((n) => {
             const active = n.href === "/" ? pathname === "/" : pathname.startsWith(n.href);
             return (
@@ -82,7 +82,7 @@ export function Header() {
         </nav>
 
         <div className="ml-auto flex items-center gap-1.5 @3xl:gap-2">
-          <div className="hidden @6xl:block">
+          <div className="intro-hide hidden @6xl:block">
             <HeaderSearch />
           </div>
           {/* 좁은 헤더(폰·태블릿): 긴 검색창 대신 버튼 — 누르면 헤더 아래에 검색창을 펼친다 */}
@@ -91,7 +91,7 @@ export function Header() {
             onClick={() => setSearching((v) => !v)}
             aria-label={searching ? "검색 닫기" : "작품 검색"}
             aria-expanded={searching}
-            className="flex h-8 w-8 items-center justify-center rounded-full border border-foreground/10 text-muted hover:bg-accent/10 hover:text-foreground @6xl:hidden"
+            className="intro-hide flex h-8 w-8 items-center justify-center rounded-full border border-foreground/10 text-muted hover:bg-accent/10 hover:text-foreground @6xl:hidden"
           >
             {searching ? <X className="h-4 w-4" /> : <Search className="h-4 w-4" />}
           </button>
@@ -100,7 +100,7 @@ export function Header() {
             href="/notices"
             title={unread ? "공지사항 · 새 공지가 있어요" : "공지사항"}
             aria-label={unread ? "공지사항, 새 공지 있음" : "공지사항"}
-            className={`relative flex h-8 w-8 items-center justify-center rounded-full border border-foreground/10 hover:bg-accent/10 hover:text-foreground ${
+            className={`intro-hide relative flex h-8 w-8 items-center justify-center rounded-full border border-foreground/10 hover:bg-accent/10 hover:text-foreground ${
               pathname.startsWith("/notices") ? "bg-accent/10 text-foreground" : "text-muted"
             }`}
           >
@@ -114,7 +114,7 @@ export function Header() {
             href="/guide"
             title="용어 사전"
             aria-label="용어 사전"
-            className="hidden h-8 w-8 items-center justify-center rounded-full border border-foreground/10 text-muted hover:bg-accent/10 hover:text-foreground @md:flex"
+            className="intro-hide hidden h-8 w-8 items-center justify-center rounded-full border border-foreground/10 text-muted hover:bg-accent/10 hover:text-foreground @md:flex"
           >
             <BookOpen className="h-4 w-4" />
           </Link>
@@ -122,7 +122,7 @@ export function Header() {
             href="/support"
             title="고객센터"
             aria-label="고객센터"
-            className={`hidden h-8 w-8 items-center justify-center rounded-full border border-foreground/10 hover:bg-accent/10 hover:text-foreground @md:flex ${
+            className={`intro-hide hidden h-8 w-8 items-center justify-center rounded-full border border-foreground/10 hover:bg-accent/10 hover:text-foreground @md:flex ${
               pathname.startsWith("/support") ? "bg-accent/10 text-foreground" : "text-muted"
             }`}
           >

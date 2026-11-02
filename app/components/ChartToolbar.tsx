@@ -31,6 +31,7 @@ export function ChartToolbar({
   onKind,
   indicators,
   onIndicators,
+  simple = false,
 }: {
   range?: Range;
   onRange?: (r: Range) => void;
@@ -42,6 +43,7 @@ export function ChartToolbar({
   onKind?: (k: ChartKind) => void; // 없으면 차트 모양 메뉴를 숨긴다 (예: 겹쳐 보기)
   indicators?: Indicators;
   onIndicators?: (patch: Partial<Indicators>) => void;
+  simple?: boolean; // 좁은 본문(폰)에서는 기간만 — 차트 모양·지표는 크게 보기에서
 }) {
   const units = range ? unitsFor(range) : [];
   return (
@@ -78,7 +80,7 @@ export function ChartToolbar({
         )}
       </div>
 
-      <div className="flex items-center gap-1.5">
+      <div className={`items-center gap-1.5 ${simple ? "hidden @min-[34rem]:flex" : "flex"}`}>
         {kind && onKind && (
           <Menu
             label={

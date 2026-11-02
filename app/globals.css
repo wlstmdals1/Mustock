@@ -275,3 +275,13 @@ html[data-intro-seen] .home-intro {
 html:not([data-member]):not([data-intro-seen]) .home-main {
   display: none;
 }
+
+/* 소개(닫힌 막) 동안은 무대만: 머리글 메뉴·검색·아이콘, 하단 탭, 사이드 탭, 바닥글을 숨기고 로고·테마·로그인만 남긴다.
+   고르면(data-intro-seen) 바로 돌아온다. 층 밖 규칙이라 md:flex 같은 유틸리티보다 앞선다 */
+html:not([data-member]):not([data-intro-seen]) body:has(.home-intro) .intro-hide {
+  display: none;
+}
+
+html:not([data-member]):not([data-intro-seen]) body:has(.home-intro) {
+  padding-right: 0;
+}

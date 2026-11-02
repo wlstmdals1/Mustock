@@ -91,7 +91,7 @@ export function SideDock() {
     <>
       <nav
         aria-label="사이드 탭"
-        className="fixed bottom-0 right-0 top-16 z-30 hidden w-14 flex-col items-center gap-1 border-l border-foreground/10 bg-background py-2 lg:flex"
+        className="intro-hide fixed bottom-0 right-0 top-16 z-30 hidden w-14 flex-col items-center gap-1 border-l border-foreground/10 bg-background py-2 lg:flex"
       >
         <button
           type="button"
@@ -132,7 +132,7 @@ export function SideDock() {
         id="side-dock-panel"
         aria-label={current.label}
         inert={!dock.open}
-        className={`fixed bottom-0 right-14 top-16 z-20 hidden w-80 flex-col border-l border-foreground/10 bg-background transition-[translate,visibility] duration-300 ease-out lg:flex ${
+        className={`intro-hide fixed bottom-0 right-14 top-16 z-20 hidden w-80 flex-col border-l border-foreground/10 bg-background transition-[translate,visibility] duration-300 ease-out lg:flex ${
           dock.open ? "visible translate-x-0" : "invisible translate-x-full"
         }`}
       >
