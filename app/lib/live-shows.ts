@@ -240,15 +240,17 @@ interface ShowPick {
 
 // activity: 실거래가 활발한 종목 (공연 종료 작품은 기준이 지나도 상장 폐지하지 않는다, 최대 SCAN_WEEKS 주)
 // complete: 작품을 고르는 순위를 모두 받았는지 — 아니면 일부 작품이 빠진 목록이라 저장하지 않는다 (live.ts)
+// only: 한 분야만 (live.ts 가 분야마다 따로 저장한다)
 export async function fetchShows(
   dt: string,
-  activity = new Map<string, TradeActivity>()
+  activity = new Map<string, TradeActivity>(),
+  only?: Category
 ): Promise<{ entries: RealEntry[]; complete: boolean }> {
   const key = process.env.KOPIS_API_KEY;
   if (!key) return { entries: [], complete: true };
 
   const lists = await Promise.all(
-    SHOW_RULES.map(async (s) => {
+    SHOW_RULES.filter((s) => !only || s.category === only).map(async (s) => {
       const [weekCharts, weekList, dayList] = await Promise.all([
         // 최근 7일 예매 순위: 전국 → 지역 순서로 이어 붙인다 (같은 작품은 아래에서 한 번만 센다)
         Promise.all(s.areas.map((area) => boxOffice(key, s.code, kstYmd(7), dt, 3600, area))),

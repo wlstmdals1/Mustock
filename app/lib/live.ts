@@ -3,7 +3,7 @@
 // - 공연: live-shows.ts (공연 중 · 공연 종료 · 개막 예정, KOPIS 예매 순위)
 // 키가 없거나 실패하면 빈 배열 → 라우트가 시드 종목으로 폴백.
 
-import { daysToListing, genHistory, kstYmd, LISTINGS, realListingId, SIGMA, type Disclosure, type Listing } from "./data";
+import { daysToListing, genHistory, kstYmd, LISTINGS, realListingId, SIGMA, type Category, type Disclosure, type Listing } from "./data";
 import { impactOf } from "./feed";
 import { SHOCK_FADE_HOURS } from "./impact";
 import { newsFor } from "./naver-news";
@@ -167,20 +167,49 @@ function toListing(e: RealEntry, seq: number): Listing {
   };
 }
 
+// 분야(영화·뮤지컬·연극)마다 순위를 다 받은 목록을 따로 1시간 저장한다. 다시 만들다 못 받으면(던지면) Next 가 저장된 것을 계속 준다
+// → 한 분야를 못 받아도(KOBIS 하루 이용량 초과, KOPIS 장애) 그 분야의 마지막 목록이 남고 다른 분야를 막지 않는다.
+// 예전에는 전체 목록 하나만 저장해서, 저장 위치가 바뀐 뒤 영화를 못 받는 동안 정상 목록이 한 번도 저장되지 못해
+// 영화·연극이 통째로 빠진 목록(뮤지컬만)이 나갔다
+const CATEGORIES: Category[] = ["영화", "뮤지컬", "연극"];
+class IncompleteEntries extends Error {
+  constructor(readonly entries: RealEntry[]) {
+    super("분야 순위 일부를 받지 못했어요");
+  }
+}
+const cachedEntries = sharedCache(
+  async (category: Category): Promise<RealEntry[]> => {
+    const dt = kstYmd(1); // 박스오피스는 전일 집계
+    // 실거래가 활발한 종목은 상영·공연 종료여도 상장 폐지하지 않는다
+    const { activity } = await loadTrades();
+    const r = category === "영화" ? await fetchMovies(dt, activity) : await fetchShows(dt, activity, category);
+    if (!r.complete || r.entries.length === 0) throw new IncompleteEntries(r.entries);
+    return r.entries;
+  },
+  ["live-entries"],
+  { revalidate: 3600, tags: [MANUAL_TAG] }
+);
+
 // complete: 작품을 고르는 순위를 모두 받았는지 (아니면 일부 작품이 빠졌을 수 있다)
 async function getLiveListings(): Promise<{ listings: Listing[]; complete: boolean }> {
-  const dt = kstYmd(1); // 박스오피스는 전일 집계
-  // 실거래가 활발한 종목은 상영·공연 종료여도 상장 폐지하지 않는다. 최근 회원 체결은 가치에 반영 (impact.ts)
+  // 최근 회원 체결은 가치에 반영 (impact.ts)
   // 운영자가 직접 상장한 작품은 뒤에 붙인다 (박스오피스로 이미 상장된 작품이면 그쪽이 남는다).
   // 운영자가 상장 폐지한 작품은 어느 쪽이든 뺀다
   const [{ activity, flows }, manual] = await Promise.all([loadTrades(), loadManual()]);
-  const [movies, shows, picked] = await Promise.all([
-    fetchMovies(dt, activity),
-    fetchShows(dt, activity),
+  const [got, picked] = await Promise.all([
+    Promise.all(
+      CATEGORIES.map((c) =>
+        cachedEntries(c).then(
+          (entries) => ({ entries, complete: true }),
+          (e) => ({ entries: e instanceof IncompleteEntries ? e.entries : [], complete: false })
+        )
+      )
+    ),
     Promise.all(manual.adds.map((m) => (m.source === "KOBIS" ? manualMovie(m) : manualShow(m, activity)))),
   ]);
-  if (movies.entries.length + shows.entries.length === 0) return { listings: [], complete: false };
-  const real = [...movies.entries, ...shows.entries, ...picked.filter((e): e is RealEntry => e !== null)];
+  const found = got.flatMap((g) => g.entries);
+  if (found.length === 0) return { listings: [], complete: false };
+  const real = [...found, ...picked.filter((e): e is RealEntry => e !== null)];
   // 중복 제목 제거, 상태별 순번 매기기
   const seen = new Set<string>(manual.delisted);
   const seqs = new Map<string, number>();
@@ -197,7 +226,7 @@ async function getLiveListings(): Promise<{ listings: Listing[]; complete: boole
     out.push(l);
   }
   await attachNewsImpacts(out);
-  return { listings: out, complete: movies.complete && shows.complete };
+  return { listings: out, complete: got.every((g) => g.complete) };
 }
 
 // 동시에 몇 개씩만 (네이버 API 에 한꺼번에 150번 보내지 않게)

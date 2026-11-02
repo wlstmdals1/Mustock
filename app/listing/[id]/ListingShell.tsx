@@ -210,7 +210,7 @@ function ListingHeader({ listing, live, segment }: { listing: Listing; live: Liv
                   title={`${fund.source} 실제 ${fund.source === "KOBIS" ? "박스오피스" : "예매"} ${fund.rank}위 작품이에요. 순위·관객·예매율은 하루 한 번 실제 데이터로 바뀌고, 4초마다 움직이는 가치는 그 흐름을 따라가는 모의 가치예요.`}
                   className="rounded-full border border-green-600/40 px-2 py-0.5 text-xs font-medium text-good"
                 >
-                  실데이터 {fund.source} #{fund.rank}
+                  {fund.source === "KOBIS" ? "박스오피스" : "예매"} {fund.rank}위 · 실제
                 </span>
               )}
               {dday !== undefined ? (
@@ -262,11 +262,14 @@ function ListingHeader({ listing, live, segment }: { listing: Listing; live: Liv
                 <span className="text-sm text-muted">· 예매가</span>
               ) : (
                 <>
-                  <span className="text-sm text-muted">· 어제보다</span>
-                  <span className={`text-sm font-medium tabular-nums ${changeClass(live.price, live.prevClose)}`}>
-                    {/* 다른 화면과 같은 등락 표기: 화살표 + 부호 (색만으로 구분하지 않게) */}
-                    {arrow(live.price, live.prevClose)} {m.signed(diff)} ({rate > 0 ? "+" : ""}
-                    {rate.toFixed(2)}%)
+                  {/* '어제보다'와 등락은 한 덩어리로 줄을 바꾼다 (폰에서 '· 어제보다'만 혼자 남지 않게) */}
+                  <span className="whitespace-nowrap text-sm">
+                    <span className="text-muted">· 어제보다 </span>
+                    <span className={`font-medium tabular-nums ${changeClass(live.price, live.prevClose)}`}>
+                      {/* 다른 화면과 같은 등락 표기: 화살표 + 부호 (색만으로 구분하지 않게) */}
+                      {arrow(live.price, live.prevClose)} {m.signed(diff)} ({rate > 0 ? "+" : ""}
+                      {rate.toFixed(2)}%)
+                    </span>
                   </span>
                   {/* 오른쪽 지표 묶음이 숨는 중간 폭(본문 860~1000px)에서만 가격 줄에. 폰에서는 차트 아래 '왜 이 가치?' 카드가 보여 준다 */}
                   <span className="hidden text-sm text-muted @page-lg:@max-[1000px]:contents">
@@ -279,7 +282,18 @@ function ListingHeader({ listing, live, segment }: { listing: Listing; live: Liv
               )}
             </div>
             {/* 오늘 흐름 한 줄: 차트를 읽지 않아도 언제 오르고 내렸는지 */}
-            {dday === undefined && day && <p className="mt-1 text-sm text-muted">{day.text}</p>}
+            {/* '오전 최저 +1.4%'·'→ 저녁 최고 +4.8%'는 각각 한 덩어리로 (숫자만 다음 줄로 떨어지지 않게) */}
+            {dday === undefined && day && (
+              <p className="mt-1 text-sm text-muted">
+                {day.text.split(" → ").map((part, i) => (
+                  <span key={i} className="whitespace-nowrap">
+                    {i > 0 && " → "}
+                    {part}
+                    {" "}
+                  </span>
+                ))}
+              </p>
+            )}
           </div>
         </div>
 
@@ -384,7 +398,7 @@ function HeaderStats({ listing, live, m }: { listing: Listing; live: Live; m: Mo
     <div className="hidden items-center gap-x-4 text-xs @min-[1000px]:flex">
       {/* 범위 막대는 본문이 좁으면(사이드 탭을 펼쳤을 때 등) 짧게 — 머리글이 한 줄에 들어오게 */}
       <div className="grid grid-cols-[auto_auto_40px_auto] items-center gap-x-2 gap-y-1 tabular-nums @min-[1240px]:grid-cols-[auto_auto_64px_auto]">
-        <span className="text-muted">1일 범위</span>
+        <span className="text-muted">오늘 범위</span>
         <span className="text-right">{m.amount(dayLo)}</span>
         <RangeBar lo={dayLo} hi={dayHi} value={live.price} />
         <span>{m.amount(dayHi)}</span>

@@ -5,13 +5,13 @@
 // - 지정가 매수: 지정가 × 수량만큼 현금을 묶어 두고, 가치가 지정가 이하로 내려오면 체결
 //   (더 싸게 체결되면 차액은 돌려준다)
 // - 지정가 매도: 지분을 묶어 두고, 가치가 지정가 이상으로 오르면 체결
-// - 조건 주문: 아무것도 묶지 않고 기다리다가, 가치가 감시 가격 이상/이하가 되면 그때 가치로 체결
+// - 조건 주문: 아무것도 묶지 않고 기다리다가, 가치가 기준 가격 이상/이하가 되면 그때 가치로 체결
 //   (그 순간 돈·지분이 모자라면 취소)
 
 export type Side = "buy" | "sell";
 export type OrderType = "market" | "limit" | "stop";
 export type OrderStatus = "open" | "filled" | "cancelled";
-export type Trigger = "above" | "below"; // 감시 가격 이상이 되면 / 이하가 되면
+export type Trigger = "above" | "below"; // 기준 가격 이상이 되면 / 이하가 되면
 
 export interface Holding {
   qty: number;
@@ -31,7 +31,7 @@ export interface Order {
   type: OrderType;
   qty: number;
   limit?: number; // 지정가
-  trigger?: number; // 조건 주문 감시 가격
+  trigger?: number; // 조건 주문 기준 가격
   when?: Trigger;
   status: OrderStatus;
   createdAt: number;
@@ -217,11 +217,11 @@ export function placeOrder(l: Ledger, req: OrderRequest, price: number, now = Da
   if (type === "stop") {
     const { trigger = 0, when } = req;
     if (!Number.isInteger(trigger) || trigger < 1 || (when !== "above" && when !== "below"))
-      return { ok: false, error: "감시 가격을 입력해 주세요." };
+      return { ok: false, error: "기준 가격을 입력해 주세요." };
     if (trigger < price * (1 - LIMIT_BAND) || trigger > price * (1 + LIMIT_BAND))
-      return { ok: false, error: `감시 가격은 현재 가치의 ±${LIMIT_BAND * 100}% 안에서 정해 주세요.` };
+      return { ok: false, error: `기준 가격은 현재 가치의 ±${LIMIT_BAND * 100}% 안에서 정해 주세요.` };
     if (when === "above" ? trigger <= price : trigger >= price)
-      return { ok: false, error: `감시 가격은 지금 가치보다 ${when === "above" ? "높아야" : "낮아야"} 해요.` };
+      return { ok: false, error: `기준 가격은 지금 가치보다 ${when === "above" ? "높아야" : "낮아야"} 해요.` };
     if (side === "buy" && trigger * qty > l.cash) return { ok: false, error: "투자 가능 금액이 부족해요." };
     if (side === "sell" && qty > (l.holdings[listingId]?.qty ?? 0))
       return { ok: false, error: "회수할 수 있는 지분이 부족해요." };

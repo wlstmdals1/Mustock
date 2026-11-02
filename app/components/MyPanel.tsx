@@ -239,7 +239,7 @@ function HistoryRow({ o, title, today, onCancel }: { o: Order; title?: string; t
       ? "가격 지정"
       : o.type === "stop"
         ? `예약 ${o.when === "above" ? "이상" : "이하"}`
-        : "바로 체결";
+        : "지금 가치로";
   const status = o.status === "filled" ? "완료" : o.status === "cancelled" ? "취소" : "대기";
 
   return (

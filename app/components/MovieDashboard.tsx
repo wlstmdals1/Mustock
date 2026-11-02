@@ -122,6 +122,8 @@ export default function MovieDashboard() {
 
   // 실제 작품을 받기 전(또는 받지 못했을 때)에는 예시 작품을 가격처럼 보여 주지 않고 자리만 잡아 둔다.
   // 그동안 화면은 막(HomeStage)이 덮고 있다가, 받으면 막이 열린다
+  // 보이는 줄에 누적 매출이 하나도 없으면(공연만 있을 때 등) 칸째로 뺀다
+  const hasRevenue = rows.slice(0, HOME_ROWS).some((l) => revenueOf(l) !== undefined);
   if (!listingsLoaded || listingsFailed) return <DashboardSkeleton />;
   if (tradable.length === 0) return null;
 
@@ -134,14 +136,12 @@ export default function MovieDashboard() {
 
       {/* 상단 마켓 지표 */}
       <section className="mt-8 grid grid-cols-2 gap-3 @page-xl:grid-cols-4">
-        {INDICES.map((def) => (
-          <IndexCard
-            key={def.name}
-            name={def.name}
-            members={tradable.filter(def.match)}
-            lives={lives}
-          />
-        ))}
+        {/* 소속 작품이 없는 지수(예: 영화 순위를 못 받은 날)는 '-' 카드 대신 뺀다 */}
+        {INDICES.map((def) => ({ def, members: tradable.filter(def.match) }))
+          .filter((x) => x.members.length > 0)
+          .map(({ def, members }) => (
+            <IndexCard key={def.name} name={def.name} members={members} lives={lives} />
+          ))}
       </section>
 
       <div className="mt-6">
@@ -211,7 +211,7 @@ export default function MovieDashboard() {
                   <ColHead main="현재 가치" />
                   <ColHead main="흥행 등락" wide />
                   <ColHead main="예매율" wide />
-                  <ColHead main="누적 매출" wide />
+                  {hasRevenue && <ColHead main="누적 매출" wide />}
                 </tr>
               </thead>
               <tbody>
@@ -271,10 +271,12 @@ export default function MovieDashboard() {
                       <td className="hidden py-3 text-right @3xl:table-cell">
                         <ChangeBadge current={live.price} base={live.prevClose} />
                       </td>
-                      <td className="hidden py-3 text-right tabular-nums @3xl:table-cell">
+                      <td className={`hidden py-3 text-right tabular-nums @3xl:table-cell ${hasRevenue ? "" : "rounded-r-xl pr-2"}`}>
                         {l.info.booking !== undefined ? `${l.info.booking.toFixed(1)}%` : "-"}
                       </td>
-                      <td className="hidden rounded-r-xl py-3 pr-2 text-right tabular-nums @3xl:table-cell">{revenueText(revenueOf(l))}</td>
+                      {hasRevenue && (
+                        <td className="hidden rounded-r-xl py-3 pr-2 text-right tabular-nums @3xl:table-cell">{revenueText(revenueOf(l))}</td>
+                      )}
                     </tr>
                   );
                 })}

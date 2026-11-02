@@ -33,13 +33,15 @@ import { useMoney } from "@/app/lib/currency";
 export default function ListingPage() {
   const { id } = useParams<{ id: string }>();
   const { listings } = useMarket();
-  const [show, toggle] = usePanelPrefs();
+  const [prefs, toggle] = usePanelPrefs();
   const { user } = useAuth();
   // 좁은 본문(폰): 시세·대기 주문은 '자세한 거래 보기'를 눌러야 펼친다 (처음 온 사람에게는 차트와 '왜 이 가치?'가 먼저)
   const [trades, setTrades] = useState(false);
   const listing = listings.find((l) => l.id === id);
   if (!listing) return null;
   const upcoming = daysToListing(listing) !== undefined;
+  // 개봉·개막 전에는 거래가 없어 대기 주문·거래 기록·주문 내역 창이 비어 있다 → 자세한 창을 켜 두었어도 숨긴다
+  const show = upcoming ? { ...prefs, quotes: false, book: false, orders: false } : prefs;
   const folded = trades ? "" : "hidden @page-lg:block"; // 접혔을 때 폰에서만 숨김 (넓은 본문은 늘 보임)
 
   // 열 구성 (토스증권처럼 열마다 비율을 맞추고, 보이는 창이 없는 열은 뺀다)
@@ -235,7 +237,7 @@ function WhyCard({ listing, side = false }: { listing: Listing; side?: boolean }
             <dd className="mt-0.5 font-semibold tabular-nums">{m.compact(live.volume)}</dd>
           </div>
         )}
-        {/* 폰에는 머리글의 1일 범위 막대가 없어서 여기에 (오늘 흐름 문장은 머리글에) */}
+        {/* 폰에는 머리글의 오늘 범위 막대가 없어서 여기에 (오늘 흐름 문장은 머리글에) */}
         {trading && day && (
           <div className="col-span-2 @page-lg:hidden">
             <dt className="text-xs text-muted">오늘 범위</dt>

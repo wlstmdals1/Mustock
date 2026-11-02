@@ -76,7 +76,7 @@ const PAGE = 30; // 한 번에 그리는 작품 수 (전부 그리면 작은 차
 export function ExploreView() {
   const router = useRouter();
   const params = useSearchParams();
-  const { listings, lives, ready, live, fundamentals } = useMarket();
+  const { listings, lives, ready, live, fundamentals, listingsLoaded } = useMarket();
 
   const theme = getTheme(params.get("theme"));
   const [q, setQ] = useState(params.get("q") ?? "");
@@ -88,7 +88,8 @@ export function ExploreView() {
   // 천만 관객 테마는 누적 관객순이 기본
   const sort: SortKey = sortChoice ?? (theme.key === "ten-million" ? "audience" : "volume");
 
-  const tradable = useMemo(() => listings.filter((l) => lives[l.id]), [listings, lives]);
+  // 실제 목록을 받기 전에는 예시 작품을 그리지 않는다 (예시 104편이 보였다가 실제 목록으로 바뀌어 숫자를 믿기 어려웠다)
+  const tradable = useMemo(() => (listingsLoaded ? listings.filter((l) => lives[l.id]) : []), [listingsLoaded, listings, lives]);
   const options = useMemo(() => filterOptions(tradable), [tradable]);
 
   const rows = useMemo(() => {
@@ -130,6 +131,8 @@ export function ExploreView() {
     setFilters(EMPTY_FILTERS);
   }
 
+  // 관람 등급은 영화만 있다 → 지금 목록에 등급이 하나도 없으면 칸째로 뺀다
+  const hasRating = rows.some((l) => l.info.rating);
   const filterCount = activeFilterCount(filters) + (category !== "전체" ? 1 : 0) + (q ? 1 : 0);
   const avg = useMemo(() => {
     const rates = tradable.map((l) => changeRate(lives[l.id]));
@@ -318,7 +321,14 @@ export function ExploreView() {
             </select>
           </div>
 
-          {rows.length === 0 ? (
+          {!listingsLoaded ? (
+            <div aria-busy className="mt-3 flex flex-col gap-2">
+              <span className="sr-only">작품 목록을 불러오는 중이에요</span>
+              {[0, 1, 2, 3, 4, 5].map((i) => (
+                <div key={i} aria-hidden className="h-14 animate-pulse rounded-xl bg-foreground/[0.05] motion-reduce:animate-none" />
+              ))}
+            </div>
+          ) : rows.length === 0 ? (
             <div className="mt-3 rounded-2xl border border-dashed border-foreground/15 py-16 text-center text-sm text-muted">
               조건에 맞는 작품이 없어요.
               {filterCount > 0 && (
@@ -357,7 +367,7 @@ export function ExploreView() {
                     ) : (
                       <th className="hidden px-4 py-2.5 text-right font-medium @page-md:table-cell">개봉·개막</th>
                     )}
-                    <th className="hidden px-4 py-2.5 text-center font-medium @page-md:table-cell">등급</th>
+                    {hasRating && <th className="hidden px-4 py-2.5 text-center font-medium @page-md:table-cell">등급</th>}
                     {/* 흐름(작은 차트)은 본문이 좁으면 빼서 표가 가로로 넘치지 않게 */}
                     <th className="hidden px-4 py-2.5 text-right font-medium @page-table:table-cell">흐름</th>
                   </tr>
@@ -370,6 +380,7 @@ export function ExploreView() {
                       live={lives[l.id]}
                       q={q}
                       audienceMode={theme.key === "ten-million"}
+                      showRating={hasRating}
                       onOpen={() => router.push(`/listing/${l.id}`)}
                     />
                   ))}
@@ -398,12 +409,14 @@ function Row({
   live,
   q,
   audienceMode,
+  showRating,
   onOpen,
 }: {
   l: Listing;
   live: Live;
   q: string;
   audienceMode: boolean;
+  showRating: boolean;
   onOpen: () => void;
 }) {
   const i = l.info;
@@ -464,7 +477,7 @@ function Row({
           {openLabel(l)}
         </td>
       )}
-      <td className="hidden px-4 py-3 text-center @page-md:table-cell">
+      {showRating && <td className="hidden px-4 py-3 text-center @page-md:table-cell">
         {i.rating ? (
           <span
             className="inline-flex h-6 min-w-6 items-center justify-center rounded-full px-1.5 text-xs font-bold text-white"
@@ -476,7 +489,7 @@ function Row({
         ) : (
           <span className="text-muted">-</span>
         )}
-      </td>
+      </td>}
       <td className="hidden px-4 py-3 @page-table:table-cell">
         <div className="flex justify-end">
           <Sparkline data={live.history} base={live.prevClose} />

@@ -21,7 +21,7 @@ const TABS: { key: Tab; label: string }[] = [
 
 type Msg = { ok: boolean; text: string } | null;
 
-// 주문 방식 탭: 일반(얼마에·몇 주) / 빠른(가격 사다리를 눌러 바로 주문) / 조건(감시 가격에 닿으면 주문)
+// 주문 방식 탭: 일반(얼마에·몇 주) / 빠른(가격 사다리를 눌러 바로 주문) / 조건(기준 가격에 닿으면 주문)
 // controls: 탭 옆 버튼 (차트·호가 화면에서 창 닫기·추가)
 export function OrderPanel({ id, controls }: { id: string; controls?: ReactNode }) {
   const [tab, setTab] = useState<Tab>("normal");
@@ -282,7 +282,7 @@ const PRESETS: Record<Side, { pct: number; label: string }[]> = {
   ],
 };
 
-// 가치가 감시 가격 이상/이하가 되면 그때 가치로 바로 체결 (돈·지분은 미리 묶지 않음)
+// 가치가 기준 가격 이상/이하가 되면 그때 가치로 바로 체결 (돈·지분은 미리 묶지 않음)
 function ConditionOrder({ id }: { id: string }) {
   const router = useRouter();
   const pathname = usePathname();
@@ -311,9 +311,9 @@ function ConditionOrder({ id }: { id: string }) {
   const problem = !user
     ? null
     : trigger < 1
-    ? "감시 가격을 정해 주세요"
+    ? "기준 가격을 정해 주세요"
     : trigger < band[0] || trigger > band[1]
-    ? `감시 가격은 ${won(band[0])} ~ ${won(band[1])} 사이로 정해 주세요`
+    ? `기준 가격은 ${won(band[0])} ~ ${won(band[1])} 사이로 정해 주세요`
     : trigger === price
     ? "지금 가치와 다른 가격으로 정해 주세요"
     : qty < 1
@@ -369,16 +369,16 @@ function ConditionOrder({ id }: { id: string }) {
         ))}
       </div>
 
-      {/* 감시 가격 */}
+      {/* 기준 가격 */}
       <div>
         <div className="mb-1.5 flex items-center justify-between text-sm">
-          <span className="font-semibold">감시 가격</span>
+          <span className="font-semibold">기준 가격</span>
           <span className="text-xs text-muted">
             현재 가치 <span className="tabular-nums text-foreground">{won(price)}</span>
           </span>
         </div>
         <div className="flex items-center rounded-xl border border-foreground/15 has-[input:focus]:border-foreground/60">
-          <button type="button" onClick={() => nudge(-1)} aria-label="감시 가격 내리기" className="px-3 py-2 text-muted hover:text-foreground">
+          <button type="button" onClick={() => nudge(-1)} aria-label="기준 가격 내리기" className="px-3 py-2 text-muted hover:text-foreground">
             −
           </button>
           <input
@@ -389,11 +389,11 @@ function ConditionOrder({ id }: { id: string }) {
               setMsg(null);
             }}
             onBlur={() => trigger && setTriggerText(groupDigits(roundToStep(trigger)))}
-            aria-label="감시 가격"
+            aria-label="기준 가격"
             className="w-full bg-transparent py-2 text-center font-semibold tabular-nums outline-none"
           />
           <span className="pr-1 text-sm text-muted">원</span>
-          <button type="button" onClick={() => nudge(1)} aria-label="감시 가격 올리기" className="px-3 py-2 text-muted hover:text-foreground">
+          <button type="button" onClick={() => nudge(1)} aria-label="기준 가격 올리기" className="px-3 py-2 text-muted hover:text-foreground">
             +
           </button>
         </div>
@@ -443,7 +443,7 @@ function ConditionOrder({ id }: { id: string }) {
             해요.
           </>
         ) : (
-          <span className="text-muted">감시 가격을 정하면 조건이 여기에 보여요.</span>
+          <span className="text-muted">기준 가격을 정하면 조건이 여기에 보여요.</span>
         )}
       </div>
 

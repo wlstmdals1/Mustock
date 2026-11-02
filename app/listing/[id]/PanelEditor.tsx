@@ -4,22 +4,24 @@ import { useEffect, useRef, useState } from "react";
 import { ChevronDown, LayoutGrid } from "lucide-react";
 import { CLOSABLE_PANELS, usePanelPrefs } from "@/app/lib/panel-prefs";
 
-// 넓은 본문에서 자세한 창(대기 주문·거래 기록·주문 내역)을 모두 끈 상태(처음 기본값)일 때 한 번에 켜는 버튼.
+// 넓은 본문에서 자세한 창(대기 주문·거래 기록·주문 내역)을 한 번에 켜고 끄는 버튼.
+// 켠 뒤에도 '간단히 보기'로 남는다 (예전엔 사라져서 끄는 길이 글자 없는 패널 편집 아이콘뿐이었다).
 // 한 화면 배치라 차트 아래에 두면 화면 밖으로 밀려서, 메뉴 줄의 패널 편집 옆에 둔다 (폰은 차트 아래 버튼)
 export function ShowDetails() {
   const [prefs, toggle] = usePanelPrefs();
-  if (prefs.quotes || prefs.book || prefs.orders) return null;
+  const on = prefs.quotes || prefs.book || prefs.orders;
   return (
     <button
       type="button"
       onClick={() => {
-        toggle("quotes", true);
-        toggle("book", true);
-        toggle("orders", true);
+        toggle("quotes", !on);
+        toggle("book", !on);
+        toggle("orders", !on);
       }}
+      aria-pressed={on}
       className="hidden shrink-0 items-center rounded-full border border-foreground/15 px-3 py-1.5 text-sm font-medium hover:bg-accent/[0.06] @page-lg:flex"
     >
-      자세한 거래 보기
+      {on ? "간단히 보기" : "자세한 거래 보기"}
     </button>
   );
 }
