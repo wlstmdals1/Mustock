@@ -154,7 +154,7 @@ export function ExploreView() {
         </div>
         <div className="flex flex-wrap items-center gap-x-5 gap-y-1 text-sm text-muted">
           <span className="flex items-center gap-1.5 text-foreground">
-            <span className={`h-2 w-2 rounded-full ${ready ? "animate-pulse bg-red-500" : "bg-muted"}`} />
+            <span className={`h-2 w-2 rounded-full ${ready ? "animate-pulse bg-red-500 motion-reduce:animate-none" : "bg-muted"}`} />
             {ready ? "LIVE" : "연결 중"}
           </span>
           <span>

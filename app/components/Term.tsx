@@ -59,7 +59,8 @@ export function Term({
           dismissed ? "hidden" : "hidden group-hover:block group-focus:block"
         } ${ALIGN[align]}`}
       >
-        <span className="font-semibold">{t.label}</span>
+        {/* 용어 이름은 바로 앞 글자와 같아서 화면 읽기 프로그램에는 한 번만 */}
+        <span aria-hidden className="font-semibold">{t.label}</span>
         <span className="text-muted"> = 주식의 ‘{t.stock}’</span>
         <span className="mt-1 block text-muted">{t.desc}</span>
       </span>

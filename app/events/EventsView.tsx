@@ -177,7 +177,7 @@ function Predictions({ signedIn, uid, loginHref }: { signedIn: boolean; uid?: st
       </p>
 
       {questions === null ? (
-        <div className="mt-4 h-48 animate-pulse rounded-2xl bg-foreground/[0.04]" />
+        <div className="mt-4 h-48 animate-pulse rounded-2xl motion-reduce:animate-none bg-foreground/[0.04]" />
       ) : open.length === 0 && waiting.length === 0 ? (
         <p className="mt-4 rounded-2xl bg-foreground/[0.04] py-10 text-center text-sm text-muted">
           지금은 열린 문제가 없어요. 어제 순위 집계가 나오는 아침에 새 문제가 열려요.

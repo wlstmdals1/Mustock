@@ -12,15 +12,69 @@ import { AuthGate } from "@/app/components/AuthGate";
 import { Term } from "@/app/components/Term";
 import { RangeBar } from "@/app/components/RangeBar";
 import { TERMS } from "@/app/lib/terms";
+import { SEED_CASH } from "@/app/lib/data";
 import { daySummary } from "@/app/lib/day-summary";
 
 export default function PortfolioPage() {
   return (
     <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-8">
-      <AuthGate>
+      <AuthGate preview={<PortfolioPreview />}>
         <Portfolio />
       </AuthGate>
     </main>
+  );
+}
+
+// 로그인 전: 이렇게 생긴 계좌를 받는다는 예시 (지금 거래 중인 인기 작품 3편을 각 10주씩 산 가정, 숫자는 실시간 가치로).
+// 진짜 계좌로 오해하지 않게 '예시'를 제목과 표에 함께 단다
+function PortfolioPreview() {
+  const { listings, lives } = useMarket();
+  const picks = listings
+    .filter((l) => lives[l.id] && l.poster)
+    .sort((a, b) => lives[b.id].volume - lives[a.id].volume)
+    .slice(0, 3)
+    .map((l) => {
+      const price = lives[l.id].price;
+      const avg = Math.round(lives[l.id].prevClose * 0.97); // 며칠 전 조금 싸게 산 가정
+      return { l, price, avg, qty: 10 };
+    });
+  const invested = picks.reduce((s, p) => s + p.avg * p.qty, 0);
+  const value = picks.reduce((s, p) => s + p.price * p.qty, 0);
+  const total = SEED_CASH - invested + value;
+  return (
+    <>
+      <h1 className="text-2xl font-bold tracking-tight">{TERMS.portfolio.label}</h1>
+      <p className="mt-1 text-sm text-muted">로그인하면 가상 투자금 1,000만 원이 든 내 계좌가 생겨요. 아래는 예시예요.</p>
+      <div className="mt-5 rounded-2xl border border-dashed border-foreground/20 p-5">
+        <span className="rounded bg-foreground/[0.08] px-1.5 py-0.5 text-xs font-semibold text-muted">예시 계좌</span>
+        <div className="mt-3 text-sm text-muted">총자산</div>
+        <div className="mt-1 flex items-baseline gap-2">
+          <span className="text-3xl font-bold tabular-nums">{won(total)}</span>
+          <span className={`font-semibold tabular-nums ${signClass(total - SEED_CASH)}`}>{pct(((total - SEED_CASH) / SEED_CASH) * 100)}</span>
+        </div>
+        {picks.length > 0 && (
+          <ul className="mt-4 divide-y divide-foreground/5 text-sm">
+            {picks.map(({ l, price, avg, qty }) => (
+              <li key={l.id} className="flex items-center justify-between gap-3 py-2.5">
+                <span className="min-w-0 truncate font-medium">{l.title}</span>
+                <span className="shrink-0 text-right tabular-nums">
+                  <span className="text-muted">{qty}주 · </span>
+                  <span className={signClass((price - avg) * qty)}>{signed((price - avg) * qty)}원</span>
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+      <div className="mt-5 flex flex-col gap-2 sm:flex-row">
+        <Link href="/login?next=/portfolio" className="rounded-full bg-accent px-6 py-3 text-center font-semibold text-background hover:opacity-90">
+          1,000만 원으로 시작하기
+        </Link>
+        <Link href="/explore" className="rounded-full border border-foreground/15 px-6 py-3 text-center font-medium hover:bg-foreground/[0.06]">
+          작품 먼저 둘러보기
+        </Link>
+      </div>
+    </>
   );
 }
 

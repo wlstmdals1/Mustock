@@ -17,7 +17,7 @@ const PERIODS: { key: Period; label: string; desc: string }[] = [
   { key: "all", label: "전체", desc: "처음 투자금 대비 수익률" },
 ];
 const SHOWN = 50;
-const FEW = 5; // 이보다 적으면 '지금 시작하면 바로 순위에 올라요' 안내
+const FEW = 5; // 이보다 적으면 순위표 대신 '모이면 열려요' 안내
 const MEDAL = ["text-amber-400", "text-slate-400", "text-amber-700"];
 
 // 수익률 랭킹: 참여한 회원만, 기간별로. 내 순위는 위에 따로
@@ -94,10 +94,22 @@ export function RankingView() {
 
       {entries === null ? (
         <p className="mt-6 py-16 text-center text-sm text-muted">불러오는 중…</p>
-      ) : ranked.length === 0 ? (
-        <p className="mt-6 rounded-2xl bg-foreground/[0.04] py-16 text-center text-sm text-muted">
-          {period === "all" ? "아직 참여한 회원이 없어요." : "이 기간에 기록된 회원이 아직 없어요."}
-        </p>
+      ) : ranked.length < FEW ? (
+        // 참여자가 몇 명뿐이면 순위표 대신 안내 — 1명짜리 순위표는 오히려 사람이 없는 곳처럼 보인다
+        <div className="mt-6 rounded-2xl bg-foreground/[0.04] px-4 py-12 text-center text-sm">
+          <p className="font-semibold">
+            {period === "all" ? "참여자" : "이 기간 참여자"} {ranked.length}명
+          </p>
+          <p className="mx-auto mt-1 max-w-[34ch] text-muted">
+            {FEW}명이 모이면 순위표가 열려요. 지금 투자를 시작하면 첫 순위에 이름을 올릴 수 있어요.
+          </p>
+          {/* 로그인 전에는 위 카드에 '로그인하고 참여하기'가 이미 있다 */}
+          {user && (
+            <Link href="/explore" className="mt-4 inline-block font-semibold hover:underline">
+              작품 둘러보기
+            </Link>
+          )}
+        </div>
       ) : (
         <ol className="mt-3 divide-y divide-foreground/5 rounded-2xl border border-foreground/10">
           {ranked.slice(0, SHOWN).map(({ e, r }, i) => {
@@ -132,15 +144,6 @@ export function RankingView() {
             );
           })}
         </ol>
-      )}
-      {/* 참여자가 적을 때: 빈 방처럼 보이지 않게, 지금 시작하면 바로 순위에 오른다고 알려 준다 */}
-      {entries !== null && ranked.length < FEW && (
-        <div className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-foreground/[0.04] px-4 py-3 text-sm">
-          <span className="text-muted">아직 참여자가 적어요. 지금 투자를 시작하면 바로 순위에 올라요.</span>
-          <Link href={user ? "/explore" : "/login?next=/ranking"} className="shrink-0 font-semibold hover:underline">
-            {user ? "작품 둘러보기" : "로그인하고 참여하기"}
-          </Link>
-        </div>
       )}
 
       <p className="mt-4 text-xs leading-relaxed text-muted">

@@ -168,14 +168,22 @@ function InvestTab() {
   const t = usePortfolioTotals();
   const m = useMoney();
 
+  // 로그인 전: 한 줄 안내만 두면 넓은 창이 비어 보인다 → 무엇을 받는지와 시작하기, 로그인 없이 쓸 수 있는 탭 안내
   if (!user) {
     return (
-      <p className="py-10 text-center text-sm text-muted">
-        <Link href={`/login?next=${encodeURIComponent(pathname)}`} className="font-semibold text-foreground underline-offset-2 hover:underline">
-          로그인
+      <div className="flex flex-col gap-3 px-1 py-6">
+        <p className="font-semibold">가상 투자금 1,000만 원으로 시작해 보세요</p>
+        <p className="text-sm leading-relaxed text-muted">
+          로그인하면 여기서 총자산과 투자한 작품의 오늘 등락을 한눈에 볼 수 있어요. 진짜 돈은 들지 않아요.
+        </p>
+        <Link
+          href={`/login?next=${encodeURIComponent(pathname)}`}
+          className="mt-1 rounded-xl bg-accent py-2.5 text-center text-sm font-semibold text-background hover:opacity-90"
+        >
+          1,000만 원으로 시작하기
         </Link>
-        하면 내 투자 상황을 볼 수 있어요.
-      </p>
+        <p className="text-xs leading-relaxed text-muted">관심·최근 본·실시간 탭은 로그인 없이도 쓸 수 있어요.</p>
+      </div>
     );
   }
 

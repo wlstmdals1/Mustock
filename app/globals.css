@@ -114,6 +114,15 @@ body {
   animation: pulse-red 2.2s ease-out infinite;
 }
 
+/* 키보드 초점: 브라우저 기본(얇은 회색)은 어두운 화면에서 잘 안 보인다 → 2px 강조색 테두리.
+   base 층 + :where 라서 칸마다 따로 정한 초점 모양(탭 안쪽 테두리, outline-none 입력칸 등 유틸리티 클래스)이 이긴다 */
+@layer base {
+  :where(:focus-visible) {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+}
+
 /* 차트를 마우스로 누르거나 끌 때 생기는 포커스 테두리 숨김 (키보드 포커스는 유지) */
 .recharts-wrapper:focus:not(:focus-visible),
 .recharts-surface:focus:not(:focus-visible) {

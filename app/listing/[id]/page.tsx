@@ -169,7 +169,8 @@ export default function ListingPage() {
               <OrderPanel id={id} controls={<PanelControls panel="order" align="right" className="rounded-lg bg-background" />} />
             </div>
           )}
-          {show.holdings && (
+          {/* 로그인 전에는 '로그인하면 볼 수 있어요'뿐인 빈 창이라 숨긴다 (주문 창의 로그인 버튼이 같은 말을 한다) */}
+          {show.holdings && user && (
             <div className="@page-xl:flex @page-xl:min-h-[140px] @page-xl:flex-1 @page-xl:flex-col">
               <HoldingsPanel id={id} controls={<PanelControls panel="holdings" />} />
             </div>

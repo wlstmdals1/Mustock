@@ -6,7 +6,8 @@ import { usePathname } from "next/navigation";
 import { useAuth } from "@/app/lib/auth-context";
 
 // 내 자산처럼 본인만 봐야 하는 화면: 로그인 → 간편 인증 순서로 확인
-export function AuthGate({ children }: { children: ReactNode }) {
+// preview: 로그인 전에 안내 대신 보여 줄 미리보기 (내 계좌의 예시 계좌 — 빈 화면에서 돌아서지 않게)
+export function AuthGate({ children, preview }: { children: ReactNode; preview?: ReactNode }) {
   const pathname = usePathname();
   const { user, ready, unlocked, requestUnlock } = useAuth();
 
@@ -21,6 +22,7 @@ export function AuthGate({ children }: { children: ReactNode }) {
   }
 
   if (!user) {
+    if (preview) return <>{preview}</>;
     return (
       <div className="mx-auto max-w-sm py-16 text-center">
         <div className="text-4xl" aria-hidden>

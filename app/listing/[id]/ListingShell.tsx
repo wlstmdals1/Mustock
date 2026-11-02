@@ -43,6 +43,17 @@ export function ListingShell({ children }: { children: React.ReactNode }) {
     if (found) pushRecent(id);
   }, [id, found]);
 
+  // 브라우저 탭 제목을 작품 이름으로 (작품 목록을 화면에서 받아서 서버 metadata 로는 못 정한다). 떠나면 되돌린다
+  const title = listing?.title;
+  useEffect(() => {
+    if (!title) return;
+    const before = document.title;
+    document.title = `${title} · 뮤즈증권`;
+    return () => {
+      document.title = before;
+    };
+  }, [title]);
+
   if (!listing || !live) {
     // '없음'은 작품 목록을 다 받았는데 이 작품이 없을 때만. 그 전에는 머리글 자리를 비워 두고 기다린다
     const missing = listingsLoaded && !listing;
