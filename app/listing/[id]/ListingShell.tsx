@@ -7,12 +7,12 @@ import { Activity, CalendarClock, ChevronLeft, Columns2, Heart, TriangleAlert } 
 import { useMarket, type Live } from "@/app/lib/market";
 import { ACTIVE_TRADING, CATEGORY_COLOR, closingIn, daysToListing, statusText, type Listing } from "@/app/lib/data";
 import { openLabel } from "@/app/lib/explore";
-import { groupDigits, people, won } from "@/app/lib/format";
+import { people } from "@/app/lib/format";
 import { dailySeries } from "@/app/lib/series";
 import { daySummary } from "@/app/lib/day-summary";
 import { compareHref, loadCompare, saveCompare, withAdded } from "@/app/lib/compare";
 import { pushRecent, useWatchlist } from "@/app/lib/lists";
-import { useCurrency, useMoney, USD_KRW, type Currency, type Money } from "@/app/lib/currency";
+import { useMoney, type Money } from "@/app/lib/currency";
 import { Term } from "@/app/components/Term";
 import { arrow, changeClass } from "@/app/components/ChangeBadge";
 import { buyPressure } from "@/app/components/OrderBook";
@@ -132,7 +132,7 @@ export function ListingShell({ children }: { children: React.ReactNode }) {
 
 // 머리글 (토스증권 배치)
 //  1행: [← ● 제목 · 상태]                              [1일·52주 범위 | 거래 규모·체결강도] [비교] [$|원]
-//       [가격  다른 통화 가격 · 어제보다 ±차이 (등락률)]
+//       [가격 · 어제보다 ±차이 (등락률)]
 //  2행: [차트·호가 기본 정보 투자 지표 뉴스·공시 관객 토론]                                        [패널 편집]
 function ListingHeader({ listing, live, segment }: { listing: Listing; live: Live; segment: string | null }) {
   const router = useRouter();
@@ -240,8 +240,6 @@ function ListingHeader({ listing, live, segment }: { listing: Listing; live: Liv
             </div>
             <div className="mt-2 flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
               <span className="text-2xl font-bold tabular-nums tracking-tight">{m.amount(live.price)}</span>
-              {/* 달러로 볼 때만 원화를 옆에 (원화로 볼 때 달러 환산은 처음 온 사람에게 낯선 숫자라 뺐다) */}
-              {m.cur === "USD" && <span className="text-sm font-medium tabular-nums text-muted">{won(live.price)}</span>}
               {dday !== undefined ? (
                 <span className="text-sm text-muted">· 예매가</span>
               ) : (
@@ -289,7 +287,6 @@ function ListingHeader({ listing, live, segment }: { listing: Listing; live: Liv
             </button>
             <WatchButton listing={listing} />
             {dday === undefined && <PriceAlertButton id={listing.id} />}
-            <CurrencyToggle />
           </div>
         </div>
       </div>
@@ -422,29 +419,6 @@ function WatchButton({ listing }: { listing: Listing }) {
       <Heart className={`h-4 w-4 ${on ? "fill-current" : ""}`} />
       <span className="text-xs font-medium @min-[1000px]:hidden">관심</span>
     </button>
-  );
-}
-
-// [$ | 원] 가격 표시 통화 (주문은 언제나 원으로 처리)
-function CurrencyToggle() {
-  const [cur, setCur] = useCurrency();
-  return (
-    <div role="group" aria-label="가격 표시 통화" className="flex rounded-xl bg-foreground/[0.06] p-0.5 text-sm font-semibold">
-      {(["USD", "KRW"] as Currency[]).map((c) => (
-        <button
-          key={c}
-          type="button"
-          onClick={() => setCur(c)}
-          aria-pressed={cur === c}
-          title={c === "USD" ? `달러로 보기 (1달러 = ${groupDigits(USD_KRW)}원 모의 환율)` : "원으로 보기"}
-          className={`h-8 w-8 rounded-lg transition-colors ${
-            cur === c ? "bg-background text-foreground shadow-sm" : "text-muted hover:text-foreground"
-          }`}
-        >
-          {c === "USD" ? "$" : "원"}
-        </button>
-      ))}
-    </div>
   );
 }
 
