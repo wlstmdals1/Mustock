@@ -191,7 +191,7 @@ export default function ListingPage() {
   );
 }
 
-// 폰에서 차트 바로 아래: 가치가 왜 이렇게 움직이는지 (실제 순위·예매율 · 객석 반응 · 최근 공시·소식). 넓은 본문에서는 머리글·창들이 보여 준다
+// 차트 바로 아래: 가치가 왜 이렇게 움직이는지 (실제 순위·예매율 · 객석 반응 · 최근 공시·소식). 거래 규모·오늘 범위는 넓은 본문에선 머리글에 있어서 폰에서만
 function WhyCard({ listing }: { listing: Listing }) {
   const { lives, fundamentals } = useMarket();
   const m = useMoney();
@@ -205,9 +205,9 @@ function WhyCard({ listing }: { listing: Listing }) {
   // 개봉·개막 전에는 거래가 없어 거래 규모(0원)·오늘 범위·객석 반응(100%)가 틀린 신호가 된다 → 숨긴다
   const trading = daysToListing(listing) === undefined;
   return (
-    <section aria-labelledby="why-title" className="rounded-2xl border border-foreground/10 p-4 @page-lg:hidden">
+    <section aria-labelledby="why-title" className="rounded-2xl border border-foreground/10 p-4">
       <h2 id="why-title" className="font-bold">왜 이 가치?</h2>
-      <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-3 text-sm">
+      <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-3 text-sm @page-lg:grid-cols-3">
         {fund && (
           <div>
             <dt className="text-xs text-muted">실제 순위 ({fund.source})</dt>
@@ -223,7 +223,7 @@ function WhyCard({ listing }: { listing: Listing }) {
           </div>
         )}
         {trading && (
-          <div>
+          <div className="@page-lg:hidden">
             <dt className="text-xs text-muted">
               <Term k="volume" align="left" />
             </dt>
@@ -232,7 +232,7 @@ function WhyCard({ listing }: { listing: Listing }) {
         )}
         {/* 폰에는 머리글의 1일 범위 막대가 없어서 여기에 (오늘 흐름 문장은 머리글에) */}
         {trading && day && (
-          <div className="col-span-2">
+          <div className="col-span-2 @page-lg:hidden">
             <dt className="text-xs text-muted">오늘 범위</dt>
             <dd className="mt-1 flex items-center gap-2 text-xs tabular-nums">
               <span>{won(day.low)}</span>
@@ -242,13 +242,13 @@ function WhyCard({ listing }: { listing: Listing }) {
           </div>
         )}
         {trading && (
-          <div className="col-span-2">
+          <div className="col-span-2 @page-lg:col-span-1">
             <dt className="text-xs text-muted">
               <Term k="pressure" align="left" />
             </dt>
             <dd className="mt-0.5">
-              <span className="font-semibold tabular-nums">{pressure.toFixed(0)}%</span>
-              <span className="text-muted"> · {pressure >= 100 ? "사려는 사람이 더 많아요" : "팔려는 사람이 더 많아요"}</span>
+              <span className="font-semibold">{pressure >= 100 ? "사려는 사람이 더 많아요" : "팔려는 사람이 더 많아요"}</span>
+              <span className="tabular-nums text-muted"> · {pressure.toFixed(0)}%</span>
             </dd>
           </div>
         )}

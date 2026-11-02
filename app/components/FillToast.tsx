@@ -47,7 +47,7 @@ export function FillToast() {
                 <Link href={`/listing/${s.listingId}`} className="font-medium text-foreground hover:underline">
                   {s.title}
                 </Link>{" "}
-                {s.allotted}주 (예매 {s.qty}주 · 경쟁률 {rateText((s.rate ?? 0) * IPO_OFFER)})
+                {s.allotted}주 (예매 {s.qty}주 · {rateText((s.rate ?? 0) * IPO_OFFER)})
               </p>
             ))}
             <p className="mt-1 text-xs text-muted">배정받지 못한 예매금은 돌려받았어요.</p>

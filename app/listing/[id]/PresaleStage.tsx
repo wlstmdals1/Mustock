@@ -26,7 +26,7 @@ export function PresaleStage({ listing }: { listing: Listing }) {
       </h2>
       <p className="mt-1 text-4xl font-bold tabular-nums tracking-tight">D-{dday}</p>
       <p className="mt-1 text-sm text-muted">
-        {date} {verb}일부터 거래가 시작돼요. 그 전까지는 예매가 {won(listing.basePrice)}로 사전 예매할 수 있어요.
+        {date} {verb}일부터 거래가 시작돼요. 그 전까지는 예매가 {won(listing.basePrice)}으로 사전 예매할 수 있어요.
       </p>
 
       <div className="mt-6">
@@ -48,7 +48,7 @@ export function PresaleStage({ listing }: { listing: Listing }) {
         </div>
         <p className="mt-2 text-sm text-muted">
           {people > 0
-            ? `${groupDigits(people)}명이 신청했어요 · 경쟁률 ${rateText(total)}`
+            ? `${groupDigits(people)}명이 신청했어요 · ${rateText(total)}`
             : "아직 신청한 사람이 없어요. 첫 예매자가 되어 보세요."}
         </p>
       </div>

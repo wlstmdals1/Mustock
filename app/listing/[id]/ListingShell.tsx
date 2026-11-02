@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo } from "react";
+import { useEffect } from "react";
 import Link from "next/link";
 import { useParams, useRouter, useSelectedLayoutSegment } from "next/navigation";
 import { Activity, CalendarClock, ChevronLeft, Columns2, Heart, TriangleAlert } from "lucide-react";
@@ -8,14 +8,12 @@ import { useMarket, type Live } from "@/app/lib/market";
 import { ACTIVE_TRADING, CATEGORY_COLOR, closingIn, daysToListing, statusText, type Listing } from "@/app/lib/data";
 import { openLabel } from "@/app/lib/explore";
 import { people } from "@/app/lib/format";
-import { dailySeries } from "@/app/lib/series";
 import { daySummary } from "@/app/lib/day-summary";
 import { compareHref, loadCompare, saveCompare, withAdded } from "@/app/lib/compare";
 import { pushRecent, useWatchlist } from "@/app/lib/lists";
 import { useMoney, type Money } from "@/app/lib/currency";
 import { Term } from "@/app/components/Term";
 import { arrow, changeClass } from "@/app/components/ChangeBadge";
-import { buyPressure } from "@/app/components/OrderBook";
 import { OrderPanel } from "@/app/components/OrderPanel";
 import { HoldingsPanel, OrdersPanel } from "@/app/components/MyPanel";
 import { OrderBar } from "@/app/components/OrderBar";
@@ -167,7 +165,6 @@ function ListingHeader({ listing, live, segment }: { listing: Listing; live: Liv
   );
   const diff = live.price - live.prevClose;
   const rate = live.prevClose ? (diff / live.prevClose) * 100 : 0;
-  const pressure = buyPressure(live.history);
   const day = daySummary(live.minutes ?? [], live.price, live.prevClose);
 
   function addToCompare() {
@@ -225,7 +222,7 @@ function ListingHeader({ listing, live, segment }: { listing: Listing; live: Liv
                   {listing.category === "영화" ? "개봉" : "개막"} D-{dday}
                 </span>
               ) : (
-                // 상영·공연 중은 RunChips 가 '개막 n일째·막 내림 D-n'으로 보여 준다
+                // 상영·공연 중은 RunChips 가 '개막 n일째·공연 종료 D-n'으로 보여 준다
                 !fund &&
                 listing.status &&
                 listing.status !== "상영 중" && (
@@ -271,18 +268,11 @@ function ListingHeader({ listing, live, segment }: { listing: Listing; live: Liv
                     {arrow(live.price, live.prevClose)} {m.signed(diff)} ({rate > 0 ? "+" : ""}
                     {rate.toFixed(2)}%)
                   </span>
-                  {/* 오른쪽 지표 묶음이 숨는 중간 폭(본문 860~1000px)에서만 가격 줄에.
-                      폰에서는 머리글을 가격·등락·오늘 흐름만으로 가볍게 두고, 두 지표는 차트 아래 '왜 이 가치?' 카드가 보여 준다 */}
+                  {/* 오른쪽 지표 묶음이 숨는 중간 폭(본문 860~1000px)에서만 가격 줄에. 폰에서는 차트 아래 '왜 이 가치?' 카드가 보여 준다 */}
                   <span className="hidden text-sm text-muted @page-lg:@max-[1000px]:contents">
                     <span className="flex items-baseline gap-x-1.5 whitespace-nowrap">
                       · <Term k="volume" align="left" />
                       <span className="font-medium tabular-nums text-foreground">{m.compact(live.volume)}</span>
-                    </span>
-                    <span className="flex items-baseline gap-x-1.5 whitespace-nowrap">
-                      · <Term k="pressure" align="left" />
-                      <span className={`font-medium tabular-nums ${pressure >= 100 ? "text-up" : "text-down"}`}>
-                        {pressure.toFixed(2)}%
-                      </span>
                     </span>
                   </span>
                 </>
@@ -357,7 +347,7 @@ function WorkFacts({ listing }: { listing: Listing }) {
   );
 }
 
-// 지금 무대에 올라 있는 작품의 시간: 막 내림까지(공연 기간이 있을 때) · 개봉·개막 며칠째 · 영화 누적 관객
+// 지금 무대에 올라 있는 작품의 시간: 공연 종료까지(공연 기간이 있을 때 — 거래가 끝나는 '최종 막'과 다른 날) · 개봉·개막 며칠째 · 영화 누적 관객
 function RunChips({ listing }: { listing: Listing }) {
   if (listing.status !== "상영 중") return null;
   const left = listing.category === "영화" ? undefined : closingIn(listing);
@@ -369,7 +359,7 @@ function RunChips({ listing }: { listing: Listing }) {
           title={`공연 기간 ${listing.info.period}`}
           className={left <= 14 ? "rounded-full bg-amber-500/15 px-2 py-0.5 text-xs font-bold text-warn" : chip}
         >
-          {left === 0 ? "오늘 막 내림" : `막 내림 D-${left}`}
+          {left === 0 ? "오늘 마지막 공연" : `공연 종료 D-${left}`}
         </span>
       ) : (
         listing.info.openDay !== undefined && <span className={chip}>{openLabel(listing)}</span>
@@ -381,20 +371,16 @@ function RunChips({ listing }: { listing: Listing }) {
   );
 }
 
-// 머리글 오른쪽 요약: 1일·52주 범위, 거래 규모·체결강도 (넓은 화면에서만)
+// 머리글 오른쪽 요약: 1일 범위 · 거래 규모 (넓은 화면에서만). 객석 반응은 '왜 이 가치?' 카드, 긴 기간 최고·최저는 투자 지표에
 function HeaderStats({ listing, live, m }: { listing: Listing; live: Live; m: Money }) {
   // 1일 범위는 오늘 0시부터 (history 는 최근 90틱 ≈ 6분뿐이라 분봉이 없을 때만)
   const day = daySummary(live.minutes ?? [], live.price, live.prevClose);
   const dayLo = day?.low ?? Math.min(live.price, ...live.history);
   const dayHi = day?.high ?? Math.max(live.price, ...live.history);
-  const year = useMemo(() => dailySeries(listing, live, 365), [listing, live]);
-  const yearLo = Math.min(...year.map((p) => p.low));
-  const yearHi = Math.max(...year.map((p) => p.high));
-  const pressure = buyPressure(live.history);
   if (daysToListing(listing) !== undefined) return null; // 상장 전에는 범위·거래 규모가 없다
 
   return (
-    // 본문 1000px 부터 오른쪽에 1일·52주 범위와 거래 규모·체결강도 (그보다 좁으면 거래 규모·체결강도는 가격 줄에)
+    // 본문 1000px 부터 오른쪽에 (그보다 좁으면 거래 규모는 가격 줄에)
     <div className="hidden items-center gap-x-4 text-xs @min-[1000px]:flex">
       {/* 범위 막대는 본문이 좁으면(사이드 탭을 펼쳤을 때 등) 짧게 — 머리글이 한 줄에 들어오게 */}
       <div className="grid grid-cols-[auto_auto_40px_auto] items-center gap-x-2 gap-y-1 tabular-nums @min-[1240px]:grid-cols-[auto_auto_64px_auto]">
@@ -402,10 +388,6 @@ function HeaderStats({ listing, live, m }: { listing: Listing; live: Live; m: Mo
         <span className="text-right">{m.amount(dayLo)}</span>
         <RangeBar lo={dayLo} hi={dayHi} value={live.price} />
         <span>{m.amount(dayHi)}</span>
-        <span className="text-muted">52주 범위</span>
-        <span className="text-right">{m.amount(yearLo)}</span>
-        <RangeBar lo={yearLo} hi={yearHi} value={live.price} />
-        <span>{m.amount(yearHi)}</span>
       </div>
       <span aria-hidden className="h-8 w-px bg-foreground/10" />
       <div className="grid grid-cols-[auto_auto] gap-x-3 gap-y-1 tabular-nums">
@@ -413,10 +395,6 @@ function HeaderStats({ listing, live, m }: { listing: Listing; live: Live; m: Mo
           <Term k="volume" />
         </span>
         <span className="text-right">{m.compact(live.volume)}</span>
-        <span className="text-muted">
-          <Term k="pressure" align="right" />
-        </span>
-        <span className={`text-right ${pressure >= 100 ? "text-up" : "text-down"}`}>{pressure.toFixed(2)}%</span>
       </div>
     </div>
   );

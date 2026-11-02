@@ -67,7 +67,7 @@ export function IpoPanel({ id, controls }: { id: string; controls?: ReactNode })
             <dd className="font-bold tabular-nums">{groupDigits(IPO_OFFER)}주</dd>
           </div>
           <div>
-            <dt className="text-xs text-muted">경쟁률</dt>
+            <dt className="text-xs text-muted">신청 몰림</dt>
             <dd className="font-bold tabular-nums">
               {/* 아직 아무도 신청하지 않았으면 "- 0명" 대신 말로 */}
               {total > 0 ? rateText(total) : <span className="font-medium text-muted">아직 신청 없음</span>}
@@ -91,7 +91,7 @@ export function IpoPanel({ id, controls }: { id: string; controls?: ReactNode })
               </span>
             </div>
             <div className="mt-1 flex items-baseline justify-between text-muted">
-              <span>지금 경쟁률이면 배정</span>
+              <span>지금 신청대로면 받는 양</span>
               <span className="font-semibold tabular-nums text-foreground">약 {groupDigits(allotmentOf(mine.qty, Math.max(total, mine.qty)))}주</span>
             </div>
             <button

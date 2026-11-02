@@ -440,7 +440,7 @@ export function ValueChart({
   return (
     <div
       ref={box}
-      className={`relative select-none ${fill ? "flex h-full flex-col" : ""} ${canPan ? "cursor-grab active:cursor-grabbing" : ""}`}
+      className={`group/chart relative select-none ${fill ? "flex h-full flex-col" : ""} ${canPan ? "cursor-grab active:cursor-grabbing" : ""}`}
       style={{ touchAction: "pan-y" }}
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
@@ -462,7 +462,7 @@ export function ValueChart({
             <span />
           )}
           {zoomable && rows.length > 0 && (
-            <div className={`shrink-0 items-center gap-1 text-xs ${simpleTools ? "hidden @min-[34rem]:flex" : "flex"}`}>
+            <div className={`shrink-0 items-center gap-1 text-xs transition-opacity ${simpleTools ? "hidden @min-[34rem]:flex" : "flex"} ${zoomed ? "" : "focus-within:opacity-100 pointer-fine:opacity-0 pointer-fine:group-hover/chart:opacity-100"}`}>
               <span className="mr-1 tabular-nums text-muted">
                 {span}/{total}개
               </span>

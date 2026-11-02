@@ -313,9 +313,9 @@ function trimSubs(subs: Subscription[]): Subscription[] {
   return [...open, ...closed].sort((a, b) => b.at - a.at);
 }
 
-// 경쟁률 표시: 청약이 물량보다 적으면 "미달" (모두 전량 배정)
+// 신청 몰림(경쟁률) 표시: '예매'가 좌석 보장처럼 들리지 않게, 몰리면 나눠 받는다는 걸 말로
 export function rateText(total: number): string {
-  return total <= IPO_OFFER ? "미달 (전량 배정)" : `${(total / IPO_OFFER).toFixed(2)} : 1`;
+  return total <= IPO_OFFER ? "물량 안 · 신청한 만큼 받아요" : `물량의 ${(total / IPO_OFFER).toFixed(1)}배 · 나눠 받아요`;
 }
 
 // 내 청약에 배정될 수량 (total = 모든 회원의 청약 수량 합, 내 것 포함)
