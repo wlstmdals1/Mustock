@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { ChevronRight, Clapperboard, Megaphone, TrendingUp, X } from "lucide-react";
@@ -34,7 +35,10 @@ export function NewsListFromUrl({ items }: { items: NewsItem[] }) {
 }
 
 // 종류 카드를 누르면 그 종류만 (같은 카드를 다시 누르면 전체)
+const PAGE = 20;
+
 export function NewsList({ items, kind }: { items: NewsItem[]; kind?: string | null }) {
+  const [limit, setLimit] = useState(PAGE);
   const active = KINDS.find((k) => k.key === kind);
   const count = (key: KindKey) => items.filter((i) => kindOf(i) === key).length;
   const shown = active ? items.filter((i) => kindOf(i) === active.key) : items;
@@ -100,7 +104,7 @@ export function NewsList({ items, kind }: { items: NewsItem[]; kind?: string | n
 
       {shown.length === 0 && <p className="py-16 text-center text-sm text-muted">{active?.empty ?? "아직 소식이 없어요"}</p>}
       <ul className={`flex flex-col ${active ? "mt-2" : "mt-6"}`}>
-        {shown.map((a) => (
+        {shown.slice(0, limit).map((a) => (
           <li key={a.id} className="border-b border-foreground/10 py-4 last:border-0">
             {/* 좁은 화면에서는 날짜가 다음 줄로 (배지·날짜 글자는 쪼개지지 않게) */}
             <div className="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs">
@@ -119,6 +123,11 @@ export function NewsList({ items, kind }: { items: NewsItem[]; kind?: string | n
           </li>
         ))}
       </ul>
+      {shown.length > limit && (
+        <button type="button" onClick={() => setLimit((n) => n + PAGE)} className="mt-3 w-full rounded-xl bg-foreground/[0.04] py-3 text-sm font-medium hover:bg-foreground/[0.07]">
+          더 보기 <span className="tabular-nums text-muted">{limit} / {shown.length}건</span>
+        </button>
+      )}
     </>
   );
 }

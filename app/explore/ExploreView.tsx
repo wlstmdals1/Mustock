@@ -71,6 +71,8 @@ const SORTS: { key: SortKey; label: string }[] = [
   { key: "name", label: "이름순" },
 ];
 
+const PAGE = 30; // 한 번에 그리는 작품 수 (전부 그리면 작은 차트까지 170여 개라 폰에서 느리다)
+
 export function ExploreView() {
   const router = useRouter();
   const params = useSearchParams();
@@ -82,6 +84,7 @@ export function ExploreView() {
   const [filters, setFilters] = useState<Filters>(EMPTY_FILTERS);
   const [moreFilters, setMoreFilters] = useState(false);
   const [sortChoice, setSortChoice] = useState<SortKey | null>(null);
+  const [limit, setLimit] = useState(PAGE);
   // 천만 관객 테마는 누적 관객순이 기본
   const sort: SortKey = sortChoice ?? (theme.key === "ten-million" ? "audience" : "volume");
 
@@ -331,6 +334,7 @@ export function ExploreView() {
           ) : (
             // 표는 640px 아래로 줄이지 않는다 (열이 찌그러져 글자가 세로로 쌓이지 않게) — 더 좁으면 가로 스크롤.
             // 본문이 충분히 넓으면 머리글 용어 풀이 말풍선이 잘리지 않도록 overflow 를 풀어 둔다.
+            <>
             <div className="mt-3 overflow-x-auto rounded-2xl border border-foreground/10 @page-table:overflow-visible">
               {/* 폰(본문 768px 미만): 작품 + 현재 가치(아래에 등락)만 — 다른 열까지 넣으면 표가 옆으로 밀려 가치가 화면 밖으로 나간다 */}
               <table className="w-full text-sm @page-md:min-w-[640px]">
@@ -359,7 +363,7 @@ export function ExploreView() {
                   </tr>
                 </thead>
                 <tbody>
-                  {rows.map((l) => (
+                  {rows.slice(0, limit).map((l) => (
                     <Row
                       key={l.id}
                       l={l}
@@ -372,6 +376,12 @@ export function ExploreView() {
                 </tbody>
               </table>
             </div>
+            {rows.length > limit && (
+              <button type="button" onClick={() => setLimit((n) => n + PAGE)} className="mt-3 w-full rounded-xl bg-foreground/[0.04] py-3 text-sm font-medium hover:bg-foreground/[0.07]">
+                더 보기 <span className="tabular-nums text-muted">{limit} / {rows.length}편</span>
+              </button>
+            )}
+            </>
           )}
         </section>
 

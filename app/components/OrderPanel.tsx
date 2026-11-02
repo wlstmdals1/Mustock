@@ -48,7 +48,7 @@ export function OrderPanel({ id, controls }: { id: string; controls?: ReactNode 
   if (dday !== undefined) return <IpoPanel id={id} controls={controls} />;
 
   return (
-    <section className="group/panel rounded-2xl border border-foreground/10 bg-background">
+    <section id="order" tabIndex={-1} aria-label="주문" className="group/panel scroll-mt-24 rounded-2xl border border-foreground/10 bg-background">
       <div role="tablist" className="relative flex gap-1 border-b border-foreground/10 px-2">
         {(simple ? TABS.slice(0, 1) : TABS).map((t) => (
           <button

@@ -100,6 +100,9 @@ export function ListingShell({ children }: { children: React.ReactNode }) {
         chart ? "@page-xl:flex @page-xl:h-[max(calc(100dvh-4rem),900px)] @page-xl:flex-none @page-xl:flex-col @page-xl:pb-3" : ""
       }`}
     >
+      <a href="#order" className="sr-only hidden @page-lg:block focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-full focus:bg-accent focus:px-4 focus:py-2.5 focus:text-sm focus:font-semibold focus:text-background">
+        {daysToListing(listing) !== undefined ? "사전 예매" : "주문"} 바로가기
+      </a>
       <ListingHeader listing={listing} live={live} segment={segment} />
 
       {chart ? (

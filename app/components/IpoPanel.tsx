@@ -46,7 +46,7 @@ export function IpoPanel({ id, controls }: { id: string; controls?: ReactNode })
   }
 
   return (
-    <section className="group/panel flex flex-col rounded-2xl border border-foreground/10 bg-background">
+    <section id="order" tabIndex={-1} aria-label="사전 예매" className="group/panel flex scroll-mt-24 flex-col rounded-2xl border border-foreground/10 bg-background">
       <div className="flex items-center gap-1 border-b border-foreground/10 px-4 py-2.5">
         <span className="text-sm font-semibold">사전 예매</span>
         <span className="ml-1 flex items-center gap-1 rounded-full bg-amber-500/15 px-2 py-0.5 text-xs font-bold text-amber-600 dark:text-amber-400">
