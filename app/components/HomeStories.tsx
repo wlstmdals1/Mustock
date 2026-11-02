@@ -1,9 +1,11 @@
 "use client";
 
-// 홈 첫머리의 오늘 이야기: 막 오른 작품 · 곧 막 내리는 작품 · 상장 예정 (포스터 줄, 옆으로 넘겨 본다)
+// 홈 첫머리의 오늘 이야기: 막 오른 작품 · 곧 막 내리는 작품 · 개봉·개막 예정 (포스터 줄, 옆으로 넘겨 본다)
 // 173편 순위표보다 먼저 "지금 무대에서 무슨 일이 있는지"를 보여 준다. 해당 작품이 없는 줄은 숨긴다
 
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import { daysToListing, type Listing } from "@/app/lib/data";
 import type { Live } from "@/app/lib/market";
 import { changeRate, openLabel } from "@/app/lib/explore";
@@ -21,6 +23,7 @@ interface Story {
   items: Listing[];
   meta: (l: Listing) => string;
   ipo?: boolean; // 아직 거래 전: 흥행 등락 대신 예매가
+  more: string; // 다 보여 주지 못할 때 이어 볼 곳 (둘러보기 테마)
 }
 
 function stories(tradable: Listing[]): Story[] {
@@ -34,9 +37,9 @@ function stories(tradable: Listing[]): Story[] {
     .filter((l) => daysToListing(l) !== undefined)
     .sort((a, b) => (daysToListing(a) ?? 0) - (daysToListing(b) ?? 0));
   const all: Story[] = [
-    { id: "opened", title: "막 오른 작품", note: "개봉·개막 7일 이내", items: opened, meta: openLabel },
-    { id: "closing", title: "곧 막 내리는 작품", note: "상장 폐지 7일 이내 · 마지막 거래 기회", items: closing, meta: (l) => `상장 폐지 D-${l.delistIn}` },
-    { id: "upcoming", title: "개봉·개막 예정", note: "개봉·개막일부터 거래 · 지금은 사전 예매", items: upcoming, meta: (l) => `${l.category === "영화" ? "개봉" : "개막"} D-${daysToListing(l)}`, ipo: true },
+    { id: "opened", title: "막 오른 작품", note: "개봉·개막 7일 이내", items: opened, meta: openLabel, more: "/explore?theme=now" },
+    { id: "closing", title: "곧 막 내리는 작품", note: "상장 폐지 7일 이내 · 마지막 거래 기회", items: closing, meta: (l) => `상장 폐지 D-${l.delistIn}`, more: "/explore" },
+    { id: "upcoming", title: "개봉·개막 예정", note: "개봉·개막일부터 거래 · 지금은 사전 예매", items: upcoming, meta: (l) => `${l.category === "영화" ? "개봉" : "개막"} D-${daysToListing(l)}`, ipo: true, more: "/explore?theme=upcoming" },
   ];
   return all.filter((s) => s.items.length > 0);
 }
@@ -55,8 +58,7 @@ export function HomeStories({ tradable, lives }: { tradable: Listing[]; lives: R
             </h2>
             <p className="text-xs text-muted">{s.note}</p>
           </div>
-          {/* 폰에서는 화면 끝까지 넘겨 보고 다음 포스터가 살짝 보인다 (더 있다는 표시) */}
-          <ul className="-mx-4 mt-3 flex snap-x scroll-px-4 gap-3 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:-mx-8 sm:scroll-px-8 sm:px-8">
+          <Rail label={s.title}>
             {s.items.slice(0, MAX).map((l) => {
               const live = lives[l.id];
               return (
@@ -77,9 +79,109 @@ export function HomeStories({ tradable, lives }: { tradable: Listing[]; lives: R
                 </li>
               );
             })}
-          </ul>
+            {s.items.length > MAX && (
+              <li className="snap-start">
+                <Link
+                  href={s.more}
+                  className="flex h-[168px] w-28 flex-col items-center justify-center gap-1 rounded-lg border border-dashed border-foreground/20 text-sm font-medium text-muted hover:bg-foreground/[0.04] hover:text-foreground @3xl:h-[216px] @3xl:w-36"
+                >
+                  전체 {s.items.length}편 보기
+                  <ChevronRight className="h-4 w-4" />
+                </Link>
+              </li>
+            )}
+          </Rail>
         </section>
       ))}
+    </div>
+  );
+}
+
+// 포스터 한 줄: 폰은 손가락으로 넘기고, 마우스는 양옆 화살표나 끌어서 넘긴다.
+// 화살표는 더 넘길 쪽에만 보이고, 끌다가 손을 뗄 때는 포스터 링크가 열리지 않게 막는다
+function Rail({ label, children }: { label: string; children: ReactNode }) {
+  const ref = useRef<HTMLUListElement>(null);
+  const drag = useRef<{ x: number; left: number; moved: boolean } | null>(null);
+  const [edge, setEdge] = useState({ prev: false, next: false });
+
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const update = () => setEdge({ prev: el.scrollLeft > 4, next: el.scrollLeft + el.clientWidth < el.scrollWidth - 4 });
+    update();
+    el.addEventListener("scroll", update, { passive: true });
+    const ro = new ResizeObserver(update);
+    ro.observe(el);
+    return () => {
+      el.removeEventListener("scroll", update);
+      ro.disconnect();
+    };
+  }, []);
+
+  function page(dir: 1 | -1) {
+    const el = ref.current;
+    if (!el) return;
+    const smooth = !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    el.scrollBy({ left: dir * el.clientWidth * 0.8, behavior: smooth ? "smooth" : "auto" });
+  }
+
+  const arrow = "absolute top-[96px] z-[1] hidden h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full border border-foreground/15 bg-background/90 shadow-lg backdrop-blur hover:bg-background pointer-fine:flex @3xl:top-[120px]";
+  return (
+    <div className="relative">
+      {/* 폰에서는 화면 끝까지 넘겨 보고 다음 포스터가 살짝 보인다 (더 있다는 표시) */}
+      <ul
+        ref={ref}
+        aria-label={label}
+        className="-mx-4 mt-3 flex snap-x scroll-px-4 gap-3 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:-mx-8 sm:scroll-px-8 sm:px-8 pointer-fine:cursor-grab"
+        onPointerDown={(e) => {
+          if (e.pointerType !== "mouse" || e.button !== 0 || !ref.current) return;
+          drag.current = { x: e.clientX, left: ref.current.scrollLeft, moved: false };
+        }}
+        onPointerMove={(e) => {
+          const d = drag.current;
+          const el = ref.current;
+          if (!d || !el) return;
+          const dx = e.clientX - d.x;
+          if (!d.moved && Math.abs(dx) < 5) return;
+          if (!d.moved) {
+            d.moved = true;
+            el.setPointerCapture(e.pointerId);
+            el.style.scrollSnapType = "none"; // 끄는 동안 칸에 달라붙지 않게
+            el.style.cursor = "grabbing";
+          }
+          el.scrollLeft = d.left - dx;
+        }}
+        onPointerUp={(e) => {
+          const el = ref.current;
+          if (el?.hasPointerCapture(e.pointerId)) el.releasePointerCapture(e.pointerId);
+          if (el) {
+            el.style.scrollSnapType = "";
+            el.style.cursor = "";
+          }
+          // 끈 뒤에 오는 click 은 링크를 열지 않는다 (onClickCapture 에서 확인하고 지운다)
+          if (!drag.current?.moved) drag.current = null;
+        }}
+        onClickCapture={(e) => {
+          if (drag.current?.moved) {
+            e.preventDefault();
+            e.stopPropagation();
+          }
+          drag.current = null;
+        }}
+        onDragStart={(e) => e.preventDefault()} // 포스터 이미지·링크를 끌어 옮기는 브라우저 기본 동작 대신 넘기기
+      >
+        {children}
+      </ul>
+      {edge.prev && (
+        <button type="button" onClick={() => page(-1)} aria-label={`${label} 이전`} className={`${arrow} -left-2`}>
+          <ChevronLeft className="h-5 w-5" />
+        </button>
+      )}
+      {edge.next && (
+        <button type="button" onClick={() => page(1)} aria-label={`${label} 다음`} className={`${arrow} -right-2`}>
+          <ChevronRight className="h-5 w-5" />
+        </button>
+      )}
     </div>
   );
 }
