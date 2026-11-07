@@ -17,6 +17,7 @@ import { changeRate, statusLabel } from "@/app/lib/explore";
 import { groupDigits } from "@/app/lib/format";
 import { DOWN, UP } from "./ValueChart";
 import { PosterThumb } from "./PosterThumb";
+import { Sparkline } from "./Sparkline";
 import { ChangeBadge } from "./ChangeBadge";
 import { HomeStories } from "./HomeStories";
 
@@ -212,6 +213,7 @@ export default function MovieDashboard() {
                   <ColHead main="흥행 등락" wide />
                   <ColHead main="예매율" wide />
                   {hasRevenue && <ColHead main="누적 매출" wide />}
+                  <th className="hidden whitespace-nowrap py-3 pr-2 text-right font-medium @3xl:table-cell @3xl:w-[14%]">흐름</th>
                 </tr>
               </thead>
               <tbody>
@@ -249,7 +251,7 @@ export default function MovieDashboard() {
                           href={`/listing/${l.id}`}
                           onClick={(e) => e.stopPropagation()}
                           // 긴 부제목(출연진)이 작품명 칸을 넓혀 장르 칸을 밀어내지 않게 폭을 묶고 말줄임
-                          className="group/title flex w-fit max-w-full items-center gap-3 @3xl:max-w-[300px]"
+                          className="group/title flex w-fit max-w-full items-center gap-3 @3xl:max-w-[360px]"
                         >
                           <PosterThumb l={l} />
                           <div className="min-w-0">
@@ -271,12 +273,17 @@ export default function MovieDashboard() {
                       <td className="hidden py-3 text-right @3xl:table-cell">
                         <ChangeBadge current={live.price} base={live.prevClose} />
                       </td>
-                      <td className={`hidden py-3 text-right tabular-nums @3xl:table-cell ${hasRevenue ? "" : "rounded-r-xl pr-2"}`}>
+                      <td className="hidden py-3 text-right tabular-nums @3xl:table-cell">
                         {l.info.booking !== undefined ? `${l.info.booking.toFixed(1)}%` : "-"}
                       </td>
                       {hasRevenue && (
-                        <td className="hidden rounded-r-xl py-3 pr-2 text-right tabular-nums @3xl:table-cell">{revenueText(revenueOf(l))}</td>
+                        <td className="hidden py-3 text-right tabular-nums @3xl:table-cell">{revenueText(revenueOf(l))}</td>
                       )}
+                      <td className="hidden rounded-r-xl py-3 pr-2 @3xl:table-cell">
+                        <div className="flex justify-end">
+                          <Sparkline data={live.history} base={live.prevClose} />
+                        </div>
+                      </td>
                     </tr>
                   );
                 })}
@@ -299,10 +306,10 @@ export default function MovieDashboard() {
   );
 }
 
-// wide: 폰에서는 숨기는 열
+// wide: 폰에서는 숨기는 열. 넓은 화면에서는 숫자 칸을 비율(14%)로 나눠 작품명 뒤에 큰 빈칸이 생기지 않게
 function ColHead({ main, wide = false }: { main: string; wide?: boolean }) {
   return (
-    <th className={`whitespace-nowrap py-3 text-right font-medium @3xl:w-32 ${wide ? "hidden @3xl:table-cell" : ""}`}>
+    <th className={`whitespace-nowrap py-3 text-right font-medium @3xl:w-[14%] ${wide ? "hidden @3xl:table-cell" : ""}`}>
       {main}
     </th>
   );
