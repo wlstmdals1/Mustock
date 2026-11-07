@@ -215,6 +215,13 @@ function WhyCard({ listing, side = false }: { listing: Listing; side?: boolean }
   const trading = daysToListing(listing) === undefined;
   const body = (
     <>
+      {!trading && (
+        <p className="mt-2 text-sm leading-relaxed">
+          {listing.category === "영화" ? "개봉" : "개막"} 전이라 거래가 없어요. 지금 가치는 사전 예매가{" "}
+          <b className="tabular-nums">{won(listing.basePrice)}</b>이고, 예매가는 {listing.category === "영화" ? "TMDB 인기도" : "KOPIS 예매 순위"}로 본 기대 순위가
+          높을수록 높게 정해요.
+        </p>
+      )}
       <dl className={`mt-3 grid grid-cols-2 gap-x-4 gap-y-3 text-sm ${side ? "" : "@page-lg:grid-cols-3"}`}>
         {fund && (
           <div>
@@ -289,10 +296,14 @@ function WhyCard({ listing, side = false }: { listing: Listing; side?: boolean }
       <details className="group/why rounded-2xl border border-foreground/10 p-4">
         <summary className="flex cursor-pointer list-none items-center gap-2 [&::-webkit-details-marker]:hidden">
           <h2 className="shrink-0 font-bold">왜 이 가치?</h2>
-          {fund && (
-            <span className="min-w-0 truncate text-sm text-muted">
-              {fund.source === "KOBIS" ? "박스오피스" : "예매"} {fund.rank}위{booking !== undefined && ` · 예매율 ${booking.toFixed(1)}%`}
-            </span>
+          {!trading ? (
+            <span className="min-w-0 truncate text-sm text-muted">사전 예매가 {won(listing.basePrice)}</span>
+          ) : (
+            fund && (
+              <span className="min-w-0 truncate text-sm text-muted">
+                {fund.source === "KOBIS" ? "박스오피스" : "예매"} {fund.rank}위{booking !== undefined && ` · 예매율 ${booking.toFixed(1)}%`}
+              </span>
+            )
           )}
           <ChevronDown className="ml-auto h-4 w-4 shrink-0 text-muted transition-transform group-open/why:rotate-180" aria-hidden />
         </summary>

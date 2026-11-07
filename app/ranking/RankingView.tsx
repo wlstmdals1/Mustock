@@ -186,10 +186,15 @@ function MyCard({
   if (!signedIn) {
     return (
       <div className="mt-6 flex flex-wrap items-center gap-3 rounded-2xl border border-foreground/10 p-4">
-        <p className="text-sm text-muted">로그인하면 랭킹에 참여할 수 있어요.</p>
-        <Link href={loginHref} className="ml-auto rounded-lg bg-foreground px-4 py-2 text-sm font-semibold text-background">
-          로그인하고 참여하기
-        </Link>
+        <p className="text-sm text-muted">로그인하면 랭킹에 참여할 수 있어요. 작품 가치와 소식은 로그인 없이도 볼 수 있어요.</p>
+        <div className="ml-auto flex gap-2">
+          <Link href="/explore" className="rounded-lg border border-foreground/15 px-4 py-2 text-sm font-medium hover:bg-foreground/[0.06]">
+            작품 둘러보기
+          </Link>
+          <Link href={loginHref} className="rounded-lg bg-foreground px-4 py-2 text-sm font-semibold text-background">
+            로그인하고 참여하기
+          </Link>
+        </div>
       </div>
     );
   }

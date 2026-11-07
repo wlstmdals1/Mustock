@@ -50,6 +50,7 @@ function PortfolioPreview() {
     <>
       <h1 className="text-2xl font-bold tracking-tight">{TERMS.portfolio.label}</h1>
       <p className="mt-1 text-sm text-muted">로그인하면 가상 투자금 1,000만 원이 든 내 계좌가 생겨요. 아래는 예시예요.</p>
+      <div className="max-w-xl">
       <div className="mt-5 rounded-2xl border border-dashed border-foreground/20 p-5">
         <span className="rounded bg-foreground/[0.08] px-1.5 py-0.5 text-xs font-semibold text-muted">예시 계좌</span>
         <div className="mt-3 text-sm text-muted">총자산</div>
@@ -78,6 +79,7 @@ function PortfolioPreview() {
         <Link href="/explore" className="rounded-full border border-foreground/15 px-6 py-3 text-center font-medium hover:bg-foreground/[0.06]">
           작품 둘러보기
         </Link>
+      </div>
       </div>
     </>
   );
