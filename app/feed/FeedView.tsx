@@ -184,13 +184,30 @@ function Feed() {
         </div>
 
         {posts.length === 0 ? (
-          <p className="py-16 text-center text-sm text-muted">
-            {tab === "mine"
-              ? "아직 올린 글이 없어요. 첫 투자 이야기를 남겨 보세요."
-              : tab === "holdings"
-              ? "내 보유 작품에 대한 글이 아직 없어요."
-              : "아직 회원 글이 없어요. 첫 투자 이야기를 남겨 보세요."}
-          </p>
+          <div className="flex flex-col items-center gap-4 py-16 text-center">
+            <p className="text-sm text-muted">
+              {tab === "mine"
+                ? "아직 올린 글이 없어요. 첫 투자 이야기를 남겨 보세요."
+                : tab === "holdings"
+                ? "내 보유 작품에 대한 글이 아직 없어요."
+                : "아직 회원 글이 없어요. 첫 투자 이야기를 남겨 보세요."}
+            </p>
+            {/* 다음에 할 일: 글쓰기 칸으로 (로그인 전에는 로그인), 아직 투자 전이면 작품부터 */}
+            <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2">
+              {user ? (
+                <button type="button" onClick={() => document.getElementById("feed-compose")?.focus()} className="rounded-full bg-accent px-5 py-2.5 text-sm font-semibold text-background hover:opacity-90">
+                  첫 글 쓰기
+                </button>
+              ) : (
+                <Link href={`/login?next=${encodeURIComponent(pathname)}`} className="rounded-full bg-accent px-5 py-2.5 text-sm font-semibold text-background hover:opacity-90">
+                  로그인하고 첫 글 쓰기
+                </Link>
+              )}
+              <Link href="/explore" className="text-sm font-medium text-muted underline-offset-4 hover:text-foreground hover:underline">
+                작품 둘러보기
+              </Link>
+            </div>
+          </div>
         ) : (
           <ul className="divide-y divide-foreground/10">
             {posts.map((p) => (
@@ -300,6 +317,7 @@ function Composer({ onPosted }: { onPosted: () => void }) {
         <Avatar name={user.name} src={user.avatar} />
         <div className="min-w-0 flex-1">
           <textarea
+            id="feed-compose"
             value={text}
             maxLength={FEED_MAX}
             rows={3}
