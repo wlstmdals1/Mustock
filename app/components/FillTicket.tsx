@@ -15,6 +15,12 @@ const STUB = "var(--stub)";
 const NOTCH = `radial-gradient(circle at calc(100% - ${STUB}) 0, transparent 7px, #000 7.5px) top / 100% 51% no-repeat, radial-gradient(circle at calc(100% - ${STUB}) 100%, transparent 7px, #000 7.5px) bottom / 100% 51% no-repeat`;
 
 const STAMP = new Intl.DateTimeFormat("ko-KR", { ...KST, month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
+// 뜯는 티켓의 절취선: 본문 오른쪽과 꼬리표 왼쪽이 서로 맞물리는 톱니 (높이 92px 를 20칸으로)
+const TOOTH = 4;
+const teeth = Array.from({ length: 19 }, (_, i) => ((i + 1) * 92) / 20);
+const MAIN_EDGE = `polygon(0 0, calc(100% - ${TOOTH}px) 0, ${teeth.map((y, i) => `${i % 2 ? `calc(100% - ${TOOTH}px)` : "100%"} ${y}px`).join(", ")}, calc(100% - ${TOOTH}px) 92px, 0 92px)`;
+const STUB_EDGE = `polygon(0 0, 100% 0, 100% 92px, 0 92px, ${[...teeth].reverse().map((y, i) => `${i % 2 ? 0 : `${TOOTH}px`} ${y}px`).join(", ")})`;
+
 // 합계: 1억이 넘으면 '15.2억원'으로 줄인다 (고정 폭이라 '1,523,373,000원'이면 수량이 '1,2…'로 잘렸다. 관리자가 1억까지 더 줄 수 있다)
 const totalWon = (n: number) => (n >= 1e8 ? `${compactWon(n)}원` : won(n));
 const partOf = (at: number, t: string) => STAMP.formatToParts(new Date(at)).find((p) => p.type === t)?.value;
@@ -25,18 +31,50 @@ function TicketFrame({
   poster,
   children,
   stub,
-  overlay,
   className = "",
   role,
+  tear,
 }: {
   buy: boolean;
   poster: React.ReactNode;
   children: React.ReactNode;
   stub: React.ReactNode;
-  overlay?: React.ReactNode;
   className?: string;
   role?: string;
+  // 꼬리표를 뗀 표 (본문과 꼬리표를 따로 그려 꼬리표만 움직인다): animate 는 회수가 막 체결됐을 때 뜯기는 움직임, static 은 다 회수한 '내 티켓'
+  tear?: "animate" | "static";
 }) {
+  if (tear)
+    return (
+      // 아래 여백: 뜯겨 내려앉은 꼬리표 자리 (옆 칸을 덮거나 가로 스크롤이 생기지 않게 움직임은 오른쪽 12px 안)
+      <div role={role} className={`mx-auto w-80 max-w-full pb-5 drop-shadow-lg ${className}`}>
+        <div className="relative h-[92px] [--stub:5rem]">
+          <div
+            className="absolute inset-y-0 left-0 flex gap-3 rounded-l-xl bg-[color-mix(in_srgb,var(--foreground)_7%,var(--background))] p-3.5 pr-[calc(0.875rem+4px)]"
+            style={{ right: `calc(${STUB} - ${TOOTH}px)`, clipPath: MAIN_EDGE }}
+          >
+            {poster}
+            <div className="min-w-0 flex-1">{children}</div>
+          </div>
+          {/* 뜯기기 전: 절취선과 위아래 반원 홈 (뜯기면 사라지고 맞물린 톱니가 드러난다) */}
+          {tear === "animate" && (
+          <span aria-hidden className="ticket-perf">
+            <span className="absolute inset-y-3 border-l border-dashed border-foreground/25" style={{ right: `calc(${STUB} - 2px)` }} />
+            <span className="absolute -top-[7px] h-3.5 w-3.5 rounded-full bg-background" style={{ right: `calc(${STUB} - 9px)` }} />
+            <span className="absolute -bottom-[7px] h-3.5 w-3.5 rounded-full bg-background" style={{ right: `calc(${STUB} - 9px)` }} />
+          </span>
+          )}
+          <div
+            className="ticket-tear absolute inset-y-0 right-0 flex flex-col items-center justify-center rounded-r-xl bg-[color-mix(in_srgb,var(--foreground)_7%,var(--background))] text-center"
+            // static: 움직임 없이 뜯긴 끝 모습 (.ticket-tear 의 기본 자리)
+            style={{ width: STUB, clipPath: STUB_EDGE, ...(tear === "static" && { animation: "none" }) }}
+          >
+            <span aria-hidden className={`absolute inset-0 rounded-r-xl ${buy ? "bg-up/10" : "bg-down/10"}`} />
+            <span className="relative flex flex-col items-center">{stub}</span>
+          </div>
+        </div>
+      </div>
+    );
   return (
     <div role={role} className={`mx-auto w-80 max-w-full drop-shadow-lg ${className}`}>
       <div
@@ -54,7 +92,6 @@ function TicketFrame({
         >
           {stub}
         </div>
-        {overlay}
       </div>
     </div>
   );
@@ -75,13 +112,13 @@ export function FillTicket({
   listing,
   link = false,
   onClose,
-  stamp,
+  kept,
 }: {
   order: Order;
   listing?: Listing;
   link?: boolean; // 다른 화면에 뜰 때는 작품 이름을 작품 화면 링크로
   onClose?: () => void;
-  stamp?: string; // 내 계좌 '내 티켓'에서: 다 회수한 표는 '사용 완료' (빈 문자열이어도 있으면 알림이 아닌 보관용 티켓)
+  kept?: "held" | "used"; // 내 계좌 '내 티켓'의 보관용 티켓 (알림이 아니다): used 는 다 회수한 표 — 꼬리표가 떨어진 모습으로
 }) {
   const buy = order.side === "buy";
   const price = order.fillPrice!;
@@ -91,8 +128,10 @@ export function FillTicket({
   return (
     <TicketFrame
       buy={buy}
-      role={stamp === undefined ? "status" : undefined}
-      className={`${stamp === undefined ? "animate-ticket-in" : ""} ${stamp ? "opacity-75" : ""}`}
+      // 회수가 막 체결된 알림 티켓은 꼬리표가 뜯기고, 다 회수한 '내 티켓'은 뜯긴 채로 (회수 = 꼬리표를 뗀 표). 투자 티켓은 꼬리표를 간직한다
+      tear={kept === "used" ? "static" : !kept && !buy ? "animate" : undefined}
+      role={kept ? undefined : "status"}
+      className={`${kept ? "" : "animate-ticket-in"} ${kept === "used" ? "opacity-75" : ""}`}
       poster={<Poster listing={listing} src={order.poster} />}
       stub={
         <>
@@ -105,21 +144,14 @@ export function FillTicket({
           <span className="mt-1.5 text-xs tracking-wider text-muted">No.{order.id.slice(-4).toUpperCase()}</span>
         </>
       }
-      overlay={
-        stamp && (
-          // 진짜 표처럼 꼬리표에 찍되, 날짜·시간은 보이게 아래쪽 번호 줄 위에 (작품 이름도 가리지 않게)
-          <span
-            className="pointer-events-none absolute bottom-2 translate-x-1/2 -rotate-6 whitespace-nowrap rounded-md border-2 border-current bg-background/90 px-1 text-[11px] font-black leading-tight tracking-wider text-foreground"
-            style={{ right: `calc(${STUB} / 2)` }}
-          >
-            {stamp}
-          </span>
-        )
-      }
     >
       <div className="flex items-start justify-between gap-2">
         <p className="min-w-0 truncate text-xs">
-          <span className={`whitespace-nowrap font-bold ${buy ? "text-up" : "text-down"}`}>{buy ? "투자" : "회수"} 완료</span>
+          {kept === "used" ? (
+            <span className="whitespace-nowrap font-bold text-muted">사용 완료</span>
+          ) : (
+            <span className={`whitespace-nowrap font-bold ${buy ? "text-up" : "text-down"}`}>{buy ? "투자" : "회수"} 완료</span>
+          )}
           <span className="whitespace-nowrap tabular-nums text-muted"> · 1주 {won(price)}</span>
         </p>
         {onClose && (
