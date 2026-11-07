@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useParams, useRouter, useSelectedLayoutSegment } from "next/navigation";
 import { Activity, CalendarClock, ChevronLeft, Columns2, Heart, TriangleAlert } from "lucide-react";
 import { useMarket, type Live } from "@/app/lib/market";
-import { ACTIVE_TRADING, CATEGORY_COLOR, closingIn, daysToListing, statusText, type Listing } from "@/app/lib/data";
+import { ACTIVE_TRADING, CATEGORY_COLOR, closingIn, daysToListing, runProgress, statusText, type Listing } from "@/app/lib/data";
 import { openLabel } from "@/app/lib/explore";
 import { people } from "@/app/lib/format";
 import { daySummary } from "@/app/lib/day-summary";
@@ -256,6 +256,7 @@ function ListingHeader({ listing, live, segment }: { listing: Listing; live: Liv
                 </span>
               )}
             </div>
+            <RunBar listing={listing} />
             <div className="mt-2 flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
               <span className="text-2xl font-bold tabular-nums tracking-tight">{m.amount(live.price)}</span>
               {dday !== undefined ? (
@@ -367,6 +368,7 @@ function WorkFacts({ listing }: { listing: Listing }) {
 // 지금 무대에 올라 있는 작품의 시간: 공연 종료까지(공연 기간이 있을 때 — 거래가 끝나는 '최종 막'과 다른 날) · 개봉·개막 며칠째 · 영화 누적 관객
 function RunChips({ listing }: { listing: Listing }) {
   if (listing.status !== "상영 중") return null;
+  if (listing.category !== "영화" && runProgress(listing)) return null; // 공연 기간을 알면 아래 기간 막대가 '공연 n일째·공연 종료 D-n'을 보여 준다
   const left = listing.category === "영화" ? undefined : closingIn(listing);
   const chip = "rounded-full border border-foreground/15 px-2 py-0.5 text-xs font-medium text-muted";
   return (
@@ -385,6 +387,42 @@ function RunChips({ listing }: { listing: Listing }) {
         <span className={chip}>누적 관객 {people(listing.info.audience)}</span>
       ) : null}
     </>
+  );
+}
+
+// 공연 기간 막대: 개막부터 공연 종료까지 오늘이 어디쯤인지 (공연 n일째 · 공연 종료 D-n). 영화는 끝나는 날이 없어 칩('개봉 n일째')만
+const md = (day: number) => {
+  const t = new Date(day * 86400000);
+  return `${t.getUTCMonth() + 1}/${t.getUTCDate()}`;
+};
+function RunBar({ listing }: { listing: Listing }) {
+  if (listing.status !== "상영 중" || listing.category === "영화") return null;
+  const r = runProgress(listing);
+  if (!r) return null;
+  const near = r.left <= 14; // 공연 종료가 2주 안이면 끝을 노랗게 (예전 칩과 같은 기준)
+  const pct = Math.round(r.ratio * 100);
+  return (
+    <div className="mt-2 w-full max-w-72 text-xs" title={`공연 기간 ${listing.info.period}`}>
+      <div className="flex items-baseline justify-between gap-2">
+        <span className="font-semibold tabular-nums">공연 {r.day}일째</span>
+        <span className={`tabular-nums ${near ? "font-bold text-warn" : "text-muted"}`}>{r.left <= 0 ? "오늘 마지막 공연" : `공연 종료 D-${r.left}`}</span>
+      </div>
+      <div
+        role="progressbar"
+        aria-label="공연 기간 중 지난 날"
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-valuenow={pct}
+        className="relative mt-1.5 h-1 rounded-full bg-foreground/[0.12]"
+      >
+        <span className={`absolute inset-y-0 left-0 rounded-full bg-gradient-to-r ${near ? "from-amber-700 to-amber-400" : "from-red-900 to-red-500"}`} style={{ width: `${pct}%` }} />
+        <span aria-hidden className="absolute top-1/2 h-2.5 w-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-foreground" style={{ left: `${pct}%` }} />
+      </div>
+      <div className="mt-1 flex justify-between tabular-nums text-muted">
+        <span>개막 {md(r.start)}</span>
+        <span>공연 종료 {md(r.end)}</span>
+      </div>
+    </div>
   );
 }
 

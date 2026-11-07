@@ -312,6 +312,18 @@ export function closingIn(l: Listing, now = Date.now()): number | undefined {
   return Date.UTC(+m[1], +m[2] - 1, +m[3]) / 86400000 - today;
 }
 
+// 공연 기간 속 오늘: 며칠째인지(개막일 = 1일째), 공연 종료까지 며칠, 지난 비율(0~1). 시작·끝 날짜(일 단위, UTC 자정 기준)도 함께.
+// 기간을 모르거나 2년이 넘으면(오픈런처럼 끝이 사실상 없는 공연) undefined
+export function runProgress(l: Listing, now = Date.now()) {
+  const m = /(\d{4})\.(\d{2})\.(\d{2})\s*~\s*(\d{4})\.(\d{2})\.(\d{2})/.exec(l.info.period ?? "");
+  if (!m) return undefined;
+  const start = Date.UTC(+m[1], +m[2] - 1, +m[3]) / 86400000;
+  const end = Date.UTC(+m[4], +m[5] - 1, +m[6]) / 86400000;
+  if (end <= start || end - start > 730) return undefined;
+  const today = Math.floor((now + KST_MS) / 86400000);
+  return { day: today - start + 1, left: end - today, ratio: Math.min(1, Math.max(0, (today - start) / (end - start))), start, end };
+}
+
 // 상장까지 남은 일수 (개봉 예정 영화는 개봉일에 상장, 그 전엔 거래 불가). 상장된 작품이면 undefined
 export function daysToListing(l: Listing): number | undefined {
   return l.status === "개봉 예정" && (l.info.openDay ?? 0) > 0 ? l.info.openDay : undefined;

@@ -386,7 +386,8 @@ export async function fetchShows(
       openDay: open,
       poster: d.poster ?? p.r.poster,
       synopsis: d.synopsis ?? about,
-      detail: { ...d.detail, venue },
+      // 공연 기간은 상세(pblprfr)를 못 받았으면 순위 줄의 기간으로 (예전엔 상세를 받은 몇 편만 '공연 종료 D-n'·기간 막대가 보였다)
+      detail: { ...d.detail, venue, period: d.detail.period ?? (start && end ? `${start.trim()} ~ ${end.trim()}` : undefined) },
       disclosures: [
         ...(p.status === "개봉 예정" ? [] : boxOfficeDisclosures(p.r.id, p.history, SHOW_RANK_MOVE, "예매 순위")),
         ...showDisclosures({ status: p.status, start, end, openDay: open, delistIn, keepDays }),
