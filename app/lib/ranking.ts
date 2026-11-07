@@ -3,6 +3,7 @@
 //   - ret: 전체 수익률(%) — 관리자가 더 준 투자금은 원금으로 본다
 //   - week/month: 그 주(월)에 처음 기록한 수익률 → 주간·월간 수익률 = 지금 ret - base (%p)
 //   - badges: 달성한 업적 id (이름 옆에 뱃지로)
+//   - level: 관객 레벨 (이름 옆에 칭호로, game.ts)
 // 참여는 직접 (닉네임이 공개된다). 빠지면 문서를 지운다.
 
 import { useEffect, useState } from "react";
@@ -22,6 +23,7 @@ export interface RankEntry {
   week: { key: string; base: number };
   month: { key: string; base: number };
   badges: string[]; // 달성한 업적 id (badges.ts)
+  level?: number; // 관객 레벨 (game.ts) — 칭호를 올리기 전 기록에는 없다
   updatedAt: number;
 }
 
@@ -50,7 +52,8 @@ function toEntry(uid: string, v: Record<string, unknown>, updatedAt: number): Ra
   const month = v.month as RankEntry["month"] | undefined;
   if (typeof v.name !== "string" || typeof v.ret !== "number" || typeof v.total !== "number" || !week || !month) return null;
   const badges = Array.isArray(v.badges) ? v.badges.filter((b): b is string => typeof b === "string") : [];
-  return { uid, name: v.name, ret: v.ret, total: v.total, week, month, badges, updatedAt };
+  const level = typeof v.level === "number" && v.level >= 1 ? Math.floor(v.level) : undefined;
+  return { uid, name: v.name, ret: v.ret, total: v.total, week, month, badges, ...(level && { level }), updatedAt };
 }
 
 // 참여·갱신: 주(월)가 바뀌었으면 지금 수익률을 새 기준으로
@@ -60,14 +63,15 @@ export async function saveRanking(
   ret: number,
   total: number,
   prev: RankEntry | null,
-  badges: string[] = []
+  badges: string[] = [],
+  level?: number
 ): Promise<void> {
   if (!firebaseConfigured) return;
   const now = Date.now();
   const wk = weekKey(now);
   const mk = monthKey(now);
   const round = (n: number) => Math.round(n * 100) / 100;
-  await setDoc(doc(firestore(), RANKINGS, uid), {
+  const data = {
     uid,
     name: name.trim().slice(0, NAME_MAX),
     ret: round(ret),
@@ -76,7 +80,16 @@ export async function saveRanking(
     month: prev?.month.key === mk ? prev.month : { key: mk, base: round(ret) },
     badges: badges.slice(0, 30),
     updatedAt: serverTimestamp(),
-  });
+  };
+  const ref = doc(firestore(), RANKINGS, uid);
+  if (!level) return setDoc(ref, data);
+  try {
+    await setDoc(ref, { ...data, level: Math.min(10, Math.max(1, Math.floor(level))) });
+  } catch (e) {
+    // 레벨을 받아 주는 보안 규칙(firestore.rules)이 아직 배포되지 않았으면 레벨 없이 (랭킹 갱신이 통째로 막히지 않게)
+    if ((e as { code?: string }).code !== "permission-denied") throw e;
+    await setDoc(ref, data);
+  }
 }
 
 export async function leaveRanking(uid: string): Promise<void> {

@@ -12,26 +12,27 @@ const SETTLE_MS = 5000; // 접속·거래·배당 뒤 5초 모았다가
 // 랭킹에 참여한 회원의 공개 요약(수익률·총자산)을 갱신한다. 화면에는 아무것도 그리지 않는다
 export function RankingSync() {
   const { user } = useAuth();
-  const { ready, cash, orders, holdings, badges } = useMarket();
+  const { ready, cash, orders, holdings, badges, game } = useMarket();
   const { total, totalReturn } = usePortfolioTotals();
   const mine = useMyRanking(user?.id);
   const earned = earnedIds(badges);
 
   // 타이머가 최신 값을 읽도록 (저장할 때마다 mine 이 새로 오므로 그것으로 다시 저장하지 않게 ref 로)
-  const latest = useRef({ total, totalReturn, mine, earned });
+  const level = game.level;
+  const latest = useRef({ total, totalReturn, mine, earned, level });
   useEffect(() => {
-    latest.current = { total, totalReturn, mine, earned };
+    latest.current = { total, totalReturn, mine, earned, level };
   });
 
   const uid = user?.id;
   const name = mine?.name;
-  const ledgerSig = `${cash}|${orders[0]?.id ?? ""}|${Object.keys(holdings).length}|${earned.length}`;
+  const ledgerSig = `${cash}|${orders[0]?.id ?? ""}|${Object.keys(holdings).length}|${earned.length}|${level}`;
 
   useEffect(() => {
     if (!ready || !uid || !name) return;
     const save = () => {
-      const { total, totalReturn, mine, earned } = latest.current;
-      if (mine) saveRanking(uid, mine.name, totalReturn, total, mine, earned).catch(() => {});
+      const { total, totalReturn, mine, earned, level } = latest.current;
+      if (mine) saveRanking(uid, mine.name, totalReturn, total, mine, earned, level).catch(() => {});
     };
     const soon = setTimeout(save, SETTLE_MS);
     const every = setInterval(save, REFRESH_MS);

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useAuth } from "@/app/lib/auth-context";
 import { useMarket } from "@/app/lib/market";
-import { levelProgress, XP } from "@/app/lib/game";
+import { levelProgress, titleOf, XP } from "@/app/lib/game";
 import { groupDigits } from "@/app/lib/format";
 
 // 관객 레벨 (game.ts): 머리글의 작은 표시와 내 계좌의 레벨 카드
@@ -25,6 +25,22 @@ export function LevelChip() {
       <span className={`rounded-full px-1.5 py-px text-[11px] ${COIN}`}>Lv.{p.level}</span>
       {p.title}
     </Link>
+  );
+}
+
+// 랭킹 이름 옆 칭호: 칭호마다 색 (관객 회색 · 단골 금색 · 평론가 파랑 · 제작자 보라)
+const TITLE_CLASS: Record<string, string> = {
+  관객: "bg-foreground/[0.06] text-muted",
+  단골: "bg-amber-500/15 text-warn",
+  평론가: "bg-blue-500/15 text-blue-300",
+  제작자: "bg-purple-500/15 text-purple-300",
+};
+export function TitleChip({ level }: { level: number }) {
+  const title = titleOf(level);
+  return (
+    <span title={`관객 레벨 ${level}`} className={`ml-1.5 whitespace-nowrap rounded px-1.5 py-0.5 text-xs font-semibold ${TITLE_CLASS[title]}`}>
+      {title}
+    </span>
   );
 }
 

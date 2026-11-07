@@ -10,6 +10,7 @@ import { badgeOf, earnedIds } from "@/app/lib/badges";
 import { isRankingBanned, leaveRanking, NAME_MAX, periodReturn, saveRanking, useMyRanking, useRankings, type Period } from "@/app/lib/ranking";
 import { compactWon, pct } from "@/app/lib/format";
 import { signClass } from "@/app/components/ChangeBadge";
+import { TitleChip } from "@/app/components/LevelBadge";
 
 const PERIODS: { key: Period; label: string; desc: string }[] = [
   { key: "week", label: "주간", desc: "이번 주(월요일부터) 수익률" },
@@ -127,6 +128,7 @@ export function RankingView() {
                 </span>
                 <span className="min-w-0 flex-1 truncate font-medium">
                   {e.name}
+                  {e.level && <TitleChip level={e.level} />}
                   {me && <span className="ml-1.5 rounded bg-amber-500/15 px-1.5 py-0.5 text-xs font-semibold text-warn">나</span>}
                   {e.badges.length > 0 && (
                     <span
@@ -178,7 +180,7 @@ function MyCard({
   onChanged: () => void;
 }) {
   const { total, totalReturn } = usePortfolioTotals();
-  const { badges } = useMarket();
+  const { badges, game } = useMarket();
   const [name, setName] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -208,7 +210,7 @@ function MyCard({
     setBusy(true);
     setError(null);
     try {
-      await saveRanking(uid, value, totalReturn, total, mine ?? null, earnedIds(badges));
+      await saveRanking(uid, value, totalReturn, total, mine ?? null, earnedIds(badges), game.level);
       setName(null);
       onChanged();
     } catch {
