@@ -13,7 +13,6 @@ import { changeRate, matchQuery, matchReason } from "@/app/lib/explore";
 import { CATEGORY_COLOR } from "@/app/lib/data";
 import { pct } from "@/app/lib/format";
 import { useKstToday } from "@/app/lib/today";
-import { ThemeToggle } from "@/app/theme-toggle";
 import { signClass } from "./ChangeBadge";
 
 const NAV = [
@@ -148,7 +147,6 @@ export function Header() {
               <ShieldCheck className="h-4 w-4" />
             </Link>
           )}
-          <ThemeToggle />
           {ready && user && (
             <Link
               href="/account"

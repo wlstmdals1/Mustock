@@ -1,5 +1,5 @@
 // 뮤즈증권 로고: 무대 아치 + 붉은 막 + 오르는 캔들
-// 무대 안쪽은 원본처럼 늘 크림색, 테두리는 글자색(currentColor)을 따라가서 다크·라이트 모드 모두 보인다.
+// 무대 안쪽은 원본처럼 늘 크림색, 테두리는 글자색(currentColor)을 따라간다.
 // 여백 없이 그림 크기에 딱 맞춘 viewBox 라 높이를 글자 크기에 맞추기 쉽다.
 // 파비콘(app/favicon.ico, icon.png, apple-icon.png)도 같은 모양으로 만들었다.
 export function Logo({ className }: { className?: string }) {

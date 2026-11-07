@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect } from "react";
-import { themeInitScript } from "./theme-toggle";
 import "./globals.css";
 
 // 머리글·로그인·시세 같은 맨 바깥 틀(layout.tsx)에서 오류가 나면 error.tsx 가 못 잡아 여기로 온다.
@@ -15,7 +14,7 @@ export default function GlobalError({ error, retry }: { error: Error & { digest?
     <html lang="ko" data-theme="dark" suppressHydrationWarning className="h-full antialiased">
       <head>
         <title>잠시 문제가 생겼어요 · 뮤즈증권</title>
-        <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
+        <meta name="theme-color" content="#0a0a0a" />
       </head>
       <body className="flex min-h-full flex-col">
         <main className="mx-auto flex w-full max-w-md flex-1 flex-col items-center justify-center px-4 py-24 text-center">

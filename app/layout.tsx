@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { MarketProvider } from "./lib/market";
 import { AuthProvider } from "./lib/auth-context";
 import { memberHintScript } from "./lib/member-hint";
@@ -9,7 +9,6 @@ import { RewardsSync } from "./components/RewardsSync";
 import { Footer } from "./components/Footer";
 import { SideDock } from "./components/SideDock";
 import { BottomNav } from "./components/BottomNav";
-import { themeInitScript } from "./theme-toggle";
 import { SITE_DESCRIPTION, SITE_HOME, SITE_NAME, SITE_TITLE } from "./lib/site";
 import "./globals.css";
 
@@ -37,6 +36,9 @@ export const metadata: Metadata = {
   },
 };
 
+// 다크 모드 고정: 폰 브라우저 주소창 색 = 페이지 배경색 (globals.css --background)
+export const viewport: Viewport = { themeColor: "#0a0a0a" };
+
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
@@ -46,7 +48,6 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       className="h-full antialiased"
     >
       <head>
-        <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
         <script dangerouslySetInnerHTML={{ __html: memberHintScript }} />
         {/* 본문 글꼴: 화면에 나온 글자만 나눠 받는 판 (globals.css body) */}
         <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />
