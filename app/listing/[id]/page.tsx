@@ -285,7 +285,7 @@ function WhyCard({ listing, side = false }: { listing: Listing; side?: boolean }
   // 주문 창 아래 좁은 열은 높이가 화면에 묶여 있어 펼쳐 두면 주문 창이 눌린다 → 한 줄로 접어 두고 누르면 펼친다
   if (side)
     return (
-      <details className="group rounded-2xl border border-foreground/10 p-4">
+      <details className="group/why rounded-2xl border border-foreground/10 p-4">
         <summary className="flex cursor-pointer list-none items-center gap-2 [&::-webkit-details-marker]:hidden">
           <h2 className="shrink-0 font-bold">왜 이 가치?</h2>
           {fund && (
@@ -293,7 +293,7 @@ function WhyCard({ listing, side = false }: { listing: Listing; side?: boolean }
               {fund.source === "KOBIS" ? "박스오피스" : "예매"} {fund.rank}위{booking !== undefined && ` · 예매율 ${booking.toFixed(1)}%`}
             </span>
           )}
-          <ChevronDown className="ml-auto h-4 w-4 shrink-0 text-muted transition-transform group-open:rotate-180" aria-hidden />
+          <ChevronDown className="ml-auto h-4 w-4 shrink-0 text-muted transition-transform group-open/why:rotate-180" aria-hidden />
         </summary>
         {body}
       </details>

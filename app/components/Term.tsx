@@ -49,7 +49,7 @@ export function Term({
       onFocus={on}
       onBlur={off}
       // 키보드 포커스 테두리는 브라우저 기본 그대로 (Esc 로 설명을 닫아도 어디 있는지 보이게)
-      className="group relative inline-block cursor-help rounded-sm underline decoration-muted/50 decoration-dotted underline-offset-4"
+      className="group/term relative inline-block cursor-help rounded-sm underline decoration-muted/50 decoration-dotted underline-offset-4"
     >
       {children ?? t.label}
       <span
@@ -57,9 +57,10 @@ export function Term({
         id={tipId}
         role="tooltip"
         // 평소에는 그리지 않아야(display:none) 화면 끝에서 페이지 폭을 넓히지 않는다.
+        // 그룹 이름(term)을 따로 둔다: 이름 없는 group 은 바깥의 다른 group(예: 접는 '왜 이 가치?')에 마우스만 올려도 풀이가 열렸다
         // whitespace-normal: 줄바꿈 금지(whitespace-nowrap)인 묶음 안에 있어도 설명은 상자 안에서 줄을 바꾼다
         className={`absolute top-full z-30 mt-1.5 w-56 max-w-[calc(100vw-2rem)] whitespace-normal rounded-lg border border-foreground/10 bg-background p-2.5 text-left text-xs font-normal leading-relaxed text-foreground shadow-lg before:absolute before:inset-x-0 before:-top-2 before:h-2 before:content-[''] ${
-          dismissed ? "hidden" : "hidden group-hover:block group-focus:block"
+          dismissed ? "hidden" : "hidden group-hover/term:block group-focus/term:block"
         } ${ALIGN[align]}`}
       >
         {/* 용어 이름은 바로 앞 글자와 같아서 화면 읽기 프로그램에는 한 번만 */}
