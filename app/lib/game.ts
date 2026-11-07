@@ -10,6 +10,7 @@ export interface Game {
   mission?: string; // 오늘의 미션 보상을 받은 날 ("2026-11-07")
   tradeDay?: string; // 거래 경험치를 센 날
   tradeXp?: number; // 그날 받은 거래 경험치 (하루 상한까지)
+  title?: string; // 랭킹에 보일 대표 칭호 (레벨 칭호 또는 받은 수집 칭호, cards.ts displayTitle)
 }
 
 export const XP = {

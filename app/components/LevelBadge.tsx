@@ -28,18 +28,22 @@ export function LevelChip() {
   );
 }
 
-// 랭킹 이름 옆 칭호: 칭호마다 색 (관객 회색 · 단골 금색 · 평론가 파랑 · 제작자 보라)
+// 칭호 칩: 칭호마다 색 (레벨: 관객 회색 · 단골 금색 · 평론가 파랑 · 제작자 보라 / 수집: 수집가 초록 · 큐레이터 분홍 · 전설의 관객 진한 금색)
 const TITLE_CLASS: Record<string, string> = {
   관객: "bg-foreground/[0.06] text-muted",
   단골: "bg-amber-500/15 text-warn",
   평론가: "bg-blue-500/15 text-blue-300",
   제작자: "bg-purple-500/15 text-purple-300",
+  수집가: "bg-green-600/15 text-green-300",
+  큐레이터: "bg-pink-500/15 text-pink-300",
+  "전설의 관객": "bg-amber-400/20 text-amber-300",
 };
-export function TitleChip({ level }: { level: number }) {
-  const title = titleOf(level);
+// title 이 없으면 레벨 칭호 (예전 랭킹 기록에는 칭호 없이 레벨만 있다)
+export function TitleChip({ level, title, className = "ml-1.5" }: { level?: number; title?: string; className?: string }) {
+  const t = title ?? titleOf(level ?? 1);
   return (
-    <span title={`관객 레벨 ${level}`} className={`ml-1.5 whitespace-nowrap rounded px-1.5 py-0.5 text-xs font-semibold ${TITLE_CLASS[title]}`}>
-      {title}
+    <span title={level ? `관객 레벨 ${level}` : undefined} className={`${className} whitespace-nowrap rounded px-1.5 py-0.5 text-xs font-semibold ${TITLE_CLASS[t] ?? TITLE_CLASS.관객}`}>
+      {t}
     </span>
   );
 }

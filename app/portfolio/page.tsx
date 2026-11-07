@@ -18,6 +18,7 @@ import { TERMS } from "@/app/lib/terms";
 import { SEED_CASH } from "@/app/lib/data";
 import { daySummary } from "@/app/lib/day-summary";
 import { LevelCard } from "@/app/components/LevelBadge";
+import { CardAlbum } from "@/app/components/CardAlbum";
 
 const TICKET_MAX = 30; // 내 티켓 줄에 그리는 최대 장수
 
@@ -403,6 +404,9 @@ function Portfolio() {
           {shownTickets.length > TICKET_MAX && <p className="mt-1 text-xs text-muted">최근 {TICKET_MAX}장만 보여요.</p>}
         </>
       )}
+
+      {/* 포스터 카드 앨범 · 내 수집 (마니아 배지 · 대표 칭호) */}
+      <CardAlbum />
 
       {/* 흥행 보너스 내역 */}
       {dividends.length > 0 && (

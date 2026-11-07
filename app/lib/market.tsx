@@ -61,6 +61,7 @@ import { recordTrade, subscribeTrades } from "./trades";
 import { loadIpoDemand, putIpo, removeIpo } from "./ipo";
 import { DIVIDEND_DAYS, dividendOf } from "./dividends";
 import { applyGame, claimMissions as claimMissionsInLedger, seedGame, type Game, type LevelUp } from "./game";
+import { addCards, cardsFromFills, cardsFromStatus, seedCards, type Card, type NewCard } from "./cards";
 
 export type { Holding, Order, OrderRequest } from "./orders";
 
@@ -131,6 +132,9 @@ interface MarketState {
   game: Game; // 관객 레벨 · 오늘의 미션 (game.ts)
   lastLevelUp: LevelUp | null; // 이번 접속에서 오른 레벨 (레벨 업 창)
   claimMissions: () => { ok: true } | { ok: false; error: string };
+  cards: Record<string, Card>; // 포스터 카드 (cards.ts)
+  lastCards: NewCard[]; // 이번 접속에서 새로 받은 카드 (카드 창)
+  chooseTitle: (title: string) => void; // 랭킹에 보일 대표 칭호
   checkIn: () => { ok: true; reward: number; streak: number } | { ok: false; error: string };
   predict: (p: Omit<Prediction, "at" | "result" | "answer" | "settledAt">, deadline: number) => TradeResult;
   settlePredictions: (resultOf: (qid: string) => { winner: string; answer: string } | undefined) => void;
@@ -182,6 +186,7 @@ function addToMinute(bars: MinuteBar[], at: number, price: number, turnover: num
   bars.push({ t, open, high: Math.max(open, price), low: Math.min(open, price), close: price, volume: turnover });
 }
 const ZERO_GAME: Game = { xp: 0, level: 1 };
+const EMPTY_CARDS: Record<string, Card> = {};
 const EMPTY_LEDGER: Ledger = { cash: SEED_CASH, holdings: {}, orders: [], game: { xp: 0, level: 1 } };
 // 이 탭(접속)을 가리키는 id: 계좌를 저장할 때 적어 두고, 다른 탭·기기가 저장한 기록과 구별한다 (보안용이 아니라 구별용)
 const SESSION = `s${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
@@ -263,6 +268,7 @@ export function MarketProvider({ children }: { children: ReactNode }) {
   const [lastBadges, setLastBadges] = useState<string[]>([]); // 방금 달성한 업적
   const [lastPredictions, setLastPredictions] = useState<Prediction[]>([]); // 방금 채점된 흥행 예측
   const [lastLevelUp, setLastLevelUp] = useState<LevelUp | null>(null); // 방금 오른 레벨
+  const [lastCards, setLastCards] = useState<NewCard[]>([]); // 방금 받은 포스터 카드
   const [granted, setGranted] = useState(0); // 관리자가 더 준 투자금 (수익률 계산 때 원금으로 본다)
   const [ready, setReady] = useState(false);
   const [live, setLive] = useState(false);
@@ -289,11 +295,15 @@ export function MarketProvider({ children }: { children: ReactNode }) {
   }, []);
   // 이 화면에서 한 일(체결·출석·예측 적중·업적)로 바뀐 원장: 경험치를 붙이고 레벨이 오르면 알린다 (game.ts).
   // 다른 기기에서 받아 온 원장은 commitLedger 로 그대로 (거기서 이미 붙였다)
+  // 새로 체결된 주문으로 받는 포스터 카드도 여기서 (투자 → 일반·프리미어, 최종 막 정산 → 커튼콜, cards.ts)
   const commitPlay = useCallback(
     (next: Ledger) => {
-      const r = applyGame(ledgerRef.current, next);
-      commitLedger(r.ledger);
+      const prev = ledgerRef.current;
+      const r = applyGame(prev, next);
+      const c = addCards(r.ledger, cardsFromFills(prev, r.ledger, (id) => listingsRef.current.find((x) => x.id === id)));
+      commitLedger(c.ledger);
       if (r.levelUp) setLastLevelUp(r.levelUp);
+      if (c.fresh.length) setLastCards(c.fresh);
     },
     [commitLedger]
   );
@@ -555,6 +565,7 @@ export function MarketProvider({ children }: { children: ReactNode }) {
           let next = data ? parseLedger(data.ledger, SEED_CASH) : EMPTY_LEDGER;
           // 레벨이 생기기 전부터 쓰던 계좌: 남은 기록으로 경험치를 한 번 채운다 (보상·알림 없이)
           if (!next.game) next = { ...next, game: seedGame(next) };
+          if (!next.cards) next = { ...next, cards: seedCards(next) }; // 포스터 카드도 남은 체결 기록으로 (알림 없이)
           if (!data) {
             // 예전 버전이 이 브라우저에 저장해 둔 포트폴리오가 있으면 처음 로그인한 계정으로 옮긴다
             const local = readLegacyLedger();
@@ -741,9 +752,18 @@ export function MarketProvider({ children }: { children: ReactNode }) {
       return l && price ? { price, title: l.title, poster: l.poster } : undefined;
     });
     if (r.ledger === ledgerRef.current) return;
-    commitLedger(r.ledger);
+    commitPlay(r.ledger); // 최종 막 정산 → 커튼콜 카드
     if (r.settled.length) setLastSettled(r.settled);
-  }, [ready, live, listings, commitLedger]);
+  }, [ready, live, listings, commitPlay]);
+
+  // 포스터 카드: 갖고 있는 작품이 상영·공연 종료되면 커튼콜, 실제 1위가 되면 골드 (실데이터 목록을 받을 때마다)
+  useEffect(() => {
+    if (!ready || !live || !loadedUid.current || !rawListingsRef.current) return;
+    const r = addCards(ledgerRef.current, cardsFromStatus(ledgerRef.current, listings));
+    if (!r.fresh.length) return;
+    commitLedger(r.ledger);
+    setLastCards(r.fresh);
+  }, [ready, live, listings, ledger.holdings, commitLedger]);
 
   // 흥행 배당: 최근 DIVIDEND_DAYS 일 안의 흥행 공시(누적 관객 돌파·1위 등극) 중 아직 안 받은 것을 받는다 (dividends.ts)
   useEffect(() => {
@@ -802,11 +822,11 @@ export function MarketProvider({ children }: { children: ReactNode }) {
         const r = allotSubscription(ledgerRef.current, s.listingId, Math.max(total ?? 0, s.qty));
         allottingRef.current.delete(s.listingId);
         if (!r.sub) return;
-        commitLedger(r.ledger);
+        commitPlay(r.ledger); // 사전 예매 배정 → 프리미어 카드
         setLastAllotted((cur) => [...cur, r.sub!]);
       });
     }
-  }, [ready, ledger.subs, listings, commitLedger]);
+  }, [ready, ledger.subs, listings, commitPlay]);
 
   // ── 목표가 알림 ──
   const addPriceAlert = useCallback(
@@ -833,6 +853,15 @@ export function MarketProvider({ children }: { children: ReactNode }) {
     commitPlay(r.ledger);
     return { ok: true as const, reward: r.reward, streak: r.streak };
   }, [commitPlay]);
+
+  const chooseTitle = useCallback(
+    (title: string) => {
+      if (!loadedUid.current) return;
+      const l = ledgerRef.current;
+      commitLedger({ ...l, game: { ...(l.game ?? seedGame(l)), title } });
+    },
+    [commitLedger]
+  );
 
   // 오늘의 미션 셋 다 → 보상 (하루 한 번)
   const claimMissions = useCallback(() => {
@@ -917,6 +946,9 @@ export function MarketProvider({ children }: { children: ReactNode }) {
         game: ledger.game ?? ZERO_GAME,
         lastLevelUp,
         claimMissions,
+        cards: ledger.cards ?? EMPTY_CARDS,
+        lastCards,
+        chooseTitle,
         checkIn,
         predict,
         settlePredictions,

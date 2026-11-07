@@ -214,9 +214,10 @@ service cloud.firestore {
       allow read: if true;
       allow create, update: if isOwner(uid)
         && !exists(/databases/$(database)/documents/rankingBans/$(uid))
-        && request.resource.data.keys().hasOnly(['uid', 'name', 'ret', 'total', 'week', 'month', 'badges', 'level', 'updatedAt'])
+        && request.resource.data.keys().hasOnly(['uid', 'name', 'ret', 'total', 'week', 'month', 'badges', 'level', 'title', 'updatedAt'])
         && (!('badges' in request.resource.data) || (request.resource.data.badges is list && request.resource.data.badges.size() <= 30))
         && (!('level' in request.resource.data) || (request.resource.data.level is int && request.resource.data.level >= 1 && request.resource.data.level <= 10))
+        && (!('title' in request.resource.data) || request.resource.data.title in ['관객', '단골', '평론가', '제작자', '수집가', '큐레이터', '전설의 관객'])
         && request.resource.data.uid == uid
         && okName(request.resource.data.name, 20)
         && request.resource.data.name.size() > 0

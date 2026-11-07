@@ -6,6 +6,7 @@ import { BellRing, Coins, Medal, PartyPopper, Sparkles } from "lucide-react";
 import { FillTicket } from "./FillTicket";
 import { CurtainCall } from "./CurtainCall";
 import { LevelUp } from "./LevelUp";
+import { CardToast } from "./CardToast";
 import { useMarket } from "@/app/lib/market";
 import { badgeOf } from "@/app/lib/badges";
 import { won } from "@/app/lib/format";
@@ -16,7 +17,7 @@ const SHOW_MS = 5000;
 // 가격 지정(지정가)·조건 주문이 시세에 닿아 자동 체결되면 어느 화면에서든 티켓으로 알려준다.
 // 상장 폐지 정산(커튼콜 창)·공모주 배정·목표가·흥행 배당·흥행 예측 결과·새 업적도 알려준다 (이 순서로 하나씩, 직접 닫을 때까지)
 export function FillToast() {
-  const { lastFill, lastSettled, lastAllotted, lastDividends, lastFired, lastBadges, lastPredictions, lastLevelUp, listings } = useMarket();
+  const { lastFill, lastSettled, lastAllotted, lastDividends, lastFired, lastBadges, lastPredictions, lastLevelUp, lastCards, listings } = useMarket();
   const [dismissed, setDismissed] = useState<string | null>(null);
 
   useEffect(() => {
@@ -34,6 +35,12 @@ export function FillToast() {
   const levelKey = lastLevelUp ? `lv:${lastLevelUp.to}` : "";
   if (lastLevelUp && levelKey !== dismissed) {
     return <LevelUp up={lastLevelUp} onClose={() => setDismissed(levelKey)} />;
+  }
+
+  // 새 포스터 카드 (직접 닫을 때까지)
+  const cardsKey = lastCards.map((c) => `${c.listingId}:${c.kind}`).join(",");
+  if (cardsKey && cardsKey !== dismissed) {
+    return <CardToast cards={lastCards} onClose={() => setDismissed(cardsKey)} />;
   }
 
   // 공모주 배정 결과 (직접 닫을 때까지)

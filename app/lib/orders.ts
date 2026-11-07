@@ -8,6 +8,7 @@
 // - 조건 주문: 아무것도 묶지 않고 기다리다가, 가치가 기준 가격 이상/이하가 되면 그때 가치로 체결
 //   (그 순간 돈·지분이 모자라면 취소)
 
+import type { Card } from "./cards.ts";
 import type { Game } from "./game.ts";
 
 export type Side = "buy" | "sell";
@@ -61,6 +62,7 @@ export interface Ledger {
   badges?: Record<string, number>; // 달성한 업적 → 달성 시각 (badges.ts)
   predictions?: Prediction[]; // 흥행 예측 (최신순)
   game?: Game; // 오늘의 미션 · 관객 레벨 (game.ts)
+  cards?: Record<string, Card>; // 포스터 카드 "작품id:종류" → 카드 (cards.ts)
 }
 
 export interface Checkin {
@@ -635,5 +637,6 @@ export function parseLedger(raw: unknown, fallbackCash: number): Ledger {
     ...(v.badges && typeof v.badges === "object" && { badges: v.badges }),
     ...(Array.isArray(v.predictions) && { predictions: v.predictions }),
     ...(v.game && typeof v.game === "object" && Number.isFinite(v.game.xp) && Number.isFinite(v.game.level) && { game: v.game }),
+    ...(v.cards && typeof v.cards === "object" && !Array.isArray(v.cards) && { cards: v.cards }),
   };
 }

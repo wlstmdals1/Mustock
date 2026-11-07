@@ -1,0 +1,174 @@
+"use client";
+
+import Link from "next/link";
+import { useMarket } from "@/app/lib/market";
+import { daysToListing, runProgress, type Listing } from "@/app/lib/data";
+import { CARD_KINDS, CARD_NAME, collectionTitles, displayTitle, setsOf, type CardKind } from "@/app/lib/cards";
+import { titleOf } from "@/app/lib/game";
+import { PosterCard } from "./PosterCard";
+import { TitleChip } from "./LevelBadge";
+
+const SHOWN = 20; // 작품 줄은 최근 20편까지
+
+const md = (day: number) => {
+  const t = new Date(day * 86400000);
+  return `${t.getUTCMonth() + 1}/${t.getUTCDate()}`;
+};
+
+// 아직 못 받은 칸: 받는 방법
+function hint(kind: CardKind, l: Listing | undefined, held: boolean): string {
+  if (kind === "normal") return "투자하면";
+  if (kind === "gold") return "갖고 있는 동안 실제 1위";
+  if (kind === "premiere") return l && daysToListing(l) !== undefined ? "사전 예매하면" : "지난 기회";
+  const end = l && runProgress(l);
+  const until = end ? `공연 종료 ${md(end.end)}` : l?.category === "영화" ? "상영 종료" : "공연 종료";
+  return held ? `${until}까지 갖고 있으면` : `다시 투자해 ${until}까지`;
+}
+
+// 내 계좌: 포스터 카드 앨범 (작품별 세트) · 내 수집 (마니아 배지 · 수집 칭호 · 대표 칭호)
+export function CardAlbum() {
+  const { cards, listings, holdings, game, chooseTitle } = useMarket();
+  const byId = new Map(listings.map((l) => [l.id, l]));
+  const sets = setsOf(cards);
+  const done = sets.filter((s) => s.complete);
+  const col = collectionTitles(cards);
+  const levelTitle = titleOf(game.level);
+  const current = displayTitle(levelTitle, game.title, cards);
+  const options = [{ title: levelTitle, need: `Lv.${game.level}`, earned: true, level: true }, ...col.titles.map((t) => ({ ...t, level: false }))];
+
+  return (
+    <>
+      <h2 id="cards" className="mb-1 mt-8 flex scroll-mt-24 items-baseline gap-2 font-semibold">
+        포스터 카드
+        <span className="text-sm font-normal tabular-nums text-muted">
+          세트 완성 {col.complete} · 특별 세트 {col.special}
+        </span>
+      </h2>
+      <p className="mb-3 text-xs text-muted">일반 + 커튼콜을 모으면 세트 완성, 프리미어·골드까지 넷 다 모으면 특별 세트예요. 투자금은 쓰지 않아요.</p>
+      {sets.length === 0 ? (
+        <p className="rounded-xl border border-dashed border-foreground/15 p-6 text-center text-sm text-muted">
+          작품에 투자하면 그 작품의 포스터 카드를 받아요. 공연 종료까지 갖고 있으면 커튼콜 카드도 받아요.
+        </p>
+      ) : (
+        <ul className="grid gap-3 @2xl:grid-cols-2">
+          {sets.slice(0, SHOWN).map((s) => {
+            const l = byId.get(s.listingId);
+            const title = l?.title ?? Object.values(s.cards)[0]?.title ?? "작품";
+            return (
+              <li
+                key={s.listingId}
+                className={`rounded-2xl border p-3 ${s.special ? "border-amber-500/50 shadow-[0_0_18px_rgb(251_191_36/0.12)]" : s.complete ? "border-green-600/40" : "border-foreground/10"}`}
+              >
+                <div className="flex items-center gap-2">
+                  {l ? (
+                    <Link href={`/listing/${s.listingId}`} className="truncate font-semibold hover:underline">
+                      {title}
+                    </Link>
+                  ) : (
+                    <span className="truncate font-semibold">{title}</span>
+                  )}
+                  {s.special ? (
+                    <span className="shrink-0 rounded-full bg-amber-500/15 px-2 py-0.5 text-xs font-bold text-warn">특별 세트</span>
+                  ) : s.complete ? (
+                    <span className="shrink-0 rounded-full bg-green-600/15 px-2 py-0.5 text-xs font-bold text-good">세트 완성</span>
+                  ) : null}
+                  <span className="ml-auto shrink-0 text-xs tabular-nums text-muted">{CARD_KINDS.filter((k) => s.cards[k]).length} / 4</span>
+                </div>
+                <div className="mt-2.5 grid grid-cols-4 gap-1.5">
+                  {CARD_KINDS.map((k) => {
+                    const card = s.cards[k];
+                    return card ? (
+                      <PosterCard key={k} kind={k} card={card} listing={l} />
+                    ) : (
+                      <div
+                        key={k}
+                        className={`flex aspect-[2/3] flex-col items-center justify-center rounded-xl border-[1.5px] p-1 text-center text-[10px] leading-snug text-muted ${
+                          k === "premiere" || k === "gold" ? "border-dotted border-foreground/15" : "border-dashed border-foreground/25"
+                        }`}
+                      >
+                        <b className="font-semibold text-foreground/80">{CARD_NAME[k]}</b>
+                        {hint(k, l, !!holdings[s.listingId])}
+                      </div>
+                    );
+                  })}
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+      {sets.length > SHOWN && <p className="mt-1 text-xs text-muted">최근 {SHOWN}편만 보여요.</p>}
+
+      <h2 id="collection" className="mb-3 mt-8 scroll-mt-24 font-semibold">
+        내 수집
+      </h2>
+      <div className="grid gap-3 @2xl:grid-cols-2">
+        <section aria-label="마니아 배지" className="rounded-2xl border border-foreground/10 p-4">
+          <div className="flex items-baseline justify-between">
+            <h3 className="font-semibold">마니아 배지</h3>
+            <span className="text-xs tabular-nums text-muted">{done.length}개</span>
+          </div>
+          {done.length === 0 ? (
+            <p className="mt-3 text-sm text-muted">세트를 완성한 작품마다 ‘○○ 마니아’ 배지를 받아요.</p>
+          ) : (
+            <ul className="mt-3 flex flex-wrap gap-3">
+              {done.map((s) => {
+                const l = byId.get(s.listingId);
+                const card = s.cards.normal!;
+                const poster = l?.poster ?? card.poster;
+                const title = l?.title ?? card.title ?? "작품";
+                return (
+                  <li key={s.listingId} className="w-16 text-center text-[11px] leading-tight">
+                    <span
+                      className={`mx-auto block h-14 w-14 overflow-hidden rounded-full bg-foreground/10 ${s.special ? "ring-[3px] ring-amber-400" : "ring-1 ring-foreground/15"}`}
+                    >
+                      {/* eslint-disable-next-line @next/next/no-img-element -- 외부 포스터 */}
+                      {poster && <img src={poster} alt="" className="h-full w-full object-cover" loading="lazy" />}
+                    </span>
+                    <span className="mt-1 block truncate">{title}</span>
+                    <span className="block text-muted">{s.special ? "특별" : "마니아"}</span>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </section>
+
+        <section aria-label="수집 칭호와 대표 칭호" className="rounded-2xl border border-foreground/10 p-4">
+          <h3 className="font-semibold">대표 칭호</h3>
+          <p className="mt-0.5 text-xs text-muted">랭킹에서 이름 옆에 하나만 보여요. 받은 칭호 중에서 골라요.</p>
+          <ul role="radiogroup" aria-label="대표 칭호" className="mt-3 flex flex-col gap-1.5">
+            {options.map((o) => {
+              const on = current === o.title;
+              return (
+                <li key={o.title}>
+                  <button
+                    type="button"
+                    role="radio"
+                    aria-checked={on}
+                    disabled={!o.earned}
+                    onClick={() => chooseTitle(o.title)}
+                    className={`flex min-h-11 w-full items-center gap-2.5 rounded-xl border px-3 py-2 text-left text-sm disabled:cursor-default ${
+                      on ? "border-foreground bg-foreground/[0.05]" : "border-foreground/10 enabled:hover:bg-foreground/[0.03]"
+                    } ${o.earned ? "" : "opacity-50"}`}
+                  >
+                    <span aria-hidden className={`h-4 w-4 shrink-0 rounded-full ${on ? "border-[5px] border-foreground" : "border-2 border-foreground/30"}`} />
+                    <TitleChip title={o.title} className="ml-0" />
+                    <span className="text-xs text-muted">
+                      {o.level ? `${o.need} 레벨 칭호` : o.earned ? `${o.need} 달성` : `${o.need} 모으면`}
+                    </span>
+                    {!o.level && !o.earned && "now" in o && (
+                      <span className="ml-auto text-xs tabular-nums text-muted">
+                        {o.now} / {o.goal}
+                      </span>
+                    )}
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      </div>
+    </>
+  );
+}
