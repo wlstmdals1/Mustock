@@ -33,7 +33,8 @@ export function Sheet({
         onClose();
       }}
       onClick={(e) => e.target === e.currentTarget && onClose()}
-      className={`max-h-[90vh] max-w-md overflow-y-auto overscroll-contain bg-transparent text-foreground backdrop:bg-black/50 ${
+      // dvh: 주소창·북마크 표시줄이 보일 때의 실제 높이. vh 는 막대가 없을 때 기준이라 시트 윗부분(닫기 X)이 화면 밖으로 잘렸다
+      className={`max-h-[90dvh] max-w-md overflow-y-auto overscroll-contain bg-transparent text-foreground backdrop:bg-black/50 ${
         center === true
           ? "m-auto w-[calc(100%-2rem)] rounded-2xl"
           : `mx-auto mb-0 mt-auto w-full rounded-t-2xl ${center === "sm" ? "sm:m-auto sm:w-[calc(100%-2rem)] sm:rounded-2xl" : ""}`
