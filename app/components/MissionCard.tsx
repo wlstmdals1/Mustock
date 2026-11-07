@@ -2,19 +2,39 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { Check, ChevronRight } from "lucide-react";
+import { Check, ChevronDown, ChevronRight } from "lucide-react";
 import { useAuth } from "@/app/lib/auth-context";
 import { useMarket } from "@/app/lib/market";
 import { MISSION_REWARD, MISSIONS, missionsOf, XP } from "@/app/lib/game";
 import { compactWon } from "@/app/lib/format";
 import type { Ledger } from "@/app/lib/orders";
 
+const FOLD_KEY = "mustock.mission.folded"; // 접어 둔 채로 기억 (이 브라우저)
+
 // 오늘의 미션: 출석·투자·예측 셋을 하면 하루 한 번 보상 (game.ts). 로그인한 회원에게만 (홈 맨 위 · 이벤트)
+// 접으면 제목과 진행 막대만 (셋 다 했으면 보상 받기 버튼은 접어도 보인다)
 export function MissionCard({ className = "" }: { className?: string }) {
   const { user } = useAuth();
   const { ready, orders, checkin, predictions, game, claimMissions } = useMarket();
   const [now, setNow] = useState(() => Date.now());
   const [error, setError] = useState<string | null>(null);
+  // 로그인을 확인한 뒤 브라우저에서만 그려지는 카드라 저장된 값을 바로 읽는다
+  const [folded, setFolded] = useState(() => {
+    try {
+      return typeof window !== "undefined" && localStorage.getItem(FOLD_KEY) === "1";
+    } catch {
+      return false;
+    }
+  });
+  function toggle() {
+    setFolded((f) => {
+      try {
+        if (f) localStorage.removeItem(FOLD_KEY);
+        else localStorage.setItem(FOLD_KEY, "1");
+      } catch {}
+      return !f;
+    });
+  }
 
   // 자정이 지나면 새 미션으로 (1분마다 날짜만 다시 본다)
   useEffect(() => {
@@ -30,11 +50,21 @@ export function MissionCard({ className = "" }: { className?: string }) {
     <section aria-labelledby="mission-title" className={`overflow-hidden rounded-2xl border border-foreground/10 ${className}`}>
       <span aria-hidden className="curtain-valance block h-1.5" />
       <div className="p-4 @3xl:p-5">
-        <div className="flex items-baseline justify-between gap-3">
+        <div className="flex items-baseline gap-3">
           <h2 id="mission-title" className="font-bold @3xl:text-lg">
             오늘의 미션
           </h2>
-          <span className="text-xs text-muted">자정에 새 미션</span>
+          <span className="ml-auto text-xs text-muted">자정에 새 미션</span>
+          <button
+            type="button"
+            onClick={toggle}
+            aria-expanded={!folded}
+            aria-controls="mission-list"
+            aria-label={folded ? "오늘의 미션 펼치기" : "오늘의 미션 접기"}
+            className="hit-44 -my-1 -mr-1.5 flex h-7 w-7 shrink-0 items-center justify-center self-center rounded-lg text-muted hover:bg-foreground/[0.06] hover:text-foreground"
+          >
+            <ChevronDown className={`h-4 w-4 transition-transform motion-reduce:transition-none ${folded ? "" : "rotate-180"}`} aria-hidden />
+          </button>
         </div>
         <div className="mt-2.5 flex items-center gap-3">
           <div
@@ -51,7 +81,7 @@ export function MissionCard({ className = "" }: { className?: string }) {
             {m.count} / {MISSIONS.length}
           </b>
         </div>
-        <ul className="mt-1">
+        <ul id="mission-list" hidden={folded} className="mt-1">
           {MISSIONS.map((x) => (
             <li key={x.key} className="flex min-h-12 items-center gap-3 border-t border-foreground/10 py-2 text-sm first:border-0">
               {m.done[x.key] ? (
@@ -79,7 +109,7 @@ export function MissionCard({ className = "" }: { className?: string }) {
             </li>
           ))}
         </ul>
-        {m.claimed ? (
+        {folded && !(m.all && !m.claimed) ? null : m.claimed ? (
           <p className="mt-2 rounded-xl bg-foreground/[0.04] px-3 py-2.5 text-sm text-muted">오늘 보상을 받았어요. 내일 새 미션이 열려요.</p>
         ) : m.all ? (
           <button
