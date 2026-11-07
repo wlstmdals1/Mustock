@@ -106,7 +106,7 @@ export function OrderBar({ id }: { id: string }) {
           <IpoPanel
             id={id}
             controls={
-              <button type="button" onClick={() => setIpoOpen(false)} aria-label="사전 예매 닫기" className="hit-44 -mr-1.5 ml-auto rounded-md p-1.5 text-muted hover:text-foreground">
+              <button type="button" onClick={() => setIpoOpen(false)} aria-label="사전 예매 닫기" className="-my-2.5 -mr-4 ml-auto flex h-11 w-12 items-center justify-center text-muted hover:text-foreground">
                 <X className="h-5 w-5" />
               </button>
             }
@@ -116,7 +116,16 @@ export function OrderBar({ id }: { id: string }) {
 
       {open && (
         <Sheet label="주문" onClose={close}>
-          <TradePanel id={id} initialSide={open} initialLimit={pickedLimit} onClose={close} simple={simple} onMore={() => setAdvanced(true)} />
+          <TradePanel
+            id={id}
+            initialSide={open}
+            initialLimit={pickedLimit}
+            onClose={close}
+            simple={simple}
+            onMore={() => setAdvanced(true)}
+            // 펼쳐 본 처음 보는 사람은 다시 접을 수 있게 (예전엔 펼치면 되돌릴 길이 없었다)
+            onLess={advanced && pickedLimit === undefined && (!user || orders.length === 0) ? () => setAdvanced(false) : undefined}
+          />
         </Sheet>
       )}
     </>

@@ -207,7 +207,7 @@ function ListingHeader({ listing, live, segment }: { listing: Listing; live: Liv
               <RunChips listing={listing} />
               {fund && (
                 <span
-                  title={`${fund.source} 실제 ${fund.source === "KOBIS" ? "박스오피스" : "예매"} ${fund.rank}위 작품이에요. 순위·관객·예매율은 하루 한 번 실제 데이터로 바뀌고, 4초마다 움직이는 가치는 그 흐름을 따라가는 모의 가치예요.`}
+                  title={`${fund.source} 실제 ${fund.source === "KOBIS" ? "박스오피스" : "예매"} ${fund.rank}위 작품이에요. 순위·관객은 하루 한 번 실제 데이터로 바뀌고, 4초마다 움직이는 가치는 그 흐름을 따라가는 모의 가치예요.`}
                   className="rounded-full border border-green-600/40 px-2 py-0.5 text-xs font-medium text-good"
                 >
                   {fund.source === "KOBIS" ? "어제 박스오피스" : "최근 7일 예매"} {fund.rank}위 · 실제

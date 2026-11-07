@@ -16,8 +16,13 @@ export function Sparkline({
   height?: number;
 }) {
   if (data.length < 2) return <svg width={width} height={height} />;
-  const min = Math.min(...data);
-  const max = Math.max(...data);
+  // 어제 마감(base)을 점선으로: 선이 점선 위면 빨강, 아래면 파랑 (색과 위치가 같은 것을 말하게).
+  // 범위는 base 쪽으로 오늘 움직인 폭만큼까지만 넓힌다 — 끝까지 넣으면 많이 오른 작품은 선이 납작해졌다. 그보다 멀면 점선 없이
+  const dMin = Math.min(...data);
+  const dMax = Math.max(...data);
+  const pad = dMax - dMin || dMax * 0.01;
+  const min = Math.min(dMin, Math.max(base, dMin - pad));
+  const max = Math.max(dMax, Math.min(base, dMax + pad));
   const span = max - min || 1;
   const stepX = width / (data.length - 1);
   const pts = data
@@ -32,6 +37,7 @@ export function Sparkline({
   const color = dir === 1 ? UP : dir === -1 ? DOWN : FLAT;
   return (
     <svg width={width} height={height} viewBox={`0 0 ${width} ${height}`} aria-hidden>
+      {base >= min && base <= max && <line x1={0} x2={width} y1={height - ((base - min) / span) * height} y2={height - ((base - min) / span) * height} stroke={FLAT} strokeWidth={1} strokeDasharray="2 3" strokeOpacity={0.6} />}
       <polyline
         points={pts}
         fill="none"

@@ -86,6 +86,19 @@ export function OrderPanel({ id, controls }: { id: string; controls?: ReactNode 
             다른 주문 방식 보기 <span className="text-xs">(가격 지정 · 금액으로 · 빠른·예약 주문)</span>
           </button>
         )}
+        {/* 펼쳐 본 처음 보는 사람은 다시 접을 수 있게 */}
+        {advanced && (!user || orders.length === 0) && (
+          <button
+            type="button"
+            onClick={() => {
+              setAdvanced(false);
+              setTab("normal");
+            }}
+            className="w-full border-t border-foreground/10 px-4 py-3 text-left text-sm text-muted hover:text-foreground"
+          >
+            간단히 보기
+          </button>
+        )}
       </div>
       {tab === "quick" && <QuickOrder id={id} />}
       {tab === "cond" && <ConditionOrder id={id} />}

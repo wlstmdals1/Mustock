@@ -32,6 +32,7 @@ export function TradePanel({
   embedded = false,
   simple = false,
   onMore,
+  onLess,
 }: {
   id: string;
   initialSide?: Side;
@@ -40,6 +41,7 @@ export function TradePanel({
   embedded?: boolean; // 주문 방식 탭 안에 들어갈 때는 테두리 없이
   simple?: boolean; // 처음 보는 사람: 바로 체결 + 수량만 (가격 지정·금액·슬라이더·비율은 '다른 주문 방식'에서)
   onMore?: () => void; // simple 일 때 '다른 주문 방식 보기' (폰 주문 창)
+  onLess?: () => void; // 처음 보는 사람이 펼친 뒤 '간단히 보기'로 되돌리기
 }) {
   const router = useRouter();
   const pathname = usePathname();
@@ -249,7 +251,7 @@ export function TradePanel({
                     onClick={() => presetLimit(p)}
                     className="rounded-lg bg-foreground/[0.05] py-2 text-muted hover:text-foreground"
                   >
-                    {p === 0 ? "현재가" : `${p > 0 ? "+" : ""}${p}%`}
+                    {p === 0 ? "현재 가치" : `${p > 0 ? "+" : ""}${p}%`}
                   </button>
                 ))}
               </div>
@@ -411,6 +413,11 @@ export function TradePanel({
         {simple && onMore && (
           <button type="button" onClick={onMore} className="-mt-1 text-left text-sm text-muted hover:text-foreground">
             다른 주문 방식 보기 <span className="text-xs">(가격 지정 · 금액으로)</span>
+          </button>
+        )}
+        {!simple && onLess && (
+          <button type="button" onClick={onLess} className="-mt-1 text-left text-sm text-muted hover:text-foreground">
+            간단히 보기
           </button>
         )}
 

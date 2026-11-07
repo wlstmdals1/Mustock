@@ -161,7 +161,7 @@ export function ExploreView() {
             </Link>
           </h1>
           <p className="mt-1 text-sm text-muted">
-            테마로 고르고, 장르·배우·감독으로 좁혀 보세요. 순위·예매율은 실제 집계(KOBIS·KOPIS), 가치와 거래는 모의투자예요.
+            테마로 고르고, 장르·배우·감독으로 좁혀 보세요. 순위는 실제 집계(KOBIS·KOPIS), 예매율은 순위로 어림한 값, 가치와 거래는 모의투자예요.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-x-5 gap-y-1 text-sm text-muted">

@@ -17,6 +17,7 @@ export function ShowDetails() {
         toggle("quotes", !on);
         toggle("book", !on);
         toggle("orders", !on);
+        if (!on) toggle("order", true);
       }}
       aria-pressed={on}
       className="hidden shrink-0 items-center rounded-full border border-foreground/15 px-3 py-1.5 text-sm font-medium hover:bg-accent/[0.06] @page-lg:flex"

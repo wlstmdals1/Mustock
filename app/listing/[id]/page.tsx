@@ -40,8 +40,11 @@ export default function ListingPage() {
   const listing = listings.find((l) => l.id === id);
   if (!listing) return null;
   const upcoming = daysToListing(listing) !== undefined;
+  // 간단 모드(자세한 창을 하나도 안 켬)에서는 주문 창이 늘 보이고 창 닫기·추가 버튼도 없다.
+  // 처음 온 사람이 주문 창 ✕ 한 번에 (배치는 모든 작품에 기억된다) 어느 작품에서도 투자하기를 못 찾았다. 창 편집은 '자세한 거래 보기'부터
+  const simple = upcoming || !(prefs.quotes || prefs.book || prefs.orders);
   // 개봉·개막 전에는 거래가 없어 대기 주문·거래 기록·주문 내역 창이 비어 있다 → 자세한 창을 켜 두었어도 숨긴다
-  const show = upcoming ? { ...prefs, quotes: false, book: false, orders: false } : prefs;
+  const show = upcoming ? { ...prefs, quotes: false, book: false, orders: false, order: true } : simple ? { ...prefs, order: true } : prefs;
   const folded = trades ? "" : "hidden @page-lg:block"; // 접혔을 때 폰에서만 숨김 (넓은 본문은 늘 보임)
 
   // 열 구성 (토스증권처럼 열마다 비율을 맞추고, 보이는 창이 없는 열은 뺀다)
@@ -93,7 +96,7 @@ export default function ListingPage() {
           {show.chart && (
             <div className="min-w-0 @page-xl:min-h-0 @page-xl:flex-[1.3_1_0%]">
               {/* 개봉·개막 전: 거래가 없어 차트가 점 하나뿐 → 사전 예매 무대 */}
-              {upcoming ? <PresaleStage listing={listing} /> : <ChartCard listing={listing} />}
+              {upcoming ? <PresaleStage listing={listing} /> : <ChartCard listing={listing} tools={!simple} />}
             </div>
           )}
           <div className={right ? "@page-xl:hidden" : ""}>
@@ -107,6 +110,7 @@ export default function ListingPage() {
                 toggle("quotes", true);
                 toggle("book", true);
                 toggle("orders", true);
+                toggle("order", true);
                 setTrades(true);
               }}
               className="flex min-h-11 items-center justify-center gap-1 rounded-xl bg-foreground/[0.04] text-sm font-medium hover:bg-foreground/[0.07] @page-lg:hidden"
@@ -175,7 +179,7 @@ export default function ListingPage() {
         <div className="hidden min-w-0 [scrollbar-width:thin] @page-lg:sticky @page-lg:top-20 @page-lg:col-start-2 @page-lg:row-span-2 @page-lg:row-start-1 @page-lg:flex @page-lg:max-h-[calc(100dvh-6rem)] @page-lg:flex-col @page-lg:gap-4 @page-lg:self-start @page-lg:overflow-y-auto @page-xl:static @page-xl:col-auto @page-xl:row-auto @page-xl:max-h-none @page-xl:min-h-0 @page-xl:gap-3 @page-xl:self-stretch @page-xl:overflow-visible">
           {show.order && (
             <div className="@page-xl:min-h-0 @page-xl:overflow-y-auto @page-xl:rounded-2xl @page-xl:[scrollbar-width:thin]">
-              <OrderPanel id={id} controls={<PanelControls panel="order" align="right" className="rounded-lg bg-background" />} />
+              <OrderPanel id={id} controls={simple ? undefined : <PanelControls panel="order" align="right" className="rounded-lg bg-background" />} />
             </div>
           )}
           <div className="hidden shrink-0 @page-xl:block">
@@ -184,7 +188,7 @@ export default function ListingPage() {
           {/* 로그인 전에는 '로그인하면 볼 수 있어요'뿐인 빈 창이라 숨긴다 (주문 창의 로그인 버튼이 같은 말을 한다) */}
           {show.holdings && user && (
             <div className="@page-xl:flex @page-xl:min-h-[140px] @page-xl:flex-1 @page-xl:flex-col">
-              <HoldingsPanel id={id} controls={<PanelControls panel="holdings" />} />
+              <HoldingsPanel id={id} controls={simple ? undefined : <PanelControls panel="holdings" />} />
             </div>
           )}
         </div>
@@ -217,7 +221,7 @@ function WhyCard({ listing, side = false }: { listing: Listing; side?: boolean }
     <>
       {!trading && (
         <p className="mt-2 text-sm leading-relaxed">
-          {listing.category === "영화" ? "개봉" : "개막"} 전이라 거래가 없어요. 지금 가치는 사전 예매가{" "}
+          {listing.category === "영화" ? "개봉" : "개막"} 전이라 거래가 없어요. 지금 가치는 예매가{" "}
           <b className="tabular-nums">{won(listing.basePrice)}</b>이고, 예매가는 {listing.category === "영화" ? "TMDB 인기도" : "KOPIS 예매 순위"}로 본 기대 순위가
           높을수록 높게 정해요.
         </p>
@@ -233,7 +237,7 @@ function WhyCard({ listing, side = false }: { listing: Listing; side?: boolean }
         )}
         {booking !== undefined && (
           <div>
-            <dt className="text-xs text-muted">예매율</dt>
+            <dt className="text-xs text-muted">예매율 · 순위로 어림</dt>
             <dd className="mt-0.5 font-semibold tabular-nums">{booking.toFixed(1)}%</dd>
           </div>
         )}
@@ -283,7 +287,7 @@ function WhyCard({ listing, side = false }: { listing: Listing; side?: boolean }
       )}
       {/* 실데이터 배지 옆에서 가격이 4초마다 움직여 헷갈리지 않게: 무엇이 실제이고 무엇이 모의인지 */}
       <p className="mt-3 text-xs leading-relaxed text-muted">
-        순위·예매율은 하루 한 번 실제 데이터(KOBIS·KOPIS)로 바뀌어요.{" "}
+        순위는 하루 한 번 실제 데이터(KOBIS·KOPIS)로 바뀌고, 예매율은 그 순위로 어림한 값이에요.{" "}
         {trading
           ? "4초마다 움직이는 가치는 그 흐름과 회원 거래를 따라가는 모의 가치예요."
           : `${listing.category === "영화" ? "개봉" : "개막"}일부터 가치가 그 흐름을 따라 움직여요.`}
@@ -297,7 +301,7 @@ function WhyCard({ listing, side = false }: { listing: Listing; side?: boolean }
         <summary className="flex cursor-pointer list-none items-center gap-2 [&::-webkit-details-marker]:hidden">
           <h2 className="shrink-0 font-bold">왜 이 가치?</h2>
           {!trading ? (
-            <span className="min-w-0 truncate text-sm text-muted">사전 예매가 {won(listing.basePrice)}</span>
+            <span className="min-w-0 truncate text-sm text-muted">예매가 {won(listing.basePrice)}</span>
           ) : (
             fund && (
               <span className="min-w-0 truncate text-sm text-muted">
@@ -326,7 +330,7 @@ const cellLabel = (i: Parameters<typeof intervalLabel>[0]) => CELL_WORD[interval
 // 받침이 있으면 '이에요', 없으면 '예요' (하루예요 · 한 달이에요)
 const josaIeyo = (w: string) => ((w.charCodeAt(w.length - 1) - 0xac00) % 28 ? "이에요" : "예요");
 
-function ChartCard({ listing }: { listing: Listing }) {
+function ChartCard({ listing, tools }: { listing: Listing; tools: boolean }) {
   const { lives } = useMarket();
   const live = lives[listing.id];
   // 처음에는 일봉: 1분봉은 모의 시세의 잔 흔들림이 커 보여 처음 온 사람이 놀라기 쉽다
@@ -373,8 +377,8 @@ function ChartCard({ listing }: { listing: Listing }) {
               simple={!expanded}
             />
           </div>
-          {/* 창 추가는 넓은 본문에서만 (폰은 '자세한 거래 보기') */}
-          {!expanded && (
+          {/* 창 추가는 넓은 본문에서만 (폰은 '자세한 거래 보기'), 간단 모드에서는 빼 둔다 */}
+          {!expanded && tools && (
             <span className="hidden @page-lg:contents">
               <PanelControls panel="chart" align="right" />
             </span>
