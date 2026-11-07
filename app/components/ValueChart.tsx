@@ -133,6 +133,8 @@ function stepPath(pts: [number, number][]): string {
 const AXIS_W = 60; // 오른쪽 가격 축 너비 (그림 영역 계산·현재가 꼬리표)
 const PLOT_TOP = 18; // 위쪽 여백 (최고가 표시가 들어갈 자리)
 const X_AXIS_H = 30; // 아래 시각 축 높이
+const VOL_RATIO = 0.16; // 거래량 칸 높이 (그림 높이 대비)
+const VOL_GAP = 8; // 가격 그림과 거래량 칸 사이
 const LABEL_GAP = 48; // 시각 축 글자 사이 최소 간격
 
 // 차트 위 정보 줄 (토스증권처럼): 떠 있는 상자로 봉을 가리지 않도록 차트 밖에 표시한다.
@@ -418,12 +420,15 @@ export function ValueChart({
   const plotW = Math.max(1, W - (compact ? 0 : AXIS_W));
   const top = PLOT_TOP;
   const bottom = plotH - (compact ? 0 : X_AXIS_H);
+  // 거래량을 보이면 그림 아래쪽을 거래량 칸으로 떼어 두고, 가격은 그 위(priceBottom 까지)에만 그린다
+  const volH = showVolume ? Math.round((bottom - top) * VOL_RATIO) : 0;
+  const priceBottom = volH ? bottom - volH - VOL_GAP : bottom;
   const band = plotW / Math.max(1, n);
   const barW = Math.min(12, band * 0.8);
   const xOf = (i: number) => (i + 0.5) * band;
-  const yOf = (v: number) => top + ((domain[1] - v) / (domain[1] - domain[0] || 1)) * (bottom - top);
-  const yVol = (v: number) => bottom - (Math.min(v, maxVol) / (maxVol * 4)) * (bottom - top); // 거래대금은 아래쪽 1/4 만
-  const inPlot = (y: number) => y >= top - 0.5 && y <= bottom + 0.5; // 범위 밖 기준선은 그리지 않는다
+  const yOf = (v: number) => top + ((domain[1] - v) / (domain[1] - domain[0] || 1)) * (priceBottom - top);
+  const yVol = (v: number) => bottom - (Math.min(v, maxVol) / maxVol) * volH; // 거래량 칸 안에서만
+  const inPlot = (y: number) => y >= top - 0.5 && y <= priceBottom + 0.5; // 범위 밖 기준선은 그리지 않는다
   const closes = rows.map((r, i): [number, number] => [xOf(i), yOf(r.close)]);
   const seriesPath = (k: "ma5" | "ma20" | "ma60" | "bbUp" | "bbLow" | "stUp" | "stDown", gap: boolean) =>
     linePath(rows.map((r, i) => (r[k] !== undefined ? [xOf(i), yOf(r[k]!)] : null)), gap);
@@ -500,13 +505,13 @@ export function ValueChart({
                   <stop offset="100%" stopColor={color} stopOpacity={0} />
                 </linearGradient>
                 {/* 베이스라인: 그림 영역 기준이라 기준가 높이에서 정확히 색이 바뀐다 */}
-                <linearGradient id={`base-fill-${gid}`} gradientUnits="userSpaceOnUse" x1="0" y1={top} x2="0" y2={bottom}>
+                <linearGradient id={`base-fill-${gid}`} gradientUnits="userSpaceOnUse" x1="0" y1={top} x2="0" y2={priceBottom}>
                   <stop offset="0%" stopColor={UP} stopOpacity={0.25} />
                   <stop offset={split} stopColor={UP} stopOpacity={0.04} />
                   <stop offset={split} stopColor={DOWN} stopOpacity={0.04} />
                   <stop offset="100%" stopColor={DOWN} stopOpacity={0.25} />
                 </linearGradient>
-                <linearGradient id={`base-line-${gid}`} gradientUnits="userSpaceOnUse" x1="0" y1={top} x2="0" y2={bottom}>
+                <linearGradient id={`base-line-${gid}`} gradientUnits="userSpaceOnUse" x1="0" y1={top} x2="0" y2={priceBottom}>
                   <stop offset={split} stopColor={UP} />
                   <stop offset={split} stopColor={DOWN} />
                 </linearGradient>
@@ -561,7 +566,7 @@ export function ValueChart({
                 rows.map((r, i) => <BarMark key={i} r={r} x={xOf(i) - barW / 2} w={barW} yOf={yOf} kind={kind} />)
               ) : kind === "area" ? (
                 <>
-                  <path d={`${monotonePath(closes)}L${r1(closes[n - 1][0])},${bottom}L${r1(closes[0][0])},${bottom}Z`} fill={`url(#fill-${gid})`} />
+                  <path d={`${monotonePath(closes)}L${r1(closes[n - 1][0])},${priceBottom}L${r1(closes[0][0])},${priceBottom}Z`} fill={`url(#fill-${gid})`} />
                   <path d={monotonePath(closes)} fill="none" stroke={color} strokeWidth={2} />
                 </>
               ) : kind === "baseline" ? (

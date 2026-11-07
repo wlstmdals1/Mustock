@@ -49,7 +49,7 @@ export function EventsView() {
       <CheckinCard signedIn={ready && !!user} loginHref={loginHref} />
       {/* 회원 선택 비율에는 Google 회원만 센다 (게스트 계정은 얼마든지 만들 수 있어서, firestore.rules) */}
       <Predictions signedIn={ready && !!user} uid={user?.provider === "google" ? user.id : undefined} loginHref={loginHref} />
-      <Badges />
+      <Badges signedIn={ready && !!user} loginHref={loginHref} />
 
       <p className="mt-8 text-xs leading-relaxed text-muted">
         출석·흥행 예측 보상은 투자 가능 금액으로 바로 들어와요. 수익률·랭킹을 계산할 때는 수익이 아니라 원금으로 봐요.
@@ -338,7 +338,7 @@ function QuestionCard({
 
 // ── 업적 ──
 
-function Badges() {
+function Badges({ signedIn, loginHref }: { signedIn: boolean; loginHref: string }) {
   const { listings, cash, holdings, orders, subs, dividends, checkin, predictions, badges } = useMarket();
   const { totalReturn } = usePortfolioTotals();
   const stats = useMemo(() => {
@@ -355,12 +355,13 @@ function Badges() {
           업적
         </h2>
         <span className="text-sm text-muted">
-          {count} / {BADGES.length}
+          {signedIn ? `${count} / ${BADGES.length}` : `${BADGES.length}개`}
         </span>
       </div>
       <p className="mt-1 text-sm text-muted">달성한 업적은 수익률 랭킹에서 이름 옆에 뱃지로 보여요.</p>
       <ul className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3">
-        {BADGES.map((b) => {
+        {/* 로그인 전에는 견본 3개만 (0점 업적 13개가 할 수 있는 일들보다 길게 늘어섰다) */}
+        {(signedIn ? BADGES : BADGES.slice(0, 3)).map((b) => {
           const at = badges[b.id];
           const v = Math.max(0, Math.min(b.goal, Math.floor(b.value(stats))));
           return (
@@ -368,7 +369,7 @@ function Badges() {
               <b.icon className={`h-7 w-7 ${at ? "text-amber-500" : "text-muted"}`} aria-hidden />
               <p className="mt-1 text-sm font-semibold">{b.name}</p>
               <p className="text-xs text-muted">{b.desc}</p>
-              {at ? (
+              {!signedIn ? null : at ? (
                 <p className="mt-2 text-xs font-medium text-amber-600">{new Date(at).toLocaleDateString("ko-KR", KST)} 달성</p>
               ) : (
                 <div className="mt-2">
@@ -385,6 +386,15 @@ function Badges() {
           );
         })}
       </ul>
+      {!signedIn && (
+        <p className="mt-3 text-sm text-muted">
+          업적은 모두 {BADGES.length}개예요.{" "}
+          <Link href={loginHref} className="font-medium text-foreground underline-offset-4 hover:underline">
+            로그인
+          </Link>
+          하면 다 보고 모을 수 있어요.
+        </p>
+      )}
     </section>
   );
 }

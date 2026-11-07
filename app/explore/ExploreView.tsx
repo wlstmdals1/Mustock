@@ -137,8 +137,8 @@ export function ExploreView() {
     setFilters(EMPTY_FILTERS);
   }
 
-  // 관람 등급은 영화만 있다 → 지금 목록에 등급이 하나도 없으면 칸째로 뺀다
-  const hasRating = rows.some((l) => l.info.rating);
+  // 관람 등급은 영화만 있다 → 보이는 줄의 절반 넘게 비어 있으면 칸째로 뺀다 ('-'만 늘어선 칸은 고장 난 것처럼 보였다)
+  const hasRating = rows.slice(0, limit).filter((l) => l.info.rating).length * 2 >= Math.min(rows.length, limit);
   const filterCount = activeFilterCount(filters) + (category !== "전체" ? 1 : 0) + (q ? 1 : 0);
   const avg = useMemo(() => {
     const rates = tradable.map((l) => changeRate(lives[l.id]));
@@ -175,10 +175,11 @@ export function ExploreView() {
               {pct(avg)}
             </span>
           </span>
-          <span>
+          {/* 폰에서는 숨긴다 (첫 작품이 화면 위쪽에 오게) — 편수는 아래 목록 위에, 테마 칩에도 있다 */}
+          <span className="hidden sm:inline">
             <Term k="opening">개봉·개막 작품</Term> {tradable.length}편
           </span>
-          <span>
+          <span className="hidden sm:inline">
             {live ? (
               <span>
                 실제 순위 연결 <span className="tabular-nums">{Object.keys(fundamentals).length}</span>편
@@ -230,7 +231,7 @@ export function ExploreView() {
           </button>
         )}
       </nav>
-      <p className="mt-3 text-sm text-muted">
+      <p className="mt-3 hidden text-sm text-muted sm:block">
         <span className="font-semibold text-foreground">{theme.label}</span> · {theme.desc}
       </p>
 

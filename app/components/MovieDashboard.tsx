@@ -122,8 +122,8 @@ export default function MovieDashboard() {
 
   // 실제 작품을 받기 전(또는 받지 못했을 때)에는 예시 작품을 가격처럼 보여 주지 않고 자리만 잡아 둔다.
   // 그동안 화면은 막(HomeStage)이 덮고 있다가, 받으면 막이 열린다
-  // 보이는 줄에 누적 매출이 하나도 없으면(공연만 있을 때 등) 칸째로 뺀다
-  const hasRevenue = rows.slice(0, HOME_ROWS).some((l) => revenueOf(l) !== undefined);
+  // 보이는 줄의 절반 넘게 누적 매출이 없으면(공연이 많을 때 등) 칸째로 뺀다
+  const hasRevenue = rows.slice(0, HOME_ROWS).filter((l) => revenueOf(l) !== undefined).length * 2 >= Math.min(rows.length, HOME_ROWS);
   if (!listingsLoaded || listingsFailed) return <DashboardSkeleton />;
   if (tradable.length === 0) return null;
 

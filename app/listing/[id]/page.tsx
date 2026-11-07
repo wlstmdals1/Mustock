@@ -64,9 +64,10 @@ export default function ListingPage() {
     "--cols-lg": right ? "minmax(0,1fr) 320px" : "minmax(0,1fr)",
     // 호가·주문 열은 최소 폭만 지키고 비율로 줄어든다 (본문 1224px 에서 예전 340px·310px 과 같은 폭)
     "--cols-xl": cols([
-      [aWide, "minmax(0,1fr)"],
-      [bXl, aWide ? "minmax(230px,0.72fr)" : "minmax(0,1.2fr)"],
-      [right, aWide ? "minmax(270px,0.66fr)" : "minmax(0,1fr)"],
+      // 차트 열은 440px 아래로 줄이지 않는다 (사이드 탭을 펼치고 자세한 거래를 켜면 400px 까지 줄어 그림이 납작했다)
+      [aWide, bXl || right ? "minmax(440px,1fr)" : "minmax(0,1fr)"],
+      [bXl, aWide ? "minmax(210px,0.72fr)" : "minmax(0,1.2fr)"],
+      [right, aWide ? "minmax(260px,0.66fr)" : "minmax(0,1fr)"],
     ]),
     "--cols-2xl": cols([
       [aWide, "minmax(0,1.5fr)"],
