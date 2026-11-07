@@ -399,7 +399,8 @@ export function ValueChart({
   // 현재가 꼬리표(축 위)와 14px 안쪽으로 겹치는 축 숫자는 숨긴다
   const tagGap = ((domain[1] - domain[0]) * 14) / Math.max(1, plotH - 50);
   const axisTicks = compact ? ticks : ticks.filter((t) => Math.abs(t - live.price) > tagGap);
-  const maxVol = Math.max(1, ...rows.map((d) => d.volume));
+  // 일·주·월 봉의 마지막 칸은 아직 쌓이는 중인 오늘 → 높이 기준에서 빼고, 기준을 넘으면 거래량 칸(아래 1/4) 안에서 자른다
+  const maxVol = Math.max(1, ...(intraday || rows.length < 2 ? rows : rows.slice(0, -1)).map((d) => d.volume));
   // 베이스라인: 기준가 위치(0~1)에서 색이 바뀌는 그라데이션
   const split = Math.min(1, Math.max(0, (domain[1] - base) / (domain[1] - domain[0] || 1)));
 
@@ -421,7 +422,7 @@ export function ValueChart({
   const barW = Math.min(12, band * 0.8);
   const xOf = (i: number) => (i + 0.5) * band;
   const yOf = (v: number) => top + ((domain[1] - v) / (domain[1] - domain[0] || 1)) * (bottom - top);
-  const yVol = (v: number) => bottom - (v / (maxVol * 4)) * (bottom - top); // 거래대금은 아래쪽 1/4 만
+  const yVol = (v: number) => bottom - (Math.min(v, maxVol) / (maxVol * 4)) * (bottom - top); // 거래대금은 아래쪽 1/4 만
   const inPlot = (y: number) => y >= top - 0.5 && y <= bottom + 0.5; // 범위 밖 기준선은 그리지 않는다
   const closes = rows.map((r, i): [number, number] => [xOf(i), yOf(r.close)]);
   const seriesPath = (k: "ma5" | "ma20" | "ma60" | "bbUp" | "bbLow" | "stUp" | "stDown", gap: boolean) =>

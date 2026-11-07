@@ -34,14 +34,26 @@ export function NewsListFromUrl({ items }: { items: NewsItem[] }) {
   return <NewsList items={items} kind={useSearchParams().get("kind")} />;
 }
 
+// 같은 날·같은 종류·같은 제목이 이어지면 한 줄로 (같은 날 4편이 개막하면 '개막일 거래 시작'이 4줄 연달아 나왔다)
+function groupSame(list: NewsItem[]): NewsItem[][] {
+  const out: NewsItem[][] = [];
+  for (const a of list) {
+    const g = out[out.length - 1];
+    if (g && g[0].date === a.date && g[0].kind === a.kind && g[0].title === a.title) g.push(a);
+    else out.push([a]);
+  }
+  return out;
+}
+
 // 종류 카드를 누르면 그 종류만 (같은 카드를 다시 누르면 전체)
 const PAGE = 20;
 
 export function NewsList({ items, kind }: { items: NewsItem[]; kind?: string | null }) {
   const [limit, setLimit] = useState(PAGE);
   const active = KINDS.find((k) => k.key === kind);
-  const count = (key: KindKey) => items.filter((i) => kindOf(i) === key).length;
-  const shown = active ? items.filter((i) => kindOf(i) === active.key) : items;
+  // 개수·'더 보기'는 묶은 줄 기준
+  const count = (key: KindKey) => groupSame(items.filter((i) => kindOf(i) === key)).length;
+  const shown = groupSame(active ? items.filter((i) => kindOf(i) === active.key) : items);
   return (
     <>
       <ul className="mt-5 grid gap-2 sm:grid-cols-2">
@@ -104,7 +116,9 @@ export function NewsList({ items, kind }: { items: NewsItem[]; kind?: string | n
 
       {shown.length === 0 && <p className="py-16 text-center text-sm text-muted">{active?.empty ?? "아직 소식이 없어요"}</p>}
       <ul className={`flex flex-col ${active ? "mt-2" : "mt-6"}`}>
-        {shown.slice(0, limit).map((a) => (
+        {shown.slice(0, limit).map((g) => {
+          const a = g[0];
+          return g.length === 1 ? (
           <li key={a.id} className="border-b border-foreground/10 py-4 last:border-0">
             {/* 좁은 화면에서는 날짜가 다음 줄로 (배지·날짜 글자는 쪼개지지 않게) */}
             <div className="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs">
@@ -121,7 +135,32 @@ export function NewsList({ items, kind }: { items: NewsItem[]; kind?: string | n
             </Link>
             <p className="mt-1 line-clamp-2 text-sm text-muted">{a.body}</p>
           </li>
-        ))}
+          ) : (
+          // 묶은 줄: 제목은 한 번, 작품은 칩으로 (칩마다 그 작품 기사로)
+          <li key={a.id} className="border-b border-foreground/10 py-4 last:border-0">
+            <div className="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs">
+              <span className="font-medium tabular-nums">{g.length}편</span>
+              <span className="shrink-0 whitespace-nowrap rounded bg-foreground/[0.06] px-1.5 py-0.5">{kindLabel(a.kind)}</span>
+              <span className={`shrink-0 whitespace-nowrap rounded px-1.5 py-0.5 font-semibold ${a.impactClass}`}>{IMPACT_LABEL[a.impact]}</span>
+              <time className="ml-auto whitespace-nowrap text-muted" dateTime={a.iso}>
+                {a.date}
+              </time>
+            </div>
+            <p className="mt-1.5 font-semibold">{a.title}</p>
+            <ul className="mt-2 flex flex-wrap gap-1.5">
+              {g.map((x) => (
+                <li key={x.id}>
+                  <Link href={`/news/${x.id}`} className="flex min-h-8 items-center gap-1.5 rounded-full bg-foreground/[0.06] px-3 text-xs font-medium hover:bg-foreground/[0.1]">
+                    {x.category && <span aria-hidden className="h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: CATEGORY_COLOR[x.category] }} />}
+                    {x.workTitle ?? "뮤즈증권 공지"}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+            <p className="mt-2 line-clamp-2 text-sm text-muted">{a.body}</p>
+          </li>
+          );
+        })}
       </ul>
       {shown.length > limit && (
         <button type="button" onClick={() => setLimit((n) => n + PAGE)} className="mt-3 w-full rounded-xl bg-foreground/[0.04] py-3 text-sm font-medium hover:bg-foreground/[0.07]">
