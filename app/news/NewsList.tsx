@@ -122,7 +122,7 @@ export function NewsList({ items, kind }: { items: NewsItem[]; kind?: string | n
           <li key={a.id} className="border-b border-foreground/10 py-4 last:border-0">
             {/* 좁은 화면에서는 날짜가 다음 줄로 (배지·날짜 글자는 쪼개지지 않게) */}
             <div className="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs">
-              {a.category && <span className="h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: CATEGORY_COLOR[a.category] }} />}
+              {a.category && <span role="img" aria-label={a.category} title={a.category} className="h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: CATEGORY_COLOR[a.category] }} />}
               <span className="min-w-0 truncate font-medium">{a.workTitle ?? "뮤즈증권 공지"}</span>
               <span className="shrink-0 whitespace-nowrap rounded bg-foreground/[0.06] px-1.5 py-0.5">{kindLabel(a.kind)}</span>
               <span className={`shrink-0 whitespace-nowrap rounded px-1.5 py-0.5 font-semibold ${a.impactClass}`}>{IMPACT_LABEL[a.impact]}</span>
@@ -139,7 +139,7 @@ export function NewsList({ items, kind }: { items: NewsItem[]; kind?: string | n
           // 묶은 줄: 제목은 한 번, 작품은 칩으로 (칩마다 그 작품 기사로)
           <li key={a.id} className="border-b border-foreground/10 py-4 last:border-0">
             <div className="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs">
-              <span className="font-medium tabular-nums">{g.length}편</span>
+              <span className="font-medium tabular-nums">작품 {g.length}편</span>
               <span className="shrink-0 whitespace-nowrap rounded bg-foreground/[0.06] px-1.5 py-0.5">{kindLabel(a.kind)}</span>
               <span className={`shrink-0 whitespace-nowrap rounded px-1.5 py-0.5 font-semibold ${a.impactClass}`}>{IMPACT_LABEL[a.impact]}</span>
               <time className="ml-auto whitespace-nowrap text-muted" dateTime={a.iso}>
@@ -151,7 +151,7 @@ export function NewsList({ items, kind }: { items: NewsItem[]; kind?: string | n
               {g.map((x) => (
                 <li key={x.id}>
                   <Link href={`/news/${x.id}`} className="flex min-h-8 items-center gap-1.5 rounded-full bg-foreground/[0.06] px-3 text-xs font-medium hover:bg-foreground/[0.1]">
-                    {x.category && <span aria-hidden className="h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: CATEGORY_COLOR[x.category] }} />}
+                    {x.category && <span role="img" aria-label={x.category} title={x.category} className="h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: CATEGORY_COLOR[x.category] }} />}
                     {x.workTitle ?? "뮤즈증권 공지"}
                   </Link>
                 </li>

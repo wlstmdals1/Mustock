@@ -134,7 +134,7 @@ const AXIS_W = 60; // 오른쪽 가격 축 너비 (그림 영역 계산·현재�
 const PLOT_TOP = 18; // 위쪽 여백 (최고가 표시가 들어갈 자리)
 const X_AXIS_H = 30; // 아래 시각 축 높이
 const VOL_RATIO = 0.16; // 거래량 칸 높이 (그림 높이 대비)
-const VOL_GAP = 8; // 가격 그림과 거래량 칸 사이
+const VOL_GAP = 14; // 가격 그림과 거래량 칸 사이 (맨 아래 가격 숫자와 구분선이 들어갈 자리)
 const LABEL_GAP = 48; // 시각 축 글자 사이 최소 간격
 
 // 차트 위 정보 줄 (토스증권처럼): 떠 있는 상자로 봉을 가리지 않도록 차트 밖에 표시한다.
@@ -539,6 +539,15 @@ export function ValueChart({
                 <line x1={0} x2={plotW} y1={yOf(base)} y2={yOf(base)} stroke="var(--muted)" strokeDasharray="4 4" strokeOpacity={0.6} />
               )}
 
+              {/* 거래량 칸: 가격 그림과 구분선으로 나누고 오른쪽 축 자리에 이름표 (막대가 가격 눈금의 일부처럼 보였다) */}
+              {showVolume && !compact && (
+                <>
+                  <line x1={0} x2={plotW} y1={priceBottom + VOL_GAP / 2} y2={priceBottom + VOL_GAP / 2} stroke="var(--foreground)" strokeOpacity={0.1} />
+                  <text x={plotW + 8} y={bottom - volH + 11} fontSize={11} fill="var(--muted)">
+                    거래량
+                  </text>
+                </>
+              )}
               {showVolume &&
                 rows.map((r, i) =>
                   r.volume > 0 ? (

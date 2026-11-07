@@ -458,7 +458,7 @@ function TagPicker({ selected, onToggle, onClose }: { selected: string[]; onTogg
                 aria-pressed={on}
                 className="flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left text-sm hover:bg-foreground/[0.05] disabled:opacity-40"
               >
-                <span className="h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: CATEGORY_COLOR[l.category] }} />
+                <span role="img" aria-label={l.category} title={l.category} className="h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: CATEGORY_COLOR[l.category] }} />
                 <span className="truncate">{l.title}</span>
                 {on && <span className="ml-auto text-xs font-semibold text-up">✓</span>}
               </button>

@@ -401,5 +401,5 @@ function StockRow({
 }
 
 function Dot({ l }: { l: Listing }) {
-  return <span className="h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: CATEGORY_COLOR[l.category] }} aria-hidden />;
+  return <span className="h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: CATEGORY_COLOR[l.category] }} role="img" aria-label={l.category} title={l.category} />;
 }

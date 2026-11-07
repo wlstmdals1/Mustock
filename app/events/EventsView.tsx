@@ -154,8 +154,11 @@ function Predictions({ signedIn, uid, loginHref }: { signedIn: boolean; uid?: st
 
   const open = (questions ?? []).filter((q) => q.deadline > now);
   const waiting = (questions ?? []).filter((q) => q.deadline <= now && !q.answer);
-  const crowd = useCrowd([...open, ...waiting].map((q) => q.id));
   const mine = useMemo(() => new Map(predictions.map((p) => [p.qid, p])), [predictions]);
+  // 마감된 문제는 내가 고른 것만 카드로 (결과를 기다리는 중), 나머지는 한 줄로
+  const waitingMine = waiting.filter((q) => mine.has(q.id));
+  const waitingRest = waiting.filter((q) => !mine.has(q.id));
+  const crowd = useCrowd([...open, ...waitingMine].map((q) => q.id));
   const settled = predictions.filter((p) => p.result);
   const wins = settled.filter((p) => p.result === "win");
 
@@ -183,14 +186,30 @@ function Predictions({ signedIn, uid, loginHref }: { signedIn: boolean; uid?: st
           지금은 열린 문제가 없어요. 어제 순위 집계가 나오는 아침에 새 문제가 열려요.
         </p>
       ) : (
-        <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
-          {open.map((q) => (
-            <QuestionCard key={q.id} q={q} now={now} mine={mine.get(q.id)} counts={crowd[q.id] ?? {}} signedIn={signedIn} uid={uid} loginHref={loginHref} />
-          ))}
-          {waiting.map((q) => (
-            <QuestionCard key={q.id} q={q} now={now} mine={mine.get(q.id)} counts={crowd[q.id] ?? {}} signedIn={signedIn} uid={uid} loginHref={loginHref} />
-          ))}
-        </div>
+        <>
+          {open.length + waitingMine.length > 0 && (
+            <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
+              {open.map((q) => (
+                <QuestionCard key={q.id} q={q} now={now} mine={mine.get(q.id)} counts={crowd[q.id] ?? {}} signedIn={signedIn} uid={uid} loginHref={loginHref} />
+              ))}
+              {waitingMine.map((q) => (
+                <QuestionCard key={q.id} q={q} now={now} mine={mine.get(q.id)} counts={crowd[q.id] ?? {}} signedIn={signedIn} uid={uid} loginHref={loginHref} />
+              ))}
+            </div>
+          )}
+          {waitingRest.length > 0 && (
+            <ul className="mt-3 flex flex-col gap-1.5">
+              {waitingRest.map((q) => (
+                <li key={q.id} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-0.5 rounded-xl bg-foreground/[0.04] px-4 py-2.5 text-sm">
+                  <span>
+                    {dayLabel(q.date)} {q.category === "영화" ? "박스오피스" : "뮤지컬 예매"} 1위 예측
+                  </span>
+                  <span className="text-xs text-muted">{now - q.deadline > 36 * 3600_000 ? "마감 · 집계 지연" : "마감 · 결과는 다음 날 아침"}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </>
       )}
 
       {settled.length > 0 && (
@@ -314,7 +333,7 @@ function QuestionCard({
 
       <div className="mt-3 text-xs text-muted">
         {!signedIn && !closed ? (
-          <Link href={loginHref} className="font-medium text-foreground hover:underline">
+          <Link href={loginHref} className="flex h-11 items-center justify-center rounded-lg bg-foreground text-sm font-semibold text-background hover:opacity-90">
             로그인하고 예측하기
           </Link>
         ) : mine ? (

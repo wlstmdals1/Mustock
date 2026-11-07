@@ -71,6 +71,9 @@ export function TopTraded({ limit = 10 }: { limit?: number }) {
                 <span className="min-w-0 flex-1">
                   <span className="flex items-center gap-1.5">
                     <span
+                      role="img"
+                      aria-label={l.category}
+                      title={l.category}
                       className="h-1.5 w-1.5 shrink-0 rounded-full"
                       style={{ backgroundColor: CATEGORY_COLOR[l.category] }}
                     />

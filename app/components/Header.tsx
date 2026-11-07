@@ -315,6 +315,9 @@ function HeaderSearch({ wide = false, onDone }: { wide?: boolean; onDone?: () =>
                   >
                     <span className="flex min-w-0 items-center gap-2.5">
                       <span
+                        role="img"
+                        aria-label={l.category}
+                        title={l.category}
                         className="h-2 w-2 shrink-0 rounded-full"
                         style={{ backgroundColor: CATEGORY_COLOR[l.category] }}
                       />

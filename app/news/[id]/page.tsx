@@ -58,7 +58,7 @@ export default async function NewsArticlePage({ params }: PageProps<"/news/[id]"
 
       <article className="mt-4">
         <div className="flex flex-wrap items-center gap-1.5 text-xs">
-          {l && <span className="h-2 w-2 rounded-full" style={{ backgroundColor: CATEGORY_COLOR[l.category] }} />}
+          {l && <span role="img" aria-label={l.category} title={l.category} className="h-2 w-2 rounded-full" style={{ backgroundColor: CATEGORY_COLOR[l.category] }} />}
           <span className="font-medium">{l?.title ?? "뮤즈증권 공지"}</span>
           <span className="rounded bg-foreground/[0.06] px-1.5 py-0.5">{a.kind}</span>
           <span className={`rounded px-1.5 py-0.5 font-semibold ${IMPACT_CLASS[a.impact]}`}>{IMPACT_LABEL[a.impact]}</span>
