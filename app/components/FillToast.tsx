@@ -13,39 +13,53 @@ import { won } from "@/app/lib/format";
 import { IPO_OFFER, rateText } from "@/app/lib/orders";
 
 const SHOW_MS = 5000;
+const LATER_MS = 1500; // 레벨 업·카드 창은 체결 티켓을 먼저 보여 주고 조금 뒤에
 
 // 가격 지정(지정가)·조건 주문이 시세에 닿아 자동 체결되면 어느 화면에서든 티켓으로 알려준다.
 // 상장 폐지 정산(커튼콜 창)·공모주 배정·목표가·흥행 배당·흥행 예측 결과·새 업적도 알려준다 (이 순서로 하나씩, 직접 닫을 때까지)
 export function FillToast() {
   const { lastFill, lastSettled, lastAllotted, lastDividends, lastFired, lastBadges, lastPredictions, lastLevelUp, lastCards, listings } = useMarket();
-  const [dismissed, setDismissed] = useState<string | null>(null);
+  // 닫은 창은 모두 기억한다 (하나만 기억하면 다른 창을 닫을 때 앞에서 닫은 창이 다시 떴다 — 레벨 업 창과 카드 창이 번갈아 끝없이)
+  const [gone, setGone] = useState<Set<string>>(() => new Set());
+  const dismiss = (key: string) => setGone((s) => new Set(s).add(key));
+  const isGone = (key: string) => gone.has(key);
+  // 조금 뒤에 띄울 창 중 띄워도 되는 것
+  const [due, setDue] = useState<Set<string>>(() => new Set());
+
+  const levelKey = lastLevelUp ? `lv:${lastLevelUp.to}` : "";
+  const cardsKey = lastCards.map((c) => `${c.listingId}:${c.kind}`).join(",");
 
   useEffect(() => {
     if (!lastFill) return;
-    const t = setTimeout(() => setDismissed(lastFill.id), SHOW_MS);
+    const t = setTimeout(() => dismiss(lastFill.id), SHOW_MS);
     return () => clearTimeout(t);
   }, [lastFill]);
 
+  useEffect(() => {
+    const keys = [levelKey, cardsKey].filter(Boolean);
+    if (!keys.length) return;
+    const t = setTimeout(() => setDue((s) => new Set([...s, ...keys])), LATER_MS);
+    return () => clearTimeout(t);
+  }, [levelKey, cardsKey]);
+
   const settledKey = lastSettled.map((o) => o.id).join(",");
-  if (settledKey && settledKey !== dismissed) {
-    return <CurtainCall orders={lastSettled} onClose={() => setDismissed(settledKey)} />;
+  if (settledKey && !isGone(settledKey)) {
+    return <CurtainCall orders={lastSettled} onClose={() => dismiss(settledKey)} />;
   }
 
   // 레벨 업 (직접 닫을 때까지)
-  const levelKey = lastLevelUp ? `lv:${lastLevelUp.to}` : "";
-  if (lastLevelUp && levelKey !== dismissed) {
-    return <LevelUp up={lastLevelUp} onClose={() => setDismissed(levelKey)} />;
+  if (lastLevelUp && due.has(levelKey) && !isGone(levelKey)) {
+    return <LevelUp up={lastLevelUp} onClose={() => dismiss(levelKey)} />;
   }
 
   // 새 포스터 카드 (직접 닫을 때까지)
-  const cardsKey = lastCards.map((c) => `${c.listingId}:${c.kind}`).join(",");
-  if (cardsKey && cardsKey !== dismissed) {
-    return <CardToast cards={lastCards} onClose={() => setDismissed(cardsKey)} />;
+  if (cardsKey && due.has(cardsKey) && !isGone(cardsKey)) {
+    return <CardToast cards={lastCards} onClose={() => dismiss(cardsKey)} />;
   }
 
   // 공모주 배정 결과 (직접 닫을 때까지)
   const allottedKey = lastAllotted.map((s) => `${s.listingId}:${s.at}`).join(",");
-  if (allottedKey && allottedKey !== dismissed) {
+  if (allottedKey && !isGone(allottedKey)) {
     return (
       <div
         role="status"
@@ -66,7 +80,7 @@ export function FillToast() {
             ))}
             <p className="mt-1 text-xs text-muted">배정받지 못한 예매금은 돌려받았어요.</p>
           </div>
-          <button type="button" onClick={() => setDismissed(allottedKey)} className="text-xs text-muted hover:text-foreground">
+          <button type="button" onClick={() => dismiss(allottedKey)} className="text-xs text-muted hover:text-foreground">
             닫기
           </button>
         </div>
@@ -76,7 +90,7 @@ export function FillToast() {
 
   // 목표가 알림 (직접 닫을 때까지)
   const firedKey = lastFired.map((a) => a.id).join(",");
-  if (firedKey && firedKey !== dismissed) {
+  if (firedKey && !isGone(firedKey)) {
     return (
       <div
         role="status"
@@ -96,7 +110,7 @@ export function FillToast() {
               </p>
             ))}
           </div>
-          <button type="button" onClick={() => setDismissed(firedKey)} className="text-xs text-muted hover:text-foreground">
+          <button type="button" onClick={() => dismiss(firedKey)} className="text-xs text-muted hover:text-foreground">
             닫기
           </button>
         </div>
@@ -106,7 +120,7 @@ export function FillToast() {
 
   // 흥행 배당 (직접 닫을 때까지)
   const dividendKey = lastDividends.map((d) => d.key).join(",");
-  if (dividendKey && dividendKey !== dismissed) {
+  if (dividendKey && !isGone(dividendKey)) {
     const sum = lastDividends.reduce((s, d) => s + d.perShare * d.qty, 0);
     return (
       <div
@@ -127,7 +141,7 @@ export function FillToast() {
               </p>
             ))}
           </div>
-          <button type="button" onClick={() => setDismissed(dividendKey)} className="text-xs text-muted hover:text-foreground">
+          <button type="button" onClick={() => dismiss(dividendKey)} className="text-xs text-muted hover:text-foreground">
             닫기
           </button>
         </div>
@@ -137,7 +151,7 @@ export function FillToast() {
 
   // 흥행 예측 결과 (직접 닫을 때까지)
   const predictKey = lastPredictions.map((p) => `${p.qid}:${p.settledAt}`).join(",");
-  if (predictKey && predictKey !== dismissed) {
+  if (predictKey && !isGone(predictKey)) {
     const wins = lastPredictions.filter((p) => p.result === "win");
     const prize = wins.reduce((s, p) => s + p.reward, 0);
     return (
@@ -160,7 +174,7 @@ export function FillToast() {
               이벤트에서 보기
             </Link>
           </div>
-          <button type="button" onClick={() => setDismissed(predictKey)} className="text-xs text-muted hover:text-foreground">
+          <button type="button" onClick={() => dismiss(predictKey)} className="text-xs text-muted hover:text-foreground">
             닫기
           </button>
         </div>
@@ -170,7 +184,7 @@ export function FillToast() {
 
   // 새 업적 (직접 닫을 때까지)
   const badgeKey = lastBadges.join(",");
-  if (badgeKey && badgeKey !== dismissed) {
+  if (badgeKey && !isGone(badgeKey)) {
     return (
       <div
         role="status"
@@ -194,7 +208,7 @@ export function FillToast() {
               업적 모두 보기
             </Link>
           </div>
-          <button type="button" onClick={() => setDismissed(badgeKey)} className="text-xs text-muted hover:text-foreground">
+          <button type="button" onClick={() => dismiss(badgeKey)} className="text-xs text-muted hover:text-foreground">
             닫기
           </button>
         </div>
@@ -202,7 +216,7 @@ export function FillToast() {
     );
   }
 
-  if (!lastFill || lastFill.id === dismissed) return null;
+  if (!lastFill || isGone(lastFill.id)) return null;
 
   return (
     <div
@@ -213,7 +227,7 @@ export function FillToast() {
         order={lastFill}
         listing={listings.find((l) => l.id === lastFill.listingId)}
         link
-        onClose={() => setDismissed(lastFill.id)}
+        onClose={() => dismiss(lastFill.id)}
       />
     </div>
   );

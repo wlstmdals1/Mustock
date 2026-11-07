@@ -6,8 +6,6 @@ import { TriangleAlert } from "lucide-react";
 import { useMarket, usePortfolioTotals } from "@/app/lib/market";
 import { DELIST_GRACE_MS, type Order } from "@/app/lib/orders";
 import { CurtainCall } from "@/app/components/CurtainCall";
-import { FillTicket } from "@/app/components/FillTicket";
-import { Rail } from "@/app/components/HomeStories";
 import { Sheet } from "@/app/components/Sheet";
 import { won, pct, signed, KST } from "@/app/lib/format";
 import { ChangeBadge, signClass } from "@/app/components/ChangeBadge";
@@ -17,10 +15,7 @@ import { RangeBar } from "@/app/components/RangeBar";
 import { TERMS } from "@/app/lib/terms";
 import { SEED_CASH } from "@/app/lib/data";
 import { daySummary } from "@/app/lib/day-summary";
-import { LevelCard } from "@/app/components/LevelBadge";
-import { CardAlbum } from "@/app/components/CardAlbum";
-
-const TICKET_MAX = 30; // 내 티켓 줄에 그리는 최대 장수
+import { PortfolioTabs } from "@/app/components/PortfolioTabs";
 
 export default function PortfolioPage() {
   return (
@@ -50,8 +45,9 @@ function PortfolioPreview() {
   const total = SEED_CASH - invested + value;
   return (
     <>
-      <h1 className="text-2xl font-bold tracking-tight">{TERMS.portfolio.label}</h1>
-      <p className="mt-1 text-sm text-muted">로그인하면 가상 투자금 1,000만 원이 든 내 계좌가 생겨요. 아래는 예시예요.</p>
+      <h1 className="mb-4 text-2xl font-bold tracking-tight">{TERMS.portfolio.label}</h1>
+      <PortfolioTabs />
+      <p className="-mt-2 text-sm text-muted">로그인하면 가상 투자금 1,000만 원이 든 내 계좌가 생겨요. 아래는 예시예요.</p>
       <div className="max-w-xl">
       <div className="mt-5 rounded-2xl border border-dashed border-foreground/20 p-5">
         <span className="rounded bg-foreground/[0.08] px-1.5 py-0.5 text-xs font-semibold text-muted">예시 계좌</span>
@@ -98,13 +94,6 @@ function Portfolio() {
   // 투자한 작품 줄의 '표 N장' → 그 작품 표만 (투자한 작품과 내 티켓이 같은 작품을 따로 보여 주던 것을 잇는다)
   const ticketCount = new Map<string, number>();
   for (const o of tickets) ticketCount.set(o.listingId, (ticketCount.get(o.listingId) ?? 0) + 1);
-  const [ticketFor, setTicketFor] = useState<string | null>(null);
-  const shownTickets = ticketFor ? tickets.filter((o) => o.listingId === ticketFor) : tickets;
-  function showTickets(id: string) {
-    setTicketFor(id);
-    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    document.getElementById("my-tickets")?.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
-  }
   const openSubs = subs.filter((s) => s.status === "open");
   const { cash, stockValue, total, totalReturn, evalPL } = usePortfolioTotals();
 
@@ -145,7 +134,7 @@ function Portfolio() {
           연습 초기화
         </button>
       </div>
-      <LevelCard />
+      <PortfolioTabs />
       {resetting && (
         <Sheet label="연습 초기화 확인" onClose={() => setResetting(false)} center="sm">
           <div className="rounded-t-2xl border border-foreground/10 bg-background p-5 shadow-2xl sm:rounded-2xl">
@@ -332,14 +321,13 @@ function Portfolio() {
                       </Link>
                     )}
                     {ticketCount.has(id) && (
-                      <button
-                        type="button"
-                        onClick={() => showTickets(id)}
+                      <Link
+                        href={`/portfolio/collection?work=${id}`}
                         aria-label={`${title} 표 ${ticketCount.get(id)}장 보기`}
                         className="hit-44 ml-1.5 whitespace-nowrap rounded-full bg-foreground/[0.06] px-2 py-0.5 align-[1px] text-xs text-muted hover:bg-foreground/[0.1] hover:text-foreground"
                       >
                         표 {ticketCount.get(id)}장
-                      </button>
+                      </Link>
                     )}
                     <div className="mt-0.5 text-xs text-muted tabular-nums @2xl:hidden">
                       평균 {won(h.avg)} · 현재 {won(price)}
@@ -372,41 +360,6 @@ function Portfolio() {
           </table>
         </div>
       )}
-
-      {/* 내 티켓: 지금 목록에 있는 작품에 투자한 표를 모아 본다. 다 회수한 작품의 표는 꼬리표를 뗀 모습 */}
-      {tickets.length > 0 && (
-        <>
-          <h2 id="my-tickets" className="mb-1 mt-8 flex scroll-mt-24 flex-wrap items-baseline gap-x-2 font-semibold">
-            내 티켓
-            <span className="text-sm font-normal tabular-nums text-muted">{shownTickets.length}장</span>
-            {ticketFor && (
-              <span className="text-sm font-normal text-muted">
-                · {rows.find((r) => r.id === ticketFor)?.title ?? "이 작품"} 표만{" "}
-                <button type="button" onClick={() => setTicketFor(null)} className="hit-44 font-medium text-foreground underline-offset-4 hover:underline">
-                  전체 보기
-                </button>
-              </span>
-            )}
-          </h2>
-          {/* 표마다 아래 여백(pb-4): 다 회수한 표의 내려앉은 꼬리표가 가로 스크롤 칸에 잘리지 않게 */}
-          <Rail key={ticketFor ?? "all"} label="내 티켓" arrowTop="top-[60px]">
-            {shownTickets.slice(0, TICKET_MAX).map((o) => (
-              <li key={o.id} className="w-80 shrink-0 snap-start pb-4 pt-1">
-                <FillTicket
-                  order={o}
-                  listing={listings.find((l) => l.id === o.listingId)}
-                  link
-                  kept={holdings[o.listingId] ? "held" : "used"}
-                />
-              </li>
-            ))}
-          </Rail>
-          {shownTickets.length > TICKET_MAX && <p className="mt-1 text-xs text-muted">최근 {TICKET_MAX}장만 보여요.</p>}
-        </>
-      )}
-
-      {/* 포스터 카드 앨범 · 내 수집 (마니아 배지 · 대표 칭호) */}
-      <CardAlbum />
 
       {/* 흥행 보너스 내역 */}
       {dividends.length > 0 && (

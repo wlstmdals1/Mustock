@@ -34,7 +34,7 @@ export function CardToast({ cards, onClose }: { cards: NewCard[]; onClose: () =>
         </h2>
         <p className="relative mt-1.5 text-sm leading-relaxed text-muted">
           {completed.length > 0
-            ? `세트 완성! '${title({ ...cards[0], listingId: completed[0].listingId })} 마니아' 배지를 받았어요.`
+            ? `세트 완성! '${byId.get(completed[0].listingId)?.title ?? completed[0].cards.normal?.title ?? "이 작품"} 마니아' 배지를 받았어요.`
             : one?.kind === "normal"
               ? "공연 종료까지 갖고 있으면 커튼콜 카드도 받아요."
               : cards.length > SHOWN
@@ -42,7 +42,7 @@ export function CardToast({ cards, onClose }: { cards: NewCard[]; onClose: () =>
                 : "카드 앨범에 모아 뒀어요."}
         </p>
         <div className="relative mt-5 grid grid-cols-2 gap-2">
-          <Link href="/portfolio#cards" onClick={onClose} className="rounded-xl bg-foreground/[0.06] py-3 font-semibold hover:bg-foreground/[0.1]">
+          <Link href="/portfolio/collection#cards" onClick={onClose} className="rounded-xl bg-foreground/[0.06] py-3 font-semibold hover:bg-foreground/[0.1]">
             앨범 보기
           </Link>
           <button type="button" onClick={onClose} className="rounded-xl bg-foreground py-3 font-bold text-background hover:opacity-90">

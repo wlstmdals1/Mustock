@@ -44,7 +44,7 @@ export function cardsFromFills(prev: Ledger, next: Ledger, listingOf: (id: strin
   for (const o of next.orders) {
     if (o.status !== "filled" || before.has(o.id)) continue;
     const l = listingOf(o.listingId);
-    const base = { at: now, ...info(l, o) };
+    const base = { at: o.filledAt ?? now, ...info(l, o) }; // 받은 시각은 체결 시각 (앨범이 최근 작품부터)
     if (o.delisted) out.push({ ...base, listingId: o.listingId, kind: "curtain" });
     else if (o.side === "buy") {
       out.push({ ...base, listingId: o.listingId, kind: "normal" });

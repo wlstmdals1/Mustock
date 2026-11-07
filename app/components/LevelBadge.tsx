@@ -18,7 +18,7 @@ export function LevelChip() {
   const p = levelProgress(game.xp);
   return (
     <Link
-      href="/portfolio#level"
+      href="/portfolio/collection"
       aria-label={`관객 레벨 ${p.level} · ${p.title}`}
       className="intro-hide hidden h-8 items-center gap-1.5 rounded-full bg-amber-500/15 py-1 pl-1 pr-2.5 text-xs font-bold text-warn hover:bg-amber-500/25 sm:flex"
     >

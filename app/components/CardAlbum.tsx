@@ -17,11 +17,12 @@ const md = (day: number) => {
 
 // 아직 못 받은 칸: 받는 방법
 function hint(kind: CardKind, l: Listing | undefined, held: boolean): string {
+  if (!l) return "지난 기회"; // 목록에서 빠진 작품(최종 막)은 더 받을 수 없다
   if (kind === "normal") return "투자하면";
   if (kind === "gold") return "갖고 있는 동안 실제 1위";
-  if (kind === "premiere") return l && daysToListing(l) !== undefined ? "사전 예매하면" : "지난 기회";
-  const end = l && runProgress(l);
-  const until = end ? `공연 종료 ${md(end.end)}` : l?.category === "영화" ? "상영 종료" : "공연 종료";
+  if (kind === "premiere") return daysToListing(l) !== undefined ? "사전 예매하면" : "지난 기회";
+  const end = runProgress(l);
+  const until = end ? `공연 종료 ${md(end.end)}` : l.category === "영화" ? "상영 종료" : "공연 종료";
   return held ? `${until}까지 갖고 있으면` : `다시 투자해 ${until}까지`;
 }
 
