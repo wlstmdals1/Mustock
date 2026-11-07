@@ -46,8 +46,8 @@ function TicketFrame({
 }) {
   if (tear)
     return (
-      // 아래 여백: 뜯겨 내려앉은 꼬리표 자리 (옆 칸을 덮거나 가로 스크롤이 생기지 않게 움직임은 오른쪽 12px 안)
-      <div role={role} className={`mx-auto w-80 max-w-full pb-5 drop-shadow-lg ${className}`}>
+      // 따로 여백을 두지 않는다 (회수 티켓만 길어 보였다): 내려앉은 꼬리표는 아래 12px, 오른쪽 10px 안 — 주문 창의 줄 간격 안에 들어간다
+      <div role={role} className={`mx-auto w-80 max-w-full drop-shadow-lg ${className}`}>
         <div className="relative h-[92px] [--stub:5rem]">
           <div
             className="absolute inset-y-0 left-0 flex gap-3 rounded-l-xl bg-[color-mix(in_srgb,var(--foreground)_7%,var(--background))] p-3.5 pr-[calc(0.875rem+4px)]"

@@ -155,7 +155,7 @@ body {
    끝 모습이 기본값이라, 애니메이션이 없으면(동작 줄이기) 처음부터 뜯긴 채로 보인다 */
 .ticket-tear {
   transform-origin: 0% 100%;
-  transform: translate(4px, 12px) rotate(5deg);
+  transform: translate(3px, 6px) rotate(4deg);
   animation: ticket-tear 1.1s cubic-bezier(0.3, 0.7, 0.4, 1) both;
 }
 
@@ -167,7 +167,7 @@ body {
 @keyframes ticket-tear {
   0%, 36% { transform: none; }
   52% { transform: translate(1px, -4px) rotate(-3deg); }
-  100% { transform: translate(4px, 12px) rotate(5deg); }
+  100% { transform: translate(3px, 6px) rotate(4deg); }
 }
 
 @keyframes ticket-perf {

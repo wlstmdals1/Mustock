@@ -385,9 +385,10 @@ function Portfolio() {
               </span>
             )}
           </h2>
+          {/* 표마다 아래 여백(pb-4): 다 회수한 표의 내려앉은 꼬리표가 가로 스크롤 칸에 잘리지 않게 */}
           <Rail key={ticketFor ?? "all"} label="내 티켓" arrowTop="top-[60px]">
             {shownTickets.slice(0, TICKET_MAX).map((o) => (
-              <li key={o.id} className="w-80 shrink-0 snap-start py-1">
+              <li key={o.id} className="w-80 shrink-0 snap-start pb-4 pt-1">
                 <FillTicket
                   order={o}
                   listing={listings.find((l) => l.id === o.listingId)}
