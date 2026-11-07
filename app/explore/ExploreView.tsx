@@ -194,7 +194,7 @@ export function ExploreView() {
       {/* 처음엔 3개만, '더보기'를 누르면 나머지를 펼친다 (지금 고른 테마는 접혀 있어도 늘 보인다) */}
       <nav
         aria-label="테마"
-        className={`-mx-4 mt-5 flex gap-2 px-4 pb-1 sm:-mx-8 sm:px-8 ${allThemes ? "flex-wrap" : "overflow-x-auto [mask-image:linear-gradient(to_right,#000_calc(100%-2rem),transparent)] [scrollbar-width:none] @page-3xl:[mask-image:none]"}`}
+        className="mt-5 flex flex-wrap gap-2 pb-1"
       >
         {THEMES.map((t) => {
           const Icon = THEME_ICON[t.key];
@@ -240,7 +240,7 @@ export function ExploreView() {
           {/* 검색 + 상세 필터 */}
           <div className="flex flex-wrap items-center gap-2">
             {/* 폰에서는 한 줄을 다 써서 안내 글(작품·배우·감독·제작사)이 잘리지 않게 */}
-            <label className="flex h-9 w-full items-center gap-2 rounded-full bg-foreground/[0.06] px-3.5 text-base sm:w-48 sm:text-sm">
+            <label className="flex h-9 w-full items-center gap-2 rounded-full bg-foreground/[0.06] px-3.5 text-base focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-accent sm:w-48 sm:text-sm">
               <Search className="h-4 w-4 shrink-0 text-muted" />
               <input
                 value={q}

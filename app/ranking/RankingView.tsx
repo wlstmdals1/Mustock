@@ -28,6 +28,7 @@ export function RankingView() {
   const [reloadKey, setReloadKey] = useState(0);
   const [openedAt, setOpenedAt] = useState(() => Date.now());
   const entries = useRankings(reloadKey);
+  const allLocked = entries !== null && entries.length < FEW;
   const mine = useMyRanking(user?.id);
 
   const ranked = (entries ?? [])
@@ -64,6 +65,9 @@ export function RankingView() {
         }}
       />
 
+      {/* 전체 참여자도 FEW 명이 안 되면 어느 기간도 열리지 않는다 → 기간·새로고침은 순위표가 열린 뒤에 */}
+      {!allLocked && (
+      <>
       <div className="mt-8 flex items-center gap-2">
         <div className="flex rounded-xl bg-foreground/[0.05] p-1 text-sm">
           {PERIODS.map((p) => (
@@ -91,6 +95,8 @@ export function RankingView() {
         </button>
       </div>
       <p className="mt-2 text-xs text-muted">{desc} · 참여자 {ranked.length}명</p>
+      </>
+      )}
 
       {entries === null ? (
         <p className="mt-6 py-16 text-center text-sm text-muted">불러오는 중…</p>

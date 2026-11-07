@@ -173,10 +173,7 @@ export function TradePanel({
       <div className="flex border-b border-foreground/10">
         {/* 가진 게 없으면 회수 탭은 숨긴다 (처음 보는 사람에게 '투자금 회수'가 투자하기와 같은 무게로 보이지 않게) */}
         {!(holding || sellable(id) > 0) ? (
-          <span className={`relative flex-1 text-center font-bold ${embedded ? "py-2.5" : "py-3.5"} ${SIDE_STYLE.buy.text}`}>
-            {SIDE_STYLE.buy.label}
-            <span className={`absolute inset-x-6 -bottom-px h-0.5 rounded-full ${SIDE_STYLE.buy.bg}`} />
-          </span>
+          <span className={`flex-1 text-center font-bold ${embedded ? "py-2.5" : "py-3.5"} ${SIDE_STYLE.buy.text}`}>{SIDE_STYLE.buy.label}</span>
         ) : (["buy", "sell"] as Side[]).map((s) => (
           <button
             key={s}
@@ -276,7 +273,7 @@ export function TradePanel({
                     setUnit(u);
                     setAmountText(qty ? groupDigits(qty * execPrice) : "");
                   }}
-                  className={`rounded-md px-2.5 py-1.5 ${unit === u ? "bg-background font-semibold shadow-sm ring-1 ring-foreground/25" : "text-muted"}`}
+                  className={`hit-44 rounded-md px-2.5 py-1.5 ${unit === u ? "bg-background font-semibold shadow-sm ring-1 ring-foreground/25" : "text-muted"}`}
                 >
                   {u === "qty" ? "수량" : "금액"}
                 </button>
@@ -285,7 +282,7 @@ export function TradePanel({
           </div>
           {unit === "qty" ? (
             <div className="flex items-center rounded-xl border border-foreground/15 has-[input:focus]:outline-2 has-[input:focus]:outline-offset-2 has-[input:focus]:outline-accent">
-              <button type="button" onClick={() => changeQty(qty - 1)} aria-label="수량 감소" className="px-3 py-2 text-muted hover:text-foreground">
+              <button type="button" onClick={() => changeQty(qty - 1)} aria-label="수량 감소" className="hit-44 px-3 py-2 text-muted hover:text-foreground">
                 −
               </button>
               <input
@@ -297,7 +294,7 @@ export function TradePanel({
                 className="w-full bg-transparent py-2 text-center font-semibold tabular-nums outline-none"
               />
               <span className="pr-1 text-sm text-muted">주</span>
-              <button type="button" onClick={() => changeQty(qty + 1)} aria-label="수량 증가" className="px-3 py-2 text-muted hover:text-foreground">
+              <button type="button" onClick={() => changeQty(qty + 1)} aria-label="수량 증가" className="hit-44 px-3 py-2 text-muted hover:text-foreground">
                 +
               </button>
             </div>

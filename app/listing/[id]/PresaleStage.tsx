@@ -29,6 +29,8 @@ export function PresaleStage({ listing }: { listing: Listing }) {
         {date} {verb}일부터 거래가 시작돼요. 그 전까지는 예매가 {won(listing.basePrice)}으로 사전 예매할 수 있어요.
       </p>
 
+      {/* 아직 아무도 신청하지 않았으면 빈 막대 대신 아래 3단계 설명이 바로 온다 (빈 곳을 앞세우지 않게) */}
+      {total > 0 && (
       <div className="mt-6">
         <div className="flex items-baseline justify-between gap-3 text-sm">
           <span className="font-semibold">사전 예매 현황</span>
@@ -46,12 +48,13 @@ export function PresaleStage({ listing }: { listing: Listing }) {
         >
           <div className="h-full rounded-full bg-foreground/70" style={{ width: `${fill * 100}%` }} />
         </div>
-        <p className="mt-2 text-sm text-muted">
-          {people > 0
-            ? `${groupDigits(people)}명이 신청했어요 · ${rateText(total)}`
-            : "아직 신청한 사람이 없어요. 첫 예매자가 되어 보세요."}
-        </p>
+        {people > 0 && (
+          <p className="mt-2 text-sm text-muted">
+            {groupDigits(people)}명이 신청했어요 · {rateText(total)}
+          </p>
+        )}
       </div>
+      )}
 
       <ol className="mt-6 flex flex-col gap-2 border-t border-foreground/10 pt-4 text-sm leading-relaxed text-muted">
         <li>

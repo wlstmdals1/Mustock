@@ -48,15 +48,14 @@ export function OrderPanel({ id, controls }: { id: string; controls?: ReactNode 
   if (dday !== undefined) return <IpoPanel id={id} controls={controls} />;
 
   return (
-    <section id="order" tabIndex={-1} aria-label="주문" className="group/panel scroll-mt-24 rounded-2xl border border-foreground/10 bg-background">
+    <section id="order" tabIndex={-1} aria-label="주문" className="group/panel relative scroll-mt-24 rounded-2xl border border-foreground/10 bg-background">
       <h2 className="sr-only">주문</h2>
-      <div role={simple ? undefined : "tablist"} aria-label={simple ? undefined : "주문 방식"} className="relative flex gap-1 border-b border-foreground/10 px-2">
-        {simple ? (
-          <span className="relative shrink-0 whitespace-nowrap px-2.5 py-3 text-sm font-semibold">
-            {TABS[0].label}
-            <span className="absolute inset-x-2 -bottom-px h-0.5 rounded-full bg-foreground" />
-          </span>
-        ) : TABS.map((t) => (
+      {/* 처음 보는 사람: 탭이 '기본 주문' 하나뿐이라 줄째로 빼고(아래 '투자하기'가 제목), 창 닫기·추가 버튼만 오른쪽 위에 */}
+      {simple ? (
+        controls && <div className="absolute right-2 top-0 z-[1] flex h-11 items-center">{controls}</div>
+      ) : (
+      <div role="tablist" aria-label="주문 방식" className="relative flex gap-1 border-b border-foreground/10 px-2">
+        {TABS.map((t) => (
           <button
             key={t.key}
             role="tab"
@@ -74,6 +73,7 @@ export function OrderPanel({ id, controls }: { id: string; controls?: ReactNode 
         {/* ✕ + 는 탭 줄 오른쪽 끝에 겹쳐 띄운다 (자리를 차지하지 않아 탭 배치가 그대로) */}
         {controls && <div className="absolute inset-y-0 right-2 flex items-center">{controls}</div>}
       </div>
+      )}
       {/* 일반주문은 입력값을 지키도록 숨겨만 둔다 */}
       <div hidden={tab !== "normal"}>
         <TradePanel id={id} embedded simple={simple} />

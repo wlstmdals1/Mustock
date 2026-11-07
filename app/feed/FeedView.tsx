@@ -143,12 +143,14 @@ function Feed() {
   return (
     <div className="mt-5 grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_300px]">
       <section className="min-w-0">
-        <Composer
-          onPosted={() => {
-            setTab("all");
-            setTagFilter(null);
-          }}
-        />
+        {(user || posts.length > 0) && (
+          <Composer
+            onPosted={() => {
+              setTab("all");
+              setTagFilter(null);
+            }}
+          />
+        )}
         {notice && (
           <p role="status" className="mt-2 rounded-xl bg-amber-500/10 px-3 py-2 text-xs text-amber-600">
             {notice}
@@ -156,8 +158,11 @@ function Feed() {
         )}
 
         <div className="mt-5 flex flex-wrap items-center justify-between gap-2 border-b border-foreground/10">
+          {!user ? (
+            <h2 className="px-1 py-2.5 text-sm font-semibold">회원 글</h2>
+          ) : (
           <div role="tablist" className="flex gap-1">
-            {(user ? TABS : TABS.slice(0, 1)).map((t) => (
+            {TABS.map((t) => (
               <button
                 key={t.key}
                 role="tab"
@@ -171,6 +176,7 @@ function Feed() {
               </button>
             ))}
           </div>
+          )}
           {tagFilter && (
             <button
               type="button"

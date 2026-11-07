@@ -57,7 +57,7 @@ export function FillTicket({
                 <span className="whitespace-nowrap tabular-nums text-muted"> · 1주 {won(price)}</span>
               </p>
               {onClose && (
-                <button type="button" onClick={onClose} aria-label="거래 알림 닫기" className="-m-1.5 shrink-0 rounded-md p-1.5 text-muted hover:text-foreground">
+                <button type="button" onClick={onClose} aria-label="거래 알림 닫기" className="hit-44 -m-1.5 shrink-0 rounded-md p-1.5 text-muted hover:text-foreground">
                   <X className="h-4 w-4" />
                 </button>
               )}
