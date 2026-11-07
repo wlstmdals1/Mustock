@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { ChevronDown, ChevronRight, Maximize2, Minimize2 } from "lucide-react";
+import { ChevronDown, ChevronRight, CircleHelp, Maximize2, Minimize2 } from "lucide-react";
 import { useParams } from "next/navigation";
 import { useMarket } from "@/app/lib/market";
 import { useAuth } from "@/app/lib/auth-context";
@@ -217,7 +217,7 @@ function WhyCard({ listing, side = false }: { listing: Listing; side?: boolean }
       <dl className={`mt-3 grid grid-cols-2 gap-x-4 gap-y-3 text-sm ${side ? "" : "@page-lg:grid-cols-3"}`}>
         {fund && (
           <div>
-            <dt className="text-xs text-muted">실제 순위 ({fund.source})</dt>
+            <dt className="text-xs text-muted">실제 순위 · {fund.source === "KOBIS" ? "어제" : "최근 7일"} ({fund.source})</dt>
             <dd className="mt-0.5 font-semibold">
               {fund.source === "KOBIS" ? "박스오피스" : "예매"} {fund.rank}위
             </dd>
@@ -266,7 +266,10 @@ function WhyCard({ listing, side = false }: { listing: Listing; side?: boolean }
           className="mt-3 flex items-start gap-2 rounded-xl bg-foreground/[0.04] p-3 text-sm hover:bg-foreground/[0.07]"
         >
           <span className={`shrink-0 rounded px-1.5 py-0.5 text-xs font-semibold ${IMPACT_CLASS[latest.impact]}`}>{IMPACT_LABEL[latest.impact]}</span>
-          <span className="min-w-0 flex-1">{latest.title.replace(/^\[공시\]\s*/, "")}</span>
+          <span className="min-w-0 flex-1">
+            {latest.title.replace(/^\[공시\]\s*/, "")}
+            <span className="ml-1.5 whitespace-nowrap text-xs tabular-nums text-muted">{MD.format(latest.at)}</span>
+          </span>
           <ChevronRight className="mt-0.5 h-4 w-4 shrink-0 text-muted" aria-hidden />
         </Link>
       )}
@@ -302,6 +305,8 @@ function WhyCard({ listing, side = false }: { listing: Listing; side?: boolean }
     </section>
   );
 }
+
+const MD = new Intl.DateTimeFormat("ko-KR", { timeZone: "Asia/Seoul", month: "numeric", day: "numeric" });
 
 // 차트 한 칸의 길이를 말로: 툴바 이름(일·주·월·년)을 그대로 쓰면 "한 칸이 일이에요"처럼 어색했다
 const CELL_WORD: Record<string, string> = { 일: "하루", 주: "일주일", 월: "한 달", 년: "1년" };
@@ -356,7 +361,12 @@ function ChartCard({ listing }: { listing: Listing }) {
               simple={!expanded}
             />
           </div>
-          {!expanded && <PanelControls panel="chart" align="right" />}
+          {/* 창 추가는 넓은 본문에서만 (폰은 '자세한 거래 보기') */}
+          {!expanded && (
+            <span className="hidden @page-lg:contents">
+              <PanelControls panel="chart" align="right" />
+            </span>
+          )}
           <button
             type="button"
             onClick={() => setExpanded((v) => !v)}
@@ -401,7 +411,12 @@ function ChartCard({ listing }: { listing: Listing }) {
             simpleTools={!expanded}
           />
         </div>
-        <p className={`mt-1 text-xs text-muted ${expanded ? "" : "@page-xl:hidden"}`}>
+        <details className={`group/help mt-1 text-xs text-muted ${expanded ? "" : "@page-xl:hidden"}`}>
+          <summary className="flex min-h-8 w-fit cursor-pointer list-none items-center gap-1 hover:text-foreground [&::-webkit-details-marker]:hidden">
+            <CircleHelp className="h-3.5 w-3.5" aria-hidden />
+            차트 보는 법
+          </summary>
+          <p className="pb-1">
           {minutesOf(interval)
             ? `한 칸이 ${cellLabel(interval)}이고, 최근 이틀치예요. 점선은 어제 마감 가치, 가로선만 있는 칸은 거래가 없던 구간이에요.`
             : `한 칸이 ${cellLabel(interval)}${josaIeyo(cellLabel(interval))}. 마지막 칸은 오늘 실시간 값을 반영해요. 차트 모양과 지표는 다른 작품에서도 그대로 유지돼요.`}
@@ -413,7 +428,8 @@ function ChartCard({ listing }: { listing: Listing }) {
           <span className="hidden [@media(pointer:coarse)]:inline">
             ＋·－ 버튼으로 확대·축소, 확대한 뒤에는 좌우로 끌어서 이동, ↺ 버튼을 누르면 원래대로 돌아와요.
           </span>
-        </p>
+          </p>
+        </details>
       </section>
     </>
   );

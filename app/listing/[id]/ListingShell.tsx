@@ -210,7 +210,7 @@ function ListingHeader({ listing, live, segment }: { listing: Listing; live: Liv
                   title={`${fund.source} 실제 ${fund.source === "KOBIS" ? "박스오피스" : "예매"} ${fund.rank}위 작품이에요. 순위·관객·예매율은 하루 한 번 실제 데이터로 바뀌고, 4초마다 움직이는 가치는 그 흐름을 따라가는 모의 가치예요.`}
                   className="rounded-full border border-green-600/40 px-2 py-0.5 text-xs font-medium text-good"
                 >
-                  {fund.source === "KOBIS" ? "박스오피스" : "예매"} {fund.rank}위 · 실제
+                  {fund.source === "KOBIS" ? "어제 박스오피스" : "최근 7일 예매"} {fund.rank}위 · 실제
                 </span>
               )}
               {dday !== undefined ? (
@@ -337,7 +337,10 @@ function ListingHeader({ listing, live, segment }: { listing: Listing; live: Liv
         {segment === null && (
           <div className="flex shrink-0 items-center gap-2">
             {dday === undefined && <ShowDetails />}
-            <PanelEditor />
+            {/* 폰에서는 아래 창을 '자세한 거래 보기'로 한 번에 켠다 → 패널 편집은 넓은 본문에서만 (차트 위 버튼을 줄이려고) */}
+            <span className="hidden @page-lg:contents">
+              <PanelEditor />
+            </span>
           </div>
         )}
       </div>

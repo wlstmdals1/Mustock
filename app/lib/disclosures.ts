@@ -46,11 +46,12 @@ export function boxOfficeDisclosures(movieCd: string, history: DayChart[], minMo
     const cur = day.rows.find((r) => r.movieCd === movieCd);
     const at = kstAt(addDays(day.ymd, 1), 8); // 그날 집계는 다음 날 아침에 나온다
     const when = `${md(day.ymd)} 일별 ${chart}`;
+    const name = `일별 ${chart}`; // 제목에도 '일별' — 작품 배지의 순위(공연 최근 7일·영화 어제)와 기준이 달라 어긋나 보였다
     if (cur && !prev) {
       out.push({
         id: `in-${day.ymd}`,
         at,
-        title: `${chart} 10위권 진입 (${cur.rank}위)`,
+        title: `${name} 10위권 진입 (${cur.rank}위)`,
         body: `${when}에서 ${cur.rank}위로 10위 안에 들었어요.`,
         impact: "호재",
       });
@@ -58,7 +59,7 @@ export function boxOfficeDisclosures(movieCd: string, history: DayChart[], minMo
       out.push({
         id: `out-${day.ymd}`,
         at,
-        title: `${chart} 10위권 이탈`,
+        title: `${name} 10위권 이탈`,
         body: `${when}에서 10위 밖으로 밀려났어요. (전날 ${prev.rank}위)`,
         impact: "악재",
       });
@@ -67,12 +68,12 @@ export function boxOfficeDisclosures(movieCd: string, history: DayChart[], minMo
       const to = Number(cur.rank);
       if (to === 1 && from !== 1) {
         const id = `top-${day.ymd}`;
-        out.push({ id, at, title: `${chart} 1위 등극`, body: `${when} 1위에 올랐어요. (전날 ${from}위)${dividendNote(id)}`, impact: "호재" });
+        out.push({ id, at, title: `${name} 1위 등극`, body: `${when} 1위에 올랐어요. (전날 ${from}위)${dividendNote(id)}`, impact: "호재" });
       } else if (Math.abs(from - to) >= minMove) {
         out.push({
           id: `rank-${day.ymd}`,
           at,
-          title: `${chart} ${to < from ? "상승" : "하락"}: ${from}위 → ${to}위`,
+          title: `${name} ${to < from ? "상승" : "하락"}: ${from}위 → ${to}위`,
           body: `${when} 기준이에요.`,
           impact: to < from ? "호재" : "악재",
         });
