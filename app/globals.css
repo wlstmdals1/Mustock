@@ -114,6 +114,22 @@ body {
   animation: pulse-red 2.2s ease-out infinite;
 }
 
+/* 손가락으로 쓰는 기기: 작은 버튼(32~36px)의 누름 영역만 44px 로 넓힌다. 버튼 모양과 배치는 그대로 (마우스 기기는 변화 없음) */
+@utility hit-44 {
+  position: relative;
+  @media (pointer: coarse) {
+    &::after {
+      content: "";
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: max(100%, 44px);
+      height: max(100%, 44px);
+      transform: translate(-50%, -50%);
+    }
+  }
+}
+
 /* 키보드 초점: 브라우저 기본(얇은 회색)은 어두운 화면에서 잘 안 보인다 → 2px 강조색 테두리.
    base 층 + :where 라서 칸마다 따로 정한 초점 모양(탭 안쪽 테두리, outline-none 입력칸 등 유틸리티 클래스)이 이긴다 */
 @layer base {

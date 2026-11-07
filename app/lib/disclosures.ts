@@ -141,7 +141,7 @@ export function debutDisclosures(releaseDate: string, openDay: number, delistIn?
       {
         id: "prelist",
         at: kstAt(todayYmd(), 8),
-        title: `개봉 예정 · ${md(open)} 개봉일부터 거래 (D-${openDay})`,
+        title: `개봉 예정 · ${md(open)} 개봉일부터 거래 (D‑${openDay})`,
         body: "개봉 전에는 거래할 수 없고, 예매가로 사전 예매할 수 있어요. 예매가는 기대 인기도로 정해져요.",
         impact: "중립",
       },
@@ -170,7 +170,7 @@ export function showDisclosures(s: {
       {
         id: "prelist",
         at: kstAt(todayYmd(), 8),
-        title: `개막 예정 · ${md(open)} 개막일부터 거래 (D-${s.openDay})`,
+        title: `개막 예정 · ${md(open)} 개막일부터 거래 (D‑${s.openDay})`,
         body: "개막 전에는 거래할 수 없고, 예매가로 사전 예매할 수 있어요. 예매가는 예매 순위로 정해져요.",
         impact: "중립",
       },
@@ -231,5 +231,5 @@ export function keptDisclosure(a: TradeActivity): Disclosure {
 // 상장 폐지 예고는 D-14 가 된 날 아침에 처음 나온 것으로 (매일 새 공시로 보이거나, 가치에 매일 다시 충격을 주지 않게)
 function delistWarning(days: number, body: string): Disclosure {
   const first = addDays(todayYmd(), -Math.max(0, 14 - days));
-  return { id: "delist-warn", at: kstAt(first, 8), title: `최종 막 예고 (D-${days})`, body, impact: "악재" };
+  return { id: "delist-warn", at: kstAt(first, 8), title: `최종 막 예고 (D‑${days})`, body, impact: "악재" };
 }

@@ -35,7 +35,7 @@ export function FillTicket({
   const part = (t: string) => STAMP.formatToParts(new Date(order.filledAt ?? order.createdAt)).find((p) => p.type === t)?.value;
 
   return (
-    <div role={stamp === undefined ? "status" : undefined} className={`mx-auto w-80 max-w-full drop-shadow-lg ${stamp === undefined ? "animate-ticket-in" : ""}`}>
+    <div role={stamp === undefined ? "status" : undefined} className={`mx-auto w-80 max-w-full drop-shadow-lg ${stamp === undefined ? "animate-ticket-in" : ""} ${stamp ? "opacity-75" : ""}`}>
       <div
         className="relative flex h-[92px] overflow-hidden rounded-xl bg-[color-mix(in_srgb,var(--foreground)_7%,var(--background))] [--stub:5rem]"
         style={{ mask: NOTCH, WebkitMask: NOTCH }}
@@ -94,9 +94,9 @@ export function FillTicket({
           <span className="mt-1.5 text-xs tracking-wider text-muted">No.{order.id.slice(-4).toUpperCase()}</span>
         </div>
         {stamp && (
-          // 진짜 표처럼 꼬리표 위에 찍는다 (작품 이름을 가리지 않게)
+          // 진짜 표처럼 꼬리표에 찍되, 날짜·시간은 보이게 아래쪽 번호 줄 위에 (작품 이름도 가리지 않게)
           <span
-            className="pointer-events-none absolute top-1/2 translate-x-1/2 -translate-y-1/2 -rotate-12 whitespace-nowrap rounded-md border-2 border-current bg-background/80 px-1.5 py-0.5 text-xs font-black tracking-wider text-muted"
+            className="pointer-events-none absolute bottom-2 translate-x-1/2 -rotate-6 whitespace-nowrap rounded-md border-2 border-current bg-background/90 px-1 text-[11px] font-black leading-tight tracking-wider text-foreground"
             style={{ right: `calc(${STUB} / 2)` }}
           >
             {stamp}

@@ -372,7 +372,7 @@ function ChartCard({ listing }: { listing: Listing }) {
             onClick={() => setExpanded((v) => !v)}
             aria-label={expanded ? "크게 보기 닫기" : "차트 크게 보기"}
             title={expanded ? "닫기 (Esc)" : "차트 크게 보기"}
-            className="shrink-0 rounded-lg border border-foreground/10 p-2 text-muted hover:bg-foreground/[0.06] hover:text-foreground"
+            className="hit-44 shrink-0 rounded-lg border border-foreground/10 p-2 text-muted hover:bg-foreground/[0.06] hover:text-foreground"
           >
             {expanded ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}
           </button>

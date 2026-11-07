@@ -50,7 +50,7 @@ export function ThemeToggle() {
       onClick={toggle}
       title={next === "light" ? "화이트 모드로" : "다크 모드로"}
       aria-label={next === "light" ? "화이트 모드로 전환" : "다크 모드로 전환"}
-      className="flex h-8 w-8 items-center justify-center rounded-full border border-foreground/10 hover:bg-accent/10"
+      className="hit-44 flex h-8 w-8 items-center justify-center rounded-full border border-foreground/10 hover:bg-accent/10"
     >
       {/* 다른 머리글 버튼과 같은 선 아이콘 (이모지는 기기마다 모양·색이 달라 혼자 튄다) */}
       {mode === "dark" ? <Sun className="h-4 w-4" aria-hidden /> : <Moon className="h-4 w-4" aria-hidden />}

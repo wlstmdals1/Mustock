@@ -35,8 +35,8 @@ export function PosterThumb({ l, size = "md" }: { l: Listing; size?: keyof typeo
   const color = colorOf(l);
   return (
     <span
-      className={`flex shrink-0 items-center justify-center rounded-lg font-bold ${SIZE[size]}`}
-      style={{ backgroundColor: `${color}22`, color }}
+      className={`flex shrink-0 items-center justify-center rounded-lg font-bold text-foreground ${SIZE[size]}`}
+      style={{ backgroundColor: `${color}40` }}
       aria-hidden
     >
       {l.title.slice(0, 1)}

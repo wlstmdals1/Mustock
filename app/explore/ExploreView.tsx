@@ -6,6 +6,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import {
   Award,
   CalendarClock,
+  ChevronDown,
   Clapperboard,
   Columns2,
   Drama,
@@ -71,6 +72,8 @@ const SORTS: { key: SortKey; label: string }[] = [
   { key: "name", label: "이름순" },
 ];
 
+const FIRST_THEMES: ThemeKey[] = ["all", "now", "upcoming"]; // 처음 보이는 테마 (나머지는 '더보기')
+
 const PAGE = 30; // 한 번에 그리는 작품 수 (전부 그리면 작은 차트까지 170여 개라 폰에서 느리다)
 
 export function ExploreView() {
@@ -85,12 +88,15 @@ export function ExploreView() {
   const [moreFilters, setMoreFilters] = useState(false);
   const [sortChoice, setSortChoice] = useState<SortKey | null>(null);
   const [limit, setLimit] = useState(PAGE);
+  const [allThemes, setAllThemes] = useState(false);
   // 천만 관객 테마는 누적 관객순이 기본
   const sort: SortKey = sortChoice ?? (theme.key === "ten-million" ? "audience" : "volume");
 
   // 실제 목록을 받기 전에는 예시 작품을 그리지 않는다 (예시 104편이 보였다가 실제 목록으로 바뀌어 숫자를 믿기 어려웠다)
   const tradable = useMemo(() => (listingsLoaded ? listings.filter((l) => lives[l.id]) : []), [listingsLoaded, listings, lives]);
   const options = useMemo(() => filterOptions(tradable), [tradable]);
+  // '더보기'로 접어 둔 테마 수 (작품이 없는 테마·지금 고른 테마는 세지 않는다)
+  const hiddenThemes = THEMES.filter((t) => !FIRST_THEMES.includes(t.key) && t.key !== theme.key && tradable.some(t.match)).length;
 
   const rows = useMemo(() => {
     const list = tradable.filter(
@@ -185,15 +191,17 @@ export function ExploreView() {
       </div>
 
       {/* 테마: 한 줄 칩 (예전 카드 8장은 폰에서 목록보다 먼저 1.6화면을 차지했다). 넘치면 옆으로 넘기고, 오른쪽 끝을 흐려 더 있다는 걸 보여 준다 */}
+      {/* 처음엔 3개만, '더보기'를 누르면 나머지를 펼친다 (지금 고른 테마는 접혀 있어도 늘 보인다) */}
       <nav
         aria-label="테마"
-        className="-mx-4 mt-5 flex gap-2 overflow-x-auto px-4 pb-1 [mask-image:linear-gradient(to_right,#000_calc(100%-2rem),transparent)] [scrollbar-width:none] sm:-mx-8 sm:px-8 @page-3xl:[mask-image:none]"
+        className={`-mx-4 mt-5 flex gap-2 px-4 pb-1 sm:-mx-8 sm:px-8 ${allThemes ? "flex-wrap" : "overflow-x-auto [mask-image:linear-gradient(to_right,#000_calc(100%-2rem),transparent)] [scrollbar-width:none] @page-3xl:[mask-image:none]"}`}
       >
         {THEMES.map((t) => {
           const Icon = THEME_ICON[t.key];
           const n = tradable.filter(t.match).length;
           const on = t.key === theme.key;
           if (n === 0 && !on) return null; // 지금 작품이 없는 테마 (예: 마니아 연극 0편)
+          if (!allThemes && !on && !FIRST_THEMES.includes(t.key)) return null;
           return (
             <button
               key={t.key}
@@ -210,6 +218,17 @@ export function ExploreView() {
             </button>
           );
         })}
+        {hiddenThemes > 0 && (
+          <button
+            type="button"
+            onClick={() => setAllThemes((v) => !v)}
+            aria-expanded={allThemes}
+            className="flex h-9 shrink-0 items-center gap-1 whitespace-nowrap rounded-full border border-dashed border-foreground/25 px-3.5 text-sm text-muted hover:bg-foreground/[0.06] hover:text-foreground"
+          >
+            {allThemes ? "접기" : `더보기 ${hiddenThemes}`}
+            <ChevronDown className={`h-4 w-4 transition-transform ${allThemes ? "rotate-180" : ""}`} aria-hidden />
+          </button>
+        )}
       </nav>
       <p className="mt-3 text-sm text-muted">
         <span className="font-semibold text-foreground">{theme.label}</span> · {theme.desc}
@@ -387,6 +406,9 @@ export function ExploreView() {
                 </tbody>
               </table>
             </div>
+            {hasRating && (
+              <p className="mt-2 text-xs text-muted">등급은 영화 관람 등급이에요 · ALL 전체 관람가 · 12·15 그 나이 이상 · 19 청소년 관람 불가. 공연은 관람 연령이 작품 정보에 있어요.</p>
+            )}
             {rows.length > limit && (
               <button type="button" onClick={() => setLimit((n) => n + PAGE)} className="mt-3 w-full rounded-xl bg-foreground/[0.04] py-3 text-sm font-medium hover:bg-foreground/[0.07]">
                 더 보기 <span className="tabular-nums text-muted">{limit} / {rows.length}편</span>

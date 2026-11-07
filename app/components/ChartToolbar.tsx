@@ -168,7 +168,7 @@ export function ChartToolbar({
 }
 
 const tabClass = (on: boolean) =>
-  `rounded-lg px-3 py-1.5 text-sm font-semibold transition-colors ${
+  `hit-44 rounded-lg px-3 py-1.5 text-sm font-semibold transition-colors ${
     on ? "bg-foreground/[0.08] text-foreground" : "text-muted hover:text-foreground"
   }`;
 

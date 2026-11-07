@@ -58,7 +58,7 @@ export function PriceAlertButton({ id }: { id: string }) {
         aria-expanded={open}
         aria-label={waiting.length ? `가격 알림 ${waiting.length}개` : "가격 알림 걸기"}
         title={waiting.length ? `가격 알림 ${waiting.length}개` : "가격 알림 걸기"}
-        className={`flex h-9 items-center justify-center gap-1.5 rounded-xl bg-foreground/[0.06] px-3 hover:bg-foreground/[0.1] @min-[1000px]:w-9 @min-[1000px]:px-0 ${
+        className={`hit-44 flex h-9 items-center justify-center gap-1.5 rounded-xl bg-foreground/[0.06] px-3 hover:bg-foreground/[0.1] @min-[1000px]:w-9 @min-[1000px]:px-0 ${
           waiting.length ? "text-amber-500" : "text-muted hover:text-foreground"
         }`}
       >

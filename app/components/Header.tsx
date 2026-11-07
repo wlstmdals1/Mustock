@@ -101,7 +101,7 @@ export function Header() {
             onClick={() => setSearching((v) => !v)}
             aria-label={searching ? "검색 닫기" : "작품 검색"}
             aria-expanded={searching}
-            className="intro-hide flex h-8 w-8 items-center justify-center rounded-full border border-foreground/10 text-muted hover:bg-accent/10 hover:text-foreground @6xl:hidden"
+            className="intro-hide hit-44 flex h-8 w-8 items-center justify-center rounded-full border border-foreground/10 text-muted hover:bg-accent/10 hover:text-foreground @6xl:hidden"
           >
             {searching ? <X className="h-4 w-4" /> : <Search className="h-4 w-4" />}
           </button>
@@ -110,7 +110,7 @@ export function Header() {
             href="/notices"
             title={unread ? "공지사항 · 새 공지가 있어요" : "공지사항"}
             aria-label={unread ? "공지사항, 새 공지 있음" : "공지사항"}
-            className={`intro-hide relative flex h-8 w-8 items-center justify-center rounded-full border border-foreground/10 hover:bg-accent/10 hover:text-foreground @3xl:hidden ${
+            className={`intro-hide hit-44 flex h-8 w-8 items-center justify-center rounded-full border border-foreground/10 hover:bg-accent/10 hover:text-foreground @3xl:hidden ${
               pathname.startsWith("/notices") ? "bg-accent/10 text-foreground" : "text-muted"
             }`}
           >

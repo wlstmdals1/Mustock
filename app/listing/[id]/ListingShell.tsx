@@ -305,7 +305,7 @@ function ListingHeader({ listing, live, segment }: { listing: Listing; live: Liv
               onClick={addToCompare}
               aria-label="비교 차트에 담기"
               title="비교 차트에 담기"
-              className="flex h-9 items-center justify-center gap-1.5 rounded-xl bg-foreground/[0.06] px-3 text-muted hover:bg-foreground/[0.1] hover:text-foreground @min-[1000px]:w-9 @min-[1000px]:px-0"
+              className="hit-44 flex h-9 items-center justify-center gap-1.5 rounded-xl bg-foreground/[0.06] px-3 text-muted hover:bg-foreground/[0.1] hover:text-foreground @min-[1000px]:w-9 @min-[1000px]:px-0"
             >
               <Columns2 className="h-4 w-4" />
               <span className="text-xs font-medium @min-[1000px]:hidden">비교</span>
@@ -428,7 +428,7 @@ function WatchButton({ listing }: { listing: Listing }) {
       aria-pressed={on}
       aria-label={on ? "관심 작품에서 빼기" : "관심 작품에 담기"}
       title={on ? "관심 작품에서 빼기" : "관심 작품에 담기"}
-      className={`flex h-9 items-center justify-center gap-1.5 rounded-xl bg-foreground/[0.06] px-3 hover:bg-foreground/[0.1] @min-[1000px]:w-9 @min-[1000px]:px-0 ${
+      className={`hit-44 flex h-9 items-center justify-center gap-1.5 rounded-xl bg-foreground/[0.06] px-3 hover:bg-foreground/[0.1] @min-[1000px]:w-9 @min-[1000px]:px-0 ${
         on ? "text-red-500" : "text-muted hover:text-foreground"
       }`}
     >

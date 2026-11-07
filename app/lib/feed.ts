@@ -103,7 +103,7 @@ export function newsFor(l: Listing, live: Live): NewsItem[] {
     items.push({
       id: "d-open",
       kind: "공시",
-      title: `${l.category === "영화" ? "개봉" : "개막"} 예정일 안내 (D-${d})`,
+      title: `${l.category === "영화" ? "개봉" : "개막"} 예정일 안내 (D‑${d})`,
       body: "개봉·개막 전 작품은 기대감만으로 가치가 움직여요. 일정이 미뤄지면 크게 하락할 수 있어요.",
       impact: "중립",
       hoursAgo: 30,
