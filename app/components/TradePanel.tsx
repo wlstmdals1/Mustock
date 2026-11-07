@@ -11,7 +11,7 @@ import { LIMIT_BAND, priceStep, roundToStep, type OrderType, type Side } from "@
 import { TERMS } from "@/app/lib/terms";
 import { Term } from "./Term";
 import { signClass } from "./ChangeBadge";
-import { FillTicket } from "./FillTicket";
+import { FillTicket, PendingTicket } from "./FillTicket";
 import { Sheet } from "./Sheet";
 
 type Unit = "qty" | "amount";
@@ -463,16 +463,13 @@ export function TradePanel({
       {confirming && (
         <Sheet label={`${listing.title} ${qty}주 ${st.verb} 확인`} onClose={() => setConfirming(false)} center="sm">
           <div className="rounded-t-2xl border border-foreground/10 bg-background p-5 shadow-2xl sm:rounded-2xl">
-            <p className="text-sm text-muted">{listing.title}</p>
-            <h3 className="mt-0.5 text-xl font-bold">
-              {qty}주 {st.verb}할까요?
-            </h3>
+            {/* 체결 티켓과 같은 모양의 '발권 전' 표 — 투자하면 같은 모양의 체결 티켓이 뜬다 */}
+            <h3 className="text-xl font-bold">이 표로 {st.verb}할까요?</h3>
+            <div className="mt-4">
+              <PendingTicket listing={listing} buy={side === "buy"} qty={qty} unit={type === "market" ? price : limit} approx={type === "market"} />
+            </div>
             <dl className="mt-4 flex flex-col gap-2 text-sm">
               <Row label="주문 방식">{type === "market" ? "지금 가치로" : "가격 지정"}</Row>
-              <Row label="1주 가격">{type === "market" ? `약 ${won(price)}` : won(limit)}</Row>
-              <Row label={side === "buy" ? "총 투자금" : "총 회수금"}>
-                <span className="font-bold">{won(total)}</span>
-              </Row>
               {side === "sell" && holding && (
                 <Row label={TERMS.pl.label}>
                   <span className={signClass((execPrice - holding.avg) * qty)}>{signed((execPrice - holding.avg) * qty)}원</span>
