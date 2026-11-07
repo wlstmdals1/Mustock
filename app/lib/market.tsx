@@ -60,6 +60,7 @@ import {
 import { recordTrade, subscribeTrades } from "./trades";
 import { loadIpoDemand, putIpo, removeIpo } from "./ipo";
 import { DIVIDEND_DAYS, dividendOf } from "./dividends";
+import { applyGame, claimMissions as claimMissionsInLedger, seedGame, type Game, type LevelUp } from "./game";
 
 export type { Holding, Order, OrderRequest } from "./orders";
 
@@ -127,6 +128,9 @@ interface MarketState {
   predictions: Prediction[]; // 흥행 예측 (최신순)
   lastBadges: string[]; // 이번 접속에서 새로 달성한 업적 (알림용)
   lastPredictions: Prediction[]; // 이번 접속에서 채점된 흥행 예측 (알림용)
+  game: Game; // 관객 레벨 · 오늘의 미션 (game.ts)
+  lastLevelUp: LevelUp | null; // 이번 접속에서 오른 레벨 (레벨 업 창)
+  claimMissions: () => { ok: true } | { ok: false; error: string };
   checkIn: () => { ok: true; reward: number; streak: number } | { ok: false; error: string };
   predict: (p: Omit<Prediction, "at" | "result" | "answer" | "settledAt">, deadline: number) => TradeResult;
   settlePredictions: (resultOf: (qid: string) => { winner: string; answer: string } | undefined) => void;
@@ -177,7 +181,8 @@ function addToMinute(bars: MinuteBar[], at: number, price: number, turnover: num
   const open = last?.close ?? price;
   bars.push({ t, open, high: Math.max(open, price), low: Math.min(open, price), close: price, volume: turnover });
 }
-const EMPTY_LEDGER: Ledger = { cash: SEED_CASH, holdings: {}, orders: [] };
+const ZERO_GAME: Game = { xp: 0, level: 1 };
+const EMPTY_LEDGER: Ledger = { cash: SEED_CASH, holdings: {}, orders: [], game: { xp: 0, level: 1 } };
 // 이 탭(접속)을 가리키는 id: 계좌를 저장할 때 적어 두고, 다른 탭·기기가 저장한 기록과 구별한다 (보안용이 아니라 구별용)
 const SESSION = `s${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
 const EMPTY_BADGES: Record<string, number> = {};
@@ -257,6 +262,7 @@ export function MarketProvider({ children }: { children: ReactNode }) {
   const [notices, setNotices] = useState<Notice[]>([]); // 작품을 고른 최근 관리자 공시
   const [lastBadges, setLastBadges] = useState<string[]>([]); // 방금 달성한 업적
   const [lastPredictions, setLastPredictions] = useState<Prediction[]>([]); // 방금 채점된 흥행 예측
+  const [lastLevelUp, setLastLevelUp] = useState<LevelUp | null>(null); // 방금 오른 레벨
   const [granted, setGranted] = useState(0); // 관리자가 더 준 투자금 (수익률 계산 때 원금으로 본다)
   const [ready, setReady] = useState(false);
   const [live, setLive] = useState(false);
@@ -281,6 +287,16 @@ export function MarketProvider({ children }: { children: ReactNode }) {
     ledgerRef.current = next;
     setLedger(next);
   }, []);
+  // 이 화면에서 한 일(체결·출석·예측 적중·업적)로 바뀐 원장: 경험치를 붙이고 레벨이 오르면 알린다 (game.ts).
+  // 다른 기기에서 받아 온 원장은 commitLedger 로 그대로 (거기서 이미 붙였다)
+  const commitPlay = useCallback(
+    (next: Ledger) => {
+      const r = applyGame(ledgerRef.current, next);
+      commitLedger(r.ledger);
+      if (r.levelUp) setLastLevelUp(r.levelUp);
+    },
+    [commitLedger]
+  );
 
   // 공시 효과: 서버에서 받은 작품(raw)에 자동 공시·관리자 공시의 충격을 반영해 시세를 새로 만든다 (impact.ts)
   const rawListingsRef = useRef<Listing[] | null>(null); // 실데이터를 받기 전에는 null (시드 작품엔 공시가 없다)
@@ -537,6 +553,8 @@ export function MarketProvider({ children }: { children: ReactNode }) {
         if (first) {
           first = false;
           let next = data ? parseLedger(data.ledger, SEED_CASH) : EMPTY_LEDGER;
+          // 레벨이 생기기 전부터 쓰던 계좌: 남은 기록으로 경험치를 한 번 채운다 (보상·알림 없이)
+          if (!next.game) next = { ...next, game: seedGame(next) };
           if (!data) {
             // 예전 버전이 이 브라우저에 저장해 둔 포트폴리오가 있으면 처음 로그인한 계정으로 옮긴다
             const local = readLegacyLedger();
@@ -667,7 +685,7 @@ export function MarketProvider({ children }: { children: ReactNode }) {
       const { ledger: matched, fills } = matchOrders(ledgerRef.current, (id) => next[id]?.price);
       if (fills.length) {
         for (const f of fills) next = myFlow(withMyFill(next, f.listingId, f.fillPrice!, f.qty), f);
-        commitLedger(matched);
+        commitPlay(matched);
         setLastFill(fills[fills.length - 1]);
       } else if (matched !== ledgerRef.current) {
         commitLedger(matched); // 지분이 사라져 취소된 매도 주문
@@ -683,7 +701,7 @@ export function MarketProvider({ children }: { children: ReactNode }) {
       commitLives(next);
     }, POLL_MS);
     return () => clearInterval(timer);
-  }, [applyListings, commitLedger, commitLives, myFlow, simInputs]);
+  }, [applyListings, commitLedger, commitLives, commitPlay, myFlow, simInputs]);
 
   const placeOrder = useCallback(
     (req: OrderRequest): TradeResult => {
@@ -693,14 +711,14 @@ export function MarketProvider({ children }: { children: ReactNode }) {
       const price = livesRef.current[req.listingId]?.price ?? 0;
       const r = placeInLedger(ledgerRef.current, { ...req, title: l?.title, poster: l?.poster }, price);
       if (!r.ok) return { ok: false, error: r.error };
-      commitLedger(r.ledger);
+      commitPlay(r.ledger);
       if (r.order.status === "filled") {
         // 실거래 기록도 남긴다 (사고판 수량만큼 가치가 움직이고, 거래가 활발하면 상장 폐지하지 않는다)
         commitLives(myFlow(withMyFill(livesRef.current, req.listingId, r.order.fillPrice!, r.order.qty), r.order));
       }
       return { ok: true, order: r.order };
     },
-    [commitLedger, commitLives, myFlow]
+    [commitPlay, commitLives, myFlow]
   );
 
   const cancelOrder = useCallback(
@@ -812,8 +830,18 @@ export function MarketProvider({ children }: { children: ReactNode }) {
     if (!loadedUid.current) return { ok: false as const, error: "로그인하고 출석해 주세요." };
     const r = checkInLedger(ledgerRef.current);
     if (!r.ok) return r;
-    commitLedger(r.ledger);
+    commitPlay(r.ledger);
     return { ok: true as const, reward: r.reward, streak: r.streak };
+  }, [commitPlay]);
+
+  // 오늘의 미션 셋 다 → 보상 (하루 한 번)
+  const claimMissions = useCallback(() => {
+    if (!loadedUid.current) return { ok: false as const, error: "로그인하고 받아 주세요." };
+    const r = claimMissionsInLedger(ledgerRef.current);
+    if (!r.ok) return r;
+    commitLedger(r.ledger);
+    if (r.levelUp) setLastLevelUp(r.levelUp);
+    return { ok: true as const };
   }, [commitLedger]);
 
   const predict = useCallback(
@@ -832,10 +860,10 @@ export function MarketProvider({ children }: { children: ReactNode }) {
       if (!loadedUid.current) return;
       const r = settleInLedger(ledgerRef.current, resultOf);
       if (!r.settled.length) return;
-      commitLedger(r.ledger);
+      commitPlay(r.ledger);
       setLastPredictions(r.settled);
     },
-    [commitLedger]
+    [commitPlay]
   );
 
   const unlockBadges = useCallback(
@@ -844,10 +872,10 @@ export function MarketProvider({ children }: { children: ReactNode }) {
       const next = unlockInLedger(ledgerRef.current, ids);
       if (next === ledgerRef.current) return;
       const fresh = ids.filter((id) => !ledgerRef.current.badges?.[id]);
-      commitLedger(next);
+      commitPlay(next);
       setLastBadges(fresh);
     },
-    [commitLedger]
+    [commitPlay]
   );
 
   const sellable = useCallback((id: string) => sellableQty(ledger, id), [ledger]);
@@ -886,6 +914,9 @@ export function MarketProvider({ children }: { children: ReactNode }) {
         predictions: ledger.predictions ?? EMPTY_PREDICTIONS,
         lastBadges,
         lastPredictions,
+        game: ledger.game ?? ZERO_GAME,
+        lastLevelUp,
+        claimMissions,
         checkIn,
         predict,
         settlePredictions,

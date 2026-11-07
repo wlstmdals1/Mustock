@@ -20,6 +20,7 @@ import { PosterThumb } from "./PosterThumb";
 import { Sparkline } from "./Sparkline";
 import { ChangeBadge } from "./ChangeBadge";
 import { HomeStories } from "./HomeStories";
+import { MissionCard } from "./MissionCard";
 
 // 홈 순위표는 앞부분만 (전체는 작품 둘러보기에서 필터와 함께)
 const HOME_ROWS = 10;
@@ -132,6 +133,8 @@ export default function MovieDashboard() {
     // 폭은 본문 기준 (사이드 탭을 펼쳐 좁아지면 지수 카드는 2줄, 표는 가로 스크롤)
     <div className="mx-auto w-full max-w-[1600px] px-4 py-6 sm:px-8">
       <StartStrip />
+      {/* 로그인한 회원: 오늘의 미션 (로그인 전에는 위 시작 안내) */}
+      <MissionCard className="mb-6" />
       {/* 오늘 이야기: 막 오른 · 곧 막 내리는 · 개봉·개막 예정 작품 */}
       <HomeStories tradable={tradable} lives={lives} />
 

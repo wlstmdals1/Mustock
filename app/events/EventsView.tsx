@@ -12,6 +12,7 @@ import { useKstToday } from "@/app/lib/today";
 import { BADGES, badgeStats } from "@/app/lib/badges";
 import { OTHER, putPick, useCrowd, useQuestions, type Question } from "@/app/lib/predict";
 import { compactWon, KST, won } from "@/app/lib/format";
+import { MissionCard } from "@/app/components/MissionCard";
 
 // "2026-10-30" → "10월 30일 (금)"
 const dayLabel = (iso: string, offset = 0) =>
@@ -46,6 +47,7 @@ export function EventsView() {
         </div>
       </div>
 
+      <MissionCard className="mt-6" />
       <CheckinCard signedIn={ready && !!user} loginHref={loginHref} />
       {/* 회원 선택 비율에는 Google 회원만 센다 (게스트 계정은 얼마든지 만들 수 있어서, firestore.rules) */}
       <Predictions signedIn={ready && !!user} uid={user?.provider === "google" ? user.id : undefined} loginHref={loginHref} />

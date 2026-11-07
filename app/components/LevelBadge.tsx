@@ -1,0 +1,88 @@
+"use client";
+
+import Link from "next/link";
+import { useAuth } from "@/app/lib/auth-context";
+import { useMarket } from "@/app/lib/market";
+import { levelProgress, XP } from "@/app/lib/game";
+import { groupDigits } from "@/app/lib/format";
+
+// 관객 레벨 (game.ts): 머리글의 작은 표시와 내 계좌의 레벨 카드
+
+const COIN = "bg-[radial-gradient(circle_at_35%_30%,#fde68a,#f59e0b_60%,#92400e)] text-[#2a1c00]";
+
+// 머리글: 'Lv.4 단골' — 누르면 내 계좌의 레벨 카드로
+export function LevelChip() {
+  const { user, ready: authReady } = useAuth();
+  const { ready, game } = useMarket();
+  if (!authReady || !user || !ready) return null;
+  const p = levelProgress(game.xp);
+  return (
+    <Link
+      href="/portfolio#level"
+      aria-label={`관객 레벨 ${p.level} · ${p.title}`}
+      className="intro-hide hidden h-8 items-center gap-1.5 rounded-full bg-amber-500/15 py-1 pl-1 pr-2.5 text-xs font-bold text-warn hover:bg-amber-500/25 sm:flex"
+    >
+      <span className={`rounded-full px-1.5 py-px text-[11px] ${COIN}`}>Lv.{p.level}</span>
+      {p.title}
+    </Link>
+  );
+}
+
+const SOURCES = [
+  { xp: XP.trade, label: "거래", note: `하루 ${XP.tradeDailyCap}까지` },
+  { xp: XP.win, label: "예측 적중" },
+  { xp: XP.checkin, label: "출석" },
+  { xp: XP.badge, label: "업적" },
+  { xp: XP.mission, label: "오늘의 미션" },
+];
+
+// 내 계좌: 레벨 · 다음 레벨까지 · 경험치 얻는 방법
+export function LevelCard() {
+  const { game } = useMarket();
+  const p = levelProgress(game.xp);
+  return (
+    <section id="level" aria-labelledby="level-title" className="mb-6 scroll-mt-24 rounded-2xl border border-foreground/10 p-4">
+      <div className="flex items-center gap-3">
+        <span aria-hidden className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-full text-lg font-black ${COIN}`}>
+          {p.level}
+        </span>
+        <div className="min-w-0 flex-1">
+          <p className="text-xs text-muted">관객 레벨</p>
+          <h2 id="level-title" className="font-bold">
+            Lv.{p.level} {p.title}
+          </h2>
+        </div>
+        {p.next !== undefined && (
+          <p className="text-right text-xs tabular-nums text-muted">
+            다음 레벨까지
+            <br />
+            {groupDigits(p.next - p.xp)}
+          </p>
+        )}
+      </div>
+      <div
+        role="progressbar"
+        aria-label="다음 레벨까지"
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-valuenow={Math.round(p.ratio * 100)}
+        className="mt-3 h-1.5 overflow-hidden rounded-full bg-foreground/[0.12]"
+      >
+        <span className="block h-full rounded-full bg-gradient-to-r from-amber-700 to-amber-400" style={{ width: `${p.ratio * 100}%` }} />
+      </div>
+      <p className="mt-1.5 text-xs tabular-nums text-muted">
+        경험치 {groupDigits(p.xp)}
+        {p.next !== undefined && ` / ${groupDigits(p.next)}`} · 레벨이 오르면 투자금 보너스
+      </p>
+      <ul className="mt-3 grid grid-cols-3 gap-1.5 text-center text-xs text-muted sm:grid-cols-5">
+        {SOURCES.map((s) => (
+          <li key={s.label} className="rounded-xl bg-foreground/[0.04] px-1 py-2">
+            <b className="block text-sm tabular-nums text-foreground">+{s.xp}</b>
+            {s.label}
+            {s.note && <span className="block text-[11px]">{s.note}</span>}
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}

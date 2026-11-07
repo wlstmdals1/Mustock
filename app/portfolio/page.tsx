@@ -17,6 +17,7 @@ import { RangeBar } from "@/app/components/RangeBar";
 import { TERMS } from "@/app/lib/terms";
 import { SEED_CASH } from "@/app/lib/data";
 import { daySummary } from "@/app/lib/day-summary";
+import { LevelCard } from "@/app/components/LevelBadge";
 
 const TICKET_MAX = 30; // 내 티켓 줄에 그리는 최대 장수
 
@@ -143,6 +144,7 @@ function Portfolio() {
           연습 초기화
         </button>
       </div>
+      <LevelCard />
       {resetting && (
         <Sheet label="연습 초기화 확인" onClose={() => setResetting(false)} center="sm">
           <div className="rounded-t-2xl border border-foreground/10 bg-background p-5 shadow-2xl sm:rounded-2xl">
