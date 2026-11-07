@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { X } from "lucide-react";
 import { useMarket } from "@/app/lib/market";
 import { useAuth } from "@/app/lib/auth-context";
 import { daysToListing } from "@/app/lib/data";
@@ -102,7 +103,14 @@ export function OrderBar({ id }: { id: string }) {
 
       {ipoOpen && (
         <Sheet label="사전 예매" onClose={() => setIpoOpen(false)}>
-          <IpoPanel id={id} />
+          <IpoPanel
+            id={id}
+            controls={
+              <button type="button" onClick={() => setIpoOpen(false)} aria-label="사전 예매 닫기" className="hit-44 -mr-1.5 ml-auto rounded-md p-1.5 text-muted hover:text-foreground">
+                <X className="h-5 w-5" />
+              </button>
+            }
+          />
         </Sheet>
       )}
 
