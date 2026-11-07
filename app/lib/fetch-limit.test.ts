@@ -2,7 +2,7 @@
 // KOPIS 는 같은 키로 3건 이상이 동시에 오면 400 으로 거절하므로, 요청이 몰려도 동시에 2건을 넘으면 안 된다
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { isApiError, isDailyLimit, isPaused, pauseUntilMidnight, politeFetch } from "./fetch-limit.ts";
+import { isApiError, isCooling, isDailyLimit, isPaused, pauseUntilMidnight, politeFetch } from "./fetch-limit.ts";
 
 test("접속이 계속 끊긴 곳은 잠깐 다시 부르지 않는다", async () => {
   let calls = 0;
@@ -12,10 +12,35 @@ test("접속이 계속 끊긴 곳은 잠깐 다시 부르지 않는다", async (
     throw new TypeError("fetch failed");
   }) as typeof fetch;
   try {
-    assert.equal(await politeFetch("https://cooldown.test/a"), null);
-    assert.equal(calls, 3); // 세 번까지 시도
-    assert.equal(await politeFetch("https://cooldown.test/b"), null);
-    assert.equal(calls, 3); // 쉬는 동안에는 보내지 않는다
+    const got = await Promise.all(["a", "b", "c"].map((p) => politeFetch(`https://cooldown.test/${p}`)));
+    assert.deepEqual(got, [null, null, null]);
+    assert.equal(calls, 9); // 요청마다 세 번까지 시도
+    assert.equal(await politeFetch("https://cooldown.test/d"), null);
+    assert.equal(calls, 9); // 쉬는 동안에는 보내지 않는다
+  } finally {
+    globalThis.fetch = real;
+  }
+});
+
+test("거절(400)이 이어져도 쉬고, 거절된 응답은 상태와 함께 돌려준다 · 하나라도 받으면 다시 센다", async () => {
+  let calls = 0;
+  const real = globalThis.fetch;
+  globalThis.fetch = (async (u: string) => {
+    calls++;
+    return new Response("", { status: String(u).endsWith("/ok") ? 200 : 400 });
+  }) as typeof fetch;
+  const fail = (n: number) => Promise.all(Array.from({ length: n }, (_, i) => politeFetch(`https://reject.test/${i}`)));
+  try {
+    const [r] = await fail(2);
+    assert.equal(r?.status, 400); // 연결 실패가 아니라 진짜 상태
+    assert.equal((await politeFetch("https://reject.test/ok"))?.status, 200); // 받았다 → 다시 0부터
+    await fail(2);
+    assert.equal(isCooling("reject.test"), false); // 연달아 2건뿐
+    await fail(1);
+    assert.equal(isCooling("reject.test"), true);
+    const before = calls;
+    assert.equal(await politeFetch("https://reject.test/ok"), null);
+    assert.equal(calls, before); // 쉬는 동안에는 보내지 않는다
   } finally {
     globalThis.fetch = real;
   }

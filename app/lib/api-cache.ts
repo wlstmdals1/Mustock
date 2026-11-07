@@ -1,7 +1,7 @@
 // 서버 전용: 공공 API 응답 저장 (성공한 응답만). 동시 요청 한도는 fetch-limit.ts
 
 import { sharedCache } from "./shared-cache";
-import { isApiError, isDailyLimit, isPaused, pauseUntilMidnight, politeFetch } from "./fetch-limit";
+import { isApiError, isCooling, isDailyLimit, isPaused, pauseUntilMidnight, politeFetch } from "./fetch-limit";
 
 // 로그에는 주소의 경로와 키가 아닌 값만 (물음표 뒤 service·key 에 API 키가 있다).
 // 분야(catecode)·지역·날짜를 남겨야 어느 순위 요청이 실패했는지 안다 (연극만 계속 빠질 때 로그로 구분이 안 됐다)
@@ -26,9 +26,11 @@ export async function cachedText(url: string, revalidate: number): Promise<strin
         const host = new URL(u).host;
         if (isPaused(host)) throw new Error("daily limit");
         const res = await politeFetch(u, { cache: "no-store" });
+        // 계속 실패해서 쉬는 중이면 조용히 건너뛴다 (쉬기 시작할 때 fetch-limit.ts 가 한 번 알린다)
+        if (!res && isCooling(host)) throw new Error("cooling");
         const body = res?.ok ? await res.text() : null;
         if (body === null || isApiError(body)) {
-          console.warn(`[api] 받지 못함 ${where(u)} (${body === null ? `HTTP ${res?.status ?? "연결 실패"}` : body.slice(0, 120).replace(/\s+/g, " ")})`);
+          console.warn(`[api] 받지 못함 ${where(u)} (${body === null ? (res ? `HTTP ${res.status}` : "접속 끊김") : body.slice(0, 120).replace(/\s+/g, " ")})`);
           if (body !== null && isDailyLimit(body)) {
             pauseUntilMidnight(host);
             console.warn(`[api] ${host} 하루 이용량 초과 → 한국 시간 자정까지 부르지 않음`);

@@ -28,37 +28,50 @@ function release(host: string): void {
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-// 접속이 계속 끊기는 곳(host)은 잠깐 새 요청을 보내지 않는다 (서버 인스턴스마다).
-// 운영 서버에서 KOPIS 접속이 끊기기 시작하면, 받아 둔 것이 없는 연극이 1분마다 요청 수십 건을 재시도까지 해서 보내
-// 더 막히는 악순환으로 연극이 계속 0편이었다
+// 요청이 연달아 COOL_AFTER 건 끝내 실패한 곳(host)은 잠깐 새 요청을 보내지 않는다 (서버 인스턴스마다).
+// 운영 서버에서 KOPIS 가 끊기거나 400 으로 거절하기 시작하면, 받아 둔 것이 없는 연극이 1분마다 요청 수십 건을 재시도까지 해서 보내
+// 더 막히는 악순환으로 연극이 계속 0편이었다. 하나라도 받으면 다시 0부터 센다 (작품 하나의 주소만 계속 거절돼도 KOPIS 전체를 멈추지 않게)
 export const COOLDOWN_MS = 120_000;
+const COOL_AFTER = 3;
 const coolUntil = new Map<string, number>();
+const failRuns = new Map<string, number>();
 
-// 실패하면(연결 끊김·거절·서버 오류) 최대 TRIES 번까지. 끝내 못 받으면 null
+export const isCooling = (host: string, now = Date.now()) => now < (coolUntil.get(host) ?? 0);
+
+// 실패하면(연결 끊김·거절·서버 오류) 최대 TRIES 번까지. 끝내 거절되면 마지막 응답(로그에 진짜 상태가 남게),
+// 끝내 접속이 끊겼거나 쉬는 중이면 null
 export async function politeFetch(url: string, init?: RequestInit): Promise<Response | null> {
   const host = new URL(url).host;
-  if (Date.now() < (coolUntil.get(host) ?? 0)) return null;
   const max = LIMITS[host];
-  let dropped = 0; // 접속 자체가 끊긴 횟수
+  let last: Response | null = null;
   for (let attempt = 0; attempt < TRIES; attempt++) {
     if (attempt) await sleep(BACKOFF_MS * attempt);
     if (max) await acquire(host, max);
     try {
+      // 차례를 기다리는 동안 쉬기가 시작됐으면 보내지 않는다 (줄 선 요청 수십 건이 그대로 나가지 않게)
+      if (isCooling(host)) return null;
       const res = await fetch(url, init);
       // 400(동시 요청 거절)·429·5xx 는 다시, 그 밖의 실패는 다시 보내도 같다
-      if (res.ok || (res.status !== 400 && res.status !== 429 && res.status < 500)) return res;
+      if (res.ok || (res.status !== 400 && res.status !== 429 && res.status < 500)) {
+        failRuns.delete(host);
+        return res;
+      }
+      last = res;
     } catch {
       // 연결이 끊겼다 → 다시
-      dropped++;
     } finally {
       if (max) release(host);
     }
   }
-  if (dropped === TRIES) {
+  const runs = (failRuns.get(host) ?? 0) + 1;
+  failRuns.set(host, runs);
+  if (runs >= COOL_AFTER) {
+    failRuns.delete(host);
     coolUntil.set(host, Date.now() + COOLDOWN_MS);
-    console.warn(`[api] ${host} 접속이 계속 끊김 → ${COOLDOWN_MS / 60_000}분 동안 새로 받지 않음 (저장된 응답은 그대로)`);
+    const why = last ? `계속 거절됨(HTTP ${last.status})` : "접속이 계속 끊김";
+    console.warn(`[api] ${host} ${why} → ${COOLDOWN_MS / 60_000}분 동안 새로 받지 않음 (저장된 응답은 그대로)`);
   }
-  return null;
+  return last;
 }
 
 // 하루 이용량을 넘긴 곳(host)은 한국 시간 자정까지 부르지 않는다 (서버 인스턴스마다).
