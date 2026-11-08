@@ -184,7 +184,7 @@ function ListingHeader({ listing, live, segment }: { listing: Listing; live: Liv
             href="/explore"
             aria-label="작품 둘러보기"
             title="작품 둘러보기"
-            className="-mb-1.5 -ml-3 -mr-1.5 -mt-[7px] shrink-0 rounded-lg p-2 text-muted hover:bg-foreground/[0.06] hover:text-foreground"
+            className="hit-44 -mb-1.5 -ml-3 -mr-1.5 -mt-[7px] shrink-0 rounded-lg p-2 text-muted hover:bg-foreground/[0.06] hover:text-foreground"
           >
             <ChevronLeft className="h-5 w-5" />
           </Link>

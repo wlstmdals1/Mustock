@@ -169,7 +169,7 @@ export function Header() {
           {ready && !user && !onLogin && (
             <Link
               href={`/login?next=${encodeURIComponent(pathname)}`}
-              className="shrink-0 rounded-full bg-accent px-3 py-2 text-sm font-semibold text-background hover:opacity-90 @3xl:px-4"
+              className="hit-44 shrink-0 rounded-full bg-accent px-3 py-2 text-sm font-semibold text-background hover:opacity-90 @3xl:px-4"
             >
               로그인
             </Link>

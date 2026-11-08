@@ -8,6 +8,16 @@ import { Sheet } from "./Sheet";
 
 const SHOWN = 3;
 
+// 이번 카드로 세트를 완성한 작품 (A석·S석이 같이 모였을 때)
+function completedBy(cards: NewCard[], all: ReturnType<typeof useMarket>["cards"]) {
+  return setsOf(all).filter((s) => s.complete && cards.some((c) => c.listingId === s.listingId && (c.kind === "normal" || c.kind === "curtain")));
+}
+
+// 가운데 창으로 축하할 만한 카드인가: S석 이상이 있거나 세트를 완성했을 때. A석(첫 투자마다 받는 흔한 카드)만이면 작은 알림으로
+export function isBigCardNews(cards: NewCard[], all: ReturnType<typeof useMarket>["cards"]): boolean {
+  return cards.some((c) => c.kind !== "normal") || completedBy(cards, all).length > 0;
+}
+
 // 새 포스터 카드: 체결 티켓 다음에 잠깐 (직접 닫을 때까지). 여러 장이면 3장까지 보여 주고 나머지는 수만
 export function CardToast({ cards, onClose }: { cards: NewCard[]; onClose: () => void }) {
   const { listings, cards: all } = useMarket();
@@ -15,7 +25,7 @@ export function CardToast({ cards, onClose }: { cards: NewCard[]; onClose: () =>
   const one = cards.length === 1 ? cards[0] : undefined;
   const title = (c: NewCard) => byId.get(c.listingId)?.title ?? c.title ?? "작품";
   // 이번 카드로 세트를 완성한 작품
-  const completed = setsOf(all).filter((s) => s.complete && cards.some((c) => c.listingId === s.listingId && (c.kind === "normal" || c.kind === "curtain")));
+  const completed = completedBy(cards, all);
 
   return (
     <Sheet label="새 포스터 카드" onClose={onClose} center>
@@ -36,7 +46,7 @@ export function CardToast({ cards, onClose }: { cards: NewCard[]; onClose: () =>
           {completed.length > 0
             ? `세트 완성! '${byId.get(completed[0].listingId)?.title ?? completed[0].cards.normal?.title ?? "이 작품"} 마니아' 배지를 받았어요.`
             : one?.kind === "normal"
-              ? `공연 종료까지 갖고 있으면 ${CARD_NAME.curtain} 카드도 받아요.`
+              ? `${(byId.get(one.listingId)?.category ?? one.category) === "영화" ? "상영" : "공연"} 종료까지 갖고 있으면 ${CARD_NAME.curtain} 카드도 받아요.`
               : cards.length > SHOWN
                 ? `${cards.length - SHOWN}장은 앨범에서 볼 수 있어요.`
                 : "카드 앨범에 모아 뒀어요."}

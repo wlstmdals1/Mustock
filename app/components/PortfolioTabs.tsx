@@ -40,7 +40,7 @@ export function PortfolioTabs() {
           key={t.href}
           href={t.href}
           aria-current={t.on ? "page" : undefined}
-          className={`flex min-h-10 items-center justify-center gap-1.5 rounded-lg text-sm font-semibold ${
+          className={`flex min-h-10 items-center justify-center gap-1.5 rounded-lg text-sm font-semibold pointer-coarse:min-h-11 ${
             t.on ? "bg-background text-foreground shadow-[inset_0_1px_0_rgb(255_255_255/0.06)]" : "text-muted hover:text-foreground"
           }`}
         >

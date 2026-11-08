@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { useMarket } from "@/app/lib/market";
 import { daysToListing, runProgress, type Listing } from "@/app/lib/data";
-import { CARD_HOW, CARD_KINDS, CARD_NAME, collectionTitles, displayTitle, setsOf, type Card, type CardKind } from "@/app/lib/cards";
+import { CARD_HOW, CARD_KINDS, CARD_NAME, collectionTitles, displayTitle, RARITY, setsOf, type Card, type CardKind } from "@/app/lib/cards";
 import { kstDate } from "@/app/lib/orders";
 import { titleOf, XP } from "@/app/lib/game";
 import { PosterCard, Rarity } from "./PosterCard";
@@ -18,12 +18,12 @@ const md = (day: number) => {
   return `${t.getUTCMonth() + 1}/${t.getUTCDate()}`;
 };
 
-// 아직 못 받은 칸: 받는 방법
-function hint(kind: CardKind, l: Listing | undefined, held: boolean): string {
+// 아직 못 받은 칸: 받는 방법 (로그인 전 예시 앨범도 같은 규칙)
+export function hint(kind: CardKind, l: Listing | undefined, held: boolean): string {
   if (!l) return "지난 기회"; // 목록에서 빠진 작품(최종 막)은 더 받을 수 없다
   if (kind === "normal") return "투자하면";
   if (kind === "gold") return "갖고 있는 동안 실제 1위";
-  if (kind === "premiere") return daysToListing(l) !== undefined ? "사전 예매하면" : "지난 기회";
+  if (kind === "premiere") return daysToListing(l) !== undefined ? "사전 예매하면" : l.info.openDay === 0 ? "오늘 투자하면" : "지난 기회";
   const end = runProgress(l);
   const until = end ? `공연 종료 ${md(end.end)}` : l.category === "영화" ? "상영 종료" : "공연 종료";
   return held ? `${until}까지 갖고 있으면` : `다시 투자해 ${until}까지`;
@@ -106,7 +106,7 @@ export function CardAlbum() {
       </p>
       {sets.length === 0 ? (
         <p className="rounded-xl border border-dashed border-foreground/15 p-6 text-center text-sm text-muted">
-          작품에 투자하면 그 작품의 포스터 카드를 받아요. 공연 종료까지 갖고 있으면 {CARD_NAME.curtain} 카드도 받아요.
+          작품에 투자하면 그 작품의 포스터 카드를 받아요. 공연·상영 종료까지 갖고 있으면 {CARD_NAME.curtain} 카드도 받아요.
         </p>
       ) : (
         <ul className="grid gap-3 @2xl:grid-cols-2">
@@ -141,10 +141,10 @@ export function CardAlbum() {
                         key={k}
                         type="button"
                         onClick={() => setOpen({ kind: k, card, listing: l })}
-                        aria-label={`${title} ${CARD_NAME[k]} 카드 크게 보기`}
+                        aria-label={`${title} ${CARD_NAME[k]} 카드, 희귀도 ${RARITY[k]}, 크게 보기`}
                         className="block rounded-xl transition-transform hover:-translate-y-0.5 motion-reduce:transition-none"
                       >
-                        <PosterCard kind={k} card={card} listing={l} />
+                        <PosterCard kind={k} card={card} listing={l} caption={false} />
                       </button>
                     ) : (
                       <EmptySlot key={k} kind={k} text={hint(k, l, !!holdings[s.listingId])} />

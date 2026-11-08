@@ -2,15 +2,16 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { BellRing, Coins, Medal, PartyPopper, Sparkles } from "lucide-react";
+import { BellRing, Coins, Medal, PartyPopper, Sparkles, Ticket } from "lucide-react";
 import { FillTicket } from "./FillTicket";
 import { CurtainCall } from "./CurtainCall";
 import { LevelUp } from "./LevelUp";
-import { CardToast } from "./CardToast";
+import { CardToast, isBigCardNews } from "./CardToast";
 import { useMarket } from "@/app/lib/market";
 import { badgeOf } from "@/app/lib/badges";
 import { won } from "@/app/lib/format";
 import { IPO_OFFER, rateText } from "@/app/lib/orders";
+import { CARD_NAME } from "@/app/lib/cards";
 
 const SHOW_MS = 5000;
 const LATER_MS = 1500; // 레벨 업·카드 창은 체결 티켓을 먼저 보여 주고 조금 뒤에
@@ -18,7 +19,7 @@ const LATER_MS = 1500; // 레벨 업·카드 창은 체결 티켓을 먼저 보�
 // 가격 지정(지정가)·조건 주문이 시세에 닿아 자동 체결되면 어느 화면에서든 티켓으로 알려준다.
 // 상장 폐지 정산(커튼콜 창)·공모주 배정·목표가·흥행 배당·흥행 예측 결과·새 업적도 알려준다 (이 순서로 하나씩, 직접 닫을 때까지)
 export function FillToast() {
-  const { lastFill, lastSettled, lastAllotted, lastDividends, lastFired, lastBadges, lastPredictions, lastLevelUp, lastCards, listings } = useMarket();
+  const { lastFill, lastSettled, lastAllotted, lastDividends, lastFired, lastBadges, lastPredictions, lastLevelUp, lastCards, cards, listings } = useMarket();
   // 닫은 창은 모두 기억한다 (하나만 기억하면 다른 창을 닫을 때 앞에서 닫은 창이 다시 떴다 — 레벨 업 창과 카드 창이 번갈아 끝없이)
   const [gone, setGone] = useState<Set<string>>(() => new Set());
   const dismiss = (key: string) => setGone((s) => new Set(s).add(key));
@@ -28,12 +29,20 @@ export function FillToast() {
 
   const levelKey = lastLevelUp ? `lv:${lastLevelUp.to}` : "";
   const cardsKey = lastCards.map((c) => `${c.listingId}:${c.kind}`).join(",");
+  const bigCards = cardsKey !== "" && isBigCardNews(lastCards, cards);
 
   useEffect(() => {
     if (!lastFill) return;
     const t = setTimeout(() => dismiss(lastFill.id), SHOW_MS);
     return () => clearTimeout(t);
   }, [lastFill]);
+
+  // A석만 받은 작은 알림은 잠깐 보이고 저절로 닫힌다
+  useEffect(() => {
+    if (!cardsKey || bigCards) return;
+    const t = setTimeout(() => dismiss(cardsKey), LATER_MS + SHOW_MS);
+    return () => clearTimeout(t);
+  }, [cardsKey, bigCards]);
 
   useEffect(() => {
     const keys = [levelKey, cardsKey].filter(Boolean);
@@ -52,9 +61,36 @@ export function FillToast() {
     return <LevelUp up={lastLevelUp} onClose={() => dismiss(levelKey)} />;
   }
 
-  // 새 포스터 카드 (직접 닫을 때까지)
-  if (cardsKey && due.has(cardsKey) && !isGone(cardsKey)) {
-    return <CardToast cards={lastCards} onClose={() => dismiss(cardsKey)} />;
+  // 새 포스터 카드: 가격 지정 체결 티켓이 떠 있으면 다 보인 뒤에 (티켓을 덮지 않게)
+  const ticketUp = !!lastFill && !isGone(lastFill.id);
+  if (cardsKey && due.has(cardsKey) && !isGone(cardsKey) && !ticketUp) {
+    // S석 이상·세트 완성: 가운데 창 (직접 닫을 때까지)
+    if (bigCards) return <CardToast cards={lastCards} onClose={() => dismiss(cardsKey)} />;
+    // A석만: 화면을 막지 않는 작은 알림 (초점도 가져가지 않는다)
+    const byId = new Map(listings.map((l) => [l.id, l]));
+    return (
+      <div
+        role="status"
+        className="fixed left-1/2 z-50 w-[calc(100%-2rem)] max-w-sm -translate-x-1/2 rounded-2xl border border-foreground/10 bg-background p-4 shadow-2xl"
+        style={{ bottom: "calc(env(safe-area-inset-bottom, 0px) + 96px)" }}
+      >
+        <div className="flex items-start gap-3">
+          <Ticket className="mt-0.5 h-5 w-5 shrink-0 text-muted" aria-hidden />
+          <div className="min-w-0 flex-1 text-sm">
+            <p className="font-semibold">
+              {CARD_NAME.normal} 포스터 카드{lastCards.length > 1 ? ` ${lastCards.length}장` : ""}을 받았어요
+            </p>
+            <p className="mt-0.5 truncate text-muted">{lastCards.map((c) => byId.get(c.listingId)?.title ?? c.title ?? "작품").join(", ")}</p>
+            <Link href="/portfolio/collection#cards" onClick={() => dismiss(cardsKey)} className="mt-1 inline-block text-xs font-semibold text-foreground underline underline-offset-2">
+              앨범 보기
+            </Link>
+          </div>
+          <button type="button" onClick={() => dismiss(cardsKey)} className="hit-44 text-xs text-muted hover:text-foreground">
+            닫기
+          </button>
+        </div>
+      </div>
+    );
   }
 
   // 공모주 배정 결과 (직접 닫을 때까지)

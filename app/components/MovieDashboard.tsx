@@ -159,7 +159,7 @@ export default function MovieDashboard() {
             </h2>
             <Link
               href="/explore"
-              className="flex min-h-10 items-center gap-0.5 text-sm text-muted hover:text-foreground"
+              className="flex min-h-10 items-center gap-0.5 text-sm text-muted hover:text-foreground pointer-coarse:min-h-11"
             >
               <span className="hidden @3xl:inline">테마·필터로&nbsp;</span>더 찾아보기
               <ChevronRight className="h-4 w-4" />
@@ -383,7 +383,7 @@ function IndexCard({
         </div>
       </div>
       {series.length > 0 && (
-        <LineChart width={96} height={40} data={series.map((v) => ({ v }))}>
+        <LineChart width={96} height={40} data={series.map((v) => ({ v }))} accessibilityLayer={false}>
           <YAxis hide domain={["dataMin", "dataMax"]} />
           <Line
             type="monotone"

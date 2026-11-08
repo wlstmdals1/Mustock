@@ -77,7 +77,7 @@ export function BottomNav() {
                 {/* 폰에선 머리글에 레벨 표시가 없어서 여기에 (누르면 수집 탭) */}
                 <LevelChip className="flex" />
               </div>
-              <button type="button" onClick={() => setMore(false)} aria-label="더보기 닫기" className="-mr-2 rounded-lg p-2 text-muted hover:text-foreground">
+              <button type="button" onClick={() => setMore(false)} aria-label="더보기 닫기" className="hit-44 -mr-2 rounded-lg p-2 text-muted hover:text-foreground">
                 <X className="h-5 w-5" />
               </button>
             </div>

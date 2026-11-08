@@ -306,7 +306,7 @@ function QuestionCard({
                 aria-checked={picked}
                 disabled={closed || !signedIn}
                 onClick={() => choose(c.title, c.reward)}
-                className={`relative flex w-full items-center gap-2.5 overflow-hidden rounded-xl border px-2.5 py-2 text-left text-sm transition-colors disabled:cursor-default ${
+                className={`relative flex w-full items-center gap-2.5 overflow-hidden rounded-xl border px-2.5 py-2 text-left text-sm transition-colors disabled:cursor-default pointer-coarse:min-h-11 ${
                   picked ? "border-red-500/60 bg-red-500/[0.06]" : "border-foreground/10 enabled:hover:bg-foreground/[0.03]"
                 }`}
               >

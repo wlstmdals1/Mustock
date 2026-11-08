@@ -428,7 +428,7 @@ function ChartCard({ listing, tools }: { listing: Listing; tools: boolean }) {
           />
         </div>
         <details className={`group/help mt-1 text-xs text-muted ${expanded ? "" : "@page-xl:hidden"}`}>
-          <summary className="flex min-h-8 w-fit cursor-pointer list-none items-center gap-1 hover:text-foreground [&::-webkit-details-marker]:hidden">
+          <summary className="hit-44 flex min-h-8 w-fit cursor-pointer list-none items-center gap-1 hover:text-foreground [&::-webkit-details-marker]:hidden">
             <CircleHelp className="h-3.5 w-3.5" aria-hidden />
             차트 보는 법
           </summary>
