@@ -36,7 +36,7 @@ export function CardToast({ cards, onClose }: { cards: NewCard[]; onClose: () =>
           {completed.length > 0
             ? `세트 완성! '${byId.get(completed[0].listingId)?.title ?? completed[0].cards.normal?.title ?? "이 작품"} 마니아' 배지를 받았어요.`
             : one?.kind === "normal"
-              ? "공연 종료까지 갖고 있으면 커튼콜 카드도 받아요."
+              ? `공연 종료까지 갖고 있으면 ${CARD_NAME.curtain} 카드도 받아요.`
               : cards.length > SHOWN
                 ? `${cards.length - SHOWN}장은 앨범에서 볼 수 있어요.`
                 : "카드 앨범에 모아 뒀어요."}

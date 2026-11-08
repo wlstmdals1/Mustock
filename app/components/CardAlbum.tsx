@@ -29,7 +29,7 @@ function hint(kind: CardKind, l: Listing | undefined, held: boolean): string {
   return held ? `${until}까지 갖고 있으면` : `다시 투자해 ${until}까지`;
 }
 
-// 아직 못 받은 칸 (일반·커튼콜은 점선, 특별 세트용 프리미어·골드는 점점선)
+// 아직 못 받은 칸 (A석·S석은 점선, 특별 세트용 R석·VIP석은 점점선)
 export function EmptySlot({ kind, text }: { kind: CardKind; text: string }) {
   return (
     <div
@@ -94,14 +94,14 @@ export function CardAlbum() {
           세트 완성 {col.complete} · 특별 세트 {col.special}
         </span>
       </h2>
-      <p className="mb-3 text-xs text-muted">일반 + 커튼콜을 모으면 세트 완성(경험치 +{XP.set}), 프리미어·골드까지 넷 다 모으면 특별 세트예요. 투자금은 쓰지 않아요.{" "}
+      <p className="mb-3 text-xs text-muted">{CARD_NAME.normal} + {CARD_NAME.curtain}을 모으면 세트 완성(경험치 +{XP.set}), {CARD_NAME.premiere}·{CARD_NAME.gold}까지 넷 다 모으면 특별 세트예요. 별이 많을수록 받기 어려워요. 투자금은 쓰지 않아요.{" "}
         <Link href="/guide#game" className="underline underline-offset-2 hover:text-foreground">
           받는 법
         </Link>
       </p>
       {sets.length === 0 ? (
         <p className="rounded-xl border border-dashed border-foreground/15 p-6 text-center text-sm text-muted">
-          작품에 투자하면 그 작품의 포스터 카드를 받아요. 공연 종료까지 갖고 있으면 커튼콜 카드도 받아요.
+          작품에 투자하면 그 작품의 포스터 카드를 받아요. 공연 종료까지 갖고 있으면 {CARD_NAME.curtain} 카드도 받아요.
         </p>
       ) : (
         <ul className="grid gap-3 @2xl:grid-cols-2">
