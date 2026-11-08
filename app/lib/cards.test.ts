@@ -1,7 +1,7 @@
 // 포스터 카드 · 세트 · 수집 칭호 테스트 — `npm test`
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { addCards, cardKey, cardsFromFills, cardsFromStatus, collectionTitles, displayTitle, seedCards, setsOf, type Card } from "./cards.ts";
+import { addCards, cardKey, cardsFromFills, posterFor, cardsFromStatus, collectionTitles, displayTitle, seedCards, setsOf, type Card } from "./cards.ts";
 import type { Listing } from "./data.ts";
 import type { Ledger, Order } from "./orders.ts";
 
@@ -58,4 +58,15 @@ test("세트 완성(일반+커튼콜) · 특별 세트(넷 다) · 수집 칭호
   assert.equal(displayTitle("단골", "수집가", cards), "수집가");
   assert.equal(displayTitle("단골", "큐레이터", cards), "단골"); // 아직 못 받은 칭호는 레벨 칭호로
   assert.equal(displayTitle("단골", undefined, cards), "단골");
+});
+
+test("영화 카드는 등급마다 다른 포스터 (없으면 대표 포스터)", () => {
+  const movie = listing({ category: "영화", poster: "main", posters: ["p1", "p2"] });
+  assert.equal(posterFor(movie, "normal"), "main");
+  assert.equal(posterFor(movie, "premiere"), "p1");
+  assert.equal(posterFor(movie, "curtain"), "p2");
+  assert.equal(posterFor(movie, "gold"), "main"); // 셋째 포스터가 없으면 대표 포스터
+  const [c] = cardsFromFills(base(), { ...base(), orders: [order("o1", { delisted: true, side: "sell" })] }, () => movie);
+  assert.equal(c.kind, "curtain");
+  assert.equal(c.poster, "p2"); // 받을 때 그 등급 포스터를 저장
 });

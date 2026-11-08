@@ -90,6 +90,7 @@ export interface Listing {
   newsImpacts?: Disclosure[]; // 최근 실제 뉴스(네이버) 중 호재·악재 기사 — 공시처럼 가치에 반영 (impact.ts)
   bias?: number; // 방향성 (1위 0.0018 ≈ 하루 +3%, sim.ts)
   poster?: string; // 포스터 이미지 주소 (영화: TMDB, 공연: KOPIS)
+  posters?: string[]; // 영화만: TMDB 의 다른 포스터 (포스터 카드 S석·R석·VIP석 그림, cards.ts posterFor)
 }
 
 export const SIGMA: Record<Category, number> = {

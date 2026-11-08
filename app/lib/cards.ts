@@ -39,11 +39,21 @@ export interface NewCard extends Card {
   kind: CardKind;
 }
 
-const info = (l: Listing | undefined, fallback: { title?: string; poster?: string }) => ({
-  ...((l?.title ?? fallback.title) && { title: l?.title ?? fallback.title }),
-  ...((l?.poster ?? fallback.poster) && { poster: l?.poster ?? fallback.poster }),
-  ...(l && { category: l.category }),
-});
+// 등급마다 포스터: 영화는 TMDB 의 다른 포스터를 S석·R석·VIP석에 (없으면 대표 포스터). 공연은 포스터가 하나라 모두 같다
+const ALT_POSTER: Partial<Record<CardKind, number>> = { premiere: 0, curtain: 1, gold: 2 };
+export function posterFor(l: Pick<Listing, "poster" | "posters"> | undefined, kind: CardKind): string | undefined {
+  const i = ALT_POSTER[kind];
+  return (i !== undefined ? l?.posters?.[i] : undefined) ?? l?.poster;
+}
+
+const info = (l: Listing | undefined, fallback: { title?: string; poster?: string }, kind: CardKind) => {
+  const poster = posterFor(l, kind) ?? fallback.poster;
+  return {
+    ...((l?.title ?? fallback.title) && { title: l?.title ?? fallback.title }),
+    ...(poster && { poster }),
+    ...(l && { category: l.category }),
+  };
+};
 
 // 이 화면에서 새로 체결된 주문으로 받는 카드 (prev → next): 투자 → 일반(+첫날이면 프리미어), 사전 예매 배정 → 일반·프리미어,
 // 최종 막 정산(상장 폐지 회수) → 커튼콜
@@ -53,11 +63,11 @@ export function cardsFromFills(prev: Ledger, next: Ledger, listingOf: (id: strin
   for (const o of next.orders) {
     if (o.status !== "filled" || before.has(o.id)) continue;
     const l = listingOf(o.listingId);
-    const base = { at: o.filledAt ?? now, ...info(l, o) }; // 받은 시각은 체결 시각 (앨범이 최근 작품부터)
-    if (o.delisted) out.push({ ...base, listingId: o.listingId, kind: "curtain" });
+    const card = (kind: CardKind): NewCard => ({ at: o.filledAt ?? now, ...info(l, o, kind), listingId: o.listingId, kind }); // 받은 시각은 체결 시각 (앨범이 최근 작품부터)
+    if (o.delisted) out.push(card("curtain"));
     else if (o.side === "buy") {
-      out.push({ ...base, listingId: o.listingId, kind: "normal" });
-      if (o.ipo || l?.info.openDay === 0) out.push({ ...base, listingId: o.listingId, kind: "premiere" });
+      out.push(card("normal"));
+      if (o.ipo || l?.info.openDay === 0) out.push(card("premiere"));
     }
   }
   return out;
@@ -70,9 +80,9 @@ export function cardsFromStatus(l: Ledger, listings: Listing[], now = Date.now()
   for (const [id, h] of Object.entries(l.holdings)) {
     const x = byId.get(id);
     if (!x || h.qty <= 0) continue;
-    const base = { at: now, ...info(x, {}), listingId: id };
-    if (x.status === "상영 종료") out.push({ ...base, kind: "curtain" });
-    if (x.source && x.rank === 1 && x.status !== "상영 종료") out.push({ ...base, kind: "gold" });
+    const card = (kind: CardKind): NewCard => ({ at: now, ...info(x, {}, kind), listingId: id, kind });
+    if (x.status === "상영 종료") out.push(card("curtain"));
+    if (x.source && x.rank === 1 && x.status !== "상영 종료") out.push(card("gold"));
   }
   return out;
 }

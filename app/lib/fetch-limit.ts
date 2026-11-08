@@ -7,6 +7,7 @@ import { kstDayStart } from "./impact.ts";
 const LIMITS: Record<string, number> = {
   "kopis.or.kr": 2,
   "www.kobis.or.kr": 3,
+  "api.themoviedb.org": 6,
 };
 const TRIES = 3;
 const BACKOFF_MS = 500;

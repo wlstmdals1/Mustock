@@ -164,6 +164,7 @@ function toListing(e: RealEntry, seq: number): Listing {
     disclosures: e.disclosures,
     bias: preListed ? 0 : p.bias,
     poster: e.poster,
+    ...(e.posters?.length && { posters: e.posters }),
   };
 }
 

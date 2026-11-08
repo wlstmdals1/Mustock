@@ -51,6 +51,7 @@ export interface RealEntry {
   audience?: number;
   revenue?: number; // 억 원
   poster?: string;
+  posters?: string[]; // 영화: TMDB 의 다른 포스터 (포스터 카드 등급마다 그림)
   synopsis?: string; // 줄거리 (없으면 info)
   detail?: Partial<WorkInfo>; // 장르·감독·출연·등급 등 실제 작품 정보
   disclosures?: Disclosure[]; // 실데이터 공시
@@ -203,6 +204,7 @@ const tmdbScore = (avg?: number, votes?: number) =>
   (votes ?? 0) >= MIN_VOTES && avg ? Math.round(avg * 10) / 10 : undefined;
 
 interface TmdbMovie {
+  id?: number;
   poster?: string;
   overview?: string;
   score?: number;
@@ -219,12 +221,13 @@ async function tmdbMovie(key: string | undefined, title: string, openDt?: string
   const base = `${TMDB}/search/movie?api_key=${key}&language=ko-KR&region=KR&query=${encodeURIComponent(title.replace(RERELEASE, ""))}`;
   for (const url of year ? [`${base}&primary_release_year=${year}`, base] : [base]) {
     const json = (await getJson(url, DAY)) as {
-      results?: { poster_path?: string | null; overview?: string; vote_average?: number; vote_count?: number }[];
+      results?: { id?: number; poster_path?: string | null; overview?: string; vote_average?: number; vote_count?: number }[];
     } | null;
     if (!json) return {};
     const hit = json.results?.find((m) => m.poster_path);
     if (hit?.poster_path) {
       return {
+        id: hit.id,
         poster: tmdbPoster(hit.poster_path),
         overview: hit.overview?.trim() || undefined,
         score: tmdbScore(hit.vote_average, hit.vote_count),
@@ -232,6 +235,28 @@ async function tmdbMovie(key: string | undefined, title: string, openDt?: string
     }
   }
   return {};
+}
+
+// 같은 영화의 다른 포스터 (한국어 → 글자 없는 것 → 영어, 평점 순) — 포스터 카드 S석·R석·VIP석 그림. 포스터는 거의 안 바뀌어 1주 저장
+const WEEK = 7 * DAY;
+type TmdbImages = { posters?: { file_path: string; iso_639_1?: string | null; vote_average?: number }[] };
+function altPosters(images: TmdbImages | null | undefined, main?: string): string[] {
+  const seen = new Set(main ? [main] : []);
+  const out: string[] = [];
+  const lang = (l?: string | null) => (l === "ko" ? 0 : l ? 2 : 1); // 한국어 → 글자 없는 것 → 영어
+  for (const p of [...(images?.posters ?? [])].sort((a, b) => lang(a.iso_639_1) - lang(b.iso_639_1) || (b.vote_average ?? 0) - (a.vote_average ?? 0))) {
+    const url = tmdbPoster(p.file_path);
+    if (seen.has(url)) continue;
+    seen.add(url);
+    out.push(url);
+    if (out.length === 3) break;
+  }
+  return out;
+}
+async function tmdbPosters(key: string | undefined, id: number | undefined, main?: string): Promise<string[]> {
+  if (!key || !id) return [];
+  const json = (await getJson(`${TMDB}/movie/${id}/images?api_key=${key}&include_image_language=ko,null,en`, WEEK)) as TmdbImages | null;
+  return altPosters(json, main);
 }
 
 // TMDB 한국 개봉 예정작 → 인기순 상위. 상세(장르·감독·출연·등급)까지
@@ -254,7 +279,7 @@ async function upcoming(key: string | undefined): Promise<RealEntry[]> {
   return Promise.all(
     picks.map(async (m): Promise<RealEntry> => {
       const d = (await getJson(
-        `${TMDB}/movie/${m.id}?api_key=${key}&language=ko-KR&append_to_response=credits,release_dates`,
+        `${TMDB}/movie/${m.id}?api_key=${key}&language=ko-KR&append_to_response=credits,release_dates,images&include_image_language=ko,null,en`,
         DAY
       )) as {
         overview?: string;
@@ -266,6 +291,7 @@ async function upcoming(key: string | undefined): Promise<RealEntry[]> {
         production_companies?: { name: string }[];
         credits?: { cast?: { name: string }[]; crew?: { job: string; name: string }[] };
         release_dates?: { results?: { iso_3166_1: string; release_dates: { certification: string }[] }[] };
+        images?: TmdbImages;
       } | null;
       const cert = d?.release_dates?.results
         ?.find((r) => r.iso_3166_1 === "KR")
@@ -284,6 +310,7 @@ async function upcoming(key: string | undefined): Promise<RealEntry[]> {
         origin: d?.production_countries?.some((c) => c.iso_3166_1 === "KR") ? "국내" : "해외",
         openDay: m.openDay,
         poster: m.poster_path ? tmdbPoster(m.poster_path) : undefined,
+        posters: altPosters(d?.images, m.poster_path ? tmdbPoster(m.poster_path) : undefined),
         synopsis: d?.overview?.trim() || undefined,
         detail: {
           genres: d?.genres?.map((g) => g.name) ?? [],
@@ -413,6 +440,7 @@ export async function fetchMovies(
     Promise.all(films.map((f) => kobisDetail(key, f.movieCd))),
     Promise.all(films.map((f) => tmdbMovie(tmdbKey, f.title, f.openDt))),
   ]);
+  const posters = await Promise.all(tmdb.map((t) => tmdbPosters(tmdbKey, t.id, t.poster)));
 
   const kobisEntries = films.map((f, i): RealEntry => ({
     title: f.title,
@@ -429,6 +457,7 @@ export async function fetchMovies(
     audience: f.audience,
     revenue: f.revenue,
     poster: tmdb[i].poster,
+    posters: posters[i],
     synopsis: tmdb[i].overview,
     detail: { ...details[i], ...(f.origin && { origin: f.origin }), score: tmdb[i].score },
     disclosures: [
@@ -458,6 +487,7 @@ export async function manualMovie(m: ManualAdd): Promise<RealEntry | null> {
   const openDay = openDt ? daysFromToday(openDt) : undefined;
   if (!openDt || openDay === undefined) return null;
   const tmdb = await tmdbMovie(process.env.TMDB_API_KEY, m.title, openDt);
+  const posters = await tmdbPosters(process.env.TMDB_API_KEY, tmdb.id, tmdb.poster);
   const status: MovieStatus = openDay > 0 ? "개봉 예정" : openDay >= -MANUAL_RECENT_DAYS ? "상영 중" : "명작";
   const [y, mm, dd] = openDt.split("-").map(Number);
   return {
@@ -470,6 +500,7 @@ export async function manualMovie(m: ManualAdd): Promise<RealEntry | null> {
     origin: detail.origin,
     openDay,
     poster: tmdb.poster,
+    posters,
     synopsis: tmdb.overview,
     detail: { ...detail, score: tmdb.score },
     disclosures: [manualDisclosure(m.at), ...(openDay > 0 ? debutDisclosures(openDt, openDay) : [])],

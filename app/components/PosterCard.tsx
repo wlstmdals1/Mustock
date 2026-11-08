@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { CATEGORY_COLOR, type Category, type Listing } from "@/app/lib/data";
 import { Sparkle, Star } from "lucide-react";
-import { CARD_NAME, RARITY, type Card, type CardKind } from "@/app/lib/cards";
+import { CARD_NAME, posterFor, RARITY, type Card, type CardKind } from "@/app/lib/cards";
 
 // 희귀도 별 (A석 1 · S석 2 · R석 3 · VIP석 4, cards.ts RARITY). 화면 읽기 프로그램에는 '희귀도 n'
 export function Rarity({ kind, size = "h-2.5 w-2.5", className = "", color = "fill-amber-300 text-amber-300" }: { kind: CardKind; size?: string; className?: string; color?: string }) {
@@ -66,7 +66,7 @@ export function PosterCard({
   caption?: boolean; // 아래 제목 (앨범처럼 줄 제목이 따로 있으면 뺀다)
 }) {
   const title = listing?.title ?? card.title ?? "작품";
-  const poster = listing?.poster ?? card.poster;
+  const poster = posterFor(listing, kind) ?? card.poster;
   const category: Category | undefined = listing?.category ?? card.category;
   const lg = size === "lg";
   const loop = shine === "loop";
