@@ -2,10 +2,10 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { TERMS } from "@/app/lib/terms";
 import { LEVEL_REWARD, LEVELS, MAX_LEVEL, MISSION_REWARD, titleOf, XP } from "@/app/lib/game";
-import { CARD_HOW, CARD_NAME, COLLECTION_TITLES } from "@/app/lib/cards";
+import { CARD_HOW, CARD_KINDS, CARD_NAME, COLLECTION_TITLES } from "@/app/lib/cards";
 import { compactWon, groupDigits } from "@/app/lib/format";
 import { TitleChip } from "@/app/components/LevelBadge";
-import { Rarity } from "@/app/components/PosterCard";
+import { CardSwatch, Rarity } from "@/app/components/PosterCard";
 
 // 내 계좌 레벨 카드(LevelBadge.tsx SOURCES)와 같은 이름·순서
 const XP_ROWS = [
@@ -92,9 +92,10 @@ export default function GuidePage() {
         <section className="rounded-xl border border-foreground/10 px-4 py-3 sm:col-span-2">
           <h3 className="font-semibold">포스터 카드</h3>
           <dl className="mt-1.5 grid gap-x-4 gap-y-1 text-sm sm:grid-cols-[auto_1fr]">
-            {(["normal", "curtain", "premiere", "gold"] as const).map((k) => (
+            {CARD_KINDS.map((k) => (
               <div key={k} className="contents">
                 <dt className="flex items-center gap-1.5 font-semibold">
+                  <CardSwatch kind={k} />
                   {CARD_NAME[k]}
                   <Rarity kind={k} />
                 </dt>

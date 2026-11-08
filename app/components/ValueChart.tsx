@@ -4,7 +4,7 @@ import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react"
 import { Minus, Plus, RotateCcw } from "lucide-react";
 import type { Listing } from "@/app/lib/data";
 import type { Live } from "@/app/lib/market";
-import type { Range } from "@/app/lib/series";
+import { dayStart, type Range } from "@/app/lib/series";
 import {
   buildIntervalRows,
   buildRows,
@@ -437,6 +437,13 @@ export function ValueChart({
   const charW = 6.6;
   const every = Math.max(1, Math.ceil((Math.max(1, ...rows.map((r) => r.label.length)) * charW + LABEL_GAP) / band));
 
+  // 개봉·개막일이 든 봉 (일·주·월봉, 보이는 범위 안일 때만) · 최종 막까지 남은 날 (아직 오지 않은 날이라 오른쪽 끝에, 최근 봉이 보일 때만)
+  const openDay = listing.info.openDay;
+  const openT = !intraday && !compact && n > 0 && openDay !== undefined && openDay <= 0 ? dayStart(-openDay) : undefined;
+  const openIdx =
+    openT !== undefined && openT >= (rows[0].t ?? Infinity) ? rows.findIndex((r, k) => (r.t ?? 0) <= openT && (rows[k + 1]?.t ?? Infinity) > openT) : -1;
+  const delistIn = !intraday && !compact && offset === 0 && listing.delistIn !== undefined && listing.delistIn >= 0 ? listing.delistIn : undefined;
+
   function onHover(e: React.MouseEvent<SVGSVGElement>) {
     const x = e.clientX - e.currentTarget.getBoundingClientRect().left;
     const i = x > plotW || n === 0 ? null : clamp(Math.floor(x / band), 0, n - 1);
@@ -493,7 +500,7 @@ export function ValueChart({
           height={plotH}
           className="block overflow-visible"
           role="img"
-          aria-label={`${listing.title} 가치 차트`}
+          aria-label={`${listing.title} 가치 차트${delistIn !== undefined ? `, 최종 막까지 ${delistIn}일` : ""}`}
           onMouseMove={onHover}
           onMouseLeave={() => setHoverIdx(null)}
         >
@@ -535,6 +542,22 @@ export function ValueChart({
                   ) : null
                 )}
 
+              {openIdx >= 0 && (
+                <g aria-hidden>
+                  <line x1={xOf(openIdx)} x2={xOf(openIdx)} y1={top} y2={bottom} stroke="var(--foreground)" strokeOpacity={0.35} strokeDasharray="3 4" />
+                  <text x={xOf(openIdx) + 5} y={priceBottom - 6} fontSize={11} fontWeight={600} fill="var(--muted)">
+                    {listing.category === "영화" ? "개봉" : "개막"}
+                  </text>
+                </g>
+              )}
+              {delistIn !== undefined && (
+                <g aria-hidden>
+                  <line x1={plotW} x2={plotW} y1={top} y2={bottom} stroke="var(--warn)" strokeOpacity={0.7} strokeDasharray="3 4" />
+                  <text x={plotW - 5} y={priceBottom - 6} textAnchor="end" fontSize={11} fontWeight={700} fill="var(--warn)">
+                    최종 막 D-{delistIn}
+                  </text>
+                </g>
+              )}
               {(intraday || kind === "baseline") && inPlot(yOf(base)) && (
                 <line x1={0} x2={plotW} y1={yOf(base)} y2={yOf(base)} stroke="var(--muted)" strokeDasharray="4 4" strokeOpacity={0.6} />
               )}

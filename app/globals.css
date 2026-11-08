@@ -314,7 +314,7 @@ html:not([data-member]):not([data-intro-seen]) body:has(.home-intro) {
   padding-right: 0;
 }
 
-/* 포스터 카드 희귀도 반짝임 (PosterCard): S석 붉은 빛 숨쉬기 · R석 은빛 줄기 · VIP석 금박 빛 + 별 옆 반짝임.
+/* 포스터 카드 희귀도 반짝임 (PosterCard): S석 은빛 숨쉬기 · R석 빛 줄기 · VIP석 금박 빛 + 별 옆 반짝임.
    --shine-n: 계속(infinite, 새 카드 알림·크게 보기) 또는 한 번(1, 앨범). 줄기는 한 주기 앞쪽에 지나가고 나머지는 쉰다 */
 @keyframes card-glow {
   0%, 100% { opacity: 0.15; }

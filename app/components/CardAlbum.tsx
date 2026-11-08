@@ -29,7 +29,7 @@ export function hint(kind: CardKind, l: Listing | undefined, held: boolean): str
   return held ? `${until}까지 갖고 있으면` : `다시 투자해 ${until}까지`;
 }
 
-// 아직 못 받은 칸 (A석·S석은 점선, 특별 세트용 R석·VIP석은 점점선)
+// 아직 못 받은 칸 (세트 완성용 A석·R석은 점선, 특별 세트용 S석·VIP석은 점점선)
 export function EmptySlot({ kind, text }: { kind: CardKind; text: string }) {
   return (
     <div

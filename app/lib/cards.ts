@@ -1,16 +1,17 @@
 // 포스터 카드: 한 일에 따라 그 작품 카드를 받는다 (뽑기 없음 · 투자금을 쓰지 않는다). 원장(Ledger.cards)에 모은다.
 //   일반: 그 작품에 처음 투자 · 프리미어: 개봉·개막 첫날 투자하거나 사전 예매로 배정
 //   커튼콜: 공연 종료(상영 종료)·최종 막까지 갖고 있음 · 골드: 갖고 있는 동안 실제 1위
-// 세트: 일반(A석) + 커튼콜(S석) = 세트 완성(누구나 가능), 넷 다 = 특별 세트. 세트 수로 수집 칭호를 받는다
+// 세트: 일반(A석) + 커튼콜(R석) = 세트 완성(누구나 가능), 넷 다 = 특별 세트. 세트 수로 수집 칭호를 받는다
 
 import type { Category, Listing } from "./data.ts";
 import type { Ledger } from "./orders.ts";
 
 export type CardKind = "normal" | "premiere" | "curtain" | "gold";
-export const CARD_KINDS: CardKind[] = ["normal", "curtain", "premiere", "gold"];
-// 화면에 보이는 등급 이름: 공연 좌석 등급 (A석 < S석 < R석 < VIP석). 저장 값(normal 등)은 바꾸지 않는다
-export const CARD_NAME: Record<CardKind, string> = { normal: "A석", curtain: "S석", premiere: "R석", gold: "VIP석" };
-export const RARITY: Record<CardKind, number> = { normal: 1, curtain: 2, premiere: 3, gold: 4 };
+export const CARD_KINDS: CardKind[] = ["normal", "premiere", "curtain", "gold"]; // 희귀도 순 (앨범 칸 순서)
+// 화면에 보이는 등급 이름: 공연 좌석 등급 (A석 < S석 < R석 < VIP석). 저장 값(normal 등)은 바꾸지 않는다.
+// 희귀도는 받기 어려운 순: 첫날·사전 예매(운)보다 공연 종료까지 갖고 있기(노력)가 더 높다
+export const CARD_NAME: Record<CardKind, string> = { normal: "A석", premiere: "S석", curtain: "R석", gold: "VIP석" };
+export const RARITY: Record<CardKind, number> = { normal: 1, premiere: 2, curtain: 3, gold: 4 };
 export const CARD_HOW: Record<CardKind, string> = {
   normal: "그 작품에 처음 투자하면",
   premiere: "개봉·개막 첫날 투자하거나 사전 예매로 배정받으면",

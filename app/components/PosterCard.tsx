@@ -5,7 +5,7 @@ import { CATEGORY_COLOR, type Category, type Listing } from "@/app/lib/data";
 import { Sparkle, Star } from "lucide-react";
 import { CARD_NAME, RARITY, type Card, type CardKind } from "@/app/lib/cards";
 
-// 희귀도 별 (A석 1 · S석 2 · R석 3 · VIP석 4). 화면 읽기 프로그램에는 '희귀도 n'
+// 희귀도 별 (A석 1 · S석 2 · R석 3 · VIP석 4, cards.ts RARITY). 화면 읽기 프로그램에는 '희귀도 n'
 export function Rarity({ kind, size = "h-2.5 w-2.5", className = "", color = "fill-amber-300 text-amber-300" }: { kind: CardKind; size?: string; className?: string; color?: string }) {
   return (
     <span className={`inline-flex gap-px ${className}`}>
@@ -17,7 +17,7 @@ export function Rarity({ kind, size = "h-2.5 w-2.5", className = "", color = "fi
   );
 }
 
-// 포스터 카드 한 장: 종류마다 테두리 (A석 회색 · S석 붉은 막 · R석 은색 · VIP석 금색)
+// 포스터 카드 한 장: 종류마다 테두리 (A석 회색 · S석 은색 · R석 붉은 막 · VIP석 금색)
 const FRAME: Record<CardKind, string> = {
   normal: "bg-[#2a2a2e]",
   premiere: "bg-[linear-gradient(135deg,#e5e7eb,#9ca3af_40%,#f3f4f6_60%,#6b7280)]",
@@ -30,6 +30,15 @@ const TAG: Record<CardKind, string> = {
   curtain: "bg-red-900 text-red-100",
   gold: "bg-amber-400 text-[#2a1c00]",
 };
+// 등급 테두리 견본 (이용 안내): 카드 모양 작은 칸에 그 등급 테두리
+export function CardSwatch({ kind }: { kind: CardKind }) {
+  return (
+    <span aria-hidden className={`inline-block h-7 w-[18px] shrink-0 rounded-[5px] p-[3px] ${FRAME[kind]}`}>
+      <span className="block h-full rounded-[2px] bg-[#1c1c20]" />
+    </span>
+  );
+}
+
 // VIP석 반짝임 자리 (별 근처, 카드 크기에 비례)
 const SPARKS = [
   { left: "44%", top: "9%", delay: "0s" },
@@ -37,7 +46,7 @@ const SPARKS = [
   { left: "22%", top: "36%", delay: "1.1s" },
 ];
 
-// 희귀도 반짝임 (globals.css card-*): A석 없음 · S석 붉은 빛 숨쉬기 · R석 은빛 줄기 · VIP석 금박 빛 + 테두리 금빛 + 별 옆 반짝임.
+// 희귀도 반짝임 (globals.css card-*): A석 없음 · S석 은빛 숨쉬기 · R석 빛 줄기 · VIP석 금박 빛 + 테두리 금빛 + 별 옆 반짝임.
 // shine "loop": 카드 한 장이 주인공인 곳(새 카드 알림·크게 보기)에서 계속. "once": 앨범처럼 여러 장일 때 화면에 들어오면 한 번, 마우스를 올리면 다시 한 번
 export function PosterCard({
   kind,
@@ -81,19 +90,19 @@ export function PosterCard({
       className={`relative aspect-[2/3] w-full ${lg ? "rounded-2xl p-1.5" : "rounded-xl p-1"} ${FRAME[kind]}`}
       style={{ "--shine-n": loop ? "infinite" : 1 } as React.CSSProperties}
     >
-      {on && (kind === "curtain" || kind === "gold") && (
+      {on && (kind === "premiere" || kind === "gold") && (
         <span
           key={`g${run}`}
           aria-hidden
           className={`card-glow pointer-events-none absolute inset-0 rounded-[inherit] ${
-            kind === "curtain" ? "shadow-[0_0_22px_rgb(239_68_68/0.7)]" : "shadow-[0_0_28px_rgb(251_191_36/0.65)]"
+            kind === "premiere" ? "shadow-[0_0_22px_rgb(229_231_235/0.6)]" : "shadow-[0_0_28px_rgb(251_191_36/0.65)]"
           }`}
         />
       )}
-      {on && kind === "premiere" && (
-        // 은빛 줄기: 테두리 위 (안쪽 포스터가 가려서 테두리에서만 보인다)
+      {on && kind === "curtain" && (
+        // 빛 줄기: 붉은 막 테두리 위 (안쪽 포스터가 가려서 테두리에서만 보인다)
         <span key={`b${run}`} aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden rounded-[inherit]">
-          <span className="card-sweep absolute inset-y-0 -left-1/2 w-[200%] bg-[linear-gradient(115deg,transparent_42%,rgb(255_255_255/0.95)_50%,transparent_58%)]" />
+          <span className="card-sweep absolute inset-y-0 -left-1/2 w-[200%] bg-[linear-gradient(115deg,transparent_42%,rgb(255_241_242/0.95)_50%,transparent_58%)]" />
         </span>
       )}
       <div className={`relative h-full overflow-hidden ${lg ? "rounded-xl" : "rounded-lg"}`} style={{ backgroundColor: `${category ? CATEGORY_COLOR[category] : "#52525b"}55` }}>
@@ -110,8 +119,8 @@ export function PosterCard({
           </span>
         )}
         {kind === "gold" && <span aria-hidden className="absolute inset-0 bg-[linear-gradient(115deg,transparent_30%,rgb(255_255_255/0.28)_45%,transparent_60%)]" />}
-        {on && (kind === "premiere" || kind === "gold") && (
-          // 카드 면을 쓸고 가는 빛: R석은 옅은 은빛, VIP석은 금박
+        {on && (kind === "curtain" || kind === "gold") && (
+          // 카드 면을 쓸고 가는 빛: R석은 옅은 빛, VIP석은 금박
           <span
             key={`f${run}`}
             aria-hidden

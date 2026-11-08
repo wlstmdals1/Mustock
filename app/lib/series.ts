@@ -43,7 +43,7 @@ const DAY = 86400000;
 
 // 오늘 0시 기준 n일 전 (같은 날 안에서는 값이 바뀌지 않도록)
 // 한국 시간 0시 (해외에서 봐도 하루가 한국 날짜로 나뉘게)
-function dayStart(daysAgo: number): number {
+export function dayStart(daysAgo: number): number {
   return Math.floor((Date.now() + KST_MS) / DAY) * DAY - KST_MS - daysAgo * DAY;
 }
 
