@@ -1,7 +1,8 @@
 "use client";
 
+import { useEffect, useRef, useState } from "react";
 import { CATEGORY_COLOR, type Category, type Listing } from "@/app/lib/data";
-import { Star } from "lucide-react";
+import { Sparkle, Star } from "lucide-react";
 import { CARD_NAME, RARITY, type Card, type CardKind } from "@/app/lib/cards";
 
 // 희귀도 별 (A석 1 · S석 2 · R석 3 · VIP석 4). 화면 읽기 프로그램에는 '희귀도 n'
@@ -16,7 +17,7 @@ export function Rarity({ kind, size = "h-2.5 w-2.5", className = "" }: { kind: C
   );
 }
 
-// 포스터 카드 한 장: 종류마다 테두리 (일반 회색 · 프리미어 은색 · 커튼콜 붉은 막 · 골드 금색)
+// 포스터 카드 한 장: 종류마다 테두리 (A석 회색 · S석 붉은 막 · R석 은색 · VIP석 금색)
 const FRAME: Record<CardKind, string> = {
   normal: "bg-[#2a2a2e]",
   premiere: "bg-[linear-gradient(135deg,#e5e7eb,#9ca3af_40%,#f3f4f6_60%,#6b7280)]",
@@ -29,24 +30,68 @@ const TAG: Record<CardKind, string> = {
   curtain: "bg-red-900 text-red-100",
   gold: "bg-amber-400 text-[#2a1c00]",
 };
+// VIP석 반짝임 자리 (별 근처, 카드 크기에 비례)
+const SPARKS = [
+  { left: "44%", top: "9%", delay: "0s" },
+  { left: "74%", top: "22%", delay: "0.55s" },
+  { left: "22%", top: "36%", delay: "1.1s" },
+];
 
+// 희귀도 반짝임 (globals.css card-*): A석 없음 · S석 붉은 빛 숨쉬기 · R석 은빛 줄기 · VIP석 금박 빛 + 테두리 금빛 + 별 옆 반짝임.
+// shine "loop": 카드 한 장이 주인공인 곳(새 카드 알림·크게 보기)에서 계속. "once": 앨범처럼 여러 장일 때 화면에 들어오면 한 번, 마우스를 올리면 다시 한 번
 export function PosterCard({
   kind,
   card,
   listing,
   size = "sm",
+  shine = "once",
 }: {
   kind: CardKind;
   card: Card;
   listing?: Listing;
   size?: "sm" | "lg";
+  shine?: "loop" | "once";
 }) {
   const title = listing?.title ?? card.title ?? "작품";
   const poster = listing?.poster ?? card.poster;
   const category: Category | undefined = listing?.category ?? card.category;
   const lg = size === "lg";
+  const loop = shine === "loop";
+  const ref = useRef<HTMLDivElement>(null);
+  const [run, setRun] = useState(loop ? 1 : 0); // 바뀔 때마다 반짝임을 처음부터 (0: 아직 화면에 안 들어옴)
+  useEffect(() => {
+    if (loop || kind === "normal" || !ref.current) return;
+    const io = new IntersectionObserver(([e]) => {
+      if (!e.isIntersecting) return;
+      setRun((r) => r || 1);
+      io.disconnect();
+    }, { threshold: 0.6 });
+    io.observe(ref.current);
+    return () => io.disconnect();
+  }, [loop, kind]);
+  const on = run > 0 && kind !== "normal";
   return (
-    <div className={`aspect-[2/3] w-full ${lg ? "rounded-2xl p-1.5" : "rounded-xl p-1"} ${FRAME[kind]}`}>
+    <div
+      ref={ref}
+      onPointerEnter={loop || kind === "normal" ? undefined : () => setRun((r) => r + 1)}
+      className={`relative aspect-[2/3] w-full ${lg ? "rounded-2xl p-1.5" : "rounded-xl p-1"} ${FRAME[kind]}`}
+      style={{ "--shine-n": loop ? "infinite" : 1 } as React.CSSProperties}
+    >
+      {on && (kind === "curtain" || kind === "gold") && (
+        <span
+          key={`g${run}`}
+          aria-hidden
+          className={`card-glow pointer-events-none absolute inset-0 rounded-[inherit] ${
+            kind === "curtain" ? "shadow-[0_0_22px_rgb(239_68_68/0.7)]" : "shadow-[0_0_28px_rgb(251_191_36/0.65)]"
+          }`}
+        />
+      )}
+      {on && kind === "premiere" && (
+        // 은빛 줄기: 테두리 위 (안쪽 포스터가 가려서 테두리에서만 보인다)
+        <span key={`b${run}`} aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden rounded-[inherit]">
+          <span className="card-sweep absolute inset-y-0 -left-1/2 w-[200%] bg-[linear-gradient(115deg,transparent_42%,rgb(255_255_255/0.95)_50%,transparent_58%)]" />
+        </span>
+      )}
       <div className={`relative h-full overflow-hidden ${lg ? "rounded-xl" : "rounded-lg"}`} style={{ backgroundColor: `${category ? CATEGORY_COLOR[category] : "#52525b"}55` }}>
         {poster ? (
           <>
@@ -61,7 +106,30 @@ export function PosterCard({
           </span>
         )}
         {kind === "gold" && <span aria-hidden className="absolute inset-0 bg-[linear-gradient(115deg,transparent_30%,rgb(255_255_255/0.28)_45%,transparent_60%)]" />}
+        {on && (kind === "premiere" || kind === "gold") && (
+          // 카드 면을 쓸고 가는 빛: R석은 옅은 은빛, VIP석은 금박
+          <span
+            key={`f${run}`}
+            aria-hidden
+            className={`card-sweep pointer-events-none absolute inset-y-0 -left-1/2 w-[200%] ${
+              kind === "gold"
+                ? "mix-blend-screen [--shine-d:2.4s] bg-[linear-gradient(115deg,transparent_38%,rgb(255_247_209/0.7)_48%,rgb(255_255_255/0.35)_52%,transparent_62%)]"
+                : "bg-[linear-gradient(115deg,transparent_38%,rgb(241_245_249/0.4)_50%,transparent_62%)]"
+            }`}
+          />
+        )}
         <span aria-hidden className="absolute inset-0 bg-gradient-to-b from-transparent from-50% to-black/85" />
+        {on &&
+          kind === "gold" &&
+          SPARKS.map((s, i) => (
+            <Sparkle
+              key={`s${run}-${i}`}
+              aria-hidden
+              strokeWidth={0}
+              className={`card-twinkle pointer-events-none absolute fill-amber-50 drop-shadow-[0_0_3px_rgb(253_230_138)] ${lg ? "h-4 w-4" : "h-2.5 w-2.5"}`}
+              style={{ left: s.left, top: s.top, animationDelay: s.delay }}
+            />
+          ))}
         <span className={`absolute flex flex-col items-start ${lg ? "left-2.5 top-2.5 gap-1" : "left-1.5 top-1.5 gap-0.5"}`}>
           <span className={`font-extrabold tracking-wide ${lg ? "rounded-md px-1.5 py-0.5 text-[11px]" : "rounded px-1 text-[11px]"} ${TAG[kind]}`}>{CARD_NAME[kind]}</span>
           <Rarity kind={kind} size={lg ? "h-3.5 w-3.5" : "h-2.5 w-2.5"} className="drop-shadow-[0_1px_1px_rgb(0_0_0/0.9)]" />

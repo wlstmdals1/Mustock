@@ -25,7 +25,7 @@ export function CardToast({ cards, onClose }: { cards: NewCard[]; onClose: () =>
         <ul className={`relative mx-auto mt-4 flex justify-center gap-2 ${one ? "w-36" : "w-full max-w-xs"}`}>
           {cards.slice(0, SHOWN).map((c, i) => (
             <li key={`${c.listingId}:${c.kind}`} className={`flex-1 ${one ? "-rotate-3" : i % 2 ? "rotate-2" : "-rotate-2"}`}>
-              <PosterCard kind={c.kind} card={c} listing={byId.get(c.listingId)} size={one ? "lg" : "sm"} />
+              <PosterCard kind={c.kind} card={c} listing={byId.get(c.listingId)} size={one ? "lg" : "sm"} shine="loop" />
             </li>
           ))}
         </ul>

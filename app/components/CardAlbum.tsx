@@ -50,7 +50,7 @@ function CardView({ kind, card, listing, onClose }: { kind: CardKind; card: Card
     <Sheet label={`${title} ${CARD_NAME[kind]} 카드`} onClose={onClose} center>
       <div className="rounded-2xl border border-foreground/10 bg-background p-5 text-center shadow-2xl">
         <div className="mx-auto w-full max-w-64">
-          <PosterCard kind={kind} card={card} listing={listing} size="lg" />
+          <PosterCard kind={kind} card={card} listing={listing} size="lg" shine="loop" />
         </div>
         <h2 className="mt-4 text-lg font-bold">
           {title} · {CARD_NAME[kind]} 카드
