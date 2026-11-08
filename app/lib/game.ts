@@ -10,6 +10,7 @@ export interface Game {
   mission?: string; // 오늘의 미션 보상을 받은 날 ("2026-11-07")
   tradeDay?: string; // 거래 경험치를 센 날
   tradeXp?: number; // 그날 받은 거래 경험치 (하루 상한까지)
+  newsDay?: string; // 작품 소식을 읽은 날 (예측 문제가 없는 날의 미션)
   title?: string; // 랭킹에 보일 대표 칭호 (레벨 칭호 또는 받은 수집 칭호, cards.ts displayTitle)
 }
 
@@ -99,31 +100,45 @@ export function applyGame(prev: Ledger, next: Ledger, now = Date.now()): { ledge
 }
 
 // ── 오늘의 미션 (한국 날짜 기준, 자정에 새로) ──
-export type MissionKey = "checkin" | "invest" | "predict";
+// 세 번째는 흥행 예측. 예측 문제는 아침 순위가 집계된 뒤에 열려서 그 전에는 고를 문제가 없다 → 그동안은 '작품 소식 읽기'
+// (이미 예측했으면 예측으로 센다 — 문제가 열리고 닫혀도 완료가 뒤집히지 않게)
+export type MissionKey = "checkin" | "invest" | "predict" | "news";
+export const MISSION_COUNT = 3;
 
-export const MISSIONS: { key: MissionKey; label: string; href: string }[] = [
-  { key: "checkin", label: "오늘 출석하기", href: "/events" },
-  { key: "invest", label: "작품 1편에 투자하기", href: "/explore" },
-  { key: "predict", label: "내일 1위 예측하기", href: "/events" },
-];
-
-export function missionsOf(l: Ledger, now = Date.now()) {
+export function missionsOf(l: Ledger, now = Date.now(), predictOpen = true) {
   const today = kstDate(now);
-  const done: Record<MissionKey, boolean> = {
-    checkin: l.checkin?.last === today,
-    invest: l.orders.some((o) => o.side === "buy" && o.status === "filled" && !o.ipo && !o.delisted && kstDate(o.filledAt ?? o.createdAt) === today),
-    predict: (l.predictions ?? []).some((p) => kstDate(p.at) === today),
-  };
-  const count = MISSIONS.filter((m) => done[m.key]).length;
-  return { done, count, all: count === MISSIONS.length, claimed: l.game?.mission === today };
+  const predicted = (l.predictions ?? []).some((p) => kstDate(p.at) === today);
+  const swapped = !predictOpen && !predicted;
+  const items: { key: MissionKey; label: string; href: string; done: boolean }[] = [
+    { key: "checkin", label: "오늘 출석하기", href: "/events", done: l.checkin?.last === today },
+    {
+      key: "invest",
+      label: "작품 1편에 투자하기",
+      href: "/explore",
+      done: l.orders.some((o) => o.side === "buy" && o.status === "filled" && !o.ipo && !o.delisted && kstDate(o.filledAt ?? o.createdAt) === today),
+    },
+    swapped
+      ? { key: "news", label: "작품 소식 1개 읽기", href: "/news", done: l.game?.newsDay === today }
+      : { key: "predict", label: "내일 1위 예측하기", href: "/events", done: predicted },
+  ];
+  const count = items.filter((m) => m.done).length;
+  return { items, count, all: count === items.length, claimed: l.game?.mission === today, swapped };
+}
+
+// 작품 소식 기사를 열면 그날 읽은 것으로 (하루 한 번만 원장이 바뀐다)
+export function markNews(l: Ledger, now = Date.now()): Ledger {
+  const today = kstDate(now);
+  const g = l.game ?? seedGame(l);
+  return g.newsDay === today ? l : { ...l, game: { ...g, newsDay: today } };
 }
 
 // 셋 다 하면 하루 한 번 보상 (투자금 + 경험치)
 export function claimMissions(
   l: Ledger,
-  now = Date.now()
+  now = Date.now(),
+  predictOpen = true
 ): { ok: true; ledger: Ledger; levelUp?: LevelUp } | { ok: false; error: string } {
-  const m = missionsOf(l, now);
+  const m = missionsOf(l, now, predictOpen);
   if (m.claimed) return { ok: false, error: "오늘 보상은 이미 받았어요." };
   if (!m.all) return { ok: false, error: "미션을 모두 마치면 받을 수 있어요." };
   const paid = { ...l, cash: l.cash + MISSION_REWARD, bonus: (l.bonus ?? 0) + MISSION_REWARD };

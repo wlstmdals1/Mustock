@@ -53,6 +53,7 @@ function toFeedPost(d: QueryDocumentSnapshot<DocumentData>): FeedPost {
     image: v.image ?? undefined,
     tags: Array.isArray(v.tags) ? v.tags : [],
     card: v.card ?? undefined,
+    title: titleOf(v.title),
     likes: typeof v.likeCount === "number" ? Math.max(0, v.likeCount) : 0,
     replyCount: typeof v.replyCount === "number" ? Math.max(0, v.replyCount) : 0,
     at: atOf(d),
@@ -69,9 +70,23 @@ function toTalk(d: QueryDocumentSnapshot<DocumentData>): Post & { listingId: str
     holding: typeof v.holding === "number" ? v.holding : 0,
     stance: v.stance === "up" || v.stance === "down" ? v.stance : null,
     text: v.text ?? "",
+    title: titleOf(v.title),
     likes: typeof v.likeCount === "number" ? Math.max(0, v.likeCount) : 0,
     at: atOf(d),
   };
+}
+
+const titleOf = (v: unknown) => (typeof v === "string" && v.length <= 10 ? v : undefined);
+
+// 대표 칭호를 붙여 쓰고, 칭호를 받아 주는 보안 규칙(firestore.rules)이 아직 게시되지 않았으면 칭호 없이 다시 (글쓰기가 막히지 않게)
+async function writeWithTitle(write: (extra: { title?: string }) => Promise<void>, title?: string): Promise<void> {
+  if (!title) return write({});
+  try {
+    await write({ title });
+  } catch (e) {
+    if ((e as { code?: string }).code !== "permission-denied") throw e;
+    await write({});
+  }
 }
 
 // Firestore 는 undefined 필드를 받지 않으므로 값이 있는 것만
@@ -88,21 +103,24 @@ export function subscribeFeed(onData: (posts: FeedPost[]) => void, onError: (e: 
 
 export async function createFeedPost(
   user: SessionUser,
-  p: { text: string; image?: string; tags: string[]; card?: HoldingCard }
+  p: { text: string; image?: string; tags: string[]; card?: HoldingCard },
+  title?: string
 ): Promise<void> {
-  const ref = doc(collection(firestore(), POSTS));
-  const batch = writeBatch(firestore());
-  batch.set(ref, {
-    ...defined({ avatar: user.avatar, image: p.image, card: p.card }),
-    uid: user.id,
-    author: user.name,
-    text: p.text,
-    tags: p.tags,
-    likeCount: 0,
-    replyCount: 0,
-    createdAt: serverTimestamp(),
-  });
-  await batch.commit();
+  await writeWithTitle(async (extra) => {
+    const ref = doc(collection(firestore(), POSTS));
+    const batch = writeBatch(firestore());
+    batch.set(ref, {
+      ...defined({ avatar: user.avatar, image: p.image, card: p.card, ...extra }),
+      uid: user.id,
+      author: user.name,
+      text: p.text,
+      tags: p.tags,
+      likeCount: 0,
+      replyCount: 0,
+      createdAt: serverTimestamp(),
+    });
+    await batch.commit();
+  }, title);
 }
 
 // 글을 지우면 달린 댓글도 함께 (Firestore 는 하위 문서를 저절로 지우지 않는다).
@@ -173,20 +191,24 @@ export function subscribeTalks(
 
 export async function createTalk(
   user: SessionUser,
-  p: { listingId: string; holding: number; stance: Stance; text: string }
+  p: { listingId: string; holding: number; stance: Stance; text: string },
+  title?: string
 ): Promise<void> {
-  const batch = writeBatch(firestore());
-  batch.set(doc(collection(firestore(), TALKS)), {
-    uid: user.id,
-    listingId: p.listingId,
-    author: user.name,
-    holding: p.holding,
-    stance: p.stance,
-    text: p.text,
-    likeCount: 0,
-    createdAt: serverTimestamp(),
-  });
-  await batch.commit();
+  await writeWithTitle(async (extra) => {
+    const batch = writeBatch(firestore());
+    batch.set(doc(collection(firestore(), TALKS)), {
+      ...extra,
+      uid: user.id,
+      listingId: p.listingId,
+      author: user.name,
+      holding: p.holding,
+      stance: p.stance,
+      text: p.text,
+      likeCount: 0,
+      createdAt: serverTimestamp(),
+    });
+    await batch.commit();
+  }, title);
 }
 
 export async function deleteTalk(id: string): Promise<void> {

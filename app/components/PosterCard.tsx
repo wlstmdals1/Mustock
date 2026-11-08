@@ -45,7 +45,7 @@ export function PosterCard({
         )}
         {kind === "gold" && <span aria-hidden className="absolute inset-0 bg-[linear-gradient(115deg,transparent_30%,rgb(255_255_255/0.28)_45%,transparent_60%)]" />}
         <span aria-hidden className="absolute inset-0 bg-gradient-to-b from-transparent from-50% to-black/85" />
-        <span className={`absolute font-extrabold tracking-wide ${lg ? "left-2.5 top-2.5 rounded-md px-1.5 py-0.5 text-[10px]" : "left-1.5 top-1.5 rounded px-1 text-[9px]"} ${TAG[kind]}`}>
+        <span className={`absolute font-extrabold tracking-wide ${lg ? "left-2.5 top-2.5 rounded-md px-1.5 py-0.5 text-[10px]" : "left-1.5 top-1.5 rounded px-1 text-[10px]"} ${TAG[kind]}`}>
           {CARD_NAME[kind]}
         </span>
         <span className={`absolute inset-x-0 bottom-0 ${lg ? "p-2.5" : "p-1.5"}`}>

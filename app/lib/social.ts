@@ -32,6 +32,7 @@ export interface FeedPost {
   image?: string; // 줄여 저장한 사진 (data URL)
   tags: string[]; // 작품 id
   card?: HoldingCard;
+  title?: string; // 글쓴이 대표 칭호 (글을 쓸 때 기준)
   likes: number; // 회원 글: 전체 좋아요 수 / 모의 글: 다른 사람 좋아요 수 (내 좋아요는 따로 기억)
   replyCount: number; // 회원 글: 전체 댓글 수 / 모의 글: 모의 댓글 수
   at: number;

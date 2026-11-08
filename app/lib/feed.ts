@@ -174,6 +174,7 @@ export interface Post {
   holding: number; // 글쓴이 보유 수량 (0 = 미보유)
   stance: Stance;
   text: string;
+  title?: string; // 글쓴이 대표 칭호 (글을 쓸 때 기준)
   likes: number;
   at: number; // 작성 시각(ms)
 }

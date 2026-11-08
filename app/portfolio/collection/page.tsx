@@ -7,7 +7,8 @@ import { AuthGate } from "@/app/components/AuthGate";
 import { FillTicket } from "@/app/components/FillTicket";
 import { Rail } from "@/app/components/HomeStories";
 import { LevelCard } from "@/app/components/LevelBadge";
-import { CardAlbum } from "@/app/components/CardAlbum";
+import { CardAlbum, EmptySlot } from "@/app/components/CardAlbum";
+import { PosterCard } from "@/app/components/PosterCard";
 import { PortfolioTabs } from "@/app/components/PortfolioTabs";
 import { TERMS } from "@/app/lib/terms";
 
@@ -24,14 +25,48 @@ export default function CollectionPage() {
   );
 }
 
+// 로그인 전: 이렇게 모은다는 예시 앨범 (자산 탭의 예시 계좌처럼). 지금 거래가 많은 작품 두 편으로 — 하나는 세트 완성, 하나는 모으는 중
 function CollectionPreview() {
+  const { listings, lives } = useMarket();
+  const [done, going] = listings
+    .filter((l) => lives[l.id] && l.poster)
+    .sort((a, b) => lives[b.id].volume - lives[a.id].volume);
+  const card = { at: 0 };
   return (
     <>
       <h1 className="mb-4 text-2xl font-bold tracking-tight">{TERMS.portfolio.label}</h1>
       <PortfolioTabs />
-      <p className="max-w-xl text-sm leading-relaxed text-muted">
-        투자하면 체결 티켓과 그 작품의 포스터 카드를 모을 수 있어요. 공연 종료까지 갖고 있으면 커튼콜 카드, 세트를 완성하면 마니아 배지와 칭호도 받아요.
+      <p className="-mt-2 max-w-xl text-sm leading-relaxed text-muted">
+        투자하면 체결 티켓과 그 작품의 포스터 카드를 모을 수 있어요. 공연 종료까지 갖고 있으면 커튼콜 카드, 세트를 완성하면 마니아 배지와 칭호도 받아요. 아래는 예시예요.
       </p>
+      {done && going && (
+        <div className="mt-5 max-w-xl rounded-2xl border border-dashed border-foreground/20 p-4">
+          <span className="rounded bg-foreground/[0.08] px-1.5 py-0.5 text-xs font-semibold text-muted">예시 앨범</span>
+          <ul className="mt-3 flex flex-col gap-3">
+            <li>
+              <div className="flex items-center gap-2 text-sm">
+                <span className="truncate font-semibold">{done.title}</span>
+                <span className="shrink-0 rounded-full bg-green-600/15 px-2 py-0.5 text-xs font-bold text-good">세트 완성</span>
+              </div>
+              <div className="mt-2 grid grid-cols-4 gap-1.5">
+                <PosterCard kind="normal" card={card} listing={done} />
+                <PosterCard kind="curtain" card={card} listing={done} />
+                <EmptySlot kind="premiere" text="지난 기회" />
+                <EmptySlot kind="gold" text="갖고 있는 동안 실제 1위" />
+              </div>
+            </li>
+            <li>
+              <span className="truncate text-sm font-semibold">{going.title}</span>
+              <div className="mt-2 grid grid-cols-4 gap-1.5">
+                <PosterCard kind="normal" card={card} listing={going} />
+                <EmptySlot kind="curtain" text={`${going.category === "영화" ? "상영" : "공연"} 종료까지 갖고 있으면`} />
+                <EmptySlot kind="premiere" text="지난 기회" />
+                <EmptySlot kind="gold" text="갖고 있는 동안 실제 1위" />
+              </div>
+            </li>
+          </ul>
+        </div>
+      )}
       <Link href="/login?next=/portfolio/collection" className="mt-5 inline-block rounded-full bg-accent px-6 py-3 font-semibold text-background hover:opacity-90">
         1,000만 원으로 시작하기
       </Link>

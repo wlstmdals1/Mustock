@@ -4,14 +4,22 @@ import Link from "next/link";
 import { useAuth } from "@/app/lib/auth-context";
 import { useMarket } from "@/app/lib/market";
 import { levelProgress, titleOf, XP } from "@/app/lib/game";
+import { displayTitle } from "@/app/lib/cards";
 import { groupDigits } from "@/app/lib/format";
 
 // 관객 레벨 (game.ts): 머리글의 작은 표시와 내 계좌의 레벨 카드
 
 const COIN = "bg-[radial-gradient(circle_at_35%_30%,#fde68a,#f59e0b_60%,#92400e)] text-[#2a1c00]";
 
-// 머리글: 'Lv.4 단골' — 누르면 내 계좌의 레벨 카드로
-export function LevelChip() {
+// 지금 대표 칭호 (글에 붙인다). '관객'은 누구나라서 붙이지 않는다
+export function useDisplayTitle(): string | undefined {
+  const { game, cards } = useMarket();
+  const t = displayTitle(titleOf(game.level), game.title, cards);
+  return t === "관객" ? undefined : t;
+}
+
+// 'Lv.4 단골' — 누르면 내 계좌의 수집 탭으로 (className: 머리글은 폰에서 숨기고, 폰 더보기 메뉴에서는 보인다)
+export function LevelChip({ className = "hidden sm:flex" }: { className?: string }) {
   const { user, ready: authReady } = useAuth();
   const { ready, game } = useMarket();
   if (!authReady || !user || !ready) return null;
@@ -20,7 +28,7 @@ export function LevelChip() {
     <Link
       href="/portfolio/collection"
       aria-label={`관객 레벨 ${p.level} · ${p.title}`}
-      className="intro-hide hidden h-8 items-center gap-1.5 rounded-full bg-amber-500/15 py-1 pl-1 pr-2.5 text-xs font-bold text-warn hover:bg-amber-500/25 sm:flex"
+      className={`intro-hide h-8 items-center gap-1.5 rounded-full bg-amber-500/15 py-1 pl-1 pr-2.5 text-xs font-bold text-warn hover:bg-amber-500/25 ${className}`}
     >
       <span className={`rounded-full px-1.5 py-px text-[11px] ${COIN}`}>Lv.{p.level}</span>
       {p.title}

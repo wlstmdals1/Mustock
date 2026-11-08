@@ -7,7 +7,7 @@ import { Medal, RefreshCw, Trophy } from "lucide-react";
 import { useAuth } from "@/app/lib/auth-context";
 import { useMarket, usePortfolioTotals } from "@/app/lib/market";
 import { badgeOf, earnedIds } from "@/app/lib/badges";
-import { isRankingBanned, leaveRanking, NAME_MAX, periodReturn, saveRanking, useMyRanking, useRankings, type Period } from "@/app/lib/ranking";
+import { isRankingBanned, leaveRanking, NAME_MAX, periodReturn, saveRanking, useMyRanking, useRankings, type Period, type RankEntry } from "@/app/lib/ranking";
 import { compactWon, pct } from "@/app/lib/format";
 import { signClass } from "@/app/components/ChangeBadge";
 import { TitleChip } from "@/app/components/LevelBadge";
@@ -22,6 +22,12 @@ const PERIODS: { key: Period; label: string; desc: string }[] = [
 const SHOWN = 50;
 const FEW = 5; // 이보다 적으면 순위표 대신 '모이면 열려요' 안내
 const MEDAL = ["text-amber-400", "text-slate-400", "text-amber-700"];
+
+// 랭킹 이름 옆에 보일 칭호: 대표 칭호(없으면 레벨 칭호)가 '관객'보다 높을 때만
+const showTitle = (e: RankEntry) => {
+  const t = e.title ?? (e.level ? titleOf(e.level) : undefined);
+  return !!t && t !== "관객";
+};
 
 // 수익률 랭킹: 참여한 회원만, 기간별로. 내 순위는 위에 따로
 export function RankingView() {
@@ -130,9 +136,10 @@ export function RankingView() {
                 </span>
                 <span className="min-w-0 flex-1 truncate font-medium">
                   {e.name}
-                  {(e.title || e.level) && <TitleChip level={e.level} title={e.title} />}
+                  {/* 이름 옆 장식은 하나만: 칭호가 있으면 칭호, 없으면 업적 배지 (다 같은 '관객' 칩은 보이지 않는다) */}
+                  {showTitle(e) && <TitleChip level={e.level} title={e.title} />}
                   {me && <span className="ml-1.5 rounded bg-amber-500/15 px-1.5 py-0.5 text-xs font-semibold text-warn">나</span>}
-                  {e.badges.length > 0 && (
+                  {!showTitle(e) && e.badges.length > 0 && (
                     <span
                       className="ml-1.5 text-sm"
                       title={e.badges.map((b) => badgeOf(b)?.name).filter(Boolean).join(", ")}

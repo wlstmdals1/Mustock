@@ -3,7 +3,7 @@ import { EventsView } from "./EventsView";
 
 export const metadata: Metadata = {
   title: "이벤트 · 뮤즈증권",
-  description: "출석 체크 · 내일 박스오피스 1위 맞히기 · 업적 뱃지",
+  description: "출석 체크 · 내일 박스오피스 1위 맞히기 · 업적 배지",
   alternates: { canonical: "/events" },
 };
 

@@ -1,5 +1,5 @@
-// 업적 뱃지: 내 원장에서 바로 셀 수 있는 것들. 한 번 달성하면 원장(badges)에 시각을 남겨 계속 갖고 있다
-// (연속 출석처럼 나중에 줄어드는 값도 달성한 뱃지는 그대로). 달성 확인은 RewardsSync 가 한다
+// 업적 배지: 내 원장에서 바로 셀 수 있는 것들. 한 번 달성하면 원장(badges)에 시각을 남겨 계속 갖고 있다
+// (연속 출석처럼 나중에 줄어드는 값도 달성한 배지는 그대로). 달성 확인은 RewardsSync 가 한다
 
 import { CalendarCheck, Coins, Crosshair, Drama, Landmark, Medal, Rocket, Sparkles, Sprout, Ticket, TrendingUp, WandSparkles, Zap, type LucideIcon } from "lucide-react";
 import type { Category } from "./data";
@@ -45,7 +45,7 @@ export const BADGES: Badge[] = [
 
 export const badgeOf = (id: string) => BADGES.find((b) => b.id === id);
 
-// 달성한 뱃지 id (목록 순서대로) — 랭킹 공개 요약에 싣는다
+// 달성한 배지 id (목록 순서대로) — 랭킹 공개 요약에 싣는다
 export const earnedIds = (badges: Record<string, number>) => BADGES.filter((b) => badges[b.id]).map((b) => b.id);
 
 export function badgeStats(l: Ledger, categoryOf: (listingId: string) => Category | undefined, totalReturn: number): BadgeStats {
@@ -70,7 +70,7 @@ export function badgeStats(l: Ledger, categoryOf: (listingId: string) => Categor
   };
 }
 
-// 이번에 새로 달성한 뱃지
+// 이번에 새로 달성한 배지
 export function newlyEarned(l: Ledger, s: BadgeStats): string[] {
   return BADGES.filter((b) => !l.badges?.[b.id] && b.value(s) >= b.goal).map((b) => b.id);
 }

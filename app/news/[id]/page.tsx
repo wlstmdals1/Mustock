@@ -6,6 +6,7 @@ import { articleDate, getArticle, IMPACT_CLASS } from "@/app/lib/news";
 import { IMPACT_LABEL } from "@/app/lib/feed";
 import { CATEGORY_COLOR } from "@/app/lib/data";
 import { openLabel, RATING_LABEL } from "@/app/lib/explore";
+import { NewsReadMark } from "./NewsReadMark";
 
 // 요청마다 그린다 (RSS·사이트맵과 같은 작품 목록으로).
 // 처음 열릴 때 그려 저장하던(ISR) 때는 그 순간 작품 목록을 일부만 받으면 RSS·사이트맵에 있는 기사가 404 로 저장돼,
@@ -47,6 +48,7 @@ export default async function NewsArticlePage({ params }: PageProps<"/news/[id]"
 
   return (
     <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-8">
+      <NewsReadMark />
       {/* 관리자 공지는 공지사항에서 들어오므로 그쪽으로 돌아간다 */}
       <Link
         href={a.id.startsWith("notice-") ? "/notices" : "/news"}

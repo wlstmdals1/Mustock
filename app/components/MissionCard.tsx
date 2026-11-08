@@ -5,7 +5,8 @@ import Link from "next/link";
 import { Check, ChevronDown, ChevronRight } from "lucide-react";
 import { useAuth } from "@/app/lib/auth-context";
 import { useMarket } from "@/app/lib/market";
-import { MISSION_REWARD, MISSIONS, missionsOf, XP } from "@/app/lib/game";
+import { MISSION_COUNT, MISSION_REWARD, missionsOf, XP } from "@/app/lib/game";
+import { useQuestions } from "@/app/lib/predict";
 import { compactWon } from "@/app/lib/format";
 import type { Ledger } from "@/app/lib/orders";
 
@@ -16,6 +17,7 @@ const FOLD_KEY = "mustock.mission.folded"; // 접어 둔 채로 기억 (이 브�
 export function MissionCard({ className = "" }: { className?: string }) {
   const { user } = useAuth();
   const { ready, orders, checkin, predictions, game, claimMissions } = useMarket();
+  const questions = useQuestions();
   const [now, setNow] = useState(() => Date.now());
   const [error, setError] = useState<string | null>(null);
   // 로그인을 확인한 뒤 브라우저에서만 그려지는 카드라 저장된 값을 바로 읽는다
@@ -43,7 +45,9 @@ export function MissionCard({ className = "" }: { className?: string }) {
   }, []);
 
   if (!user || !ready) return null;
-  const m = missionsOf({ orders, checkin, predictions, game } as Ledger, now);
+  // 열린 예측 문제가 없으면(아침 순위 집계 전) 세 번째 미션이 '작품 소식 읽기'로 바뀐다. 불러오는 중엔 예측 그대로 (깜빡이지 않게)
+  const predictOpen = questions === null || questions.some((q) => q.deadline > now);
+  const m = missionsOf({ orders, checkin, predictions, game } as Ledger, now, predictOpen);
   const reward = `+${compactWon(MISSION_REWARD)} 원 · 경험치 +${XP.mission}`;
 
   return (
@@ -71,31 +75,31 @@ export function MissionCard({ className = "" }: { className?: string }) {
             role="progressbar"
             aria-label="오늘의 미션"
             aria-valuemin={0}
-            aria-valuemax={MISSIONS.length}
+            aria-valuemax={MISSION_COUNT}
             aria-valuenow={m.count}
             className="h-1.5 flex-1 overflow-hidden rounded-full bg-foreground/[0.12]"
           >
-            <span className="block h-full rounded-full bg-gradient-to-r from-red-900 to-red-500" style={{ width: `${(m.count / MISSIONS.length) * 100}%` }} />
+            <span className="block h-full rounded-full bg-gradient-to-r from-red-900 to-red-500" style={{ width: `${(m.count / MISSION_COUNT) * 100}%` }} />
           </div>
           <b className="text-sm tabular-nums">
-            {m.count} / {MISSIONS.length}
+            {m.count} / {MISSION_COUNT}
           </b>
         </div>
         <ul id="mission-list" hidden={folded} className="mt-1">
-          {MISSIONS.map((x) => (
+          {m.items.map((x) => (
             <li key={x.key} className="flex min-h-12 items-center gap-3 border-t border-foreground/10 py-2 text-sm first:border-0">
-              {m.done[x.key] ? (
+              {x.done ? (
                 <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-good text-background">
                   <Check className="h-3.5 w-3.5" strokeWidth={3} aria-hidden />
                 </span>
               ) : (
                 <span aria-hidden className="h-5 w-5 shrink-0 rounded-full border-2 border-foreground/25" />
               )}
-              <span className={m.done[x.key] ? "text-muted" : ""}>
+              <span className={x.done ? "text-muted" : ""}>
                 {x.label}
-                <span className="sr-only">{m.done[x.key] ? " · 완료" : " · 아직"}</span>
+                <span className="sr-only">{x.done ? " · 완료" : " · 아직"}</span>
               </span>
-              {m.done[x.key] ? (
+              {x.done ? (
                 <span className="ml-auto text-xs text-muted">완료</span>
               ) : (
                 <Link
@@ -109,13 +113,14 @@ export function MissionCard({ className = "" }: { className?: string }) {
             </li>
           ))}
         </ul>
+        {m.swapped && !folded && <p className="mt-1 text-xs text-muted">오늘의 예측 문제가 아직 열리지 않아 세 번째 미션을 바꿨어요.</p>}
         {folded && !(m.all && !m.claimed) ? null : m.claimed ? (
           <p className="mt-2 rounded-xl bg-foreground/[0.04] px-3 py-2.5 text-sm text-muted">오늘 보상을 받았어요. 내일 새 미션이 열려요.</p>
         ) : m.all ? (
           <button
             type="button"
             onClick={() => {
-              const r = claimMissions();
+              const r = claimMissions(predictOpen);
               setError(r.ok ? null : r.error);
             }}
             className="mt-2 flex w-full items-center justify-between rounded-xl bg-warn px-3 py-3 text-sm font-bold text-background hover:opacity-90"

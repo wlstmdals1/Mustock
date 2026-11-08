@@ -148,7 +148,7 @@ export default function MovieDashboard() {
           ))}
       </section>
 
-      <div className="mx-auto mt-6 max-w-6xl">
+      <div className="mt-6 max-w-6xl">
         {/* 작품 리스트 — 넓은 화면에서도 6xl 까지만 (더 넓으면 작품명과 숫자 사이가 600px 가까이 비었다) */}
         {/* 폰(본문 768px 미만): 작품명 옆에 현재가·등락률만 (토스처럼 등락률은 현재가 아래), 나머지 열은 숨긴다 */}
         <section className="rounded-2xl border border-foreground/10 p-4 @3xl:p-6">

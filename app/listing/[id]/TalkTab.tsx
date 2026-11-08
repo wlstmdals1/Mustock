@@ -10,6 +10,7 @@ import { useAuth } from "@/app/lib/auth-context";
 import { bumpLike, createTalk, deleteTalk, subscribeTalks } from "@/app/lib/community";
 import { timeAgo, type Post, type Stance } from "@/app/lib/feed";
 import { loadLikes, setLike } from "@/app/lib/social";
+import { TitleChip, useDisplayTitle } from "@/app/components/LevelBadge";
 
 const MAX_LEN = 300;
 
@@ -20,6 +21,7 @@ export function TalkTab({ listing }: { listing: Listing }) {
   const pathname = usePathname();
   const router = useRouter();
   const { holdings } = useMarket();
+  const title = useDisplayTitle();
   const { user } = useAuth();
   const [now, setNow] = useState(() => Date.now());
   const [shared, setShared] = useState<Post[]>([]); // 회원 글
@@ -65,7 +67,7 @@ export function TalkTab({ listing }: { listing: Listing }) {
     setBusy(true);
     setError(null);
     try {
-      await createTalk(user, { listingId: listing.id, holding: myQty, stance, text: body.slice(0, MAX_LEN) });
+      await createTalk(user, { listingId: listing.id, holding: myQty, stance, text: body.slice(0, MAX_LEN) }, title);
       setText("");
       setStance(null);
       setNow(Date.now());
@@ -149,7 +151,7 @@ export function TalkTab({ listing }: { listing: Listing }) {
             </button>
           </div>
           <p className="mt-1.5 text-xs text-muted">
-            {myQty > 0 ? `내 글에 ‘보유 ${myQty}주’ 뱃지가 붙어요.` : "보유하지 않은 작품이라 ‘미보유’로 표시돼요."}{" "}
+            {myQty > 0 ? `내 글에 ‘보유 ${myQty}주’ 배지가 붙어요.` : "보유하지 않은 작품이라 ‘미보유’로 표시돼요."}{" "}
             투자 권유·비방 글은 삼가 주세요.
           </p>
         </div>
@@ -213,6 +215,7 @@ export function TalkTab({ listing }: { listing: Listing }) {
                   {p.author.slice(0, 1)}
                 </span>
                 <span className="font-semibold">{p.author}</span>
+                {p.title && p.title !== "관객" && <TitleChip title={p.title} className="" />}
                 {p.uid && p.uid === user?.id && <span className="rounded bg-foreground/10 px-1 text-xs font-semibold">나</span>}
                 <span
                   className={`rounded px-1.5 py-0.5 ${

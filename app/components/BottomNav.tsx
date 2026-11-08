@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import { BookOpen, Compass, Gift, Headset, Home, Megaphone, MessageCircle, MoreHorizontal, Newspaper, Trophy, Wallet, X } from "lucide-react";
 import { Sheet } from "./Sheet";
 import { useCheckinDue } from "./Header";
+import { LevelChip } from "./LevelBadge";
 
 const TABS = [
   { href: "/", label: "홈", Icon: Home },
@@ -71,7 +72,11 @@ export function BottomNav() {
         <Sheet label="더보기 메뉴" onClose={() => setMore(false)}>
           <div className="rounded-t-2xl bg-background px-4 pb-4 pt-3">
             <div className="flex items-center justify-between">
-              <h2 className="font-bold">더보기</h2>
+              <div className="flex items-center gap-2">
+                <h2 className="font-bold">더보기</h2>
+                {/* 폰에선 머리글에 레벨 표시가 없어서 여기에 (누르면 수집 탭) */}
+                <LevelChip className="flex" />
+              </div>
               <button type="button" onClick={() => setMore(false)} aria-label="더보기 닫기" className="-mr-2 rounded-lg p-2 text-muted hover:text-foreground">
                 <X className="h-5 w-5" />
               </button>

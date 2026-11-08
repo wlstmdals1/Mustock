@@ -26,6 +26,20 @@ function hint(kind: CardKind, l: Listing | undefined, held: boolean): string {
   return held ? `${until}까지 갖고 있으면` : `다시 투자해 ${until}까지`;
 }
 
+// 아직 못 받은 칸 (일반·커튼콜은 점선, 특별 세트용 프리미어·골드는 점점선)
+export function EmptySlot({ kind, text }: { kind: CardKind; text: string }) {
+  return (
+    <div
+      className={`flex aspect-[2/3] flex-col items-center justify-center rounded-xl border-[1.5px] p-1 text-center text-[11px] leading-snug text-muted ${
+        kind === "premiere" || kind === "gold" ? "border-dotted border-foreground/15" : "border-dashed border-foreground/25"
+      }`}
+    >
+      <b className="font-semibold text-foreground/80">{CARD_NAME[kind]}</b>
+      {text}
+    </div>
+  );
+}
+
 // 내 계좌: 포스터 카드 앨범 (작품별 세트) · 내 수집 (마니아 배지 · 수집 칭호 · 대표 칭호)
 export function CardAlbum() {
   const { cards, listings, holdings, game, chooseTitle } = useMarket();
@@ -81,15 +95,7 @@ export function CardAlbum() {
                     return card ? (
                       <PosterCard key={k} kind={k} card={card} listing={l} />
                     ) : (
-                      <div
-                        key={k}
-                        className={`flex aspect-[2/3] flex-col items-center justify-center rounded-xl border-[1.5px] p-1 text-center text-[10px] leading-snug text-muted ${
-                          k === "premiere" || k === "gold" ? "border-dotted border-foreground/15" : "border-dashed border-foreground/25"
-                        }`}
-                      >
-                        <b className="font-semibold text-foreground/80">{CARD_NAME[k]}</b>
-                        {hint(k, l, !!holdings[s.listingId])}
-                      </div>
+                      <EmptySlot key={k} kind={k} text={hint(k, l, !!holdings[s.listingId])} />
                     );
                   })}
                 </div>
@@ -148,10 +154,21 @@ export function CardAlbum() {
                     role="radio"
                     aria-checked={on}
                     disabled={!o.earned}
+                    tabIndex={on ? 0 : -1}
                     onClick={() => chooseTitle(o.title)}
+                    onKeyDown={(e) => {
+                      const step = e.key === "ArrowDown" || e.key === "ArrowRight" ? 1 : e.key === "ArrowUp" || e.key === "ArrowLeft" ? -1 : 0;
+                      if (!step) return;
+                      e.preventDefault();
+                      const earned = options.filter((x) => x.earned);
+                      const next = earned[(earned.findIndex((x) => x.title === o.title) + step + earned.length) % earned.length];
+                      chooseTitle(next.title);
+                      const group = e.currentTarget.closest('[role="radiogroup"]');
+                      requestAnimationFrame(() => group?.querySelector<HTMLElement>('[aria-checked="true"]')?.focus());
+                    }}
                     className={`flex min-h-11 w-full items-center gap-2.5 rounded-xl border px-3 py-2 text-left text-sm disabled:cursor-default ${
                       on ? "border-foreground bg-foreground/[0.05]" : "border-foreground/10 enabled:hover:bg-foreground/[0.03]"
-                    } ${o.earned ? "" : "opacity-50"}`}
+                    } ${o.earned ? "" : "opacity-70"}`}
                   >
                     <span aria-hidden className={`h-4 w-4 shrink-0 rounded-full ${on ? "border-[5px] border-foreground" : "border-2 border-foreground/30"}`} />
                     <TitleChip title={o.title} className="ml-0" />

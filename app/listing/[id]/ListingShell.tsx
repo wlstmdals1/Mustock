@@ -402,10 +402,12 @@ function RunBar({ listing }: { listing: Listing }) {
   const near = r.left <= 14; // 공연 종료가 2주 안이면 끝을 노랗게 (예전 칩과 같은 기준)
   const pct = Math.round(r.ratio * 100);
   return (
-    <div className="mt-2 w-full max-w-72 text-xs" title={`공연 기간 ${listing.info.period}`}>
+    <div className="mt-2 w-full max-w-72 text-xs" title={`공연 기간 ${listing.info.period} (개막 ${md(r.start)})`}>
       <div className="flex items-baseline justify-between gap-2">
         <span className="font-semibold tabular-nums">공연 {r.day}일째</span>
-        <span className={`tabular-nums ${near ? "font-bold text-warn" : "text-muted"}`}>{r.left <= 0 ? "오늘 마지막 공연" : `공연 종료 D-${r.left}`}</span>
+        <span className={`tabular-nums ${near ? "font-bold text-warn" : "text-muted"}`}>
+          {r.left <= 0 ? "오늘 마지막 공연" : `공연 종료 ${md(r.end)} · D-${r.left}`}
+        </span>
       </div>
       <div
         role="progressbar"
@@ -413,14 +415,11 @@ function RunBar({ listing }: { listing: Listing }) {
         aria-valuemin={0}
         aria-valuemax={100}
         aria-valuenow={pct}
+        aria-valuetext={r.left <= 0 ? `공연 ${r.day}일째, 오늘 마지막 공연` : `공연 ${r.day}일째, 공연 종료까지 ${r.left}일`}
         className="relative mt-1.5 h-1 rounded-full bg-foreground/[0.12]"
       >
         <span className={`absolute inset-y-0 left-0 rounded-full bg-gradient-to-r ${near ? "from-amber-700 to-amber-400" : "from-red-900 to-red-500"}`} style={{ width: `${pct}%` }} />
         <span aria-hidden className="absolute top-1/2 h-2.5 w-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-foreground" style={{ left: `${pct}%` }} />
-      </div>
-      <div className="mt-1 flex justify-between tabular-nums text-muted">
-        <span>개막 {md(r.start)}</span>
-        <span>공연 종료 {md(r.end)}</span>
       </div>
     </div>
   );

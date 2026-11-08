@@ -11,6 +11,7 @@ import { CATEGORY_COLOR, type Listing } from "@/app/lib/data";
 import { groupDigits, pct, won } from "@/app/lib/format";
 import { timeAgo } from "@/app/lib/feed";
 import { hasBannedWord } from "@/app/lib/feed-filter";
+import { TitleChip, useDisplayTitle } from "@/app/components/LevelBadge";
 import {
   compressImage,
   FEED_MAX,
@@ -248,6 +249,7 @@ function Composer({ onPosted }: { onPosted: () => void }) {
   const pathname = usePathname();
   const { user } = useAuth();
   const { listings, holdings } = useMarket();
+  const title = useDisplayTitle();
   const [text, setText] = useState("");
   const [image, setImage] = useState<string | null>(null);
   const [tags, setTags] = useState<string[]>([]);
@@ -301,7 +303,7 @@ function Composer({ onPosted }: { onPosted: () => void }) {
     setBusy(true);
     setError(null);
     try {
-      await createFeedPost(user, { text: text.trim(), image: image ?? undefined, tags, card: card ?? undefined });
+      await createFeedPost(user, { text: text.trim(), image: image ?? undefined, tags, card: card ?? undefined }, title);
       setText("");
       setImage(null);
       setTags([]);
@@ -629,6 +631,7 @@ function PostItem({
       <div className="min-w-0 flex-1">
         <div className="flex items-center gap-1.5 text-sm">
           <span className="truncate font-semibold">{post.author}</span>
+          {post.title && post.title !== "관객" && <TitleChip title={post.title} className="shrink-0" />}
           {shared && post.uid === user?.id && <span className="rounded bg-foreground/10 px-1 text-xs font-semibold">나</span>}
           {/* 회원 글이 아닌 분위기용 예시 글은 글마다 표시 (머리말 안내만으로는 놓친다) */}
           {!shared && <span className="shrink-0 rounded bg-foreground/[0.06] px-1 text-xs text-muted">예시 글</span>}

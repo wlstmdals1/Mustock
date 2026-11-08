@@ -60,7 +60,7 @@ import {
 import { recordTrade, subscribeTrades } from "./trades";
 import { loadIpoDemand, putIpo, removeIpo } from "./ipo";
 import { DIVIDEND_DAYS, dividendOf } from "./dividends";
-import { applyGame, claimMissions as claimMissionsInLedger, seedGame, type Game, type LevelUp } from "./game";
+import { applyGame, claimMissions as claimMissionsInLedger, markNews, seedGame, type Game, type LevelUp } from "./game";
 import { addCards, cardsFromFills, cardsFromStatus, seedCards, type Card, type NewCard } from "./cards";
 
 export type { Holding, Order, OrderRequest } from "./orders";
@@ -131,7 +131,8 @@ interface MarketState {
   lastPredictions: Prediction[]; // 이번 접속에서 채점된 흥행 예측 (알림용)
   game: Game; // 관객 레벨 · 오늘의 미션 (game.ts)
   lastLevelUp: LevelUp | null; // 이번 접속에서 오른 레벨 (레벨 업 창)
-  claimMissions: () => { ok: true } | { ok: false; error: string };
+  claimMissions: (predictOpen: boolean) => { ok: true } | { ok: false; error: string };
+  markNewsRead: () => void; // 작품 소식 기사를 열었을 때 (예측 문제가 없는 날의 미션)
   cards: Record<string, Card>; // 포스터 카드 (cards.ts)
   lastCards: NewCard[]; // 이번 접속에서 새로 받은 카드 (카드 창)
   chooseTitle: (title: string) => void; // 랭킹에 보일 대표 칭호
@@ -863,9 +864,15 @@ export function MarketProvider({ children }: { children: ReactNode }) {
   );
 
   // 오늘의 미션 셋 다 → 보상 (하루 한 번)
-  const claimMissions = useCallback(() => {
+  const markNewsRead = useCallback(() => {
+    if (!loadedUid.current) return;
+    const next = markNews(ledgerRef.current);
+    if (next !== ledgerRef.current) commitLedger(next);
+  }, [commitLedger]);
+
+  const claimMissions = useCallback((predictOpen: boolean) => {
     if (!loadedUid.current) return { ok: false as const, error: "로그인하고 받아 주세요." };
-    const r = claimMissionsInLedger(ledgerRef.current);
+    const r = claimMissionsInLedger(ledgerRef.current, Date.now(), predictOpen);
     if (!r.ok) return r;
     commitLedger(r.ledger);
     if (r.levelUp) setLastLevelUp(r.levelUp);
@@ -936,6 +943,7 @@ export function MarketProvider({ children }: { children: ReactNode }) {
         game: ledger.game ?? ZERO_GAME,
         lastLevelUp,
         claimMissions,
+        markNewsRead,
         cards: ledger.cards ?? EMPTY_CARDS,
         lastCards,
         chooseTitle,

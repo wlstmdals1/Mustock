@@ -2,7 +2,7 @@
 //   rankings/{uid}  { uid, name, ret, total, week: { key, base }, month: { key, base }, updatedAt }
 //   - ret: 전체 수익률(%) — 관리자가 더 준 투자금은 원금으로 본다
 //   - week/month: 그 주(월)에 처음 기록한 수익률 → 주간·월간 수익률 = 지금 ret - base (%p)
-//   - badges: 달성한 업적 id (이름 옆에 뱃지로)
+//   - badges: 달성한 업적 id (이름 옆에 배지로)
 //   - level: 관객 레벨 · title: 대표 칭호 (이름 옆에, game.ts · cards.ts)
 // 참여는 직접 (닉네임이 공개된다). 빠지면 문서를 지운다.
 
