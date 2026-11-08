@@ -153,7 +153,6 @@ interface MarketState {
   sellable: (id: string) => number;
   placeOrder: (req: OrderRequest) => TradeResult;
   cancelOrder: (orderId: string) => void;
-  reset: () => void;
 }
 
 const MarketContext = createContext<MarketState | null>(null);
@@ -909,15 +908,6 @@ export function MarketProvider({ children }: { children: ReactNode }) {
 
   const sellable = useCallback((id: string) => sellableQty(ledger, id), [ledger]);
 
-  // 연습 초기화: 처음 투자금으로 돌아가므로 관리자가 줬던 투자금 기록도 지운다
-  const reset = useCallback(() => {
-    commitLedger(EMPTY_LEDGER);
-    setLastFill(null);
-    setGranted(0);
-    if (uid && loadedUid.current === uid)
-      setDoc(doc(firestore(), PORTFOLIOS, uid), { granted: 0 }, { merge: true }).catch(() => {});
-  }, [commitLedger, uid]);
-
   return (
     <MarketContext.Provider
       value={{
@@ -967,7 +957,6 @@ export function MarketProvider({ children }: { children: ReactNode }) {
         sellable,
         placeOrder,
         cancelOrder,
-        reset,
       }}
     >
       {children}

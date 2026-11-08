@@ -6,7 +6,6 @@ import { TriangleAlert } from "lucide-react";
 import { useMarket, usePortfolioTotals } from "@/app/lib/market";
 import { DELIST_GRACE_MS, type Order } from "@/app/lib/orders";
 import { CurtainCall } from "@/app/components/CurtainCall";
-import { Sheet } from "@/app/components/Sheet";
 import { won, pct, signed, KST } from "@/app/lib/format";
 import { ChangeBadge, signClass } from "@/app/components/ChangeBadge";
 import { AuthGate } from "@/app/components/AuthGate";
@@ -86,7 +85,7 @@ function PortfolioPreview() {
 const SETTLED_SHOWN_DAYS = 30; // 상장 폐지 정산 내역은 최근 30일만
 
 function Portfolio() {
-  const { listings, lives, holdings, orders, subs, dividends, cancelIpo, reset } = useMarket();
+  const { listings, lives, holdings, orders, subs, dividends, cancelIpo } = useMarket();
   // 내 티켓: 체결된 투자(매수)만, 최신순 (orders 는 이미 최신순).
   // 지금 작품 목록에서 빠진 작품(최종 막으로 정산·상장 폐지)의 티켓은 보여 주지 않는다 — 주문 기록은 그대로 남는다
   const listed = new Set(listings.map((l) => l.id));
@@ -117,50 +116,14 @@ function Portfolio() {
 
   const [openedAt] = useState(() => Date.now());
   const [curtain, setCurtain] = useState<Order | null>(null);
-  const [resetting, setResetting] = useState(false);
   const recentSettled = orders.filter(
     (o) => o.delisted && o.status === "filled" && (o.filledAt ?? 0) > openedAt - SETTLED_SHOWN_DAYS * 86400000
   );
 
   return (
     <>
-      <div className="mb-6 flex items-center justify-between">
-        <h1 className="text-2xl font-bold tracking-tight">{TERMS.portfolio.label}</h1>
-        <button
-          type="button"
-          onClick={() => setResetting(true)}
-          className="rounded-lg border border-foreground/10 px-3 py-1.5 text-sm text-muted hover:text-foreground"
-        >
-          연습 초기화
-        </button>
-      </div>
+      <h1 className="mb-4 text-2xl font-bold tracking-tight">{TERMS.portfolio.label}</h1>
       <PortfolioTabs />
-      {resetting && (
-        <Sheet label="연습 초기화 확인" onClose={() => setResetting(false)} center="sm">
-          <div className="rounded-t-2xl border border-foreground/10 bg-background p-5 shadow-2xl sm:rounded-2xl">
-            <h2 className="text-xl font-bold">처음부터 다시 할까요?</h2>
-            <p className="mt-2 text-sm leading-relaxed text-muted">
-              투자 가능 금액이 {won(SEED_CASH)}으로 돌아가고, 투자한 작품·주문 내역·업적·출석 기록이 모두 지워져요. 되돌릴 수 없어요.
-            </p>
-            <div className="mt-5 grid grid-cols-2 gap-2">
-              <button type="button" onClick={() => setResetting(false)} className="rounded-xl bg-foreground/[0.06] py-3 font-semibold">
-                취소
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  reset();
-                  setResetting(false);
-                }}
-                className="rounded-xl bg-red-600 py-3 font-bold text-white"
-              >
-                처음부터 다시 하기
-              </button>
-            </div>
-          </div>
-        </Sheet>
-      )}
-
       {/* 상장 폐지 정산 알림 */}
       {recentSettled.length > 0 && (
         <div className="mb-6 rounded-xl border border-amber-500/30 bg-amber-500/[0.06] p-4">
