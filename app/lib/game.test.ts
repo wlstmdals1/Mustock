@@ -1,7 +1,7 @@
 // 오늘의 미션 · 관객 레벨 테스트 — `npm test`
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { applyGame, claimMissions, LEVEL_REWARD, levelOf, markNews, MISSION_REWARD, missionsOf, seedGame, titleOf, XP } from "./game.ts";
+import { applyGame, claimMissions, creditSets, LEVEL_REWARD, levelOf, markNews, MISSION_REWARD, missionsOf, seedGame, titleOf, XP } from "./game.ts";
 import type { Ledger, Order } from "./orders.ts";
 
 const kst = (iso: string) => Date.parse(`${iso}+09:00`);
@@ -80,8 +80,23 @@ test("예측 문제가 없는 동안은 세 번째 미션이 '작품 소식 읽�
   assert.equal(markNews(read, NOW), read); // 같은 날 다시 읽어도 그대로
   assert.ok(missionsOf(read, NOW, false).all);
   assert.ok(claimMissions(read, NOW, false).ok);
+  // 소식을 읽은 뒤 예측 문제가 열려도 그날은 소식으로 센다 (3/3 이 2/3 으로 내려가지 않게)
+  assert.equal(missionsOf(read, NOW, true).items[2].key, "news");
+  assert.ok(missionsOf(read, NOW, true).all);
+  assert.equal(missionsOf(l, NOW, true).items[2].key, "predict"); // 안 읽었으면 문제가 열리면 예측
   // 이미 예측했으면 문제가 닫혀도 예측으로 센다
   const predicted: Ledger = { ...l, predictions: [{ qid: "q", category: "영화", date: "2026-11-08", pick: "x", reward: 1, at: NOW }] };
   assert.equal(missionsOf(predicted, NOW, false).items[2].key, "predict");
   assert.ok(missionsOf(predicted, NOW, false).all);
+});
+
+test("포스터 카드 세트 완성: 새로 완성한 만큼 경험치 한 번", () => {
+  const at = { at: NOW };
+  const l: Ledger = { ...base(), cards: { "a:normal": at, "a:curtain": at, "b:normal": at } };
+  const r = creditSets(l);
+  assert.equal(r.ledger.game!.xp, XP.set);
+  assert.equal(r.ledger.game!.sets, 1);
+  assert.equal(creditSets(r.ledger).ledger, r.ledger); // 같은 세트로 두 번은 안 준다
+  const more = creditSets({ ...r.ledger, cards: { ...r.ledger.cards, "b:curtain": at } });
+  assert.equal(more.ledger.game!.xp, XP.set * 2);
 });

@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useMarket } from "@/app/lib/market";
 import { daysToListing, runProgress, type Listing } from "@/app/lib/data";
 import { CARD_KINDS, CARD_NAME, collectionTitles, displayTitle, setsOf, type CardKind } from "@/app/lib/cards";
-import { titleOf } from "@/app/lib/game";
+import { titleOf, XP } from "@/app/lib/game";
 import { PosterCard } from "./PosterCard";
 import { TitleChip } from "./LevelBadge";
 
@@ -59,7 +59,7 @@ export function CardAlbum() {
           세트 완성 {col.complete} · 특별 세트 {col.special}
         </span>
       </h2>
-      <p className="mb-3 text-xs text-muted">일반 + 커튼콜을 모으면 세트 완성, 프리미어·골드까지 넷 다 모으면 특별 세트예요. 투자금은 쓰지 않아요.{" "}
+      <p className="mb-3 text-xs text-muted">일반 + 커튼콜을 모으면 세트 완성(경험치 +{XP.set}), 프리미어·골드까지 넷 다 모으면 특별 세트예요. 투자금은 쓰지 않아요.{" "}
         <Link href="/guide#game" className="underline underline-offset-2 hover:text-foreground">
           받는 법
         </Link>
@@ -147,7 +147,7 @@ export function CardAlbum() {
 
         <section aria-label="수집 칭호와 대표 칭호" className="rounded-2xl border border-foreground/10 p-4">
           <h3 className="font-semibold">대표 칭호</h3>
-          <p className="mt-0.5 text-xs text-muted">랭킹에서 이름 옆에 하나만 보여요. 받은 칭호 중에서 골라요.</p>
+          <p className="mt-0.5 text-xs text-muted">랭킹·피드·관객 토론에서 이름 옆에 하나만 보여요. 받은 칭호 중에서 골라요.</p>
           <ul role="radiogroup" aria-label="대표 칭호" className="mt-3 flex flex-col gap-1.5">
             {options.map((o) => {
               const on = current === o.title;

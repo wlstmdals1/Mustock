@@ -60,7 +60,7 @@ import {
 import { recordTrade, subscribeTrades } from "./trades";
 import { loadIpoDemand, putIpo, removeIpo } from "./ipo";
 import { DIVIDEND_DAYS, dividendOf } from "./dividends";
-import { applyGame, claimMissions as claimMissionsInLedger, markNews, seedGame, type Game, type LevelUp } from "./game";
+import { applyGame, claimMissions as claimMissionsInLedger, creditSets, markNews, mergeLevelUp, seedGame, type Game, type LevelUp } from "./game";
 import { addCards, cardsFromFills, cardsFromStatus, seedCards, type Card, type NewCard } from "./cards";
 
 export type { Holding, Order, OrderRequest } from "./orders";
@@ -301,8 +301,10 @@ export function MarketProvider({ children }: { children: ReactNode }) {
       const prev = ledgerRef.current;
       const r = applyGame(prev, next);
       const c = addCards(r.ledger, cardsFromFills(prev, r.ledger, (id) => listingsRef.current.find((x) => x.id === id)));
-      commitLedger(c.ledger);
-      if (r.levelUp) setLastLevelUp(r.levelUp);
+      const s = creditSets(c.ledger); // 세트 완성 경험치
+      commitLedger(s.ledger);
+      const up = mergeLevelUp(r.levelUp, s.levelUp);
+      if (up) setLastLevelUp(up);
       if (c.fresh.length) setLastCards(c.fresh);
     },
     [commitLedger]
@@ -761,8 +763,10 @@ export function MarketProvider({ children }: { children: ReactNode }) {
     if (!ready || !live || !loadedUid.current || !rawListingsRef.current) return;
     const r = addCards(ledgerRef.current, cardsFromStatus(ledgerRef.current, listings));
     if (!r.fresh.length) return;
-    commitLedger(r.ledger);
+    const s = creditSets(r.ledger); // 커튼콜로 세트 완성 → 경험치
+    commitLedger(s.ledger);
     setLastCards(r.fresh);
+    if (s.levelUp) setLastLevelUp(s.levelUp);
   }, [ready, live, listings, ledger.holdings, commitLedger]);
 
   // 흥행 배당: 최근 DIVIDEND_DAYS 일 안의 흥행 공시(누적 관객 돌파·1위 등극) 중 아직 안 받은 것을 받는다 (dividends.ts)

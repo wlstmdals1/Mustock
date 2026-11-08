@@ -56,11 +56,13 @@ export function TitleChip({ level, title, className = "ml-1.5" }: { level?: numb
   );
 }
 
+// 이용 안내(/guide)와 같은 이름·순서
 const SOURCES = [
   { xp: XP.trade, label: "거래", note: `하루 ${XP.tradeDailyCap}까지` },
-  { xp: XP.win, label: "예측 적중" },
   { xp: XP.checkin, label: "출석" },
-  { xp: XP.badge, label: "업적" },
+  { xp: XP.win, label: "예측 적중" },
+  { xp: XP.badge, label: "업적 (배지)" },
+  { xp: XP.set, label: "세트 완성" },
   { xp: XP.mission, label: "오늘의 미션" },
 ];
 
@@ -102,7 +104,7 @@ export function LevelCard() {
         경험치 {groupDigits(p.xp)}
         {p.next !== undefined && ` / ${groupDigits(p.next)}`} · 레벨이 오르면 투자금 보너스
       </p>
-      <ul className="mt-3 grid grid-cols-3 gap-1.5 text-center text-xs text-muted sm:grid-cols-5">
+      <ul className="mt-3 grid grid-cols-3 gap-1.5 text-center text-xs text-muted sm:grid-cols-6">
         {SOURCES.map((s) => (
           <li key={s.label} className="rounded-xl bg-foreground/[0.04] px-1 py-2">
             <b className="block text-sm tabular-nums text-foreground">+{s.xp}</b>

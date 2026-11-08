@@ -379,7 +379,7 @@ function Badges({ signedIn, loginHref }: { signedIn: boolean; loginHref: string 
           {signedIn ? `${count} / ${BADGES.length}` : `${BADGES.length}개`}
         </span>
       </div>
-      <p className="mt-1 text-sm text-muted">달성한 업적은 수익률 랭킹에서 이름 옆에 배지로 보여요. 칭호를 받으면 칭호가 대신 보여요.</p>
+      <p className="mt-1 text-sm text-muted">업적마다 경험치 +100, 수익률 랭킹에서 이름 옆에 배지로 보여요. 대표 칭호(단골 이상이나 수집 칭호)를 두면 배지 대신 칭호가 보여요.</p>
       <ul className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3">
         {/* 로그인 전에는 견본 3개만 (0점 업적 13개가 할 수 있는 일들보다 길게 늘어섰다) */}
         {(signedIn ? BADGES : BADGES.slice(0, 3)).map((b) => {

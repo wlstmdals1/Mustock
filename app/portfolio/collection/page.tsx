@@ -37,7 +37,11 @@ function CollectionPreview() {
       <h1 className="mb-4 text-2xl font-bold tracking-tight">{TERMS.portfolio.label}</h1>
       <PortfolioTabs />
       <p className="-mt-2 max-w-xl text-sm leading-relaxed text-muted">
-        투자하면 체결 티켓과 그 작품의 포스터 카드를 모을 수 있어요. 공연 종료까지 갖고 있으면 커튼콜 카드, 세트를 완성하면 마니아 배지와 칭호도 받아요. 아래는 예시예요.
+        투자하면 체결 티켓과 그 작품의 포스터 카드를 모을 수 있어요. 공연 종료까지 갖고 있으면 커튼콜 카드, 세트를 완성하면 경험치와 마니아 배지를 받아요.
+        매일 오늘의 미션과 거래로 레벨을 올리면 칭호도 생겨요. 아래는 예시예요.{" "}
+        <Link href="/guide#game" className="underline underline-offset-2 hover:text-foreground">
+          받는 법
+        </Link>
       </p>
       {done && going && (
         <div className="mt-5 max-w-xl rounded-2xl border border-dashed border-foreground/20 p-4">
@@ -51,7 +55,7 @@ function CollectionPreview() {
               <div className="mt-2 grid grid-cols-4 gap-1.5">
                 <PosterCard kind="normal" card={card} listing={done} />
                 <PosterCard kind="curtain" card={card} listing={done} />
-                <EmptySlot kind="premiere" text="지난 기회" />
+                <EmptySlot kind="premiere" text={`${done.category === "영화" ? "개봉" : "개막"} 첫날 투자하면`} />
                 <EmptySlot kind="gold" text="갖고 있는 동안 실제 1위" />
               </div>
             </li>
@@ -60,7 +64,7 @@ function CollectionPreview() {
               <div className="mt-2 grid grid-cols-4 gap-1.5">
                 <PosterCard kind="normal" card={card} listing={going} />
                 <EmptySlot kind="curtain" text={`${going.category === "영화" ? "상영" : "공연"} 종료까지 갖고 있으면`} />
-                <EmptySlot kind="premiere" text="지난 기회" />
+                <EmptySlot kind="premiere" text="사전 예매하면" />
                 <EmptySlot kind="gold" text="갖고 있는 동안 실제 1위" />
               </div>
             </li>
