@@ -241,9 +241,9 @@ function ListingHeader({ listing, live, segment }: { listing: Listing; live: Liv
                   note={
                     <span className="text-muted">
                       {listing.category !== "영화"
-                        ? "막을 내린 공연은 최고 예매 순위에 따라 1~3위 12주, 4~10위 8주, 그 아래 4주 동안 거래된 뒤 최종 막이 내려요. 실거래가 활발하면 상장이 유지돼요."
+                        ? "막을 내린 공연은 최고 예매 순위에 따라 1~3위 12주, 4~10위 8주, 그 아래 4주 동안 거래된 뒤 최종 막이 내려요. 실거래가 활발하면 최종 막 없이 계속 거래돼요."
                         : listing.status === "상영 종료"
-                          ? "박스오피스 10위 밖으로 밀려나 관객 수 기준에 못 미치면 최종 막이 내려요. 다시 10위 안에 들거나 실거래가 활발하면 상장이 유지돼요."
+                          ? "박스오피스 10위 밖으로 밀려나 관객 수 기준에 못 미치면 최종 막이 내려요. 다시 10위 안에 들거나 실거래가 활발하면 최종 막 없이 계속 거래돼요."
                           : "개봉 첫 주 안에 박스오피스 10위에 들지 못하면 최종 막이 내려요."}
                     </span>
                   }
@@ -255,13 +255,20 @@ function ListingHeader({ listing, live, segment }: { listing: Listing; live: Liv
                 </Term>
               )}
               {listing.tradeActive && (
-                <span
-                  title={`최근 ${ACTIVE_TRADING.days}일 동안 회원 ${listing.tradeActive.traders}명이 ${listing.tradeActive.trades}번 거래해서 상장 폐지 없이 계속 거래돼요. 거래가 줄면 원래 기준대로 상장 폐지될 수 있어요.`}
-                  className="flex items-center gap-1 rounded-full bg-green-600/10 px-2 py-0.5 text-xs font-bold text-good"
+                <Term
+                  bare
+                  align="left"
+                  note={
+                    <span className="text-muted">
+                      최근 {ACTIVE_TRADING.days}일 동안 회원 {listing.tradeActive.traders}명이 {listing.tradeActive.trades}번 거래해서 최종 막 없이 계속 거래돼요. 거래가 줄면 원래 기준대로 최종 막이 내릴 수 있어요.
+                    </span>
+                  }
                 >
-                  <Activity className="h-3.5 w-3.5" />
-                  실거래 활발 · 상장 유지
-                </span>
+                  <span className="flex items-center gap-1 rounded-full bg-green-600/10 px-2 py-0.5 text-xs font-bold text-good">
+                    <Activity className="h-3.5 w-3.5" aria-hidden />
+                    실거래 활발 · 계속 거래
+                  </span>
+                </Term>
               )}
             </div>
             <RunBar listing={listing} />

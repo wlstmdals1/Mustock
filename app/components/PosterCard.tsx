@@ -66,7 +66,8 @@ export function PosterCard({
   caption?: boolean; // 아래 제목 (앨범처럼 줄 제목이 따로 있으면 뺀다)
 }) {
   const title = listing?.title ?? card.title ?? "작품";
-  const poster = posterFor(listing, kind) ?? card.poster;
+  // 받을 때 저장한 등급 포스터를 그대로 (TMDB 포스터 순서가 바뀌어도 그림이 안 바뀌게). 대표 포스터만 저장된 예전 카드는 지금 목록의 등급 포스터로
+  const poster = card.poster && card.poster !== listing?.poster ? card.poster : (posterFor(listing, kind) ?? card.poster);
   const category: Category | undefined = listing?.category ?? card.category;
   const lg = size === "lg";
   const loop = shine === "loop";

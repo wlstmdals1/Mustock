@@ -231,5 +231,5 @@ export function keptDisclosure(a: TradeActivity): Disclosure {
 // 상장 폐지 예고는 D-14 가 된 날 아침에 처음 나온 것으로 (매일 새 공시로 보이거나, 가치에 매일 다시 충격을 주지 않게)
 function delistWarning(days: number, body: string): Disclosure {
   const first = addDays(todayYmd(), -Math.max(0, 14 - days));
-  return { id: "delist-warn", at: kstAt(first, 8), title: `최종 막 예고 (D‑${days})`, body, impact: "악재" };
+  return { id: "delist-warn", at: kstAt(first, 8), title: `최종 막 예고 (${md(addDays(todayYmd(), days))})`, body, impact: "악재" };
 }

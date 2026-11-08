@@ -131,6 +131,8 @@ function stepPath(pts: [number, number][]): string {
 }
 
 const AXIS_W = 60; // 오른쪽 가격 축 너비 (그림 영역 계산·현재가 꼬리표)
+// 차트 위 글자 둘레에 배경색 테두리: 점선·가격 선·거래량 막대가 지나가도 글자가 읽히게
+const HALO = { paintOrder: "stroke", stroke: "var(--background)", strokeWidth: 3, strokeLinejoin: "round" } as const;
 const PLOT_TOP = 18; // 위쪽 여백 (최고가 표시가 들어갈 자리)
 const X_AXIS_H = 30; // 아래 시각 축 높이
 const VOL_RATIO = 0.16; // 거래량 칸 높이 (그림 높이 대비)
@@ -445,11 +447,14 @@ export function ValueChart({
   const delistIn = !intraday && !compact && offset === 0 && listing.delistIn !== undefined && listing.delistIn >= 0 ? listing.delistIn : undefined;
   // 날짜 글자 높이: 위쪽 여백 → 가격 칸 아래 → 위에서 한 줄 아래 중 마감 최고·최저 글자와 겹치지 않는 첫 자리
   const LABEL_W = 92; // 마감 최고·최저 글자 폭 어림
+  // 마감 최저 글자: 점 아래가 기본, 거래량 칸(가격 칸 아래)에 닿으면 점 위로
+  const loBelow = n > 0 ? yOf(loOf(rows[loIdx])) + 14 : 0;
+  const loY = n > 0 && loBelow > priceBottom - 2 ? yOf(loOf(rows[loIdx])) - 8 : loBelow;
   const hiloBoxes =
     ind.hilo && n > 0
       ? [
           { x: xOf(hiIdx), y: yOf(hiOf(rows[hiIdx])) - 6, start: anchorOf(hiIdx) === "start" },
-          { x: xOf(loIdx), y: yOf(loOf(rows[loIdx])) + 14, start: anchorOf(loIdx) === "start" },
+          { x: xOf(loIdx), y: loY, start: anchorOf(loIdx) === "start" },
         ].map((h) => ({ y: h.y, x1: h.start ? h.x + 4 : h.x - 4 - LABEL_W, x2: h.start ? h.x + 4 + LABEL_W : h.x - 4 }))
       : [];
   const markY = (x1: number, x2: number) =>
@@ -557,7 +562,7 @@ export function ValueChart({
               {openIdx >= 0 && (
                 <g aria-hidden>
                   <line x1={xOf(openIdx)} x2={xOf(openIdx)} y1={top} y2={bottom} stroke="var(--foreground)" strokeOpacity={0.35} strokeDasharray="3 4" />
-                  <text x={xOf(openIdx) + 5} y={markY(xOf(openIdx), xOf(openIdx) + 40)} fontSize={11} fontWeight={600} fill="var(--muted)">
+                  <text x={xOf(openIdx) + 5} y={markY(xOf(openIdx), xOf(openIdx) + 40)} fontSize={11} fontWeight={600} fill="var(--muted)" {...HALO}>
                     {listing.category === "영화" ? "개봉" : "개막"}
                   </text>
                 </g>
@@ -565,7 +570,7 @@ export function ValueChart({
               {delistIn !== undefined && (
                 <g aria-hidden>
                   <line x1={plotW} x2={plotW} y1={top} y2={bottom} stroke="var(--warn)" strokeOpacity={0.7} strokeDasharray="3 4" />
-                  <text x={plotW - 5} y={markY(plotW - (delistWord.length + 5) * 11, plotW)} textAnchor="end" fontSize={11} fontWeight={700} fill="var(--warn)">
+                  <text x={plotW - 5} y={markY(plotW - (delistWord.length + 5) * 11, plotW)} textAnchor="end" fontSize={11} fontWeight={700} fill="var(--warn)" {...HALO}>
                     {delistWord} D-{delistIn}
                   </text>
                 </g>
@@ -647,6 +652,7 @@ export function ValueChart({
                     x={xOf(hiIdx) + (anchorOf(hiIdx) === "start" ? 4 : -4)}
                     y={yOf(hiOf(rows[hiIdx])) - 6}
                     textAnchor={anchorOf(hiIdx)}
+                    {...HALO}
                     fontSize={11}
                     fontWeight={600}
                     style={TEXT_UP}
@@ -656,8 +662,9 @@ export function ValueChart({
                   <circle cx={xOf(loIdx)} cy={yOf(loOf(rows[loIdx]))} r={2.5} fill={DOWN} />
                   <text
                     x={xOf(loIdx) + (anchorOf(loIdx) === "start" ? 4 : -4)}
-                    y={yOf(loOf(rows[loIdx])) + 14}
+                    y={loY}
                     textAnchor={anchorOf(loIdx)}
+                    {...HALO}
                     fontSize={11}
                     fontWeight={600}
                     style={TEXT_DOWN}
