@@ -45,12 +45,14 @@ export function PosterCard({
   listing,
   size = "sm",
   shine = "once",
+  clean = false,
 }: {
   kind: CardKind;
   card: Card;
   listing?: Listing;
   size?: "sm" | "lg";
   shine?: "loop" | "once";
+  clean?: boolean; // 카드 위 글자(등급·별·제목·출처) 없이 포스터만
 }) {
   const title = listing?.title ?? card.title ?? "작품";
   const poster = listing?.poster ?? card.poster;
@@ -118,7 +120,7 @@ export function PosterCard({
             }`}
           />
         )}
-        <span aria-hidden className="absolute inset-0 bg-gradient-to-b from-transparent from-50% to-black/85" />
+        {!clean && <span aria-hidden className="absolute inset-0 bg-gradient-to-b from-transparent from-50% to-black/85" />}
         {on &&
           kind === "gold" &&
           SPARKS.map((s, i) => (
@@ -130,19 +132,23 @@ export function PosterCard({
               style={{ left: s.left, top: s.top, animationDelay: s.delay }}
             />
           ))}
-        <span className={`absolute flex flex-col items-start ${lg ? "left-2.5 top-2.5 gap-1" : "left-1.5 top-1.5 gap-0.5"}`}>
-          <span className={`font-extrabold tracking-wide ${lg ? "rounded-md px-1.5 py-0.5 text-[11px]" : "rounded px-1 text-[11px]"} ${TAG[kind]}`}>{CARD_NAME[kind]}</span>
-          <Rarity kind={kind} size={lg ? "h-3.5 w-3.5" : "h-2.5 w-2.5"} className="drop-shadow-[0_1px_1px_rgb(0_0_0/0.9)]" />
-        </span>
-        <span className={`absolute inset-x-0 bottom-0 ${lg ? "p-2.5" : "p-1.5"}`}>
-          <span className={`block truncate font-bold leading-tight text-white ${lg ? "text-sm" : "text-[11px]"}`}>{title}</span>
-          {lg && (
-            <span className="mt-0.5 flex justify-between text-[10px] text-white/75">
-              <span>{category}</span>
-              <span>포스터 {category === "영화" ? "TMDB" : "KOPIS"}</span>
+        {!clean && (
+          <>
+            <span className={`absolute flex flex-col items-start ${lg ? "left-2.5 top-2.5 gap-1" : "left-1.5 top-1.5 gap-0.5"}`}>
+              <span className={`font-extrabold tracking-wide ${lg ? "rounded-md px-1.5 py-0.5 text-[11px]" : "rounded px-1 text-[11px]"} ${TAG[kind]}`}>{CARD_NAME[kind]}</span>
+              <Rarity kind={kind} size={lg ? "h-3.5 w-3.5" : "h-2.5 w-2.5"} className="drop-shadow-[0_1px_1px_rgb(0_0_0/0.9)]" />
             </span>
-          )}
-        </span>
+            <span className={`absolute inset-x-0 bottom-0 ${lg ? "p-2.5" : "p-1.5"}`}>
+              <span className={`block truncate font-bold leading-tight text-white ${lg ? "text-sm" : "text-[11px]"}`}>{title}</span>
+              {lg && (
+                <span className="mt-0.5 flex justify-between text-[10px] text-white/75">
+                  <span>{category}</span>
+                  <span>포스터 {category === "영화" ? "TMDB" : "KOPIS"}</span>
+                </span>
+              )}
+            </span>
+          </>
+        )}
       </div>
     </div>
   );

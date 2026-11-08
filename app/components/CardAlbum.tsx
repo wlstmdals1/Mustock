@@ -7,7 +7,7 @@ import { daysToListing, runProgress, type Listing } from "@/app/lib/data";
 import { CARD_HOW, CARD_KINDS, CARD_NAME, collectionTitles, displayTitle, setsOf, type Card, type CardKind } from "@/app/lib/cards";
 import { kstDate } from "@/app/lib/orders";
 import { titleOf, XP } from "@/app/lib/game";
-import { PosterCard } from "./PosterCard";
+import { PosterCard, Rarity } from "./PosterCard";
 import { TitleChip } from "./LevelBadge";
 import { Sheet } from "./Sheet";
 
@@ -50,15 +50,20 @@ function CardView({ kind, card, listing, onClose }: { kind: CardKind; card: Card
     <Sheet label={`${title} ${CARD_NAME[kind]} 카드`} onClose={onClose} center>
       <div className="rounded-2xl border border-foreground/10 bg-background p-5 text-center shadow-2xl">
         <div className="mx-auto w-full max-w-64">
-          <PosterCard kind={kind} card={card} listing={listing} size="lg" shine="loop" />
+          <PosterCard kind={kind} card={card} listing={listing} size="lg" shine="loop" clean />
         </div>
-        <h2 className="mt-4 text-lg font-bold">
-          {title} · {CARD_NAME[kind]} 카드
-        </h2>
-        <p className="mt-1 text-sm leading-relaxed text-muted">
+        <h2 className="mt-4 text-lg font-bold">{title}</h2>
+        <p className="mt-1 flex items-center justify-center gap-1.5 text-sm font-semibold">
+          {CARD_NAME[kind]} 카드
+          <Rarity kind={kind} size="h-3.5 w-3.5" />
+        </p>
+        <p className="mt-1.5 text-sm leading-relaxed text-muted">
           {CARD_HOW[kind]} 받는 카드예요.
           {card.at > 0 && <span className="block tabular-nums">{kstDate(card.at).replaceAll("-", ".")} 받음</span>}
         </p>
+        {(listing?.poster ?? card.poster) && (
+          <p className="mt-1 text-xs text-muted">포스터 {(listing?.category ?? card.category) === "영화" ? "TMDB" : "KOPIS"}</p>
+        )}
         <div className={`mt-5 grid gap-2 ${listing ? "grid-cols-2" : ""}`}>
           {listing && (
             <Link href={`/listing/${listing.id}`} onClick={onClose} className="rounded-xl bg-foreground/[0.06] py-3 font-semibold hover:bg-foreground/[0.1]">
