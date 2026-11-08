@@ -52,6 +52,7 @@ export function TitleChip({ level, title, className = "ml-1.5" }: { level?: numb
   return (
     <span title={level ? `관객 레벨 ${level}` : undefined} className={`${className} whitespace-nowrap rounded px-1.5 py-0.5 text-xs font-semibold ${TITLE_CLASS[t] ?? TITLE_CLASS.관객}`}>
       {t}
+      {level && <span className="sr-only">, 관객 레벨 {level}</span>}
     </span>
   );
 }

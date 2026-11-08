@@ -173,7 +173,7 @@ export default function MovieDashboard() {
                   key={t}
                   type="button"
                   onClick={() => setTab(t)}
-                  className={`shrink-0 whitespace-nowrap rounded-lg px-3 py-2 text-sm font-semibold transition-colors @3xl:px-3.5 @3xl:text-[15px] ${
+                  className={`shrink-0 whitespace-nowrap rounded-lg px-3 py-2 text-sm font-semibold transition-colors pointer-coarse:min-h-11 @3xl:px-3.5 @3xl:text-[15px] ${
                     tab === t
                       ? "bg-foreground/[0.08] text-foreground"
                       : "text-muted hover:text-foreground"
@@ -189,7 +189,7 @@ export default function MovieDashboard() {
                   key={s.key}
                   type="button"
                   onClick={() => setSort(s.key)}
-                  className={`min-h-9 whitespace-nowrap px-1.5 ${
+                  className={`min-h-9 whitespace-nowrap px-1.5 pointer-coarse:min-h-11 ${
                     sort === s.key
                       ? "font-semibold text-foreground"
                       : "text-muted hover:text-foreground"
@@ -237,7 +237,7 @@ export default function MovieDashboard() {
                             toggleWatch(l.id);
                           }}
                           aria-label={`${l.title} ${watched ? "관심 작품 해제" : "관심 작품 추가"}`} // 하트 10개가 같은 이름이면 어느 작품인지 모른다
-                          className="-m-1 flex h-9 w-9 items-center justify-center rounded-full hover:bg-foreground/10"
+                          className="hit-44 -m-1 flex h-9 w-9 items-center justify-center rounded-full hover:bg-foreground/10"
                         >
                           <Heart
                             className={`h-4 w-4 ${watched ? "text-red-500" : "text-muted/50"}`}
@@ -409,7 +409,7 @@ function StartStrip() {
         <span className="font-semibold">가상 투자금 1,000만 원으로 시작해 보세요.</span>{" "}
         <span className="text-muted">진짜 돈은 들지 않아요.</span>
       </p>
-      <Link href="/login?next=/" className="shrink-0 rounded-full bg-accent px-4 py-2 text-sm font-semibold text-background hover:opacity-90">
+      <Link href="/login?next=/" className="shrink-0 rounded-full bg-accent px-4 py-2 text-sm font-semibold text-background hover:opacity-90 pointer-coarse:py-3">
         시작하기
       </Link>
     </div>

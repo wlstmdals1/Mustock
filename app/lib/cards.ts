@@ -9,6 +9,12 @@ import type { Ledger } from "./orders.ts";
 export type CardKind = "normal" | "premiere" | "curtain" | "gold";
 export const CARD_KINDS: CardKind[] = ["normal", "curtain", "premiere", "gold"];
 export const CARD_NAME: Record<CardKind, string> = { normal: "일반", premiere: "프리미어", curtain: "커튼콜", gold: "골드" };
+export const CARD_HOW: Record<CardKind, string> = {
+  normal: "그 작품에 처음 투자하면",
+  premiere: "개봉·개막 첫날 투자하거나 사전 예매로 배정받으면",
+  curtain: "공연 종료(영화는 상영 종료)나 최종 막까지 갖고 있으면",
+  gold: "갖고 있는 동안 그 작품이 실제 순위 1위에 오르면",
+};
 
 // 작품이 목록에서 빠져도 앨범에 보이게 이름·포스터를 같이 적어 둔다
 export interface Card {

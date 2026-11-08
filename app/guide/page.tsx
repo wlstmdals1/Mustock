@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { TERMS } from "@/app/lib/terms";
 import { LEVEL_REWARD, LEVELS, MAX_LEVEL, MISSION_REWARD, titleOf, XP } from "@/app/lib/game";
-import { CARD_NAME, COLLECTION_TITLES } from "@/app/lib/cards";
+import { CARD_HOW, CARD_NAME, COLLECTION_TITLES } from "@/app/lib/cards";
 import { compactWon, groupDigits } from "@/app/lib/format";
 import { TitleChip } from "@/app/components/LevelBadge";
 
@@ -16,12 +16,6 @@ const XP_ROWS = [
   { label: "오늘의 미션 다 하기", xp: XP.mission },
 ];
 const MISSIONS = ["오늘 출석하기", "작품 1편에 투자하기", "내일 1위 예측하기"];
-const CARD_ROWS = [
-  { kind: "normal", how: "그 작품에 처음 투자하면" },
-  { kind: "premiere", how: "개봉·개막 첫날 투자하거나 사전 예매로 배정받으면" },
-  { kind: "curtain", how: "공연 종료(영화는 상영 종료)나 최종 막까지 갖고 있으면" },
-  { kind: "gold", how: "갖고 있는 동안 그 작품이 실제 순위 1위에 오르면" },
-] as const;
 // 레벨 칭호 구간 (titleOf 와 같은 경계)과 그 칭호가 되는 누적 경험치
 const LEVEL_TITLES = [[1, 2], [3, 4], [5, 6], [7, MAX_LEVEL]].map(([lo, hi]) => ({
   title: titleOf(lo),
@@ -97,10 +91,10 @@ export default function GuidePage() {
         <section className="rounded-xl border border-foreground/10 px-4 py-3 sm:col-span-2">
           <h3 className="font-semibold">포스터 카드</h3>
           <dl className="mt-1.5 grid gap-x-4 gap-y-1 text-sm sm:grid-cols-[auto_1fr]">
-            {CARD_ROWS.map((r) => (
-              <div key={r.kind} className="contents">
-                <dt className="font-semibold">{CARD_NAME[r.kind]}</dt>
-                <dd className="mb-1 text-muted sm:mb-0">{r.how}</dd>
+            {(["normal", "premiere", "curtain", "gold"] as const).map((k) => (
+              <div key={k} className="contents">
+                <dt className="font-semibold">{CARD_NAME[k]}</dt>
+                <dd className="mb-1 text-muted sm:mb-0">{CARD_HOW[k]}</dd>
               </div>
             ))}
           </dl>

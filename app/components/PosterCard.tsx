@@ -36,8 +36,12 @@ export function PosterCard({
     <div className={`aspect-[2/3] w-full ${lg ? "rounded-2xl p-1.5" : "rounded-xl p-1"} ${FRAME[kind]}`}>
       <div className={`relative h-full overflow-hidden ${lg ? "rounded-xl" : "rounded-lg"}`} style={{ backgroundColor: `${category ? CATEGORY_COLOR[category] : "#52525b"}55` }}>
         {poster ? (
-          // eslint-disable-next-line @next/next/no-img-element -- 외부(TMDB·KOPIS) 포스터
-          <img src={poster} alt="" className="absolute inset-0 h-full w-full object-cover" loading="lazy" />
+          <>
+            {/* eslint-disable-next-line @next/next/no-img-element -- 외부(TMDB·KOPIS) 포스터 */}
+            <img src={poster} alt="" aria-hidden className="absolute inset-0 h-full w-full scale-125 object-cover opacity-50 blur-lg" loading="lazy" />
+            {/* eslint-disable-next-line @next/next/no-img-element -- 외부(TMDB·KOPIS) 포스터 */}
+            <img src={poster} alt="" className="absolute inset-0 h-full w-full object-contain" loading="lazy" />
+          </>
         ) : (
           <span aria-hidden className="absolute inset-0 flex items-center justify-center text-3xl font-black text-foreground/60">
             {title.slice(0, 1)}
@@ -45,7 +49,7 @@ export function PosterCard({
         )}
         {kind === "gold" && <span aria-hidden className="absolute inset-0 bg-[linear-gradient(115deg,transparent_30%,rgb(255_255_255/0.28)_45%,transparent_60%)]" />}
         <span aria-hidden className="absolute inset-0 bg-gradient-to-b from-transparent from-50% to-black/85" />
-        <span className={`absolute font-extrabold tracking-wide ${lg ? "left-2.5 top-2.5 rounded-md px-1.5 py-0.5 text-[10px]" : "left-1.5 top-1.5 rounded px-1 text-[10px]"} ${TAG[kind]}`}>
+        <span className={`absolute font-extrabold tracking-wide ${lg ? "left-2.5 top-2.5 rounded-md px-1.5 py-0.5 text-[11px]" : "left-1.5 top-1.5 rounded px-1 text-[11px]"} ${TAG[kind]}`}>
           {CARD_NAME[kind]}
         </span>
         <span className={`absolute inset-x-0 bottom-0 ${lg ? "p-2.5" : "p-1.5"}`}>

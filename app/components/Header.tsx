@@ -144,7 +144,7 @@ export function Header() {
               href="/admin"
               title="관리자"
               aria-label="관리자"
-              className="flex h-8 w-8 items-center justify-center rounded-full border border-foreground/10 text-muted hover:bg-accent/10 hover:text-foreground"
+              className="hit-44 flex h-8 w-8 items-center justify-center rounded-full border border-foreground/10 text-muted hover:bg-accent/10 hover:text-foreground"
             >
               <ShieldCheck className="h-4 w-4" />
             </Link>
@@ -152,7 +152,7 @@ export function Header() {
           {ready && user && (
             <Link
               href="/account"
-              className="flex h-9 items-center gap-1.5 rounded-full border border-foreground/10 p-1 text-sm hover:bg-accent/10 @6xl:pr-3"
+              className="hit-44 flex h-9 items-center gap-1.5 rounded-full border border-foreground/10 p-1 text-sm hover:bg-accent/10 @6xl:pr-3"
               title="내 계정"
             >
               {user.avatar ? (

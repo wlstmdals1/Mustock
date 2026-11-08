@@ -33,6 +33,18 @@ export function PosterThumb({ l, size = "md" }: { l: Listing; size?: keyof typeo
     );
   }
   const color = colorOf(l);
+  if (size === "hero" || size === "xl") {
+    return (
+      <span
+        className={`flex shrink-0 flex-col justify-between overflow-hidden rounded-lg p-2 text-left text-foreground ${SIZE[size]}`}
+        style={{ backgroundColor: `${color}40` }}
+        aria-hidden
+      >
+        <span className="text-[11px] font-semibold text-foreground/70">{l.category}</span>
+        <span className="line-clamp-4 break-keep text-sm font-bold leading-snug">{l.title}</span>
+      </span>
+    );
+  }
   return (
     <span
       className={`flex shrink-0 items-center justify-center rounded-lg font-bold text-foreground ${SIZE[size]}`}

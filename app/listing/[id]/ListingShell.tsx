@@ -326,7 +326,7 @@ function ListingHeader({ listing, live, segment }: { listing: Listing; live: Liv
               key={x.href}
               href={x.href}
               aria-current={x.active ? "page" : undefined}
-              className={`shrink-0 whitespace-nowrap rounded-xl px-3 py-1.5 text-sm font-semibold transition-colors ${
+              className={`flex shrink-0 items-center whitespace-nowrap rounded-xl px-3 py-1.5 text-sm font-semibold transition-colors pointer-coarse:min-h-11 ${
                 x.active ? "bg-foreground/[0.08] text-foreground" : "text-muted hover:bg-foreground/[0.04] hover:text-foreground"
               }`}
             >

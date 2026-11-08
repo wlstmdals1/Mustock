@@ -1,12 +1,15 @@
 "use client";
 
 import Link from "next/link";
+import { useState } from "react";
 import { useMarket } from "@/app/lib/market";
 import { daysToListing, runProgress, type Listing } from "@/app/lib/data";
-import { CARD_KINDS, CARD_NAME, collectionTitles, displayTitle, setsOf, type CardKind } from "@/app/lib/cards";
+import { CARD_HOW, CARD_KINDS, CARD_NAME, collectionTitles, displayTitle, setsOf, type Card, type CardKind } from "@/app/lib/cards";
+import { kstDate } from "@/app/lib/orders";
 import { titleOf, XP } from "@/app/lib/game";
 import { PosterCard } from "./PosterCard";
 import { TitleChip } from "./LevelBadge";
+import { Sheet } from "./Sheet";
 
 const SHOWN = 20; // 작품 줄은 최근 20편까지
 
@@ -40,6 +43,37 @@ export function EmptySlot({ kind, text }: { kind: CardKind; text: string }) {
   );
 }
 
+// 카드 한 장 크게: 포스터 전체 · 받은 날 · 받는 법
+function CardView({ kind, card, listing, onClose }: { kind: CardKind; card: Card; listing?: Listing; onClose: () => void }) {
+  const title = listing?.title ?? card.title ?? "작품";
+  return (
+    <Sheet label={`${title} ${CARD_NAME[kind]} 카드`} onClose={onClose} center>
+      <div className="rounded-2xl border border-foreground/10 bg-background p-5 text-center shadow-2xl">
+        <div className="mx-auto w-full max-w-64">
+          <PosterCard kind={kind} card={card} listing={listing} size="lg" />
+        </div>
+        <h2 className="mt-4 text-lg font-bold">
+          {title} · {CARD_NAME[kind]} 카드
+        </h2>
+        <p className="mt-1 text-sm leading-relaxed text-muted">
+          {CARD_HOW[kind]} 받는 카드예요.
+          {card.at > 0 && <span className="block tabular-nums">{kstDate(card.at).replaceAll("-", ".")} 받음</span>}
+        </p>
+        <div className={`mt-5 grid gap-2 ${listing ? "grid-cols-2" : ""}`}>
+          {listing && (
+            <Link href={`/listing/${listing.id}`} onClick={onClose} className="rounded-xl bg-foreground/[0.06] py-3 font-semibold hover:bg-foreground/[0.1]">
+              작품 보기
+            </Link>
+          )}
+          <button type="button" onClick={onClose} className="rounded-xl bg-foreground py-3 font-bold text-background hover:opacity-90">
+            닫기
+          </button>
+        </div>
+      </div>
+    </Sheet>
+  );
+}
+
 // 내 계좌: 포스터 카드 앨범 (작품별 세트) · 내 수집 (마니아 배지 · 수집 칭호 · 대표 칭호)
 export function CardAlbum() {
   const { cards, listings, holdings, game, chooseTitle } = useMarket();
@@ -50,6 +84,7 @@ export function CardAlbum() {
   const levelTitle = titleOf(game.level);
   const current = displayTitle(levelTitle, game.title, cards);
   const options = [{ title: levelTitle, need: `Lv.${game.level}`, earned: true, level: true }, ...col.titles.map((t) => ({ ...t, level: false }))];
+  const [open, setOpen] = useState<{ kind: CardKind; card: Card; listing?: Listing }>();
 
   return (
     <>
@@ -97,7 +132,15 @@ export function CardAlbum() {
                   {CARD_KINDS.map((k) => {
                     const card = s.cards[k];
                     return card ? (
-                      <PosterCard key={k} kind={k} card={card} listing={l} />
+                      <button
+                        key={k}
+                        type="button"
+                        onClick={() => setOpen({ kind: k, card, listing: l })}
+                        aria-label={`${title} ${CARD_NAME[k]} 카드 크게 보기`}
+                        className="block rounded-xl transition-transform hover:-translate-y-0.5 motion-reduce:transition-none"
+                      >
+                        <PosterCard kind={k} card={card} listing={l} />
+                      </button>
                     ) : (
                       <EmptySlot key={k} kind={k} text={hint(k, l, !!holdings[s.listingId])} />
                     );
@@ -109,6 +152,7 @@ export function CardAlbum() {
         </ul>
       )}
       {sets.length > SHOWN && <p className="mt-1 text-xs text-muted">최근 {SHOWN}편만 보여요.</p>}
+      {open && <CardView {...open} onClose={() => setOpen(undefined)} />}
 
       <h2 id="collection" className="mb-3 mt-8 scroll-mt-24 font-semibold">
         내 수집
