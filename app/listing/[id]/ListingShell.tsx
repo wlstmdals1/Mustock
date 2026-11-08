@@ -22,6 +22,8 @@ import { TopTraded } from "@/app/components/TopTraded";
 import { PriceAlertButton } from "@/app/components/PriceAlertButton";
 import { RangeBar } from "@/app/components/RangeBar";
 import { SECTIONS } from "./sections";
+import { CARD_NAME, cardKey } from "@/app/lib/cards";
+import { Rarity } from "@/app/components/PosterCard";
 import { PanelEditor, ShowDetails } from "./PanelEditor";
 
 // 작품 페이지 공통 틀: 머리글(제목·가격·메뉴) + 본문 + 주문.
@@ -402,6 +404,7 @@ const md = (day: number) => {
   return `${t.getUTCMonth() + 1}/${t.getUTCDate()}`;
 };
 function RunBar({ listing }: { listing: Listing }) {
+  const { holdings, cards } = useMarket();
   if (listing.status !== "상영 중" || listing.category === "영화") return null;
   const r = runProgress(listing);
   if (!r) return null;
@@ -427,6 +430,15 @@ function RunBar({ listing }: { listing: Listing }) {
         <span className={`absolute inset-y-0 left-0 rounded-full bg-gradient-to-r ${near ? "from-amber-700 to-amber-400" : "from-red-900 to-red-500"}`} style={{ width: `${pct}%` }} />
         <span aria-hidden className="absolute top-1/2 h-2.5 w-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-foreground" style={{ left: `${pct}%` }} />
       </div>
+      {r.left <= 7 && !cards[cardKey(listing.id, "curtain")] && (
+        <p className="mt-1.5 flex flex-wrap items-center gap-x-1 text-warn">
+          {holdings[listing.id] ? "공연 종료까지 갖고 있으면" : r.left <= 0 ? "오늘 투자해 공연 종료까지 갖고 있으면" : "지금 투자해 공연 종료까지 갖고 있으면"}
+          <Link href="/guide#game" className="inline-flex items-center gap-1 font-semibold underline underline-offset-2">
+            {CARD_NAME.curtain} 카드
+            <Rarity kind="curtain" size="h-3 w-3" />
+          </Link>
+        </p>
+      )}
     </div>
   );
 }

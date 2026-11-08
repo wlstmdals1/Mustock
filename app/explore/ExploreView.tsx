@@ -150,16 +150,17 @@ export function ExploreView() {
     <div className="mx-auto w-full max-w-[1600px] px-4 py-8 sm:px-8">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="flex items-center gap-3 text-2xl font-bold tracking-tight">
-            작품 둘러보기
+          {/* 멀티 차트 링크는 제목 옆에 두되 제목(h1) 밖에 — 화면 읽기 프로그램이 제목을 '작품 둘러보기 멀티 차트'로 읽었다 */}
+          <div className="flex items-center gap-3">
+            <h1 className="text-2xl font-bold tracking-tight">작품 둘러보기</h1>
             <Link
               href="/compare"
-              className="flex items-center gap-1 rounded-full border border-foreground/15 px-3 py-1 text-sm font-medium hover:bg-accent/[0.06]"
+              className="hit-44 flex items-center gap-1 rounded-full border border-foreground/15 px-3 py-1 text-sm font-medium hover:bg-accent/[0.06]"
             >
               <Columns2 className="h-4 w-4" />
               멀티 차트
             </Link>
-          </h1>
+          </div>
           <p className="mt-1 hidden text-sm text-muted sm:block">
             테마로 고르고, 장르·배우·감독으로 좁혀 보세요. 순위는 실제 집계(KOBIS·KOPIS), 예매율은 순위로 어림한 값, 가치와 거래는 모의투자예요.
           </p>
@@ -242,7 +243,7 @@ export function ExploreView() {
           {/* 검색 + 상세 필터 */}
           <div className="flex flex-wrap items-center gap-2">
             {/* 폰에서는 한 줄을 다 써서 안내 글(작품·배우·감독·제작사)이 잘리지 않게 */}
-            <label className="flex h-9 w-full items-center gap-2 rounded-full bg-foreground/[0.06] px-3.5 text-base focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-accent sm:w-48 sm:text-sm">
+            <label className="flex h-9 w-full items-center gap-2 rounded-full bg-foreground/[0.06] px-3.5 text-base focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-accent pointer-coarse:h-11 sm:w-48 sm:text-sm">
               <Search className="h-4 w-4 shrink-0 text-muted" />
               <input
                 value={q}
@@ -264,7 +265,7 @@ export function ExploreView() {
                   key={c}
                   type="button"
                   onClick={() => setCategory(c)}
-                  className={`rounded-full px-3 py-1 transition-colors pointer-coarse:py-2.5 ${
+                  className={`rounded-full px-3 py-1 transition-colors pointer-coarse:min-h-11 ${
                     category === c ? "bg-foreground text-background" : "text-muted hover:text-foreground"
                   }`}
                 >
@@ -332,7 +333,7 @@ export function ExploreView() {
               value={sort}
               onChange={(e) => setSortChoice(e.target.value as SortKey)}
               aria-label="정렬"
-              className="rounded-md border border-foreground/10 bg-background px-2 py-1"
+              className="rounded-md border border-foreground/10 bg-background px-2 py-1 pointer-coarse:min-h-11"
             >
               {SORTS.map((s) => (
                 <option key={s.key} value={s.key}>

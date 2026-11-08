@@ -21,7 +21,8 @@ interface Story {
   title: string;
   note: string;
   items: Listing[];
-  meta: (l: Listing) => string;
+  meta: (l: Listing) => ReactNode;
+  metaClass?: string; // 날짜 글자 색 (곧 막 내리는 작품은 경고색)
   ipo?: boolean; // 아직 거래 전: 흥행 등락 대신 예매가
   more: string; // 다 보여 주지 못할 때 이어 볼 곳 (둘러보기 테마)
 }
@@ -38,7 +39,13 @@ function stories(tradable: Listing[]): Story[] {
     .sort((a, b) => (daysToListing(a) ?? 0) - (daysToListing(b) ?? 0));
   const all: Story[] = [
     { id: "opened", title: "막 오른 작품", note: "개봉·개막 7일 이내", items: opened, meta: openLabel, more: "/explore?theme=now" },
-    { id: "closing", title: "곧 막 내리는 작품", note: "최종 막 7일 이내 · 마지막 거래 기회", items: closing, meta: (l) => `${l.category === "영화" ? "흥행 부진 시 " : ""}최종 막 D-${l.delistIn}`, more: "/explore" },
+    { id: "closing", title: "곧 막 내리는 작품", note: "최종 막 7일 이내 · 마지막 거래 기회", items: closing, meta: (l) => (
+        <>
+          {l.category === "영화" && "흥행 부진 시 "}
+          {/* 좁은 카드에서 'D-' 와 숫자가 갈라지지 않게 한 덩어리로 */}
+          <span className="whitespace-nowrap">최종 막 D-{l.delistIn}</span>
+        </>
+      ), metaClass: "font-semibold text-warn", more: "/explore" },
     { id: "upcoming", title: "개봉·개막 예정", note: "개봉·개막일부터 거래 · 지금은 사전 예매", items: upcoming, meta: (l) => `${l.category === "영화" ? "개봉" : "개막"} D-${daysToListing(l)}`, ipo: true, more: "/explore?theme=upcoming" },
   ];
   return all.filter((s) => s.items.length > 0);
@@ -66,9 +73,9 @@ export function HomeStories({ tradable, lives }: { tradable: Listing[]; lives: R
                   <Link href={`/listing/${l.id}`} className="group flex w-28 flex-col gap-1 rounded-lg @3xl:w-36">
                     <PosterThumb l={l} size="xl" />
                     <span className="mt-1 truncate text-sm font-semibold group-hover:underline">{l.title}</span>
-                    <span className="text-xs text-muted">{s.meta(l)}</span>
-                    <span className="text-xs tabular-nums">
-                      <span className="font-medium">{won(live.price)}</span>{" "}
+                    <span className={`break-keep text-xs ${s.metaClass ?? "text-muted"}`}>{s.meta(l)}</span>
+                    <span className="flex flex-col text-xs tabular-nums">
+                      <span className="font-medium">{won(live.price)}</span>
                       {s.ipo ? (
                         <span className="text-muted">예매가</span>
                       ) : (
