@@ -113,9 +113,9 @@ export function SupportView({ initialKind }: { initialKind: TicketKind }) {
           ))}
         </div>
         <p className="mt-3 text-sm text-muted">
-          용어가 낯설면{" "}
+          용어나 레벨·카드가 궁금하면{" "}
           <Link href="/guide" className="font-medium text-foreground hover:underline">
-            용어 사전
+            이용 안내
           </Link>
           을, 운영 소식은{" "}
           <Link href="/notices" className="font-medium text-foreground hover:underline">

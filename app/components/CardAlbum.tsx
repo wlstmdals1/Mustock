@@ -59,7 +59,11 @@ export function CardAlbum() {
           세트 완성 {col.complete} · 특별 세트 {col.special}
         </span>
       </h2>
-      <p className="mb-3 text-xs text-muted">일반 + 커튼콜을 모으면 세트 완성, 프리미어·골드까지 넷 다 모으면 특별 세트예요. 투자금은 쓰지 않아요.</p>
+      <p className="mb-3 text-xs text-muted">일반 + 커튼콜을 모으면 세트 완성, 프리미어·골드까지 넷 다 모으면 특별 세트예요. 투자금은 쓰지 않아요.{" "}
+        <Link href="/guide#game" className="underline underline-offset-2 hover:text-foreground">
+          받는 법
+        </Link>
+      </p>
       {sets.length === 0 ? (
         <p className="rounded-xl border border-dashed border-foreground/15 p-6 text-center text-sm text-muted">
           작품에 투자하면 그 작품의 포스터 카드를 받아요. 공연 종료까지 갖고 있으면 커튼콜 카드도 받아요.

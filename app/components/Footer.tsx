@@ -26,7 +26,7 @@ const COLUMNS: { title: string; links: { href: string; label: string; external?:
     title: "도움말",
     links: [
       { href: "/support", label: "고객센터" },
-      { href: "/guide", label: "용어 사전" },
+      { href: "/guide", label: "이용 안내" },
       { href: "/rss.xml", label: "RSS 피드", external: true },
       { href: "/sitemap.xml", label: "사이트맵", external: true },
     ],

@@ -20,7 +20,7 @@ const MORE = [
   { href: "/ranking", label: "랭킹", Icon: Trophy },
   { href: "/events", label: "이벤트", Icon: Gift },
   { href: "/notices", label: "공지사항", Icon: Megaphone },
-  { href: "/guide", label: "용어 사전", Icon: BookOpen },
+  { href: "/guide", label: "이용 안내", Icon: BookOpen },
   { href: "/support", label: "고객센터", Icon: Headset },
 ];
 

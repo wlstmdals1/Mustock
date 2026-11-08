@@ -28,7 +28,7 @@ const MORE = [
   { href: "/ranking", label: "랭킹" },
   { href: "/events", label: "이벤트" },
   { href: "/notices", label: "공지사항" },
-  { href: "/guide", label: "용어 사전" },
+  { href: "/guide", label: "이용 안내" },
   { href: "/support", label: "고객센터" },
 ];
 const isOn = (pathname: string, href: string) => (href === "/" ? pathname === "/" : pathname.startsWith(href));
@@ -123,8 +123,8 @@ export function Header() {
           {ready && user && <AlertBell />}
           <Link
             href="/guide"
-            title="용어 사전"
-            aria-label="용어 사전"
+            title="이용 안내"
+            aria-label="이용 안내"
             className="intro-hide hidden h-8 w-8 items-center justify-center rounded-full border border-foreground/10 text-muted hover:bg-accent/10 hover:text-foreground @md:flex @3xl:hidden"
           >
             <BookOpen className="h-4 w-4" />
@@ -185,7 +185,7 @@ export function Header() {
   );
 }
 
-// 넓은 머리글의 '더보기': 랭킹·이벤트·공지·용어 사전·고객센터. 바깥을 누르거나 Esc·다른 화면으로 가면 닫힌다
+// 넓은 머리글의 '더보기': 랭킹·이벤트·공지·이용 안내·고객센터. 바깥을 누르거나 Esc·다른 화면으로 가면 닫힌다
 function MoreMenu({ pathname, checkinDue, unread }: { pathname: string; checkinDue: boolean; unread: boolean }) {
   const [open, setOpen] = useState(false);
   const [openedAt, setOpenedAt] = useState(pathname);
