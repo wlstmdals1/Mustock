@@ -9,7 +9,7 @@ import { Rail } from "@/app/components/HomeStories";
 import { LevelCard } from "@/app/components/LevelBadge";
 import { CardAlbum, EmptySlot, hint } from "@/app/components/CardAlbum";
 import { PosterCard } from "@/app/components/PosterCard";
-import { CARD_NAME } from "@/app/lib/cards";
+import { CARD_KINDS, CARD_NAME } from "@/app/lib/cards";
 import { PortfolioTabs } from "@/app/components/PortfolioTabs";
 import { TERMS } from "@/app/lib/terms";
 
@@ -52,21 +52,27 @@ function CollectionPreview() {
               <div className="flex items-center gap-2 text-sm">
                 <span className="truncate font-semibold">{done.title}</span>
                 <span className="shrink-0 rounded-full bg-green-600/15 px-2 py-0.5 text-xs font-bold text-good">세트 완성</span>
+                <span className="ml-auto shrink-0 text-xs tabular-nums text-muted">2 / 4</span>
               </div>
               <div className="mt-2 grid grid-cols-4 gap-1.5">
-                <PosterCard kind="normal" card={card} listing={done} caption={false} />
-                <PosterCard kind="curtain" card={card} listing={done} caption={false} />
-                <EmptySlot kind="premiere" text={hint("premiere", done, true)} />
-                <EmptySlot kind="gold" text={hint("gold", done, true)} />
+                {CARD_KINDS.map((k) =>
+                  k === "normal" || k === "curtain" ? (
+                    <PosterCard key={k} kind={k} card={card} listing={done} caption={false} />
+                  ) : (
+                    <EmptySlot key={k} kind={k} text={hint(k, done, true)} />
+                  )
+                )}
               </div>
             </li>
             <li>
-              <span className="truncate text-sm font-semibold">{going.title}</span>
+              <div className="flex items-center gap-2 text-sm">
+                <span className="truncate font-semibold">{going.title}</span>
+                <span className="ml-auto shrink-0 text-xs tabular-nums text-muted">1 / 4</span>
+              </div>
               <div className="mt-2 grid grid-cols-4 gap-1.5">
-                <PosterCard kind="normal" card={card} listing={going} caption={false} />
-                <EmptySlot kind="curtain" text={hint("curtain", going, true)} />
-                <EmptySlot kind="premiere" text={hint("premiere", going, true)} />
-                <EmptySlot kind="gold" text={hint("gold", going, true)} />
+                {CARD_KINDS.map((k) =>
+                  k === "normal" ? <PosterCard key={k} kind={k} card={card} listing={going} caption={false} /> : <EmptySlot key={k} kind={k} text={hint(k, going, true)} />
+                )}
               </div>
             </li>
           </ul>

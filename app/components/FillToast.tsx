@@ -37,12 +37,18 @@ export function FillToast() {
     return () => clearTimeout(t);
   }, [lastFill]);
 
-  // A석만 받은 작은 알림은 잠깐 보이고 저절로 닫힌다
+  // A석만 받은 작은 알림: 앞의 창(커튼콜·레벨 업·체결 티켓)이 다 지나가 실제로 보인 때부터 6초 뒤 저절로 닫힌다.
+  // 마우스를 올려 두거나 초점이 안에 있으면 기다린다 (링크를 누르러 가는 중에 사라지지 않게)
+  const [hold, setHold] = useState(false);
+  const settledUp = lastSettled.length > 0 && !isGone(lastSettled.map((o) => o.id).join(","));
+  const levelUp = !!lastLevelUp && due.has(levelKey) && !isGone(levelKey);
+  const ticketUp = !!lastFill && !isGone(lastFill.id);
+  const smallCardUp = !!cardsKey && !bigCards && due.has(cardsKey) && !isGone(cardsKey) && !ticketUp && !settledUp && !levelUp;
   useEffect(() => {
-    if (!cardsKey || bigCards) return;
-    const t = setTimeout(() => dismiss(cardsKey), LATER_MS + SHOW_MS);
+    if (!smallCardUp || hold) return;
+    const t = setTimeout(() => dismiss(cardsKey), SHOW_MS + 1000);
     return () => clearTimeout(t);
-  }, [cardsKey, bigCards]);
+  }, [smallCardUp, hold, cardsKey]);
 
   useEffect(() => {
     const keys = [levelKey, cardsKey].filter(Boolean);
@@ -62,7 +68,6 @@ export function FillToast() {
   }
 
   // 새 포스터 카드: 가격 지정 체결 티켓이 떠 있으면 다 보인 뒤에 (티켓을 덮지 않게)
-  const ticketUp = !!lastFill && !isGone(lastFill.id);
   if (cardsKey && due.has(cardsKey) && !isGone(cardsKey) && !ticketUp) {
     // S석 이상·세트 완성: 가운데 창 (직접 닫을 때까지)
     if (bigCards) return <CardToast cards={lastCards} onClose={() => dismiss(cardsKey)} />;
@@ -71,6 +76,10 @@ export function FillToast() {
     return (
       <div
         role="status"
+        onMouseEnter={() => setHold(true)}
+        onMouseLeave={() => setHold(false)}
+        onFocus={() => setHold(true)}
+        onBlur={(e) => !e.currentTarget.contains(e.relatedTarget) && setHold(false)}
         className="fixed left-1/2 z-50 w-[calc(100%-2rem)] max-w-sm -translate-x-1/2 rounded-2xl border border-foreground/10 bg-background p-4 shadow-2xl"
         style={{ bottom: "calc(env(safe-area-inset-bottom, 0px) + 96px)" }}
       >
@@ -78,7 +87,7 @@ export function FillToast() {
           <Ticket className="mt-0.5 h-5 w-5 shrink-0 text-muted" aria-hidden />
           <div className="min-w-0 flex-1 text-sm">
             <p className="font-semibold">
-              {CARD_NAME.normal} 포스터 카드{lastCards.length > 1 ? ` ${lastCards.length}장` : ""}을 받았어요
+              {CARD_NAME.normal} 포스터 카드{lastCards.length > 1 ? ` ${lastCards.length}장을` : "를"} 받았어요
             </p>
             <p className="mt-0.5 truncate text-muted">{lastCards.map((c) => byId.get(c.listingId)?.title ?? c.title ?? "작품").join(", ")}</p>
             <Link href="/portfolio/collection#cards" onClick={() => dismiss(cardsKey)} className="mt-1 inline-block text-xs font-semibold text-foreground underline underline-offset-2">

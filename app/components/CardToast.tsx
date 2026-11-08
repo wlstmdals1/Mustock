@@ -8,7 +8,7 @@ import { Sheet } from "./Sheet";
 
 const SHOWN = 3;
 
-// 이번 카드로 세트를 완성한 작품 (A석·S석이 같이 모였을 때)
+// 이번 카드로 세트를 완성한 작품 (A석·R석이 같이 모였을 때)
 function completedBy(cards: NewCard[], all: ReturnType<typeof useMarket>["cards"]) {
   return setsOf(all).filter((s) => s.complete && cards.some((c) => c.listingId === s.listingId && (c.kind === "normal" || c.kind === "curtain")));
 }

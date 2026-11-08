@@ -232,19 +232,25 @@ function ListingHeader({ listing, live, segment }: { listing: Listing; live: Liv
                 )
               )}
               {listing.delistIn !== undefined && (
-                <span
-                  title={
-                    listing.category !== "영화"
-                      ? "막을 내린 공연은 최고 예매 순위에 따라 1~3위 12주, 4~10위 8주, 그 아래 4주 동안 거래된 뒤 최종 막이 내려요. 실거래가 활발하면 상장이 유지돼요."
-                      : listing.status === "상영 종료"
-                        ? "박스오피스 10위 밖으로 밀려나 관객 수 기준에 못 미치면 최종 막이 내려요. 다시 10위 안에 들거나 실거래가 활발하면 상장이 유지돼요."
-                        : "개봉 첫 주 안에 박스오피스 10위에 들지 못하면 최종 막이 내려요."
+                // 조건 설명: 마우스·터치(초점)·키보드·화면 읽기 모두 닿게 (title 은 마우스로만 보였다)
+                <Term
+                  bare
+                  align="left"
+                  note={
+                    <span className="text-muted">
+                      {listing.category !== "영화"
+                        ? "막을 내린 공연은 최고 예매 순위에 따라 1~3위 12주, 4~10위 8주, 그 아래 4주 동안 거래된 뒤 최종 막이 내려요. 실거래가 활발하면 상장이 유지돼요."
+                        : listing.status === "상영 종료"
+                          ? "박스오피스 10위 밖으로 밀려나 관객 수 기준에 못 미치면 최종 막이 내려요. 다시 10위 안에 들거나 실거래가 활발하면 상장이 유지돼요."
+                          : "개봉 첫 주 안에 박스오피스 10위에 들지 못하면 최종 막이 내려요."}
+                    </span>
                   }
-                  className="flex items-center gap-1 rounded-full bg-red-600/10 px-2 py-0.5 text-xs font-bold text-danger"
                 >
-                  <TriangleAlert className="h-3.5 w-3.5" />
-                  {listing.category === "영화" ? "흥행 부진 시 " : ""}최종 막 D-{listing.delistIn}
-                </span>
+                  <span className="flex items-center gap-1 rounded-full bg-red-600/10 px-2 py-0.5 text-xs font-bold text-danger">
+                    <TriangleAlert className="h-3.5 w-3.5" aria-hidden />
+                    {listing.category === "영화" ? "흥행 부진 시 " : ""}최종 막 D-{listing.delistIn}
+                  </span>
+                </Term>
               )}
               {listing.tradeActive && (
                 <span

@@ -443,6 +443,18 @@ export function ValueChart({
   const openIdx =
     openT !== undefined && openT >= (rows[0].t ?? Infinity) ? rows.findIndex((r, k) => (r.t ?? 0) <= openT && (rows[k + 1]?.t ?? Infinity) > openT) : -1;
   const delistIn = !intraday && !compact && offset === 0 && listing.delistIn !== undefined && listing.delistIn >= 0 ? listing.delistIn : undefined;
+  // 날짜 글자 높이: 위쪽 여백 → 가격 칸 아래 → 위에서 한 줄 아래 중 마감 최고·최저 글자와 겹치지 않는 첫 자리
+  const LABEL_W = 92; // 마감 최고·최저 글자 폭 어림
+  const hiloBoxes =
+    ind.hilo && n > 0
+      ? [
+          { x: xOf(hiIdx), y: yOf(hiOf(rows[hiIdx])) - 6, start: anchorOf(hiIdx) === "start" },
+          { x: xOf(loIdx), y: yOf(loOf(rows[loIdx])) + 14, start: anchorOf(loIdx) === "start" },
+        ].map((h) => ({ y: h.y, x1: h.start ? h.x + 4 : h.x - 4 - LABEL_W, x2: h.start ? h.x + 4 + LABEL_W : h.x - 4 }))
+      : [];
+  const markY = (x1: number, x2: number) =>
+    [top - 5, priceBottom - 6, top + 16].find((y) => !hiloBoxes.some((h) => Math.abs(h.y - y) < 14 && h.x1 < x2 && x1 < h.x2)) ?? top - 5;
+  const delistWord = listing.category === "영화" ? "흥행 부진 시 최종 막" : "최종 막";
 
   function onHover(e: React.MouseEvent<SVGSVGElement>) {
     const x = e.clientX - e.currentTarget.getBoundingClientRect().left;
@@ -500,7 +512,7 @@ export function ValueChart({
           height={plotH}
           className="block overflow-visible"
           role="img"
-          aria-label={`${listing.title} 가치 차트${delistIn !== undefined ? `, 최종 막까지 ${delistIn}일` : ""}`}
+          aria-label={`${listing.title} 가치 차트${openIdx >= 0 ? `, ${rows[openIdx].label} ${listing.category === "영화" ? "개봉" : "개막"}` : ""}${delistIn !== undefined ? `, ${delistWord}까지 ${delistIn}일` : ""}`}
           onMouseMove={onHover}
           onMouseLeave={() => setHoverIdx(null)}
         >
@@ -545,7 +557,7 @@ export function ValueChart({
               {openIdx >= 0 && (
                 <g aria-hidden>
                   <line x1={xOf(openIdx)} x2={xOf(openIdx)} y1={top} y2={bottom} stroke="var(--foreground)" strokeOpacity={0.35} strokeDasharray="3 4" />
-                  <text x={xOf(openIdx) + 5} y={priceBottom - 6} fontSize={11} fontWeight={600} fill="var(--muted)">
+                  <text x={xOf(openIdx) + 5} y={markY(xOf(openIdx), xOf(openIdx) + 40)} fontSize={11} fontWeight={600} fill="var(--muted)">
                     {listing.category === "영화" ? "개봉" : "개막"}
                   </text>
                 </g>
@@ -553,8 +565,8 @@ export function ValueChart({
               {delistIn !== undefined && (
                 <g aria-hidden>
                   <line x1={plotW} x2={plotW} y1={top} y2={bottom} stroke="var(--warn)" strokeOpacity={0.7} strokeDasharray="3 4" />
-                  <text x={plotW - 5} y={priceBottom - 6} textAnchor="end" fontSize={11} fontWeight={700} fill="var(--warn)">
-                    최종 막 D-{delistIn}
+                  <text x={plotW - 5} y={markY(plotW - (delistWord.length + 5) * 11, plotW)} textAnchor="end" fontSize={11} fontWeight={700} fill="var(--warn)">
+                    {delistWord} D-{delistIn}
                   </text>
                 </g>
               )}
