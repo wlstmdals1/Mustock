@@ -160,11 +160,12 @@ export function ExploreView() {
               멀티 차트
             </Link>
           </h1>
-          <p className="mt-1 text-sm text-muted">
+          <p className="mt-1 hidden text-sm text-muted sm:block">
             테마로 고르고, 장르·배우·감독으로 좁혀 보세요. 순위는 실제 집계(KOBIS·KOPIS), 예매율은 순위로 어림한 값, 가치와 거래는 모의투자예요.
           </p>
+          <p className="mt-1 text-xs text-muted sm:hidden">순위는 실제 집계, 예매율은 어림, 가치·거래는 모의투자예요.</p>
         </div>
-        <div className="flex flex-wrap items-center gap-x-5 gap-y-1 text-sm text-muted">
+        <div className="-mt-1 flex flex-wrap items-center gap-x-5 gap-y-1 text-sm text-muted sm:mt-0">
           <span className="flex items-center gap-1.5 text-foreground">
             <span className={`h-2 w-2 rounded-full ${ready ? "animate-pulse bg-red-500 motion-reduce:animate-none" : "bg-muted"}`} />
             {ready ? "LIVE" : "연결 중"}
@@ -195,21 +196,21 @@ export function ExploreView() {
       {/* 처음엔 3개만, '더보기'를 누르면 나머지를 펼친다 (지금 고른 테마는 접혀 있어도 늘 보인다) */}
       <nav
         aria-label="테마"
-        className="mt-5 flex flex-wrap gap-2 pb-1"
+        className="-mx-4 mt-4 flex gap-2 overflow-x-auto px-4 pb-1 [mask-image:linear-gradient(to_right,#000_calc(100%-2rem),transparent)] [scrollbar-width:none] sm:mx-0 sm:mt-5 sm:flex-wrap sm:overflow-visible sm:px-0 sm:[mask-image:none]"
       >
         {THEMES.map((t) => {
           const Icon = THEME_ICON[t.key];
           const n = tradable.filter(t.match).length;
           const on = t.key === theme.key;
           if (n === 0 && !on) return null; // 지금 작품이 없는 테마 (예: 마니아 연극 0편)
-          if (!allThemes && !on && !FIRST_THEMES.includes(t.key)) return null;
+          const folded = !allThemes && !on && !FIRST_THEMES.includes(t.key); // 넓은 화면에서만 접는다 (폰은 옆으로 넘긴다)
           return (
             <button
               key={t.key}
               type="button"
               onClick={() => setTheme(t.key)}
               aria-pressed={on}
-              className={`flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-3.5 text-sm transition-colors ${
+              className={`${folded ? "sm:hidden " : ""}flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-3.5 text-sm transition-colors pointer-coarse:h-11 ${
                 on ? "border-foreground bg-foreground font-semibold text-background" : "border-foreground/15 hover:bg-foreground/[0.06]"
               }`}
             >
@@ -224,7 +225,7 @@ export function ExploreView() {
             type="button"
             onClick={() => setAllThemes((v) => !v)}
             aria-expanded={allThemes}
-            className="flex h-9 shrink-0 items-center gap-1 whitespace-nowrap rounded-full border border-dashed border-foreground/25 px-3.5 text-sm text-muted hover:bg-foreground/[0.06] hover:text-foreground"
+            className="hidden h-9 shrink-0 items-center gap-1 whitespace-nowrap rounded-full border border-dashed border-foreground/25 px-3.5 text-sm text-muted hover:bg-foreground/[0.06] hover:text-foreground sm:flex"
           >
             {allThemes ? "접기" : `더보기 ${hiddenThemes}`}
             <ChevronDown className={`h-4 w-4 transition-transform ${allThemes ? "rotate-180" : ""}`} aria-hidden />
@@ -236,7 +237,7 @@ export function ExploreView() {
       </p>
 
       {/* 표 옆 TOP 10 은 본문이 넉넉할 때만 (좁으면 표 아래로) */}
-      <div className="mt-6 grid grid-cols-1 gap-6 @page-split:grid-cols-[minmax(0,1fr)_320px]">
+      <div className="mt-4 grid grid-cols-1 gap-6 sm:mt-6 @page-split:grid-cols-[minmax(0,1fr)_320px]">
         <section className="min-w-0">
           {/* 검색 + 상세 필터 */}
           <div className="flex flex-wrap items-center gap-2">
@@ -263,7 +264,7 @@ export function ExploreView() {
                   key={c}
                   type="button"
                   onClick={() => setCategory(c)}
-                  className={`rounded-full px-3 py-1 transition-colors ${
+                  className={`rounded-full px-3 py-1 transition-colors pointer-coarse:py-2.5 ${
                     category === c ? "bg-foreground text-background" : "text-muted hover:text-foreground"
                   }`}
                 >
@@ -278,7 +279,7 @@ export function ExploreView() {
               onClick={() => setMoreFilters((v) => !v)}
               aria-expanded={moreFilters}
               aria-controls="explore-filters"
-              className={`flex h-9 items-center gap-1.5 rounded-full border px-3.5 text-sm transition-colors ${
+              className={`flex h-9 items-center gap-1.5 rounded-full border px-3.5 text-sm transition-colors pointer-coarse:h-11 ${
                 moreFilters ? "border-foreground/40 bg-foreground/[0.06]" : "border-foreground/15 hover:bg-foreground/[0.06]"
               }`}
             >
@@ -323,7 +324,7 @@ export function ExploreView() {
 
           <ActiveChips filters={filters} onRemove={setFilter} />
 
-          <div className="mt-4 flex items-center justify-between text-sm">
+          <div className="mt-3 flex items-center justify-between text-sm sm:mt-4">
             <span className="text-muted">
               <span className="font-semibold text-foreground">{rows.length}</span>편
             </span>
