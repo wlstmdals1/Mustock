@@ -5,8 +5,8 @@ import { articleDate, getArticles, IMPACT_CLASS } from "@/app/lib/news";
 import { NewsList, NewsListFromUrl, type NewsItem } from "./NewsList";
 
 export const metadata: Metadata = {
-  title: "작품 소식 · 뮤즈증권",
-  description: "박스오피스 순위·관객 돌파·상장 공시와 작품 소식을 한곳에서 (모의투자용 정보)",
+  title: "영화·공연 흥행 뉴스 – 작품 소식 | 뮤즈증권",
+  description: "박스오피스·예매 순위 변화와 관객 돌파, 개봉·개막 소식을 한곳에서 모아 봐요.",
   alternates: { canonical: "/news" },
 };
 

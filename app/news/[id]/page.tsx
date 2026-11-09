@@ -16,9 +16,9 @@ export const dynamic = "force-dynamic";
 export async function generateMetadata({ params }: PageProps<"/news/[id]">): Promise<Metadata> {
   const { id } = await params;
   const a = await getArticle(id);
-  if (!a) return { title: "소식을 찾을 수 없어요 · 뮤즈증권" };
+  if (!a) return { title: "소식을 찾을 수 없어요 | 뮤즈증권" };
   return {
-    title: `${a.title} · ${a.listing?.title ?? "공지"} · 뮤즈증권`,
+    title: `${a.title} · ${a.listing?.title ?? "공지"} | 뮤즈증권`,
     description: a.body,
     alternates: { canonical: `/news/${a.id}` },
     // 기사는 작품 목록에서 그때그때 만들어져 주소가 생겼다 없어진다 → 검색엔진에는 싣지 않는다 (사이트맵·RSS 에도 없음)

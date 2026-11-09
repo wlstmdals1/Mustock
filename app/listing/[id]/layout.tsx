@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
-import { statusText, type Listing } from "@/app/lib/data";
+import { daysToListing, listingTitle, runProgress, statusText, type Listing } from "@/app/lib/data";
+import { people } from "@/app/lib/format";
 import { currentListings, liveConfigured } from "@/app/lib/live";
 import { SITE_NAME } from "@/app/lib/site";
 import { ListingShell, type ListingPreview } from "./ListingShell";
@@ -29,6 +30,20 @@ function describe(l: Listing): string {
   return text.length > 160 ? `${text.slice(0, 159)}…` : text;
 }
 
+// 검색 결과 설명 맨 앞: 실제 순위(매일 바뀌는 숫자) · 공연 종료일, 순위가 없으면 개봉·개막 D-n
+function factOf(l: Listing): string | undefined {
+  const md = (day: number) => {
+    const t = new Date(day * 86400000);
+    return `${t.getUTCMonth() + 1}/${t.getUTCDate()}`;
+  };
+  const d = daysToListing(l);
+  if (d !== undefined) return `${l.category === "영화" ? "개봉" : "개막"} D-${d} · 사전 예매 중`;
+  if (!l.rank || !l.source) return undefined;
+  if (l.source === "KOBIS") return [`어제 박스오피스 ${l.rank}위`, l.info.audience && `누적 관객 ${people(l.info.audience)}`].filter(Boolean).join(" · ") + "(KOBIS)";
+  const run = runProgress(l);
+  return `최근 7일 예매 ${l.rank}위(KOPIS)${run && run.left >= 0 ? ` · 공연 종료 ${md(run.end)}` : ""}`;
+}
+
 function previewOf(l: Listing): ListingPreview {
   return { title: l.title, category: l.category, status: statusText(l), summary: describe(l) };
 }
@@ -37,8 +52,11 @@ export async function generateMetadata({ params }: LayoutProps<"/listing/[id]">)
   const { id } = await params;
   const l = await findListing(id);
   if (!l) return {};
-  const title = `${l.title} · ${l.category} · ${SITE_NAME}`;
-  const description = describe(l) || `${l.category} ‘${l.title}’ 에 투자하는 모의 주식 · ${SITE_NAME}`;
+  const title = listingTitle(l.title, l.category);
+  const body = describe(l) || `${l.category} ‘${l.title}’ 에 투자하는 모의 주식 · ${SITE_NAME}`;
+  const fact = factOf(l);
+  const full = fact ? `${fact}. ${body}` : body;
+  const description = full.length > 160 ? `${full.slice(0, 159)}…` : full;
   return {
     title,
     description,

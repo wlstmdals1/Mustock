@@ -4,7 +4,7 @@ import { LegalDoc } from "@/app/components/LegalDoc";
 import { CONTACT_EMAIL, EFFECTIVE_DATE, OPERATOR } from "@/app/lib/legal";
 
 export const metadata: Metadata = {
-  title: "개인정보처리방침 · 뮤즈증권",
+  title: "개인정보처리방침 | 뮤즈증권",
   description: "뮤즈증권 개인정보처리방침",
   alternates: { canonical: "/privacy" },
 };

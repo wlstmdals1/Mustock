@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { AdminView } from "./AdminView";
 
 export const metadata: Metadata = {
-  title: "관리자 · 뮤즈증권",
+  title: "관리자 | 뮤즈증권",
   robots: { index: false, follow: false },
 };
 

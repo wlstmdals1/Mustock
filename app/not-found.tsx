@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
-export const metadata: Metadata = { title: "페이지를 찾을 수 없어요 · 뮤즈증권" };
+export const metadata: Metadata = { title: "페이지를 찾을 수 없어요 | 뮤즈증권" };
 
 // 없는 주소와 notFound() (지워진 소식·작품 등) 모두 여기로. 기본 화면은 영어라 바꿨다
 export default function NotFound() {

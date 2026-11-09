@@ -8,9 +8,14 @@ import { ExploreView } from "./ExploreView";
 export async function generateMetadata({ searchParams }: PageProps<"/explore">): Promise<Metadata> {
   const { theme } = await searchParams;
   const t = THEMES.find((x) => x.key === theme && x.key !== "all");
-  if (!t) return { title: "작품 둘러보기 · 뮤즈증권", alternates: { canonical: "/explore" } };
+  if (!t)
+    return {
+      title: "영화·뮤지컬·연극 흥행 순위 – 작품 둘러보기 | 뮤즈증권",
+      description: "박스오피스·예매 순위와 모의투자 가치를 한 화면에서. 지금 상영·공연 중인 작품을 장르·배우·감독으로 찾아보세요.",
+      alternates: { canonical: "/explore" },
+    };
   return {
-    title: `${t.label} · 작품 둘러보기 · 뮤즈증권`,
+    title: `${t.label} · 작품 둘러보기 | 뮤즈증권`,
     description: `${t.desc} — 뮤지컬·영화·연극에 투자하는 모의 주식시장 뮤즈증권`,
     alternates: { canonical: `/explore?theme=${t.key}` },
   };

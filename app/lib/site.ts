@@ -9,9 +9,9 @@ export const SITE_ALT_NAMES = ["MUSTOCK"];
 // 검색엔진에 알려 주는 대표 주소 (mustock.kr 은 www 로 넘어간다)
 export const SITE_HOME = (process.env.SITE_URL || "https://www.mustock.kr").replace(/\/$/, "") + "/";
 // 검색 결과·링크 미리보기에 나오는 제목과 설명
-export const SITE_TITLE = "뮤즈증권 : 무대 위의 주식시장";
+export const SITE_TITLE = "뮤즈증권 | 영화·뮤지컬·연극 모의투자";
 export const SITE_DESCRIPTION =
-  "뮤지컬, 영화, 연극에 투자하는 모의 주식시장. 흥행을 읽는 안목으로 수익을 올려보세요.";
+  "박스오피스·예매 순위로 흥행을 예측하는 무료 모의투자 게임. 가상 1,000만 원으로 영화·뮤지컬·연극에 투자하고 수익률 랭킹에 도전해 보세요.";
 
 // 프록시를 여러 번 거치면 "a.com, b.com" 처럼 값이 쌓이므로 맨 앞(원래 요청)만 쓴다
 function firstValue(v: string | null): string | null {

@@ -12,9 +12,9 @@ import { MarkSeen } from "../MarkSeen";
 export async function generateMetadata({ params }: PageProps<"/notices/[id]">): Promise<Metadata> {
   const { id } = await params;
   const n = (await loadNotices()).find((x) => x.id === id);
-  if (!n) return { title: "공지를 찾을 수 없어요 · 뮤즈증권" };
+  if (!n) return { title: "공지를 찾을 수 없어요 | 뮤즈증권" };
   return {
-    title: `${n.title} · 공지사항 · 뮤즈증권`,
+    title: `${n.title} · 공지사항 | 뮤즈증권`,
     description: n.body ?? n.title,
     alternates: { canonical: `/notices/${n.id}` },
     openGraph: { title: n.title, description: n.body ?? n.title, type: "article", publishedTime: new Date(n.at).toISOString() },

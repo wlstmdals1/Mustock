@@ -26,7 +26,7 @@ const LEVEL_TITLES = [[1, 2], [3, 4], [5, 6], [7, MAX_LEVEL]].map(([lo, hi]) => 
 const CHIP = "inline-flex min-h-11 items-center rounded-full border border-foreground/10 px-4 text-muted hover:bg-foreground/[0.04] hover:text-foreground";
 
 export const metadata: Metadata = {
-  title: "이용 안내 · 뮤즈증권",
+  title: "이용 안내 | 뮤즈증권",
   alternates: { canonical: "/guide" },
 };
 

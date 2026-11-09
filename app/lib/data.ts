@@ -326,6 +326,11 @@ export function runProgress(l: Listing, now = Date.now()) {
 }
 
 // 상장까지 남은 일수 (개봉 예정 영화는 개봉일에 상장, 그 전엔 거래 불가). 상장된 작품이면 undefined
+// 작품 화면 제목 (서버 metadata 와 화면의 탭 제목이 같은 모양): 공연은 '예매 순위', 영화는 '관객 수'로 찾는 사람을 잡는다.
+// site.ts(SITE_NAME)는 서버 전용이라 이름을 여기 적는다
+export const listingTitle = (title: string, category: Category) =>
+  `${title} ${category === "영화" ? "관객 수·흥행" : "예매 순위·흥행"} – ${category} 모의투자 | 뮤즈증권`;
+
 export function daysToListing(l: Listing): number | undefined {
   return l.status === "개봉 예정" && (l.info.openDay ?? 0) > 0 ? l.info.openDay : undefined;
 }

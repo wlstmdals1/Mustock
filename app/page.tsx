@@ -31,7 +31,7 @@ export default function Home() {
       <HomeIntro />
       <div className="home-main">
         {/* 소개(h1)를 지난 메인에도 문서 제목을 (화면에는 안 보이고 화면 읽기 프로그램용) */}
-        <h1 className="sr-only">뮤즈증권 · 오늘의 작품 시장</h1>
+        <h1 className="sr-only">뮤즈증권 · 영화·뮤지컬·연극 모의투자</h1>
         <HomeStage>
           <MovieDashboard />
         </HomeStage>

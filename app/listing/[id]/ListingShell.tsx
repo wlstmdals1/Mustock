@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useParams, useRouter, useSelectedLayoutSegment } from "next/navigation";
 import { Activity, CalendarClock, ChevronLeft, Columns2, Heart, TriangleAlert } from "lucide-react";
 import { useMarket, type Live } from "@/app/lib/market";
-import { ACTIVE_TRADING, CATEGORY_COLOR, closingIn, daysToListing, runProgress, statusText, type Listing } from "@/app/lib/data";
+import { ACTIVE_TRADING, CATEGORY_COLOR, closingIn, daysToListing, listingTitle, runProgress, statusText, type Listing } from "@/app/lib/data";
 import { openLabel } from "@/app/lib/explore";
 import { people } from "@/app/lib/format";
 import { daySummary } from "@/app/lib/day-summary";
@@ -53,7 +53,7 @@ export function ListingShell({ children, preview }: { children: React.ReactNode;
 
   // 브라우저 탭 제목을 작품 이름으로. 보통은 서버 metadata(layout.tsx)가 정하지만, 서버가 작품 목록을 제때 못 받았을 때를 위해 화면에서도
   // (서버와 같은 모양으로). 떠나면 되돌린다
-  const title = listing && `${listing.title} · ${listing.category} · 뮤즈증권`;
+  const title = listing && listingTitle(listing.title, listing.category);
   useEffect(() => {
     if (!title) return;
     const before = document.title;

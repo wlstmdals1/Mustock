@@ -9,7 +9,7 @@ import { IMPACT_LABEL } from "@/app/lib/feed";
 import { MarkSeen } from "./MarkSeen";
 
 export const metadata: Metadata = {
-  title: "공지사항 · 뮤즈증권",
+  title: "공지사항 | 뮤즈증권",
   description: "뮤즈증권이 직접 전하는 운영 공지와 작품 공시",
   alternates: { canonical: "/notices" },
 };
