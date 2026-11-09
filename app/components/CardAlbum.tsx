@@ -79,7 +79,7 @@ function CardView({ kind, card, listing, onClose }: { kind: CardKind; card: Card
   );
 }
 
-// 내 계좌: 포스터 카드 앨범 (작품별 세트) · 내 수집 (마니아 배지 · 수집 칭호 · 대표 칭호)
+// 내 계좌: 포스터 카드 앨범 (작품별 세트) · 내 수집 (팬 배지 · 수집 칭호 · 대표 칭호)
 export function CardAlbum() {
   const { cards, listings, holdings, game, chooseTitle } = useMarket();
   const byId = new Map(listings.map((l) => [l.id, l]));
@@ -163,13 +163,13 @@ export function CardAlbum() {
         내 수집
       </h2>
       <div className="grid gap-3 @2xl:grid-cols-2">
-        <section aria-label="마니아 배지" className="rounded-2xl border border-foreground/10 p-4">
+        <section aria-label="팬 배지" className="rounded-2xl border border-foreground/10 p-4">
           <div className="flex items-baseline justify-between">
-            <h3 className="font-semibold">마니아 배지</h3>
+            <h3 className="font-semibold">팬 배지</h3>
             <span className="text-xs tabular-nums text-muted">{done.length}개</span>
           </div>
           {done.length === 0 ? (
-            <p className="mt-3 text-sm text-muted">세트를 완성한 작품마다 ‘○○ 마니아’ 배지를 받아요.</p>
+            <p className="mt-3 text-sm text-muted">세트를 완성한 작품마다 ‘○○ 팬’ 배지를 받아요.</p>
           ) : (
             <ul className="mt-3 flex flex-wrap gap-3">
               {done.map((s) => {
@@ -186,7 +186,7 @@ export function CardAlbum() {
                       {poster && <img src={poster} alt="" className="h-full w-full object-cover" loading="lazy" />}
                     </span>
                     <span className="mt-1 block truncate">{title}</span>
-                    <span className="block text-muted">{s.special ? "특별" : "마니아"}</span>
+                    <span className="block text-muted">{s.special ? "특별" : "팬"}</span>
                   </li>
                 );
               })}

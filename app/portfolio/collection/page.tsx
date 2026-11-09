@@ -15,7 +15,7 @@ import { TERMS } from "@/app/lib/terms";
 
 const TICKET_MAX = 30; // 내 티켓 줄에 그리는 최대 장수
 
-// 내 계좌 · 수집 탭: 관객 레벨 · 내 티켓 · 포스터 카드 · 마니아 배지 · 대표 칭호 (돈과 관련된 것은 자산 탭)
+// 내 계좌 · 수집 탭: 관객 레벨 · 내 티켓 · 포스터 카드 · 팬 배지 · 대표 칭호 (돈과 관련된 것은 자산 탭)
 export default function CollectionPage() {
   return (
     <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-8">
@@ -38,7 +38,7 @@ function CollectionPreview() {
       <h1 className="mb-4 text-2xl font-bold tracking-tight">{TERMS.portfolio.label}</h1>
       <PortfolioTabs />
       <p className="-mt-2 max-w-xl text-sm leading-relaxed text-muted">
-        투자하면 체결 티켓과 그 작품의 포스터 카드를 모을 수 있어요. 공연·상영 종료까지 갖고 있으면 {CARD_NAME.curtain} 카드, 세트를 완성하면 경험치와 마니아 배지를 받아요.
+        투자하면 체결 티켓과 그 작품의 포스터 카드를 모을 수 있어요. 공연·상영 종료까지 갖고 있으면 {CARD_NAME.curtain} 카드, 세트를 완성하면 경험치와 팬 배지를 받아요.
         매일 오늘의 미션과 거래로 레벨을 올리면 칭호도 생겨요. 아래는 예시예요.{" "}
         <Link href="/guide#game" className="underline underline-offset-2 hover:text-foreground">
           받는 법
@@ -138,7 +138,7 @@ function Collection() {
         </>
       )}
 
-      {/* 포스터 카드 앨범 · 내 수집 (마니아 배지 · 대표 칭호) */}
+      {/* 포스터 카드 앨범 · 내 수집 (팬 배지 · 대표 칭호) */}
       <CardAlbum />
     </>
   );

@@ -104,7 +104,7 @@ export default function GuidePage() {
             ))}
           </dl>
           <p className="mt-2 text-sm text-muted">
-            한 작품에서 {CARD_NAME.normal} + {CARD_NAME.curtain}을 모으면 세트 완성이에요. 경험치 +{XP.set}과 ‘○○ 마니아’ 배지를 받아요. 넷 다
+            한 작품에서 {CARD_NAME.normal} + {CARD_NAME.curtain}을 모으면 세트 완성이에요. 경험치 +{XP.set}과 ‘○○ 팬’ 배지를 받아요. 넷 다
             모으면 특별 세트예요. 별은 희귀도예요(많을수록 받기 어려워요). 같은 카드는 한 장만 받아요.
           </p>
         </section>
