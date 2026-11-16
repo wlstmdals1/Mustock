@@ -11,6 +11,7 @@ import { groupDigits, pct } from "@/app/lib/format";
 import { changeRate } from "@/app/lib/explore";
 import { useMoney } from "@/app/lib/currency";
 import { useRecent, useWatchlist } from "@/app/lib/lists";
+import { sectionOf } from "@/app/lib/section";
 
 type DockTab = "invest" | "watch" | "recent" | "live";
 
@@ -79,13 +80,17 @@ function useDock(): [DockState, (next: DockState) => void] {
 // 오른쪽 사이드 탭 (토스증권처럼): 넓은 화면에서 화면 오른쪽 끝에 아이콘 줄.
 // 아이콘이나 맨 위 ≪ 를 누르면 창이 옆으로 펼쳐지고, 본문은 그만큼 왼쪽으로 밀려 다시 정렬된다
 // (body 의 data-dock → 오른쪽 여백이 애니메이션으로 늘어나고, 각 페이지는 본문 폭 기준으로 배치를 바꾼다).
+// 증권 구역에서만 그린다 (관심·최근 본 작품·내 계좌는 증권 기능 — 뮤즈닷컴 첫 화면·다이어리에는 없다) — body 의 data-dock="none" 이 오른쪽 여백을 없앤다
 export function SideDock() {
   const [dock, setDock] = useDock();
   const current = TABS.find((t) => t.key === dock.tab)!;
+  const hidden = sectionOf(usePathname()) !== "market";
 
   useEffect(() => {
-    document.body.dataset.dock = dock.open ? "open" : "closed";
-  }, [dock.open]);
+    document.body.dataset.dock = hidden ? "none" : dock.open ? "open" : "closed";
+  }, [dock.open, hidden]);
+
+  if (hidden) return null;
 
   return (
     <>

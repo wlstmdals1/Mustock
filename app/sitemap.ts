@@ -14,6 +14,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   return [
     { url: `${base}/`, lastModified: now, changeFrequency: "hourly", priority: 1 },
+    { url: `${base}/stock`, lastModified: now, changeFrequency: "hourly", priority: 1 },
     { url: `${base}/explore`, lastModified: now, changeFrequency: "hourly", priority: 0.9 },
     ...THEMES.filter((t) => t.key !== "all").map((t) => ({
       url: `${base}/explore?theme=${t.key}`,
@@ -31,6 +32,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${base}/notices`, lastModified: notices[0] ? new Date(notices[0].at) : now, changeFrequency: "daily", priority: 0.6 },
     { url: `${base}/ranking`, lastModified: now, changeFrequency: "hourly", priority: 0.5 },
     { url: `${base}/events`, lastModified: now, changeFrequency: "daily", priority: 0.5 },
+    { url: `${base}/diary`, changeFrequency: "monthly", priority: 0.4 },
     { url: `${base}/support`, changeFrequency: "monthly", priority: 0.3 },
     { url: `${base}/terms`, changeFrequency: "yearly", priority: 0.2 },
     { url: `${base}/privacy`, changeFrequency: "yearly", priority: 0.2 },

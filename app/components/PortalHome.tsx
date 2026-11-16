@@ -1,0 +1,173 @@
+"use client";
+
+import { useMemo, type ReactNode } from "react";
+import Link from "next/link";
+import { ArrowRight, BookOpen, Check, Headset, Megaphone, NotebookPen, TrendingUp } from "lucide-react";
+import { Logo } from "./Logo";
+import { PosterThumb } from "./PosterThumb";
+import { signClass } from "./ChangeBadge";
+import { useAuth } from "@/app/lib/auth-context";
+import { useMarket } from "@/app/lib/market";
+import { useDiary } from "@/app/lib/diary";
+import { summarize } from "@/app/lib/diary-stats";
+import { changeRate } from "@/app/lib/explore";
+import { pct } from "@/app/lib/format";
+import { useKstToday } from "@/app/lib/today";
+
+// 뮤즈닷컴 첫 화면: 두 서비스(뮤즈증권·뮤즈다이어리)로 들어가는 카드 + 서비스마다 지금 상황 한 줄
+export function PortalHome() {
+  return (
+    <div className="mx-auto w-full max-w-5xl px-4 py-10 @3xl:py-16">
+      <div className="text-center">
+        <h1 className="flex items-center justify-center gap-2 text-3xl font-extrabold tracking-tight @3xl:text-5xl">
+          <Logo className="h-[0.96em] w-[0.98em]" />
+          뮤즈닷컴
+        </h1>
+        <p className="mt-3 text-[15px] text-muted @3xl:text-lg">영화·뮤지컬·연극을 즐기는 두 가지 방법</p>
+      </div>
+
+      <div className="mt-10 grid gap-4 @3xl:grid-cols-2">
+        <ServiceCard
+          href="/stock"
+          name="뮤즈증권"
+          tagline="흥행에 투자하는 모의투자"
+          Icon={TrendingUp}
+          tint="#f04452"
+          features={["가상 1,000만 원으로 무료로 시작", "박스오피스·예매 순위로 움직이는 시세", "수익률 랭킹 · 포스터 카드 수집"]}
+          peek={<MarketPeek />}
+        />
+        <ServiceCard
+          href="/diary"
+          name="뮤즈다이어리"
+          tagline="본 작품을 남기는 관람 일지"
+          Icon={NotebookPen}
+          tint="#9333ea"
+          features={["같은 작품은 n회차로 자동 계산", "그날 본 캐스트·좌석·티켓값 기록", "달력·작품별로 모아 보기"]}
+          peek={<DiaryPeek />}
+        />
+      </div>
+
+      <nav aria-label="도움말" className="mt-10 flex flex-wrap justify-center gap-2 text-sm">
+        {[
+          { href: "/notices", label: "공지사항", Icon: Megaphone },
+          { href: "/guide", label: "이용 안내", Icon: BookOpen },
+          { href: "/support", label: "고객센터", Icon: Headset },
+        ].map(({ href, label, Icon }) => (
+          <Link key={href} href={href} className="flex h-10 items-center gap-1.5 rounded-full border border-foreground/10 px-4 text-muted hover:text-foreground">
+            <Icon className="h-4 w-4" aria-hidden />
+            {label}
+          </Link>
+        ))}
+      </nav>
+    </div>
+  );
+}
+
+function ServiceCard({
+  href,
+  name,
+  tagline,
+  Icon,
+  tint,
+  features,
+  peek,
+}: {
+  href: string;
+  name: string;
+  tagline: string;
+  Icon: typeof TrendingUp;
+  tint: string;
+  features: string[];
+  peek: ReactNode;
+}) {
+  return (
+    <section aria-labelledby={`svc-${href}`} className="flex flex-col rounded-3xl border border-foreground/10 bg-foreground/[0.02] p-6">
+      <div className="flex items-center gap-3">
+        <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl" style={{ backgroundColor: `${tint}26`, color: tint }}>
+          <Icon className="h-6 w-6" aria-hidden />
+        </span>
+        <div>
+          <h2 id={`svc-${href}`} className="text-xl font-bold">
+            {name}
+          </h2>
+          <p className="text-sm text-muted">{tagline}</p>
+        </div>
+      </div>
+      <ul className="mt-5 flex flex-col gap-2 text-[15px]">
+        {features.map((f) => (
+          <li key={f} className="flex items-start gap-2">
+            <Check className="mt-0.5 h-4 w-4 shrink-0 text-good" aria-hidden />
+            {f}
+          </li>
+        ))}
+      </ul>
+      <div className="mt-5 flex-1">{peek}</div>
+      <Link
+        href={href}
+        className="mt-6 flex h-12 items-center justify-center gap-1.5 rounded-xl bg-accent font-semibold text-background hover:opacity-90"
+      >
+        {name} 들어가기
+        <ArrowRight className="h-4 w-4" aria-hidden />
+      </Link>
+    </section>
+  );
+}
+
+// 뮤즈증권: 지금 거래가 활발한 작품 3개
+function MarketPeek() {
+  const { listings, lives } = useMarket();
+  const hot = useMemo(
+    () =>
+      listings
+        .filter((l) => lives[l.id])
+        .sort((a, b) => lives[b.id].heat - lives[a.id].heat)
+        .slice(0, 3),
+    [listings, lives]
+  );
+  if (!hot.length) return null;
+  return (
+    <div className="rounded-2xl bg-foreground/[0.04] p-3">
+      <p className="px-1 text-xs font-semibold text-muted">지금 거래 활발</p>
+      <ul className="mt-2 flex flex-col gap-1">
+        {hot.map((l) => {
+          const rate = changeRate(lives[l.id]);
+          return (
+            <li key={l.id}>
+              <Link href={`/listing/${l.id}`} className="flex items-center gap-3 rounded-xl p-1.5 hover:bg-foreground/[0.06]">
+                <PosterThumb l={l} />
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-sm font-semibold">{l.title}</span>
+                  <span className="block text-xs text-muted">{l.category}</span>
+                </span>
+                <span className={`shrink-0 text-sm font-semibold tabular-nums ${signClass(rate)}`}>{pct(rate)}</span>
+              </Link>
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  );
+}
+
+// 뮤즈다이어리: 로그인했고 잠금이 풀려 있으면 올해 관람 수·최근 기록, 아니면 안내 한 줄
+function DiaryPeek() {
+  const { user, unlocked } = useAuth();
+  const entries = useDiary(user && unlocked ? user.id : undefined);
+  const today = useKstToday();
+  const year = today.slice(0, 4);
+  if (!user || !unlocked || entries === null) {
+    return <p className="rounded-2xl bg-foreground/[0.04] p-4 text-sm text-muted">일지는 나만 볼 수 있어요. 게스트로도 바로 시작할 수 있어요.</p>;
+  }
+  const s = summarize(entries, year);
+  const last = [...entries].sort((a, b) => b.date.localeCompare(a.date) || b.at - a.at)[0];
+  return (
+    <div className="rounded-2xl bg-foreground/[0.04] p-4">
+      <p className="text-sm text-muted">{year}년 내 관람</p>
+      <p className="mt-1">
+        <span className="text-3xl font-extrabold tabular-nums">{s.count}</span>
+        <span className="ml-1 text-muted">번</span>
+      </p>
+      <p className="mt-1 truncate text-sm text-muted">{last ? `최근: ${last.title} (${last.date.slice(5).replace("-", "/")})` : "아직 기록이 없어요. 첫 관람을 남겨 보세요."}</p>
+    </div>
+  );
+}

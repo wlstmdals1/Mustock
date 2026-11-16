@@ -80,7 +80,7 @@ export function ListingShell({ children, preview }: { children: React.ReactNode;
               <Link href="/explore" className="rounded-full bg-accent px-5 py-2.5 text-sm font-semibold text-background hover:opacity-90">
                 작품 둘러보기
               </Link>
-              <Link href="/" className="rounded-full border border-foreground/15 px-5 py-2.5 text-sm font-medium hover:bg-foreground/[0.06]">
+              <Link href="/stock" className="rounded-full border border-foreground/15 px-5 py-2.5 text-sm font-medium hover:bg-foreground/[0.06]">
                 홈으로 가기
               </Link>
             </div>

@@ -9,6 +9,7 @@ import { RewardsSync } from "./components/RewardsSync";
 import { Footer } from "./components/Footer";
 import { SideDock } from "./components/SideDock";
 import { BottomNav } from "./components/BottomNav";
+import { SectionBar } from "./components/SectionBar";
 import { SITE_DESCRIPTION, SITE_HOME, SITE_NAME, SITE_TITLE } from "./lib/site";
 import "./globals.css";
 
@@ -60,8 +61,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           crossOrigin="anonymous"
         />
       </head>
-      {/* 넓은 화면: 오른쪽 사이드 탭만큼 비워 둔다 (아이콘 줄 3.5rem, 펼치면 + 창 20rem — SideDock 이 data-dock 을 바꾼다) */}
-      <body className="min-h-full flex flex-col lg:pr-14 lg:data-[dock=open]:pr-[23.5rem]">
+      {/* 넓은 화면: 오른쪽 사이드 탭만큼 비워 둔다 (아이콘 줄 3.5rem, 펼치면 + 창 20rem — SideDock 이 data-dock 을 바꾼다.
+          다이어리 구역은 사이드 탭이 없어 비우지 않는다: data-dock="none") */}
+      <body className="min-h-full flex flex-col lg:pr-14 lg:data-[dock=open]:pr-[23.5rem] lg:data-[dock=none]:pr-0">
         <AuthProvider>
           <MarketProvider>
             {/* 키보드로 들어오면 첫 Tab 에 보이는 링크: 머리글 메뉴를 건너뛰고 본문으로 */}
@@ -71,6 +73,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             >
               본문 바로가기
             </a>
+            {/* 증권 · 다이어리 구역 탭 (스크롤하면 올라가고 머리글만 붙어 다닌다) */}
+            <SectionBar />
             <Header />
             {/* 페이지 배치는 이 상자 폭(@container)을 기준으로 — 사이드 탭을 펼쳐 좁아지면 같이 다시 정렬된다.
                 scroll-mt: 본문 바로가기로 왔을 때 붙어 있는 머리글 밑에 가리지 않게 */}

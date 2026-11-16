@@ -15,23 +15,24 @@ import { CATEGORY_COLOR } from "@/app/lib/data";
 import { pct } from "@/app/lib/format";
 import { useKstToday } from "@/app/lib/today";
 import { signClass } from "./ChangeBadge";
+import { DIARY_NAV, HOME_NAV, isNavOn, SECTIONS, sectionOf } from "@/app/lib/section";
 
 const NAV = [
-  { href: "/", label: "홈" },
+  { href: "/stock", label: "홈" },
   { href: "/explore", label: "작품 둘러보기" },
   { href: "/portfolio", label: "내 계좌" },
   { href: "/feed", label: "피드" },
   { href: "/news", label: "작품 소식" },
 ];
 // 넓은 머리글에서는 '더보기' 아래로, 좁은 머리글(작품 화면의 옆으로 넘기는 메뉴 줄)에서는 그대로 이어서
-const MORE = [
-  { href: "/ranking", label: "랭킹" },
-  { href: "/events", label: "이벤트" },
+// 두 구역이 같이 쓰는 화면
+const SHARED_MORE = [
   { href: "/notices", label: "공지사항" },
   { href: "/guide", label: "이용 안내" },
   { href: "/support", label: "고객센터" },
 ];
-const isOn = (pathname: string, href: string) => (href === "/" ? pathname === "/" : pathname.startsWith(href));
+const MORE = [{ href: "/ranking", label: "랭킹" }, { href: "/events", label: "이벤트" }, ...SHARED_MORE];
+const isOn = isNavOn;
 
 // 로그인했는데 오늘 아직 출석 안 했으면 '이벤트'에 빨간 점 (머리글 메뉴·폰 하단 탭 바)
 export function useCheckinDue(): boolean {
@@ -47,6 +48,12 @@ export function Header() {
   const onLogin = pathname.startsWith("/login");
   const unread = useUnreadNotices() && Boolean(user);
   const checkinDue = useCheckinDue();
+  // 구역마다 메뉴·로고 이름이 다르다. 작품 검색·레벨·가격 알림은 증권 기능이라 뮤즈닷컴 첫 화면·다이어리에서는 숨긴다
+  const section = sectionOf(pathname);
+  const diary = section !== "market"; // 증권 기능을 숨기는 구역 (뮤즈닷컴 첫 화면 · 다이어리)
+  const home = SECTIONS.find((s) => s.key === section)!;
+  const nav = section === "diary" ? DIARY_NAV : section === "home" ? HOME_NAV : NAV;
+  const more = diary ? SHARED_MORE : MORE;
   // 좁은 헤더에서 펼친 검색창 (다른 화면으로 가면 닫는다)
   const [searching, setSearching] = useState(false);
   const [searchedAt, setSearchedAt] = useState(pathname);
@@ -60,24 +67,24 @@ export function Header() {
       {/* 배치는 화면이 아니라 헤더 폭 기준 (사이드 탭을 펼쳐 좁아져도 넘치지 않게)
           헤더 768px 미만: 첫 줄 로고·버튼, 둘째 줄 메뉴 / 1152px 이상: 긴 검색창·내 이름 */}
       <div className="mx-auto flex w-full max-w-[1600px] flex-wrap items-center gap-x-4 px-4 @3xl:h-16 @3xl:flex-nowrap @3xl:gap-8 @3xl:px-8">
-        <Link href="/" className="flex h-14 shrink-0 items-center gap-1.5 text-lg font-extrabold tracking-tight @3xl:h-auto @3xl:gap-2 @3xl:text-[26px]">
+        <Link href={home.href} className="flex h-14 shrink-0 items-center gap-1.5 text-lg font-extrabold tracking-tight @3xl:h-auto @3xl:gap-2 @3xl:text-[26px]">
           {/* 로고 높이 = 제목 글자 높이 (글자 크기를 바꾸면 로고도 따라 바뀐다) */}
           <Logo className="h-[0.96em] w-[0.98em] translate-y-[0.04em] @3xl:translate-y-0" />
-          뮤즈증권
+          {home.brand}
         </Link>
         {/* 한글이 줄 상자 안에서 살짝 위에 그려져서, 제목과 같은 높이(헤더 가운데)로 조금 내린다 */}
         {/* 폰에서는 메뉴가 화면보다 길어 옆으로 밀어서 본다 (넘친 메뉴가 페이지 전체를 가로로 늘리지 않게).
             오른쪽 끝을 흐리게 해서 메뉴가 더 있다는 걸 보여 준다. 폰에서는 하단 탭 바(BottomNav)가 대신한다.
             탭 바가 없는 작품 화면에서도 띄우지 않는다 (제목 위를 메뉴 10개가 차지했다 — 나갈 때는 ‹ 뒤로·로고) */}
         <nav className={`intro-hide order-last -mx-4 h-10 w-[calc(100%+2rem)] hidden md:flex translate-y-[0.05em] items-center gap-5 overflow-x-auto whitespace-nowrap px-4 text-sm [mask-image:linear-gradient(to_right,#000_calc(100%-2.5rem),transparent)] [scrollbar-width:none] @3xl:order-none @3xl:mx-0 @3xl:h-auto @3xl:w-auto @3xl:gap-6 @3xl:overflow-visible @3xl:px-0 @3xl:text-[15px] @3xl:[mask-image:none]`}>
-          {[...NAV, ...MORE].map((n) => {
+          {[...nav, ...more].map((n) => {
             const active = isOn(pathname, n.href);
             return (
               <Link
                 key={n.href}
                 href={n.href}
                 aria-current={active ? "page" : undefined}
-                className={`flex h-full shrink-0 items-center ${MORE.includes(n) ? "@3xl:hidden" : ""} ${active ? "font-bold text-foreground" : "text-muted hover:text-foreground"}`}
+                className={`flex h-full shrink-0 items-center ${more.includes(n) ? "@3xl:hidden" : ""} ${active ? "font-bold text-foreground" : "text-muted hover:text-foreground"}`}
               >
                 <span className="relative">
                   {n.label}
@@ -88,15 +95,17 @@ export function Header() {
               </Link>
             );
           })}
-          <MoreMenu pathname={pathname} checkinDue={checkinDue} unread={unread} />
+          <MoreMenu items={more} pathname={pathname} checkinDue={checkinDue} unread={unread} />
         </nav>
 
         <div className="ml-auto flex items-center gap-1.5 @3xl:gap-2">
-          <div className="intro-hide hidden @6xl:block">
-            <HeaderSearch />
-          </div>
+          {!diary && (
+            <div className="intro-hide hidden @6xl:block">
+              <HeaderSearch />
+            </div>
+          )}
           {/* 좁은 헤더(폰·태블릿): 긴 검색창 대신 버튼 — 누르면 헤더 아래에 검색창을 펼친다 */}
-          <button
+          {!diary && <button
             type="button"
             onClick={() => setSearching((v) => !v)}
             aria-label={searching ? "검색 닫기" : "작품 검색"}
@@ -104,7 +113,7 @@ export function Header() {
             className="intro-hide hit-44 flex h-8 w-8 items-center justify-center rounded-full border border-foreground/10 text-muted hover:bg-accent/10 hover:text-foreground @6xl:hidden"
           >
             {searching ? <X className="h-4 w-4" /> : <Search className="h-4 w-4" />}
-          </button>
+          </button>}
           {/* 공지사항: 마지막으로 본 뒤 새 공지가 올라오면 빨간 점 */}
           <Link
             href="/notices"
@@ -119,8 +128,8 @@ export function Header() {
               <span aria-hidden className="absolute right-0 top-0 h-2.5 w-2.5 rounded-full bg-red-500 ring-2 ring-background" />
             )}
           </Link>
-          <LevelChip />
-          {ready && user && <AlertBell />}
+          {!diary && <LevelChip />}
+          {!diary && ready && user && <AlertBell />}
           <Link
             href="/guide"
             title="이용 안내"
@@ -175,7 +184,7 @@ export function Header() {
             </Link>
           )}
         </div>
-        {searching && (
+        {searching && !diary && (
           <div className="order-last w-full pb-3 @6xl:hidden">
             <HeaderSearch wide onDone={() => setSearching(false)} />
           </div>
@@ -185,8 +194,18 @@ export function Header() {
   );
 }
 
-// 넓은 머리글의 '더보기': 랭킹·이벤트·공지·이용 안내·고객센터. 바깥을 누르거나 Esc·다른 화면으로 가면 닫힌다
-function MoreMenu({ pathname, checkinDue, unread }: { pathname: string; checkinDue: boolean; unread: boolean }) {
+// 넓은 머리글의 '더보기': 증권은 랭킹·이벤트·공지·이용 안내·고객센터, 다이어리는 공지·이용 안내·고객센터. 바깥을 누르거나 Esc·다른 화면으로 가면 닫힌다
+function MoreMenu({
+  items,
+  pathname,
+  checkinDue,
+  unread,
+}: {
+  items: { href: string; label: string }[];
+  pathname: string;
+  checkinDue: boolean;
+  unread: boolean;
+}) {
   const [open, setOpen] = useState(false);
   const [openedAt, setOpenedAt] = useState(pathname);
   const box = useRef<HTMLDivElement>(null);
@@ -209,7 +228,7 @@ function MoreMenu({ pathname, checkinDue, unread }: { pathname: string; checkinD
       document.removeEventListener("keydown", esc);
     };
   }, [open]);
-  const active = MORE.some((m) => isOn(pathname, m.href));
+  const active = items.some((m) => isOn(pathname, m.href));
   const dotOf = (href: string) => (href === "/events" && checkinDue ? "출석 전" : href === "/notices" && unread ? "새 공지" : null);
   return (
     <div ref={box} className="relative hidden h-full @3xl:flex">
@@ -222,13 +241,13 @@ function MoreMenu({ pathname, checkinDue, unread }: { pathname: string; checkinD
       >
         <span className="relative">
           더보기
-          {(checkinDue || unread) && <span aria-hidden className="absolute -right-2 top-0 h-1.5 w-1.5 rounded-full bg-red-500" />}
+          {((checkinDue && items.some((m) => m.href === "/events")) || unread) && <span aria-hidden className="absolute -right-2 top-0 h-1.5 w-1.5 rounded-full bg-red-500" />}
         </span>
         <ChevronDown className={`ml-2 h-4 w-4 transition-transform ${open ? "rotate-180" : ""}`} aria-hidden />
       </button>
       {open && (
         <ul id="more-menu" className="absolute left-0 top-full z-30 mt-2 w-44 rounded-xl border border-foreground/10 bg-background p-1 text-sm shadow-xl">
-          {MORE.map((m) => (
+          {items.map((m) => (
             <li key={m.href}>
               <Link
                 href={m.href}

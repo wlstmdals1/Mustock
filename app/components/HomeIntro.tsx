@@ -41,7 +41,7 @@ export function HomeIntro() {
           박스오피스와 예매율이 오르면 작품 가치도 올라요. 가상 투자금 {MAN}만 원으로, 진짜 돈 없이 시작해 보세요.
         </p>
         <Link
-          href="/login?next=/"
+          href="/login?next=/stock"
           onClick={choose}
           className="mt-8 w-full rounded-full bg-white px-8 py-4 text-base font-bold text-red-950 shadow-lg hover:bg-white/90 sm:w-auto"
         >

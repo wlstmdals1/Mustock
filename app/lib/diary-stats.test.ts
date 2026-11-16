@@ -1,0 +1,103 @@
+// 관람 일지 계산 테스트 — `npm test` (n회차, 한 해 요약, 달력 칸)
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { monthCells, perWork, sortRecent, stars, summarize, watchRounds, type DiaryEntry } from "./diary-stats.ts";
+
+let n = 0;
+const entry = (p: Partial<DiaryEntry> & Pick<DiaryEntry, "title" | "date">): DiaryEntry => ({
+  id: `e${++n}`,
+  code: "PF1",
+  category: "뮤지컬",
+  cast: [],
+  at: n,
+  ...p,
+});
+
+test("같은 작품은 본 날짜 순서로 회차를 매긴다 (기록한 순서와 상관없이)", () => {
+  const late = entry({ title: "레베카", date: "2026-11-10" });
+  const early = entry({ title: "레베카", date: "2026-10-01" });
+  const other = entry({ title: "웃는 남자", date: "2026-10-05" });
+  const r = watchRounds([late, early, other]);
+  assert.equal(r.get(early.id), 1);
+  assert.equal(r.get(late.id), 2);
+  assert.equal(r.get(other.id), 1);
+});
+
+test("같은 날 두 번 보면 회차 시각 순서로", () => {
+  const night = entry({ title: "레베카", date: "2026-11-01", time: "19:30" });
+  const day = entry({ title: "레베카", date: "2026-11-01", time: "14:00" });
+  const r = watchRounds([night, day]);
+  assert.equal(r.get(day.id), 1);
+  assert.equal(r.get(night.id), 2);
+});
+
+test("띄어쓰기만 다른 제목은 같은 작품, 분야가 다르면 다른 작품", () => {
+  const a = entry({ title: "오페라의 유령", date: "2026-01-01" });
+  const b = entry({ title: "오페라의유령", date: "2026-02-01", code: "PF2" });
+  const movie = entry({ title: "오페라의 유령", date: "2026-03-01", category: "영화" });
+  const r = watchRounds([a, b, movie]);
+  assert.equal(r.get(b.id), 2);
+  assert.equal(r.get(movie.id), 1);
+});
+
+test("최근 순 정렬", () => {
+  const a = entry({ title: "A", date: "2026-01-01" });
+  const b = entry({ title: "B", date: "2026-03-01" });
+  assert.deepEqual(sortRecent([a, b]).map((e) => e.title), ["B", "A"]);
+});
+
+test("한 해 요약: 분야별 횟수·티켓값·가장 많이 본 작품", () => {
+  const list = [
+    entry({ title: "레베카", date: "2026-02-01", price: 150000 }),
+    entry({ title: "레베카", date: "2026-05-01", price: 140000 }),
+    entry({ title: "햄릿", date: "2026-06-01", category: "연극" }),
+    entry({ title: "파묘", date: "2026-07-01", category: "영화", price: 15000 }),
+    entry({ title: "레베카", date: "2025-12-31", price: 999999 }),
+  ];
+  const s = summarize(list, "2026");
+  assert.equal(s.count, 4);
+  assert.deepEqual(s.byCategory, { 뮤지컬: 2, 연극: 1, 영화: 1 });
+  assert.equal(s.spent, 305000);
+  assert.equal(s.works, 3);
+  assert.deepEqual(s.topWork, { title: "레베카", count: 2 });
+});
+
+test("한 번씩만 봤으면 가장 많이 본 작품이 없다", () => {
+  assert.equal(summarize([entry({ title: "A", date: "2026-01-01" })], "2026").topWork, undefined);
+});
+
+test("달력: 2026년 11월은 일요일에 시작해 30일, 5주", () => {
+  const cells = monthCells(2026, 11);
+  assert.equal(cells.length, 35);
+  assert.equal(cells[0], "2026-11-01");
+  assert.equal(cells[29], "2026-11-30");
+  assert.equal(cells[30], null);
+});
+
+test("달력: 2026년 8월은 토요일에 시작해 6주", () => {
+  const cells = monthCells(2026, 8);
+  assert.equal(cells.length, 42);
+  assert.equal(cells[5], null);
+  assert.equal(cells[6], "2026-08-01");
+});
+
+test("별점 10단계 → 반 개 단위", () => {
+  assert.deepEqual(stars(7), { full: 3, half: true, label: "별점 3.5점" });
+  assert.deepEqual(stars(10), { full: 5, half: false, label: "별점 5점" });
+});
+
+test("작품별: 많이 본 작품부터, 배우는 본 횟수 순", () => {
+  const list = [
+    entry({ title: "파묘", date: "2026-11-01", category: "영화" }),
+    entry({ title: "레베카", date: "2026-01-01", cast: ["옥주현", "민영기"] }),
+    entry({ title: "레베카", date: "2026-03-01", cast: ["옥주현", "신영숙"], poster: "https://kopis.or.kr/a.jpg" }),
+  ];
+  const [top, next] = perWork(list);
+  assert.equal(top.title, "레베카");
+  assert.equal(top.count, 2);
+  assert.equal(top.first, "2026-01-01");
+  assert.equal(top.last, "2026-03-01");
+  assert.equal(top.poster, "https://kopis.or.kr/a.jpg");
+  assert.deepEqual(top.cast[0], { name: "옥주현", count: 2 });
+  assert.equal(next.title, "파묘");
+});

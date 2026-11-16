@@ -1,0 +1,35 @@
+// 사이트 구역: 뮤즈닷컴 첫 화면('/') 아래에 뮤즈증권(/stock 과 작품·계좌 화면들)과 뮤즈다이어리(/diary).
+// 맨 위 구역 탭(SectionBar)으로 오가고, 구역마다 머리글 메뉴·폰 하단 탭 바·로고 이름이 바뀐다.
+// 공지사항·이용 안내·고객센터·내 계정처럼 여러 구역이 같이 쓰는 화면은 증권 구역으로 보여 준다
+
+export type Section = "home" | "market" | "diary";
+
+export const sectionOf = (pathname: string): Section =>
+  pathname === "/" ? "home" : pathname === "/diary" || pathname.startsWith("/diary/") ? "diary" : "market";
+
+export const SECTIONS: { key: Section; href: string; label: string; brand: string }[] = [
+  { key: "home", href: "/", label: "뮤즈닷컴", brand: "뮤즈닷컴" },
+  { key: "market", href: "/stock", label: "증권", brand: "뮤즈증권" },
+  { key: "diary", href: "/diary", label: "다이어리", brand: "뮤즈다이어리" },
+];
+
+// 뮤즈닷컴 첫 화면의 메뉴: 두 서비스로
+export const HOME_NAV = [
+  { href: "/stock", label: "뮤즈증권" },
+  { href: "/diary", label: "뮤즈다이어리" },
+];
+
+// 다이어리 메뉴 (머리글·폰 하단 탭 바가 같이 쓴다)
+export const DIARY_NAV = [
+  { href: "/diary", label: "내 일지" },
+  { href: "/diary/calendar", label: "달력" },
+  { href: "/diary/works", label: "작품별" },
+];
+
+// 구역 첫 화면은 그 주소일 때만 '지금 있는 메뉴', 나머지는 아래 화면까지
+const SECTION_HOMES = new Set(SECTIONS.map((s) => s.href));
+export const isNavOn = (pathname: string, href: string) =>
+  SECTION_HOMES.has(href) ? pathname === href : pathname === href || pathname.startsWith(`${href}/`);
+
+// 폰 하단 탭 바의 '기록' 버튼 → 다이어리 화면(DiaryShell)이 기록하기 시트를 연다
+export const DIARY_NEW_EVENT = "diary:new";

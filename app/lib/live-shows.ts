@@ -179,7 +179,7 @@ function venueName(raw: string | null): string | undefined {
 async function showDetail(
   key: string,
   id: string
-): Promise<{ detail: Partial<WorkInfo>; synopsis?: string; poster?: string; from?: string; to?: string }> {
+): Promise<{ detail: Partial<WorkInfo>; synopsis?: string; poster?: string; from?: string; to?: string; title?: string; genre?: string; castAll?: string[] }> {
   // 상세는 못 받아도 포스터·출연진만 빠지고 작품은 그대로 상장되므로 실패로 치지 않는다
   const xml = await getXml(`${KOPIS}/pblprfr/${id}?service=${key}`, DAY);
   const db = xml?.match(/<db>[\s\S]*?<\/db>/)?.[0];
@@ -196,11 +196,12 @@ async function showDetail(
   const age = pick(db, "prfage") ?? undefined;
   const from = pick(db, "prfpdfrom");
   const to = pick(db, "prfpdto");
+  const castAll = [...new Set(names(pick(db, "prfcast")))];
   return {
     detail: {
       genres,
       director: names(pick(db, "prfcrew")).join(", ") || undefined,
-      cast: names(pick(db, "prfcast")).slice(0, 8),
+      cast: castAll.slice(0, 8),
       producer: pick(db, "entrpsnmP") ?? pick(db, "entrpsnmA") ?? pick(db, "entrpsnm") ?? undefined,
       rating: toRating(age ?? null),
       age,
@@ -212,6 +213,9 @@ async function showDetail(
     poster: kopisImage(pick(db, "poster")),
     from: from ?? undefined,
     to: to ?? undefined,
+    title: pick(db, "prfnm") ?? undefined,
+    genre: pick(db, "genrenm") ?? undefined,
+    castAll, // 관람 일지: 출연진 전체 (회차마다 본 배우를 고른다)
   };
 }
 
@@ -499,4 +503,47 @@ export async function showDayChart(category: Category, ymd: string): Promise<{ t
     out.push({ title, rank: out.length + 1 });
   }
   return out;
+}
+
+// ── 관람 일지 (diary) ──────────────────────────────────
+
+export interface DiaryShowHit {
+  code: string; // mt20id
+  title: string;
+  category: Category;
+  sub: string; // "샤롯데씨어터 · 2026.08.13 ~ 2027.03.01"
+  poster?: string;
+  venue?: string;
+}
+
+// 관람 일지 작품 찾기: 관리자 검색과 같은 범위(앞뒤 1년)에서 이미 막을 올린 공연만 (개막 예정은 아직 볼 수 없다)
+//   지역 순회·시즌이 다르면 공연장·기간이 달라 따로 보여 준다
+export async function diarySearchShows(q: string): Promise<DiaryShowHit[]> {
+  const hits = await searchShows(q);
+  return hits
+    .filter((h) => h.state !== "공연예정")
+    .slice(0, 20)
+    .map((h) => {
+      const venue = venueName(h.venue);
+      return { code: h.code, title: h.title, category: h.category, sub: [venue, h.period].filter(Boolean).join(" · "), poster: h.poster, venue };
+    });
+}
+
+// 관람 일지에 남길 공연 정보: 출연진 전체·공연장·포스터 (KOPIS 공연 상세)
+export async function diaryShow(
+  code: string
+): Promise<{ title: string; category: Category; poster?: string; cast: string[]; venue?: string; runtime?: number } | null> {
+  const key = process.env.KOPIS_API_KEY;
+  if (!key || !/^[A-Za-z0-9]{1,20}$/.test(code)) return null;
+  const d = await showDetail(key, code);
+  const category: Category | null = d.genre === "뮤지컬" ? "뮤지컬" : d.genre === "연극" ? "연극" : null;
+  if (!d.title || !category) return null;
+  return {
+    title: cleanTitle(d.title),
+    category,
+    poster: d.poster,
+    cast: (d.castAll ?? []).slice(0, 30),
+    venue: d.detail.venue,
+    runtime: d.detail.runtime,
+  };
 }

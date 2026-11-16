@@ -101,6 +101,34 @@ service cloud.firestore {
       allow delete: if isOwner(uid) || (isAdmin() && !exists(/databases/$(database)/documents/portfolios/$(uid)));
     }
 
+    // 관람 일지 한 건: 정해진 필드만, 말이 되는 값만 (화면 diary.ts 의 한도와 같은 값)
+    // 포스터는 KOPIS·TMDB 그림 주소만 (아무 주소나 받으면 그 서버가 접속 기록을 받는다)
+    function okDiary(d) {
+      return d.keys().hasOnly(['code', 'title', 'category', 'poster', 'date', 'time', 'venue', 'seat', 'cast', 'price', 'rating', 'memo', 'createdAt', 'updatedAt'])
+        && d.code is string && d.code.size() <= 20
+        && d.title is string && d.title.size() > 0 && d.title.size() <= 100
+        && d.category in ['뮤지컬', '연극', '영화']
+        && d.date is string && d.date.matches('[0-9]{4}-[0-9]{2}-[0-9]{2}')
+        && d.cast is list && d.cast.size() <= 30
+        && (!('poster' in d) || (d.poster is string && d.poster.size() <= 450
+          && d.poster.matches('https://(kopis[.]or[.]kr|image[.]tmdb[.]org)/[^"<> ]+')))
+        && (!('time' in d) || (d.time is string && d.time.matches('[0-9]{2}:[0-9]{2}')))
+        && (!('venue' in d) || (d.venue is string && d.venue.size() <= 60))
+        && (!('seat' in d) || (d.seat is string && d.seat.size() <= 40))
+        && (!('memo' in d) || (d.memo is string && d.memo.size() <= 300))
+        && (!('price' in d) || (d.price is int && d.price >= 0 && d.price <= 10000000))
+        && (!('rating' in d) || (d.rating is int && d.rating >= 1 && d.rating <= 10))
+        && d.updatedAt == request.time;
+    }
+
+    // 관람 일지: 본인만 읽고 쓴다. 관리자도 볼 수 없다 (본 날짜·공연장·좌석이 모이면 그 사람의 동선이 드러난다)
+    // 계정을 지우면 본인이 같이 지운다 (delete-account.ts)
+    match /users/{uid}/diary/{entryId} {
+      allow read, delete: if isOwner(uid);
+      allow create: if isOwner(uid) && okDiary(request.resource.data) && request.resource.data.createdAt == request.time;
+      allow update: if isOwner(uid) && okDiary(request.resource.data) && request.resource.data.createdAt == resource.data.createdAt;
+    }
+
     // 피드 글: 누구나 읽고, 로그인하면 쓰고, 지우기는 글쓴이·관리자
     // 첨부 사진은 이 사이트가 줄여 올린 JPEG 만, 보유 주식 카드는 말이 되는 값만 (실제로 가졌는지는 계좌가 브라우저에 있어 확인할 수 없다)
     match /posts/{postId} {

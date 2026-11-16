@@ -1,0 +1,150 @@
+"use client";
+
+import { useMemo, useState } from "react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
+import { sortRecent, summarize, type DiaryEntry } from "@/app/lib/diary-stats";
+import { CATEGORY_COLOR } from "@/app/lib/data";
+import { won } from "@/app/lib/format";
+import { PageHead, useDiaryPage } from "./DiaryShell";
+import { EntryRow, monthLabel } from "./parts";
+
+// 내 일지: 한 해 요약 + 그해 기록 (월별)
+export function DiaryHome() {
+  const { entries, rounds, today, open } = useDiaryPage();
+  const thisYear = Number(today.slice(0, 4));
+  const [year, setYear] = useState(thisYear);
+  return (
+    <>
+      <PageHead title="내 일지" desc="본 영화·뮤지컬·연극을 기록하고 몇 번째 관람인지 세어 드려요." />
+      <div className="mt-6">
+        <Summary entries={entries} year={year} setYear={setYear} thisYear={thisYear} />
+      </div>
+      <EntryList
+        entries={entries.filter((e) => e.date.startsWith(String(year)))}
+        rounds={rounds}
+        year={year}
+        onOpen={(entry) => open({ entry })}
+        onAdd={() => open({})}
+      />
+    </>
+  );
+}
+
+// 한 해 요약: 몇 편, 분야별, 티켓값, 가장 많이 본 작품
+function Summary({
+  entries,
+  year,
+  setYear,
+  thisYear,
+}: {
+  entries: DiaryEntry[];
+  year: number;
+  setYear: (y: number) => void;
+  thisYear: number;
+}) {
+  const s = summarize(entries, String(year));
+  const firstYear = Math.min(thisYear, ...entries.map((e) => Number(e.date.slice(0, 4))).filter(Boolean));
+  return (
+    <section aria-label={`${year}년 요약`} className="rounded-2xl border border-foreground/10 p-5">
+      <div className="flex items-center justify-between">
+        <button
+          type="button"
+          onClick={() => setYear(year - 1)}
+          disabled={year <= firstYear}
+          aria-label="지난해"
+          className="hit-44 rounded-lg p-1.5 text-muted hover:text-foreground disabled:opacity-30"
+        >
+          <ChevronLeft className="h-5 w-5" />
+        </button>
+        <h2 className="font-bold">{year}년의 객석</h2>
+        <button
+          type="button"
+          onClick={() => setYear(year + 1)}
+          disabled={year >= thisYear}
+          aria-label="다음 해"
+          className="hit-44 rounded-lg p-1.5 text-muted hover:text-foreground disabled:opacity-30"
+        >
+          <ChevronRight className="h-5 w-5" />
+        </button>
+      </div>
+      <p className="mt-3 text-center">
+        <span className="text-4xl font-extrabold tabular-nums">{s.count}</span>
+        <span className="ml-1 text-muted">번 관람</span>
+      </p>
+      <ul className="mt-3 flex justify-center gap-2 text-sm">
+        {(["뮤지컬", "연극", "영화"] as const).map((c) => (
+          <li key={c} className="flex items-center gap-1.5 rounded-full bg-foreground/[0.05] px-3 py-1">
+            <span className="h-2 w-2 rounded-full" style={{ backgroundColor: CATEGORY_COLOR[c] }} aria-hidden />
+            {c} <span className="font-semibold tabular-nums">{s.byCategory[c]}</span>
+          </li>
+        ))}
+      </ul>
+      <dl className="mt-4 grid grid-cols-3 gap-2 text-center text-sm">
+        <div>
+          <dt className="text-muted">작품 수</dt>
+          <dd className="mt-0.5 font-semibold tabular-nums">{s.works}편</dd>
+        </div>
+        <div>
+          <dt className="text-muted">티켓값</dt>
+          <dd className="mt-0.5 font-semibold tabular-nums">{s.spent ? won(s.spent) : "–"}</dd>
+        </div>
+        <div>
+          <dt className="text-muted">최다 관람</dt>
+          <dd className="mt-0.5 truncate font-semibold">{s.topWork ? `${s.topWork.title} ${s.topWork.count}회` : "–"}</dd>
+        </div>
+      </dl>
+    </section>
+  );
+}
+
+function EntryList({
+  entries,
+  rounds,
+  year,
+  onOpen,
+  onAdd,
+}: {
+  entries: DiaryEntry[];
+  rounds: Map<string, number>;
+  year: number;
+  onOpen: (e: DiaryEntry) => void;
+  onAdd: () => void;
+}) {
+  const months = useMemo(() => {
+    const map = new Map<string, DiaryEntry[]>();
+    for (const e of sortRecent(entries)) {
+      const k = e.date.slice(0, 7);
+      map.set(k, [...(map.get(k) ?? []), e]);
+    }
+    return [...map];
+  }, [entries]);
+
+  if (!entries.length) {
+    return (
+      <div className="mt-6 rounded-2xl bg-foreground/[0.04] py-12 text-center">
+        <p className="text-sm text-muted">{year}년에 남긴 기록이 없어요.</p>
+        <button type="button" onClick={onAdd} className="mt-3 text-sm font-semibold text-foreground hover:underline">
+          첫 관람 기록하기
+        </button>
+      </div>
+    );
+  }
+  return (
+    <div className="mt-6 flex flex-col gap-6">
+      {months.map(([ym, list]) => (
+        <section key={ym} aria-label={`${year}년 ${monthLabel(ym)}`}>
+          <h3 className="text-sm font-semibold text-muted">
+            {monthLabel(ym)} · {list.length}번
+          </h3>
+          <ul className="mt-2 flex flex-col gap-2">
+            {list.map((e) => (
+              <li key={e.id}>
+                <EntryRow e={e} round={rounds.get(e.id) ?? 1} onOpen={onOpen} />
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))}
+    </div>
+  );
+}

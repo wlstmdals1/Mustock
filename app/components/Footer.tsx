@@ -7,7 +7,9 @@ const COLUMNS: { title: string; links: { href: string; label: string; external?:
   {
     title: "서비스",
     links: [
-      { href: "/", label: "홈" },
+      { href: "/", label: "뮤즈닷컴 홈" },
+      { href: "/stock", label: "뮤즈증권" },
+      { href: "/diary", label: "뮤즈다이어리" },
       { href: "/explore", label: "작품 둘러보기" },
       { href: "/compare", label: "멀티 차트" },
       { href: "/news", label: "작품 소식" },
@@ -43,10 +45,10 @@ export function Footer() {
           <div className="col-span-2 sm:col-span-3 md:col-span-1">
             <Link href="/" className="flex items-center gap-1.5 text-lg font-extrabold tracking-tight">
               <Logo className="h-[0.95em] w-[0.97em] translate-y-[0.04em]" />
-              뮤즈증권
+              뮤즈닷컴
             </Link>
             <p className="mt-2 max-w-xs text-sm leading-relaxed text-muted">
-              뮤지컬·연극·영화에 가상 투자금으로 투자해 보는 문화 콘텐츠 모의투자 플랫폼
+              뮤지컬·연극·영화에 가상 투자금으로 투자해 보는 모의투자 뮤즈증권, 본 작품을 기록하는 관람 일지 뮤즈다이어리
             </p>
             <a
               href="/rss.xml"

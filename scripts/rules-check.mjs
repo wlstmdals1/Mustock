@@ -107,6 +107,20 @@ try {
   check("외부 주소 사진", await commit(A, [merge(U, { photo: s("https://evil.example/p.png") })]), 403);
   check("남의 회원 정보 지우기", await remove(B, U), 403);
 
+  console.log("— 관람 일지 (본인만)");
+  const D = `${U}/diary/rulecheck${stamp}`;
+  const both = [{ fieldPath: "createdAt", setToServerValue: "REQUEST_TIME" }, { fieldPath: "updatedAt", setToServerValue: "REQUEST_TIME" }];
+  const entry = (over = {}) => ({ code: s("PF000001"), title: s("규칙시험"), category: s("뮤지컬"), date: s("2026-11-16"), cast: { arrayValue: { values: [s("배우")] } }, ...over });
+  const write = (fields) => ({ update: { name: name(D), fields }, updateTransforms: both });
+  check("외부 주소 포스터", await commit(A, [write(entry({ poster: s("https://evil.example/p.jpg") }))]), 403);
+  check("별점 11", await commit(A, [write(entry({ rating: i(11) }))]), 403);
+  check("분야 '콘서트'", await commit(A, [write(entry({ category: s("콘서트") }))]), 403);
+  check("남의 일지에 쓰기", await commit(B, [write(entry())]), 403);
+  check("정상 기록 (KOPIS 포스터·별점·좌석)", await commit(A, [write(entry({ poster: s("https://kopis.or.kr/upload/p.jpg"), rating: i(8), seat: s("1층 C구역 12열") }))]), 200);
+  check("남의 일지 읽기", await fetch(`${base}/${D}`, { headers: B.H }).then((r) => r.status), 403);
+  check("남의 일지 지우기", await remove(B, D), 403);
+  check("내 기록 지우기", await remove(A, D), 200);
+
   console.log("— 고객센터 (1분에 한 번)");
   const ticket = (title) => {
     const id = `rulecheck${stamp}${tickets.length}`;
