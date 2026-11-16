@@ -4,18 +4,12 @@ import Link from "next/link";
 import { useAuth } from "@/app/lib/auth-context";
 import { SEED_CASH } from "@/app/lib/data";
 import { groupDigits } from "@/app/lib/format";
-import { CURTAIN_EVENT, CURTAIN_FLAG, INTRO_KEY } from "@/app/lib/member-hint";
+import { CURTAIN_EVENT, markIntroSeen } from "@/app/lib/member-hint";
 
 const MAN = groupDigits(SEED_CASH / 10_000); // "1,000"
 
 // 고른 뒤로는 소개를 다시 보여 주지 않고(<html data-intro-seen>), 메인으로 갈 때 막이 열리게 한다
-function choose() {
-  try {
-    localStorage.setItem(INTRO_KEY, "1");
-    sessionStorage.setItem(CURTAIN_FLAG, "1");
-  } catch {}
-  document.documentElement.setAttribute("data-intro-seen", "");
-}
+const choose = () => markIntroSeen(true);
 
 // 처음 온 사람의 첫 화면 = 닫힌 막. 막 위에 짧은 소개와 '시작하기'(로그인), 글자 링크 '먼저 둘러보기'.
 // 고르면 같은 자리의 막(HomeStage)이 그대로 열리며 메인이 나온다 — 그동안 작품 목록은 뒤에서 받는다.

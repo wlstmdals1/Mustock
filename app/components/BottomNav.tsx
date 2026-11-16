@@ -1,6 +1,6 @@
 "use client";
 
-import { Fragment, useState } from "react";
+import { Fragment, useEffect, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { BookOpen, CalendarDays, ChartNoAxesColumn, Compass, Gift, Headset, Home, Library, Megaphone, MessageCircle, MoreHorizontal, Newspaper, NotebookPen, Plus, TrendingUp, Trophy, Wallet, X } from "lucide-react";
@@ -10,7 +10,7 @@ import { LevelChip } from "./LevelBadge";
 import { DIARY_NEW_EVENT, isNavOn, sectionOf } from "@/app/lib/section";
 
 const TABS = [
-  { href: "/stock", label: "홈", Icon: Home },
+  { href: "/stock", label: "증권 홈", Icon: TrendingUp }, // 위 구역 탭의 '뮤즈닷컴(집)'과 헷갈리지 않게
   { href: "/explore", label: "둘러보기", Icon: Compass },
   { href: "/feed", label: "피드", Icon: MessageCircle },
   { href: "/portfolio", label: "내 계좌", Icon: Wallet },
@@ -47,8 +47,27 @@ const DIARY_TABS = [
 // 폰 하단 탭 바: 엄지가 닿는 곳에 자주 가는 4곳 + 더보기 (머리글의 가로 메뉴는 폰에서 숨긴다).
 // 다이어리 구역에서는 다이어리 탭으로 바뀐다 (가운데 '기록'은 기록하기 시트를 연다).
 // 작품 상세는 하단에 주문 바가 있어서 그리지 않는다
+// 이용 안내·고객센터처럼 두 서비스가 같이 쓰는 화면에서는 직전에 쓰던 서비스의 하단 탭을 그대로 (탭이 갑자기 바뀌지 않게)
+const LAST_KEY = "mustock.lastSection";
+const readLast = () => {
+  try {
+    return sessionStorage.getItem(LAST_KEY);
+  } catch {
+    return null;
+  }
+};
+const noSubscribe = () => () => {};
+
 export function BottomNav() {
   const pathname = usePathname();
+  const here = sectionOf(pathname);
+  const last = useSyncExternalStore(noSubscribe, readLast, () => null);
+  useEffect(() => {
+    if (here === "home") return;
+    try {
+      sessionStorage.setItem(LAST_KEY, here);
+    } catch {}
+  }, [here]);
   const checkinDue = useCheckinDue();
   const [more, setMore] = useState(false);
   const [openedAt, setOpenedAt] = useState(pathname);
@@ -58,7 +77,7 @@ export function BottomNav() {
   }
   if (pathname.startsWith("/listing/")) return null;
 
-  const section = sectionOf(pathname);
+  const section = here === "home" && pathname !== "/" && (last === "market" || last === "diary") ? last : here;
   const diary = section === "diary";
   const tabs = diary ? DIARY_TABS : section === "home" ? HOME_TABS : TABS;
   // 다이어리 더보기: 연말 결산(하단 탭에 자리가 없어서) + 같이 쓰는 화면

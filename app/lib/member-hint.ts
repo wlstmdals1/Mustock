@@ -7,4 +7,12 @@ export const INTRO_KEY = "mustock.intro";
 // 소개에서 고르고 메인으로 올 때(로그인을 거쳐 와도) 막이 열리는 장면을 한 번 보여 준다 (HomeStage)
 export const CURTAIN_FLAG = "mustock.curtain";
 export const CURTAIN_EVENT = "mustock:curtain";
+// 증권 소개를 본 것으로: 다음부터 /stock 은 바로 메인. curtain 이면 메인으로 갈 때 막이 열리는 장면을 한 번 (HomeIntro·뮤즈닷컴 첫 화면)
+export function markIntroSeen(curtain: boolean): void {
+  try {
+    localStorage.setItem(INTRO_KEY, "1");
+    if (curtain) sessionStorage.setItem(CURTAIN_FLAG, "1");
+  } catch {}
+  document.documentElement.setAttribute("data-intro-seen", "");
+}
 export const memberHintScript = `try{var d=document.documentElement;localStorage.getItem("${MEMBER_KEY}")&&d.setAttribute("data-member","");localStorage.getItem("${INTRO_KEY}")&&d.setAttribute("data-intro-seen","")}catch(e){}`;

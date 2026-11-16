@@ -11,6 +11,7 @@ import { watchRounds, type DiaryEntry } from "@/app/lib/diary-stats";
 import { DIARY_NEW_EVENT } from "@/app/lib/section";
 import { useKstToday } from "@/app/lib/today";
 import { EntrySheet } from "./EntrySheet";
+import { DiarySample, RecapSample } from "@/app/components/DiarySample";
 
 // 다이어리 구역의 모든 화면(내 일지·달력·작품별)이 같이 쓰는 틀:
 // 로그인 확인 → 내 기록을 한 번만 불러와 나눠 주고, 기록하기·고치기 시트를 연다 (폰 하단 탭 바의 '기록' 버튼도 여기로)
@@ -188,6 +189,10 @@ function Intro() {
     { title: "달력과 작품별 모아 보기", desc: "달력에 포스터로 모아 보고, 작품마다 몇 번 봤는지·어떤 배우를 봤는지 확인해요." },
     { title: "연말 결산", desc: "올해 몇 번 봤는지, 티켓값은 얼마였는지, 가장 많이 본 작품·배우는 누구인지 정리해 스토리용 결산 그림으로 만들어 드려요." },
   ];
+  // 지금 화면(달력·작품별·연말 결산)에 맞는 설명을 맨 위로 — 탭마다 같은 소개만 나와 고장 난 것처럼 보였다
+  const lead: Record<string, string> = { "/diary/calendar": "달력과 작품별 모아 보기", "/diary/works": "달력과 작품별 모아 보기", "/diary/recap": "연말 결산" };
+  const shown = [...points].sort((x, y) => Number(y.title === lead[pathname]) - Number(x.title === lead[pathname]));
+  const recap = pathname === "/diary/recap";
   return (
     <>
       <div className="flex items-center gap-3">
@@ -199,21 +204,23 @@ function Intro() {
           <p className="mt-0.5 text-[15px] text-muted">뮤지컬·연극 관극 일지와 영화 관람 기록을 한곳에 남기는 나만의 일지예요.</p>
         </div>
       </div>
-      <div className="mt-6 rounded-2xl border border-foreground/10 p-6">
+      {/* 이렇게 남아요: 기록 한 장(또는 결산 그림) 예시 */}
+      <div className="mt-6">{recap ? <RecapSample /> : <DiarySample />}</div>
+      <div className="mt-4 rounded-2xl border border-foreground/10 p-6">
         <ul className="flex flex-col gap-4">
-          {points.map((p) => (
+          {shown.map((p) => (
             <li key={p.title}>
               <p className="font-semibold">{p.title}</p>
               <p className="mt-0.5 text-sm text-muted">{p.desc}</p>
             </li>
           ))}
         </ul>
-        <p className="mt-5 text-sm text-muted">무료이고, 일지는 나만 볼 수 있어요. 게스트로도 바로 시작할 수 있어요.</p>
+        <p className="mt-5 text-sm text-muted">무료이고, 일지는 나만 볼 수 있어요. Google 계정이나 게스트로 바로 시작해요.</p>
         <Link
           href={`/login?next=${encodeURIComponent(next)}`}
           className="mt-4 inline-block rounded-xl bg-accent px-5 py-2.5 font-semibold text-background hover:opacity-90"
         >
-          로그인하고 기록하기
+          기록 시작하기
         </Link>
       </div>
     </>

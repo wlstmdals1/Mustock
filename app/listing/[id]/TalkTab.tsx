@@ -163,7 +163,7 @@ export function TalkTab({ listing }: { listing: Listing }) {
           <p className="text-muted">로그인하면 토론에 참여할 수 있어요.</p>
           <Link
             href={`/login?next=${encodeURIComponent(pathname)}`}
-            className="mt-2 inline-block rounded-lg bg-foreground px-4 py-1.5 font-semibold text-background"
+            className="hit-44 mt-2 inline-block rounded-lg bg-foreground px-4 py-1.5 font-semibold text-background"
           >
             로그인하기
           </Link>
@@ -178,7 +178,7 @@ export function TalkTab({ listing }: { listing: Listing }) {
 
       {/* 보기 옵션 */}
       <div className="flex items-center justify-between text-sm">
-        <label className="flex min-h-8 cursor-pointer items-center gap-1.5 text-muted">
+        <label className="flex min-h-8 cursor-pointer items-center gap-1.5 text-muted pointer-coarse:min-h-11">
           <input
             type="checkbox"
             checked={onlyHolders}
@@ -193,7 +193,7 @@ export function TalkTab({ listing }: { listing: Listing }) {
               key={o}
               type="button"
               onClick={() => setOrder(o)}
-              className={`min-h-8 px-1 ${order === o ? "font-semibold" : "text-muted hover:text-foreground"}`}
+              className={`hit-44 min-h-8 px-1 ${order === o ? "font-semibold" : "text-muted hover:text-foreground"}`}
             >
               {o === "new" ? "최신순" : "인기순"}
             </button>

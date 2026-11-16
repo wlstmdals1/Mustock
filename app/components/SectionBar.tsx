@@ -23,7 +23,7 @@ export function SectionBar() {
               <Link
                 href={s.href}
                 aria-current={on ? "true" : undefined}
-                className={`flex h-8 items-center gap-1.5 rounded-full px-3 transition-colors ${
+                className={`hit-44 flex h-8 items-center gap-1.5 rounded-full px-3 transition-colors ${
                   on ? "bg-foreground/[0.1] font-semibold text-foreground" : "font-medium text-muted hover:bg-foreground/[0.05] hover:text-foreground"
                 }`}
               >

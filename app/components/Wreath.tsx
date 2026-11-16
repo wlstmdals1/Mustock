@@ -7,7 +7,7 @@ import { useMarket, usePortfolioTotals, type Live } from "@/app/lib/market";
 import { useAuth } from "@/app/lib/auth-context";
 import { hasBannedWord } from "@/app/lib/feed-filter";
 import { timeAgo } from "@/app/lib/feed";
-import { won } from "@/app/lib/format";
+import { compactWon, won } from "@/app/lib/format";
 import { createWreath, loadWreathRanking, loadWreaths, type Wreath } from "@/app/lib/wreaths";
 import { RIBBON_MAX, RIBBON_PRESETS, WREATH, WREATH_DAYS, WREATH_TIERS, type WreathRank, type WreathTier } from "@/app/lib/wreath-core";
 import { PosterThumb } from "./PosterThumb";
@@ -35,9 +35,11 @@ export function WreathIcon({ tier, size = 48 }: { tier: WreathTier; size?: numbe
 const SIZE: Record<WreathTier, number> = { small: 44, flower: 56, gold: 70 };
 const SHOWN_ON_STAGE = 6;
 
-// 작품 화면(관객 토론 탭 위): 이 작품에 놓인 화환 · 이번 주 화환 순위 · 화환 보내기
+// 작품 화면(관객 토론 탭 위): 이 작품에 놓인 화환 · 이번 주 화환 순위 · 화환 보내기.
+// 토론 카드 안에서 한 칸으로 (카드 안에 또 카드를 두지 않는다). 화환이 없으면 한 줄만
 export function WreathBox({ listing }: { listing: Listing }) {
   const { user, ready } = useAuth();
+  const { spendable } = usePortfolioTotals();
   const [list, setList] = useState<Wreath[] | null>(null);
   const [rank, setRank] = useState<number>();
   const [open, setOpen] = useState(false);
@@ -57,29 +59,45 @@ export function WreathBox({ listing }: { listing: Listing }) {
     };
   }, [listing.id, tick]);
 
-  const stage = (list ?? []).slice(0, SHOWN_ON_STAGE);
+  // 보낼 수 없을 때는 꺼진 버튼 대신 이유를 (번 돈이 가장 작은 화환 값보다 적으면)
+  const action =
+    ready && !user ? (
+      <Link href={`/login?next=/listing/${listing.id}/talk`} className="hit-44 shrink-0 rounded-lg bg-foreground/[0.06] px-3 py-1.5 text-sm font-semibold hover:bg-foreground/[0.1]">
+        로그인하고 보내기
+      </Link>
+    ) : !user ? null : spendable >= WREATH.small.price ? (
+      <button type="button" onClick={() => setOpen(true)} className="hit-44 shrink-0 rounded-lg bg-accent px-3 py-1.5 text-sm font-bold text-background hover:opacity-90">
+        화환 보내기
+      </button>
+    ) : (
+      <span className="shrink-0 text-right text-xs text-muted">수익 {compactWon(WREATH.small.price)} 원부터 보낼 수 있어요</span>
+    );
+
   return (
-    <section aria-labelledby="wreath-title" className="rounded-2xl border border-foreground/10 p-4">
-      <h2 id="wreath-title" className="flex flex-wrap items-baseline justify-between gap-x-2 font-semibold">
-        응원 화환
-        <span className="text-xs font-normal tabular-nums text-muted">
-          {list ? `${list.length}개` : "불러오는 중"}
-          {rank && ` · 이번 주 화환 순위 ${rank}위`}
-        </span>
-      </h2>
-      {list && list.length > 0 ? (
+    <section aria-labelledby="wreath-title" className="border-b border-foreground/10 pb-4">
+      <div className="flex items-center justify-between gap-3">
+        <h2 id="wreath-title" className="font-semibold">
+          응원 화환
+          <span className="ml-1.5 text-xs font-normal tabular-nums text-muted">
+            {list ? (list.length ? `${list.length}개` : "아직 없어요") : ""}
+            {rank && ` · 이번 주 ${rank}위`}
+          </span>
+        </h2>
+        {action}
+      </div>
+      {list && list.length > 0 && (
         <>
-          {/* 무대 바닥에 늘어선 화환 (큰 화환일수록 크게) */}
-          <ul className="mt-3 flex items-end justify-center gap-2 overflow-hidden rounded-xl bg-[linear-gradient(transparent_60%,rgb(120_80_50/0.25)_60%)] px-2 pt-2">
-            {stage.map((w) => (
-              <li key={w.id} className="flex w-[72px] shrink-0 flex-col items-center">
+          {/* 무대 바닥에 늘어선 화환 (큰 화환일수록 크게). 폭이 모자라면 옆으로 넘긴다 (잘리지 않게) */}
+          <ul className="mt-3 flex snap-x items-end gap-2 overflow-x-auto rounded-xl bg-[linear-gradient(transparent_60%,rgb(120_80_50/0.25)_60%)] px-2 pt-2 [scrollbar-width:none]">
+            {list.slice(0, SHOWN_ON_STAGE).map((w) => (
+              <li key={w.id} className="flex w-[72px] shrink-0 snap-start flex-col items-center">
                 <WreathIcon tier={w.tier} size={SIZE[w.tier]} />
                 <span className="mt-0.5 line-clamp-2 text-center text-[11px] leading-tight">{w.text}</span>
               </li>
             ))}
           </ul>
           <ul className="mt-2 text-sm">
-            {(list ?? []).slice(0, 5).map((w) => (
+            {list.slice(0, 5).map((w) => (
               <li key={w.id} className="flex items-center gap-2 border-t border-foreground/5 py-1.5">
                 <span aria-hidden className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: WREATH[w.tier].petal }} />
                 <span className="shrink-0 font-semibold">{WREATH[w.tier].name}</span>
@@ -91,17 +109,6 @@ export function WreathBox({ listing }: { listing: Listing }) {
             ))}
           </ul>
         </>
-      ) : (
-        list && <p className="mt-2 text-sm text-muted">아직 화환이 없어요. 투자로 번 돈으로 첫 화환을 보내 보세요.</p>
-      )}
-      {ready && user ? (
-        <button type="button" onClick={() => setOpen(true)} className="mt-3 w-full rounded-xl bg-accent py-3 font-bold text-background hover:opacity-90">
-          화환 보내기
-        </button>
-      ) : (
-        <Link href={`/login?next=/listing/${listing.id}/talk`} className="mt-3 block w-full rounded-xl bg-foreground/[0.06] py-3 text-center font-semibold hover:bg-foreground/[0.1]">
-          로그인하고 화환 보내기
-        </Link>
       )}
       {open && (
         <SendWreath
@@ -167,7 +174,19 @@ function SendWreath({ listing, onClose, onSent }: { listing: Listing; onClose: (
                 role="radio"
                 aria-checked={on}
                 disabled={!can}
+                tabIndex={on ? 0 : -1}
                 onClick={() => setTier(t)}
+                onKeyDown={(e) => {
+                  const step = e.key === "ArrowRight" || e.key === "ArrowDown" ? 1 : e.key === "ArrowLeft" || e.key === "ArrowUp" ? -1 : 0;
+                  if (!step) return;
+                  e.preventDefault();
+                  const ok = WREATH_TIERS.filter((x) => WREATH[x].price <= spendable);
+                  const next = ok[(ok.indexOf(t) + step + ok.length) % ok.length];
+                  if (!next) return;
+                  setTier(next);
+                  const group = e.currentTarget.parentElement;
+                  requestAnimationFrame(() => group?.querySelector<HTMLElement>('[aria-checked="true"]')?.focus());
+                }}
                 className={`flex flex-col items-center rounded-xl border-[1.5px] px-1 pb-2 pt-1 text-xs disabled:opacity-40 ${on ? "border-warn bg-warn/10" : "border-foreground/15"}`}
               >
                 <WreathIcon tier={t} size={40} />
@@ -217,7 +236,7 @@ function SendWreath({ listing, onClose, onSent }: { listing: Listing; onClose: (
           </button>
         </div>
         <p className="mt-3 text-xs leading-relaxed text-muted">
-          화환은 이 작품 화면에 {WREATH_DAYS}일 동안 놓여요. 쓴 돈은 ‘응원에 쓴 돈’으로 따로 적혀서 수익률 랭킹은 깎이지 않아요.
+          보내면 되돌릴 수 없어요. 화환은 이 작품 화면에 {WREATH_DAYS}일 동안 놓이고, 쓴 돈은 ‘응원에 쓴 돈’으로 따로 적혀서 수익률 랭킹은 깎이지 않아요.
         </p>
       </div>
     </Sheet>

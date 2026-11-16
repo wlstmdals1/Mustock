@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { ArrowRight, BookOpen, Check, Headset, Megaphone, NotebookPen, TrendingUp } from "lucide-react";
 import { Logo } from "./Logo";
+import { DiarySample } from "./DiarySample";
 import { PosterThumb } from "./PosterThumb";
 import { signClass } from "./ChangeBadge";
 import { useAuth } from "@/app/lib/auth-context";
@@ -13,9 +14,12 @@ import type { DiaryEntry } from "@/app/lib/diary-stats";
 import { changeRate } from "@/app/lib/explore";
 import { pct } from "@/app/lib/format";
 import { useKstToday } from "@/app/lib/today";
+import { markIntroSeen } from "@/app/lib/member-hint";
 
 // 뮤즈닷컴 첫 화면: 두 서비스(뮤즈증권·뮤즈다이어리)로 들어가는 카드 + 서비스마다 지금 상황 한 줄
 export function PortalHome() {
+  // 여기서 두 서비스를 이미 소개했으니, 증권으로 가면 같은 소개(막)를 다시 보여 주지 않는다 (주소로 /stock 에 바로 온 사람은 그대로 소개)
+  useEffect(() => markIntroSeen(false), []);
   return (
     <div className="mx-auto w-full max-w-5xl px-4 py-10 @3xl:py-16">
       <div className="text-center">
@@ -41,7 +45,7 @@ export function PortalHome() {
           name="뮤즈다이어리"
           tagline="뮤지컬 관극 일지 · 영화 관람 기록"
           Icon={NotebookPen}
-          tint="#9333ea"
+          tint="#e0b75a"
           features={["회전문 관객을 위한 n회차 자동 계산", "그날 본 캐스트·좌석·티켓값 기록", "캐스트 조합 · 못 본 캐스트 · 연말 결산"]}
           peek={<DiaryPeek />}
         />
@@ -104,6 +108,7 @@ function ServiceCard({
       <div className="mt-5 flex-1">{peek}</div>
       <Link
         href={href}
+        onClick={href === "/stock" ? () => markIntroSeen(true) : undefined}
         className="mt-6 flex h-12 items-center justify-center gap-1.5 rounded-xl bg-accent font-semibold text-background hover:opacity-90"
       >
         {name} 들어가기
@@ -170,7 +175,12 @@ function DiaryPeek() {
   }, [uid, year, key]);
   const mine = uid && peek?.key === key ? peek : null;
   if (!mine) {
-    return <p className="rounded-2xl bg-foreground/[0.04] p-4 text-sm text-muted">일지는 나만 볼 수 있어요. 게스트로도 바로 시작할 수 있어요.</p>;
+    return (
+      <div className="flex flex-col gap-2">
+        <DiarySample compact />
+        <p className="px-1 text-xs text-muted">일지는 나만 볼 수 있어요. Google 계정이나 게스트로 바로 시작해요.</p>
+      </div>
+    );
   }
   const last = mine.last;
   return (
