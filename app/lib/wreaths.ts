@@ -5,7 +5,7 @@
 // 돈은 내 원장에서 뺀다 (wreath-core.ts spendOnWreath). 쓴 돈(Ledger.spent)은 '번 돈'으로 쳐서 수익률 랭킹이 깎이지 않는다
 // shortcut: 돈을 썼는지는 서버가 확인하지 않는다(원장은 브라우저가 계산) — 다른 모의 거래와 같은 수준. 악용되면 관리자가 지운다
 
-import { addDoc, collection, getDocs, limit, query, serverTimestamp, Timestamp, where, type DocumentData, type QueryDocumentSnapshot } from "firebase/firestore";
+import { addDoc, collection, deleteDoc, doc, getDocs, limit, orderBy, query, serverTimestamp, Timestamp, where, type DocumentData, type QueryDocumentSnapshot } from "firebase/firestore";
 import type { SessionUser } from "./auth-context";
 import { firestore } from "./firebase";
 import { rankWreaths, WREATH_DAYS, WREATH_TIERS, type WreathRank, type WreathTier } from "./wreath-core";
@@ -63,4 +63,14 @@ export async function loadWreathRanking(now = Date.now()): Promise<WreathRank[]>
   const since = Timestamp.fromMillis(now - WREATH_DAYS * DAY_MS);
   const snap = await getDocs(query(collection(firestore(), WREATHS), where("createdAt", ">=", since), limit(500)));
   return rankWreaths(snap.docs.map(toWreath).filter((w): w is Wreath => !!w));
+}
+
+// 관리자: 최근 화환 (새것부터, 놓인 기간이 지난 것도 포함) · 지우기
+export async function loadRecentWreaths(n = 200): Promise<Wreath[]> {
+  const snap = await getDocs(query(collection(firestore(), WREATHS), orderBy("createdAt", "desc"), limit(n)));
+  return snap.docs.map(toWreath).filter((x): x is Wreath => !!x);
+}
+
+export async function deleteWreath(id: string): Promise<void> {
+  await deleteDoc(doc(firestore(), WREATHS, id));
 }

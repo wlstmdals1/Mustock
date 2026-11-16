@@ -7,10 +7,12 @@ import { deleteFeedPost, deleteTalk, loadRecentPosts, loadRecentTalks } from "@/
 import { timeAgo, type Post } from "@/app/lib/feed";
 import { useMarket } from "@/app/lib/market";
 import type { FeedPost } from "@/app/lib/social";
+import { deleteWreath, loadRecentWreaths, type Wreath } from "@/app/lib/wreaths";
+import { WREATH } from "@/app/lib/wreath-core";
 
-// 관리자: 회원들이 올린 피드 글·토론 글을 최신순으로 모아 보고 지운다 (모의 글은 서버에 없어서 대상이 아님)
+// 관리자: 회원들이 올린 피드 글·토론 글·응원 화환(리본 문구)을 최신순으로 모아 보고 지운다 (모의 글은 서버에 없어서 대상이 아님)
 // 피드 글을 지우면 달린 댓글도 함께 지워진다. 댓글 하나만 지울 때는 피드 화면에서 바로 지우면 된다.
-type Kind = "feed" | "talk";
+type Kind = "feed" | "talk" | "wreath";
 type Talk = Post & { listingId: string };
 
 const matches = (p: { author: string; text: string }, q: string) =>
@@ -21,6 +23,7 @@ export function PostsAdmin() {
   const [kind, setKind] = useState<Kind>("feed");
   const [feed, setFeed] = useState<FeedPost[] | null>(null);
   const [talks, setTalks] = useState<Talk[] | null>(null);
+  const [wreaths, setWreaths] = useState<Wreath[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
   const [now, setNow] = useState(() => Date.now());
@@ -29,6 +32,10 @@ export function PostsAdmin() {
 
   useEffect(() => {
     let alive = true;
+    // 화환은 따로 받는다 (화환 규칙을 아직 게시하지 않았어도 피드·토론 글은 보이게)
+    loadRecentWreaths()
+      .then((list) => alive && setWreaths(list))
+      .catch(() => alive && setWreaths([]));
     Promise.all([loadRecentPosts(), loadRecentTalks()])
       .then(([f, t]) => {
         if (!alive) return;
@@ -48,8 +55,9 @@ export function PostsAdmin() {
   const q = query.trim().toLowerCase();
   const shownFeed = useMemo(() => (feed ?? []).filter((p) => matches(p, q)), [feed, q]);
   const shownTalks = useMemo(() => (talks ?? []).filter((p) => matches(p, q)), [talks, q]);
-  const loading = kind === "feed" ? feed === null : talks === null;
-  const count = kind === "feed" ? shownFeed.length : shownTalks.length;
+  const shownWreaths = useMemo(() => (wreaths ?? []).filter((w) => matches(w, q)), [wreaths, q]);
+  const loading = kind === "feed" ? feed === null : kind === "talk" ? talks === null : wreaths === null;
+  const count = kind === "feed" ? shownFeed.length : kind === "talk" ? shownTalks.length : shownWreaths.length;
 
   async function removeFeed(p: FeedPost) {
     if (!confirm(`${p.author}님의 피드 글을 지울까요? 달린 댓글 ${p.replyCount}개도 함께 지워져요.`)) return;
@@ -71,6 +79,16 @@ export function PostsAdmin() {
     }
   }
 
+  async function removeWreath(w: Wreath) {
+    if (!confirm(`${w.author}님의 화환(“${w.text}”)을 치울까요? 보낸 사람이 쓴 돈은 돌려주지 않아요.`)) return;
+    try {
+      await deleteWreath(w.id);
+      setWreaths((list) => list?.filter((x) => x.id !== w.id) ?? null);
+    } catch {
+      setError("화환을 치우지 못했어요. 잠시 후 다시 시도해 주세요.");
+    }
+  }
+
   return (
     <section className="rounded-2xl border border-foreground/10">
       <div className="flex flex-wrap items-center gap-2 border-b border-foreground/10 p-3">
@@ -79,6 +97,7 @@ export function PostsAdmin() {
             [
               ["feed", `피드 글 ${feed?.length ?? ""}`],
               ["talk", `토론 글 ${talks?.length ?? ""}`],
+              ["wreath", `화환 ${wreaths?.length ?? ""}`],
             ] as const
           ).map(([k, label]) => (
             <button
@@ -121,7 +140,7 @@ export function PostsAdmin() {
       {loading && !error ? (
         <p className="py-12 text-center text-sm text-muted">불러오는 중…</p>
       ) : count === 0 ? (
-        <p className="py-12 text-center text-sm text-muted">{q ? "검색 결과가 없어요" : "아직 회원이 올린 글이 없어요"}</p>
+        <p className="py-12 text-center text-sm text-muted">{q ? "검색 결과가 없어요" : kind === "wreath" ? "아직 보낸 화환이 없어요" : "아직 회원이 올린 글이 없어요"}</p>
       ) : (
         <ul className="divide-y divide-foreground/5">
           {kind === "feed"
@@ -151,6 +170,23 @@ export function PostsAdmin() {
                   onDelete={() => removeFeed(p)}
                 />
               ))
+            : kind === "wreath"
+            ? shownWreaths.map((w) => (
+                <Item
+                  key={w.id}
+                  author={w.author}
+                  at={timeAgo(w.at, now)}
+                  text={w.text}
+                  href={`/listing/${w.listingId}/talk`}
+                  meta={
+                    <>
+                      <span className="font-medium text-foreground">{titleOf(w.listingId)}</span>
+                      <span>{WREATH[w.tier].name}</span>
+                    </>
+                  }
+                  onDelete={() => removeWreath(w)}
+                />
+              ))
             : shownTalks.map((p) => (
                 <Item
                   key={p.id}
@@ -178,7 +214,7 @@ export function PostsAdmin() {
         </ul>
       )}
       <p className="border-t border-foreground/10 px-3 py-2 text-xs text-muted">
-        최근 200개까지 보여요. 분위기를 위한 모의 글은 서버에 없어서 여기에 나오지 않아요. 댓글 하나만 지울 때는 피드에서 글을 펼쳐 바로 지우면 돼요.
+        최근 200개까지 보여요. 분위기를 위한 모의 글은 서버에 없어서 여기에 나오지 않아요. 댓글 하나만 지울 때는 피드에서 글을 펼쳐 바로 지우면 돼요. 화환은 리본 문구가 내용이고, 7일이 지나 작품 화면에서 내려간 화환도 보여요.
       </p>
     </section>
   );
