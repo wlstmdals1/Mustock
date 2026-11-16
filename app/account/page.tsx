@@ -69,12 +69,12 @@ function AccountSettings() {
     setMsg(ok ? "생체 인증을 등록했어요." : "생체 인증 등록이 취소됐어요.");
   }
 
-  // 게스트 → Google 연결 (같은 계정이라 투자 기록이 그대로 이어진다)
+  // 게스트 → Google 연결 (같은 계정이라 투자 기록·관람 일지가 그대로 이어진다)
   async function onConnect(action: () => Promise<SignInResult> = signInWithGoogle) {
     setSwitchAccount(null);
     const r = await action();
     if (r.ok) {
-      setMsg("Google 계정을 연결했어요. 이제 다른 기기에서도 이어서 투자할 수 있어요.");
+      setMsg("Google 계정을 연결했어요. 이제 다른 기기에서도 투자와 관람 일지를 이어서 쓸 수 있어요.");
       return;
     }
     setMsg(r.error);
@@ -85,7 +85,7 @@ function AccountSettings() {
     if (
       isGuest &&
       !window.confirm(
-        "게스트로 로그아웃하면 지금까지의 투자 기록을 다시 찾을 수 없어요. 그래도 로그아웃할까요?\n(기록을 지키려면 먼저 Google 계정을 연결하세요)"
+        "게스트로 로그아웃하면 지금까지의 투자 기록과 관람 일지를 다시 찾을 수 없어요. 그래도 로그아웃할까요?\n(기록을 지키려면 먼저 Google 계정을 연결하세요)"
       )
     )
       return;
@@ -138,7 +138,7 @@ function AccountSettings() {
           <div className="font-semibold">Google 계정을 연결하세요</div>
           <p className="mt-1 text-sm text-muted">
             게스트 기록은 이 브라우저에만 묶여 있어서, 로그아웃하거나 브라우저 데이터를 지우면 사라져요.
-            연결하면 지금까지의 투자 기록이 그대로 Google 계정으로 옮겨지고 다른 기기에서도 이어져요.
+            연결하면 지금까지의 투자 기록과 관람 일지가 그대로 Google 계정으로 옮겨지고 다른 기기에서도 이어져요.
           </p>
           <div className="mt-3 flex flex-wrap gap-2">
             <button
@@ -171,8 +171,8 @@ function AccountSettings() {
               <div className="font-medium">간편 비밀번호</div>
               <div className="text-sm text-muted">
                 {hasPin
-                  ? "투자할 때 6자리 비밀번호로 본인 확인해요"
-                  : "설정하면 투자 전 6자리로 빠르게 본인 확인해요"}
+                  ? "투자하거나 내 계좌·관람 일지를 열 때 6자리 비밀번호로 본인 확인해요"
+                  : "설정하면 투자하거나 내 계좌·관람 일지를 열 때 6자리로 빠르게 본인 확인해요"}
               </div>
             </div>
             <div className="flex gap-2">
@@ -252,7 +252,7 @@ function DeleteAccount() {
   if (!user) return null;
 
   async function onDelete() {
-    if (!window.confirm(`정말 계정을 삭제할까요?\n${user!.name}님의 투자 기록·랭킹·글이 모두 지워지고 되돌릴 수 없어요.`)) return;
+    if (!window.confirm(`정말 계정을 삭제할까요?\n${user!.name}님의 투자 기록·랭킹·관람 일지·글이 모두 지워지고 되돌릴 수 없어요.`)) return;
     setBusy(true);
     setError(null);
     const r = await deleteAccount();
@@ -268,7 +268,7 @@ function DeleteAccount() {
     <section className="rounded-xl border border-red-600/25 p-4">
       <h2 className="font-semibold">계정 삭제</h2>
       <p className="mt-1 text-sm text-muted">
-        투자 기록·랭킹·회원 정보, 내가 쓴 피드 글(달린 댓글 포함)·토론 글·고객센터 문의가 지워지고 되돌릴 수 없어요. 이름 없이 작품과 수량만 담긴
+        투자 기록·랭킹·회원 정보, 관람 일지, 내가 쓴 피드 글(달린 댓글 포함)·토론 글·고객센터 문의가 지워지고 되돌릴 수 없어요. 이름 없이 작품과 수량만 담긴
         거래 기록·흥행 예측 선택과, 다른 사람 글에 단 댓글은 남아요. Google 계정은 지우기 전에 본인 확인 창이 한 번 떠요.
       </p>
       {error && (
