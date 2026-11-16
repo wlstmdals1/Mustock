@@ -15,8 +15,9 @@ import { PostsAdmin } from "./PostsAdmin";
 import { NoticesAdmin } from "./NoticesAdmin";
 import { SupportAdmin } from "./SupportAdmin";
 import { ListingsAdmin } from "./ListingsAdmin";
+import { DiaryAdmin } from "./DiaryAdmin";
 
-// 관리자 화면: 회원 목록·투자 현황, 수익률 랭킹·통계, 투자금 지급·포트폴리오 초기화
+// 관리자 화면: 회원 목록·투자 현황, 수익률 랭킹·통계, 투자금 지급·포트폴리오 초기화, 뮤즈다이어리 익명 통계
 // 보이는 것은 user.admin 으로 거르고, 실제 데이터 접근은 firestore.rules 가 관리자 이메일로 막는다
 export function AdminView() {
   const { user, ready } = useAuth();
@@ -50,7 +51,7 @@ export function AdminView() {
 }
 
 function AdminHome({ adminEmail }: { adminEmail: string }) {
-  const [tab, setTab] = useState<"members" | "posts" | "notices" | "listings" | "support">("members");
+  const [tab, setTab] = useState<"members" | "posts" | "notices" | "listings" | "support" | "diary">("members");
   const [findQuery, setFindQuery] = useState(""); // 고객센터 상장 건의 → 상장 관리에서 바로 찾기
   return (
     <div className="flex flex-col gap-5">
@@ -66,6 +67,7 @@ function AdminHome({ adminEmail }: { adminEmail: string }) {
             ["notices", "공시"],
             ["listings", "상장 관리"],
             ["support", "고객센터"],
+            ["diary", "다이어리"],
           ] as const
         ).map(([k, label]) => (
           <button
@@ -89,6 +91,8 @@ function AdminHome({ adminEmail }: { adminEmail: string }) {
         <NoticesAdmin />
       ) : tab === "listings" ? (
         <ListingsAdmin initialQuery={findQuery} />
+      ) : tab === "diary" ? (
+        <DiaryAdmin />
       ) : (
         <SupportAdmin
           onFindListing={(title) => {

@@ -5,7 +5,7 @@
 
 export type Section = "home" | "market" | "diary";
 
-const SHARED = ["/account", "/login", "/notices", "/support", "/guide", "/terms", "/privacy"];
+const SHARED = ["/account", "/login", "/notices", "/support", "/guide", "/terms", "/privacy", "/admin"];
 const under = (pathname: string, base: string) => pathname === base || pathname.startsWith(`${base}/`);
 
 export const sectionOf = (pathname: string): Section =>

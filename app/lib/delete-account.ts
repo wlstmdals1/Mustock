@@ -21,6 +21,8 @@ export async function deleteMyData(uid: string): Promise<void> {
   ]);
   for (const p of posts.docs) await deleteFeedPost(p.id);
   await Promise.all([...talks.docs, ...tickets.docs, ...ipos.docs].map((d) => deleteDoc(d.ref)));
+  // 다이어리 '시작함' 표시 (회원 수를 한 번만 세려고 둔 것)
+  await deleteDoc(doc(db, USERS, uid, "diaryMeta", "started"));
   // 일지는 수백 건일 수 있어 500건씩 한 번에 (Firestore 한 묶음 한도)
   for (let i = 0; i < diary.docs.length; i += 500) {
     const batch = writeBatch(db);

@@ -120,6 +120,12 @@ try {
   check("남의 일지 읽기", await fetch(`${base}/${D}`, { headers: B.H }).then((r) => r.status), 403);
   check("남의 일지 지우기", await remove(B, D), 403);
   check("내 기록 지우기", await remove(A, D), 200);
+  // 익명 통계: 실제 숫자를 올리는 성공 경우는 시험하지 않는다 (지울 수 없는 누적 값이라 시험할 때마다 늘어난다)
+  const G = "diaryStats/global";
+  const bump = (who, key) => ({ update: { name: name(G), fields: { lastEntry: s(key) } }, updateMask: { fieldPaths: ["lastEntry"] }, updateTransforms: [{ fieldPath: "entries", increment: i(1) }] });
+  check("관리자 아닌 회원이 다이어리 통계 읽기", await fetch(`${base}/${G}`, { headers: A.H }).then((r) => r.status), 403);
+  check("기록 없이 통계만 +1", await commit(A, [bump(A, `${A.uid}_rulecheck${stamp}`)]), 403);
+  check("남의 기록 이름으로 통계 +1", await commit(A, [bump(A, `${B.uid}_rulecheck${stamp}`)]), 403);
 
   console.log("— 고객센터 (1분에 한 번)");
   const ticket = (title) => {

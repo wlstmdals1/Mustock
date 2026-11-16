@@ -3,24 +3,31 @@
 // 관람 일지 (Firestore) — 본인만 읽고 쓴다 (firestore.rules)
 //   users/{uid}/diary/{id}  { code, title, category, poster?, date, time?, venue?, seat?, cast, price?, rating?, memo?, createdAt, updatedAt }
 // 계정을 지우면 같이 지운다 (delete-account.ts). 작품 찾기·출연진은 서버 API(app/api/diary)가 KOPIS·KOBIS 에서
+// 익명 통계(관리자 화면): 새 기록을 남길 때 같은 묶음으로 diaryStats/global·diaryWorks/{작품} 숫자만 +1 (누가 무엇을 봤는지는 남기지 않는다)
 
 import { useEffect, useState } from "react";
 import {
-  addDoc,
   collection,
   deleteDoc,
   deleteField,
   doc,
+  getDoc,
+  getDocs,
+  increment,
   limit,
   onSnapshot,
+  orderBy,
   query,
   serverTimestamp,
+  setDoc,
   updateDoc,
+  writeBatch,
   type DocumentData,
   type QueryDocumentSnapshot,
 } from "firebase/firestore";
 import { firebaseAuth, firebaseConfigured, firestore, USERS } from "./firebase";
-import type { DiaryCategory, DiaryEntry } from "./diary-stats";
+import { hashId } from "./data";
+import { workKey, type DiaryCategory, type DiaryEntry } from "./diary-stats";
 import type { RecapCard } from "./diary-recap";
 
 const DIARY = "diary";
@@ -102,8 +109,63 @@ function fields(e: DiaryInput, clear: boolean) {
   return out;
 }
 
+// ── 익명 통계 ──
+export const STATS_GLOBAL = ["diaryStats", "global"] as const;
+export const STATS_WORKS = "diaryWorks";
+// 작품별 통계 문서 id: 같은 작품(분야 + 띄어쓰기 뺀 제목, diary-stats workKey)은 같은 id
+export const statsWorkId = (e: Pick<DiaryEntry, "category" | "title">) => `w${hashId(workKey(e)).slice(3)}`;
+// 이 브라우저에서 이미 '시작함' 표시를 확인한 계정 (매번 읽지 않게)
+const started = new Set<string>();
+
 export async function addEntry(uid: string, e: DiaryInput): Promise<void> {
-  await addDoc(collection(firestore(), USERS, uid, DIARY), { ...fields(e, false), createdAt: serverTimestamp() });
+  const db = firestore();
+  const ref = doc(collection(db, USERS, uid, DIARY));
+  const data = { ...fields(e, false), createdAt: serverTimestamp() };
+  try {
+    // 기록 + 통계를 한 묶음으로 (규칙이 '이 묶음에서 새로 만드는 내 기록'이 있을 때만 숫자를 +1 하게 한다)
+    const meta = doc(db, USERS, uid, "diaryMeta", "started");
+    const first = !started.has(uid) && !(await getDoc(meta).then((s) => s.exists()).catch(() => true));
+    const lastEntry = `${uid}_${ref.id}`;
+    const batch = writeBatch(db);
+    batch.set(ref, data);
+    if (first) batch.set(meta, { at: serverTimestamp() });
+    batch.set(doc(db, ...STATS_GLOBAL), { entries: increment(1), ...(first && { users: increment(1) }), lastEntry }, { merge: true });
+    batch.set(
+      doc(db, STATS_WORKS, statsWorkId(e)),
+      { title: e.title.trim().slice(0, 100), category: e.category, count: increment(1), lastEntry },
+      { merge: true }
+    );
+    await batch.commit();
+    started.add(uid);
+  } catch {
+    // 통계가 막혀도(규칙을 아직 게시하지 않음·다른 탭과 겹침) 기록은 남긴다 — 통계만 빠진다
+    await setDoc(ref, data);
+  }
+}
+
+export interface DiaryAdminStats {
+  entries: number;
+  users: number;
+  works: { id: string; title: string; category: DiaryCategory; count: number }[];
+}
+
+// 관리자: 익명 통계 (기록 내용은 읽지 않는다 — 규칙도 관리자에게 일지를 열어 주지 않는다)
+export async function loadDiaryStats(top = 30): Promise<DiaryAdminStats> {
+  const db = firestore();
+  const [g, w] = await Promise.all([
+    getDoc(doc(db, ...STATS_GLOBAL)),
+    getDocs(query(collection(db, STATS_WORKS), orderBy("count", "desc"), limit(top))),
+  ]);
+  return {
+    entries: Number(g.get("entries") ?? 0),
+    users: Number(g.get("users") ?? 0),
+    works: w.docs.map((d) => ({
+      id: d.id,
+      title: String(d.get("title") ?? ""),
+      category: CATEGORIES.includes(d.get("category")) ? d.get("category") : "뮤지컬",
+      count: Number(d.get("count") ?? 0),
+    })),
+  };
 }
 
 export async function updateEntry(uid: string, id: string, e: DiaryInput): Promise<void> {
