@@ -21,6 +21,7 @@ import { Sparkline } from "./Sparkline";
 import { ChangeBadge } from "./ChangeBadge";
 import { HomeStories } from "./HomeStories";
 import { MissionCard } from "./MissionCard";
+import { WreathRanking } from "./Wreath";
 
 // 홈 순위표는 앞부분만 (전체는 작품 둘러보기에서 필터와 함께)
 const HOME_ROWS = 10;
@@ -137,6 +138,8 @@ export default function MovieDashboard() {
       <MissionCard className="mb-6" />
       {/* 오늘 이야기: 막 오른 · 곧 막 내리는 · 개봉·개막 예정 작품 */}
       <HomeStories tradable={tradable} lives={lives} />
+      {/* 이번 주 응원 화환 순위 (화환이 없으면 숨김) */}
+      <WreathRanking listings={tradable} lives={lives} />
 
       {/* 상단 마켓 지표 */}
       <section className="mt-8 grid grid-cols-2 gap-3 @page-xl:grid-cols-4">

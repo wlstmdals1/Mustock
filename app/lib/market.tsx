@@ -62,6 +62,7 @@ import { loadIpoDemand, putIpo, removeIpo } from "./ipo";
 import { DIVIDEND_DAYS, dividendOf } from "./dividends";
 import { applyGame, claimMissions as claimMissionsInLedger, creditSets, markNews, mergeLevelUp, seedGame, type Game, type LevelUp } from "./game";
 import { addCards, cardsFromFills, cardsFromStatus, seedCards, type Card, type NewCard } from "./cards";
+import { spendable, spendOnWreath as spendOnWreathInLedger, type SentWreath, type WreathTier } from "./wreath-core";
 
 export type { Holding, Order, OrderRequest } from "./orders";
 
@@ -124,6 +125,9 @@ interface MarketState {
   lastFired: PriceAlert[]; // 이번 접속에서 목표가에 닿은 알림 (알림용)
   notices: Notice[]; // 작품을 고른 최근 관리자 공시 (알림함용)
   bonus: number; // 받은 보상 합계 (출석·흥행 예측) — 원금으로 본다
+  spent: number; // 응원 화환에 쓴 돈 합계 — 수익률 계산 때 번 돈으로 친다
+  sentWreaths: SentWreath[]; // 보낸 화환 (최신순)
+  spendOnWreath: (w: { listingId: string; tier: WreathTier }, canSpend: number) => { ok: true } | { ok: false; error: string }; // 화환 값만큼 현금에서
   checkin: Checkin | undefined;
   badges: Record<string, number>; // 달성한 업적 → 시각
   predictions: Prediction[]; // 흥행 예측 (최신순)
@@ -187,6 +191,7 @@ function addToMinute(bars: MinuteBar[], at: number, price: number, turnover: num
 }
 const ZERO_GAME: Game = { xp: 0, level: 1 };
 const EMPTY_CARDS: Record<string, Card> = {};
+const EMPTY_WREATHS: SentWreath[] = [];
 const EMPTY_LEDGER: Ledger = { cash: SEED_CASH, holdings: {}, orders: [], game: { xp: 0, level: 1 } };
 // 이 탭(접속)을 가리키는 id: 계좌를 저장할 때 적어 두고, 다른 탭·기기가 저장한 기록과 구별한다 (보안용이 아니라 구별용)
 const SESSION = `s${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
@@ -858,6 +863,19 @@ export function MarketProvider({ children }: { children: ReactNode }) {
     return { ok: true as const, reward: r.reward, streak: r.streak };
   }, [commitPlay]);
 
+  // 응원 화환: 화환 값만큼 현금에서 빼고 '응원에 쓴 돈'에 더한다 (화환 글은 부르는 쪽이 먼저 Firestore 에 쓴다)
+  const spendOnWreath = useCallback(
+    (w: { listingId: string; tier: WreathTier }, canSpend: number) => {
+      if (!loadedUid.current) return { ok: false as const, error: "로그인하고 보내 주세요." };
+      const l = listingsRef.current.find((x) => x.id === w.listingId);
+      const r = spendOnWreathInLedger(ledgerRef.current, { ...w, title: l?.title, poster: l?.poster }, canSpend);
+      if (!r.ok) return r;
+      commitLedger(r.ledger);
+      return { ok: true as const };
+    },
+    [commitLedger]
+  );
+
   const chooseTitle = useCallback(
     (title: string) => {
       if (!loadedUid.current) return;
@@ -939,6 +957,9 @@ export function MarketProvider({ children }: { children: ReactNode }) {
         lastFired,
         notices,
         bonus: ledger.bonus ?? 0,
+        spent: ledger.spent ?? 0,
+        sentWreaths: ledger.wreaths ?? EMPTY_WREATHS,
+        spendOnWreath,
         checkin: ledger.checkin,
         badges: ledger.badges ?? EMPTY_BADGES,
         predictions: ledger.predictions ?? EMPTY_PREDICTIONS,
@@ -984,7 +1005,7 @@ export function useMarket(): MarketState {
 
 // 총자산 계산 헬퍼 (지정가 매수로 묶인 돈도 내 자산)
 export function usePortfolioTotals() {
-  const { lives, cash, reserved, holdings, granted, bonus } = useMarket();
+  const { lives, cash, reserved, holdings, granted, bonus, spent } = useMarket();
   let stockValue = 0;
   let costBasis = 0;
   for (const [id, h] of Object.entries(holdings)) {
@@ -995,7 +1016,8 @@ export function usePortfolioTotals() {
   }
   const total = cash + reserved + stockValue;
   const principal = SEED_CASH + granted + bonus; // 관리자가 더 준 돈·출석·예측 보상은 수익이 아니라 원금
-  const totalReturn = ((total - principal) / principal) * 100;
+  // 응원 화환에 쓴 돈은 번 돈으로 친다 (화환을 보내도 수익률·랭킹이 깎이지 않게)
+  const totalReturn = ((total + spent - principal) / principal) * 100;
   const evalPL = stockValue - costBasis;
-  return { cash, reserved, stockValue, total, totalReturn, evalPL };
+  return { cash, reserved, stockValue, total, totalReturn, evalPL, spent, spendable: spendable(total, principal, cash) };
 }

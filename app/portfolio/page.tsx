@@ -94,7 +94,7 @@ function Portfolio() {
   const ticketCount = new Map<string, number>();
   for (const o of tickets) ticketCount.set(o.listingId, (ticketCount.get(o.listingId) ?? 0) + 1);
   const openSubs = subs.filter((s) => s.status === "open");
-  const { cash, stockValue, total, totalReturn, evalPL } = usePortfolioTotals();
+  const { cash, stockValue, total, totalReturn, evalPL, spent } = usePortfolioTotals();
 
   const byId = new Map(listings.map((l) => [l.id, l]));
 
@@ -164,6 +164,7 @@ function Portfolio() {
             >
               {pct(totalReturn)}
             </span>
+            {spent > 0 && <span className="ml-1 text-xs text-muted">(응원 화환 {won(spent)} 포함)</span>}
           </div>
         </div>
         <div>

@@ -222,6 +222,16 @@ service cloud.firestore {
     }
 
     // 관객 토론 글: 누구나 읽고, 로그인하면 쓰고, 지우기는 글쓴이·관리자
+    // 응원 화환: 누구나 읽고, 로그인하면 내 이름으로 하나씩 놓고(고칠 수 없음), 내 것은 내가·모든 것은 관리자가 치운다
+    match /wreaths/{wreathId} {
+      allow read: if true;
+      allow create: if isNewByMe(['uid', 'listingId', 'author', 'tier', 'text', 'createdAt'])
+        && request.resource.data.listingId is string && request.resource.data.listingId.size() <= 40
+        && request.resource.data.tier in ['small', 'flower', 'gold']
+        && request.resource.data.text.size() >= 1 && request.resource.data.text.size() <= 20;
+      allow delete: if isOwner(resource.data.uid) || isAdmin();
+    }
+
     match /talks/{talkId} {
       allow read: if true;
       allow create: if isNewByMe(['uid', 'listingId', 'author', 'holding', 'stance', 'text', 'title', 'likeCount', 'createdAt'])

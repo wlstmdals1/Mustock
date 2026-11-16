@@ -10,6 +10,7 @@
 
 import type { Card } from "./cards.ts";
 import type { Game } from "./game.ts";
+import type { SentWreath } from "./wreath-core.ts";
 
 export type Side = "buy" | "sell";
 export type OrderType = "market" | "limit" | "stop";
@@ -63,6 +64,8 @@ export interface Ledger {
   predictions?: Prediction[]; // 흥행 예측 (최신순)
   game?: Game; // 오늘의 미션 · 관객 레벨 (game.ts)
   cards?: Record<string, Card>; // 포스터 카드 "작품id:종류" → 카드 (cards.ts)
+  spent?: number; // 응원 화환에 쓴 돈 합계 — 수익률 계산 때 번 돈으로 친다 (wreath-core.ts)
+  wreaths?: SentWreath[]; // 보낸 화환 (최신순)
 }
 
 export interface Checkin {
@@ -638,5 +641,7 @@ export function parseLedger(raw: unknown, fallbackCash: number): Ledger {
     ...(Array.isArray(v.predictions) && { predictions: v.predictions }),
     ...(v.game && typeof v.game === "object" && Number.isFinite(v.game.xp) && Number.isFinite(v.game.level) && { game: v.game }),
     ...(v.cards && typeof v.cards === "object" && !Array.isArray(v.cards) && { cards: v.cards }),
+    ...(typeof v.spent === "number" && Number.isFinite(v.spent) && v.spent > 0 && { spent: v.spent }),
+    ...(Array.isArray(v.wreaths) && { wreaths: v.wreaths.filter((w) => w && typeof w.listingId === "string" && typeof w.at === "number") }),
   };
 }

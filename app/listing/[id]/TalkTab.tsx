@@ -11,6 +11,7 @@ import { bumpLike, createTalk, deleteTalk, subscribeTalks } from "@/app/lib/comm
 import { timeAgo, type Post, type Stance } from "@/app/lib/feed";
 import { loadLikes, setLike } from "@/app/lib/social";
 import { TitleChip, useDisplayTitle } from "@/app/components/LevelBadge";
+import { WreathBox } from "@/app/components/Wreath";
 
 const MAX_LEN = 300;
 
@@ -101,6 +102,8 @@ export function TalkTab({ listing }: { listing: Listing }) {
 
   return (
     <div className="flex flex-col gap-4">
+      {/* 응원 화환: 투자로 번 돈으로 보내는 화환 (wreath-core.ts) */}
+      <WreathBox listing={listing} />
       {/* 의견 게이지 */}
       {ups + downs === 0 ? (
         <p className="text-sm text-muted">아직 오를지 내릴지 의견을 남긴 투자자가 없어요.</p>

@@ -8,6 +8,7 @@ import { FillTicket } from "@/app/components/FillTicket";
 import { Rail } from "@/app/components/HomeStories";
 import { LevelCard } from "@/app/components/LevelBadge";
 import { CardAlbum, EmptySlot, hint } from "@/app/components/CardAlbum";
+import { SentWreaths } from "@/app/components/Wreath";
 import { PosterCard } from "@/app/components/PosterCard";
 import { CARD_KINDS, CARD_NAME } from "@/app/lib/cards";
 import { PortfolioTabs } from "@/app/components/PortfolioTabs";
@@ -140,6 +141,7 @@ function Collection() {
 
       {/* 포스터 카드 앨범 · 내 수집 (팬 배지 · 대표 칭호) */}
       <CardAlbum />
+      <SentWreaths />
     </>
   );
 }

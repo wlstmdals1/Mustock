@@ -5,6 +5,7 @@ import { TERMS } from "@/app/lib/terms";
 import { LEVEL_REWARD, LEVELS, MAX_LEVEL, MISSION_REWARD, titleOf, XP } from "@/app/lib/game";
 import { CARD_HOW, CARD_KINDS, CARD_NAME, COLLECTION_TITLES } from "@/app/lib/cards";
 import { compactWon, groupDigits } from "@/app/lib/format";
+import { WREATH, WREATH_DAYS, WREATH_TIERS } from "@/app/lib/wreath-core";
 import { TitleChip } from "@/app/components/LevelBadge";
 import { CardSwatch, Rarity } from "@/app/components/PosterCard";
 import { ScrollTopButton } from "@/app/components/ScrollTopButton";
@@ -145,6 +146,15 @@ export default function GuidePage() {
           <p className="mt-2 text-sm text-muted">
             한 작품에서 {CARD_NAME.normal} + {CARD_NAME.curtain}을 모으면 세트 완성이에요. 경험치 +{XP.set}과 ‘○○ 팬’ 배지를 받아요. 넷 다
             모으면 특별 세트예요. 별은 희귀도예요(많을수록 받기 어려워요). 같은 카드는 한 장만 받아요.
+          </p>
+        </section>
+
+        <section className="rounded-xl border border-foreground/10 px-4 py-3 sm:col-span-2">
+          <h3 className="font-semibold">응원 화환</h3>
+          <p className="mt-1 text-sm text-muted">
+            투자로 번 돈으로 좋아하는 작품에 화환을 보낼 수 있어요({WREATH_TIERS.map((t) => `${WREATH[t].name} ${compactWon(WREATH[t].price)} 원`).join(" · ")}).
+            리본 문구는 직접 써요. 화환은 작품 화면 관객 토론 탭에 {WREATH_DAYS}일 동안 놓이고, 많이 받은 작품은 홈의 ‘응원 화환 순위’에 올라요.
+            쓴 돈은 번 돈으로 쳐서 수익률 랭킹은 깎이지 않아요.
           </p>
         </section>
 

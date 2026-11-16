@@ -140,7 +140,7 @@ function toRow(m: Member, lives: Record<string, Live>): Row {
     ...m,
     total,
     principal,
-    ret: ((total - principal) / principal) * 100,
+    ret: ((total + (l.spent ?? 0) - principal) / principal) * 100, // 응원 화환에 쓴 돈은 번 돈으로
     stock,
     reserved,
     holdingCount,
