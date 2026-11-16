@@ -7,6 +7,7 @@ import { CARD_HOW, CARD_KINDS, CARD_NAME, COLLECTION_TITLES } from "@/app/lib/ca
 import { compactWon, groupDigits } from "@/app/lib/format";
 import { TitleChip } from "@/app/components/LevelBadge";
 import { CardSwatch, Rarity } from "@/app/components/PosterCard";
+import { ScrollTopButton } from "@/app/components/ScrollTopButton";
 
 // 내 계좌 레벨 카드(LevelBadge.tsx SOURCES)와 같은 이름·순서
 const XP_ROWS = [
@@ -317,6 +318,8 @@ export default function GuidePage() {
           </dl>
         </section>
       </div>
+
+      <ScrollTopButton />
     </main>
   );
 }
