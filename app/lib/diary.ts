@@ -146,15 +146,23 @@ export async function searchWorks(q: string, kind: DiaryKind): Promise<WorkHit[]
   return hits.map((h) => ({ ...h, category: h.category ?? "영화" }));
 }
 
-// 못 받으면 null (출연진·포스터 없이 제목만으로도 기록할 수 있다)
-export async function loadWork(code: string, kind: DiaryKind): Promise<WorkDetail | null> {
-  try {
-    const res = await authed(`/api/diary/work?kind=${kind}&code=${encodeURIComponent(code)}`);
-    if (!res.ok) return null;
-    return ((await res.json()) as { work: WorkDetail }).work;
-  } catch {
-    return null;
+// 못 받으면 null (출연진·포스터 없이 제목만으로도 기록할 수 있다).
+// 받은 작품 정보는 화면을 열어 둔 동안 다시 받지 않는다 (작품별 화면에서 카드를 여러 번 펼쳐도 KOPIS·KOBIS 를 한 번만)
+const works = new Map<string, Promise<WorkDetail | null>>();
+export function loadWork(code: string, kind: DiaryKind): Promise<WorkDetail | null> {
+  const key = `${kind}|${code}`;
+  let p = works.get(key);
+  if (!p) {
+    p = authed(`/api/diary/work?kind=${kind}&code=${encodeURIComponent(code)}`)
+      .then(async (res) => (res.ok ? ((await res.json()) as { work: WorkDetail }).work : null))
+      .catch(() => null)
+      .then((w) => {
+        if (!w) works.delete(key); // 실패는 저장하지 않는다 (다음에 다시)
+        return w;
+      });
+    works.set(key, p);
   }
+  return p;
 }
 
 // 연말 결산 공유 그림 (PNG). 그림에 들어갈 값만 서버에 보내고, 서버는 저장하지 않는다

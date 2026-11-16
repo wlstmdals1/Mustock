@@ -15,7 +15,9 @@ import { EntrySheet } from "./EntrySheet";
 // 다이어리 구역의 모든 화면(내 일지·달력·작품별)이 같이 쓰는 틀:
 // 로그인 확인 → 내 기록을 한 번만 불러와 나눠 주고, 기록하기·고치기 시트를 연다 (폰 하단 탭 바의 '기록' 버튼도 여기로)
 
-type Editing = { entry?: DiaryEntry; date?: string };
+// entry: 고치기 · date: 그날로 새 기록 · work: 이 작품으로 새 기록 (작품 찾기를 건너뛴다 — 회전문 관객의 '또 보러 감')
+export type StartWork = { code: string; title: string; category: DiaryEntry["category"]; poster?: string; venue?: string };
+type Editing = { entry?: DiaryEntry; date?: string; work?: StartWork };
 
 interface DiaryPage {
   entries: DiaryEntry[];
@@ -74,7 +76,14 @@ function Loaded({ editing, setEditing, children }: { editing: Editing | null; se
     <Ctx.Provider value={value}>
       {children}
       {editing && (
-        <EntrySheet uid={user.id} entry={editing.entry} defaultDate={editing.date ?? today} today={today} onClose={() => setEditing(null)} />
+        <EntrySheet
+          uid={user.id}
+          entry={editing.entry}
+          startWork={editing.work}
+          defaultDate={editing.date ?? today}
+          today={today}
+          onClose={() => setEditing(null)}
+        />
       )}
     </Ctx.Provider>
   );

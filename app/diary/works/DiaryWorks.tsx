@@ -1,15 +1,17 @@
 "use client";
 
-import { useMemo, useState } from "react";
-import { ChevronDown } from "lucide-react";
-import { perWork, type DiaryCategory, type WorkGroup } from "@/app/lib/diary-stats";
-import { PageHead, useDiaryPage } from "../DiaryShell";
+import { useEffect, useMemo, useState } from "react";
+import { ChevronDown, Plus } from "lucide-react";
+import { loadWork } from "@/app/lib/diary";
+import { castCombos, perWork, unseenCast, type DiaryCategory, type DiaryEntry, type WorkGroup } from "@/app/lib/diary-stats";
+import { PageHead, useDiaryPage, type StartWork } from "../DiaryShell";
 import { EntryRow, Poster } from "../parts";
 
 const FILTERS: (DiaryCategory | "전체")[] = ["전체", "뮤지컬", "연극", "영화"];
 const dot = (date: string) => date.replaceAll("-", ".");
 
-// 작품별: 작품마다 몇 번 봤는지, 처음·마지막 관람, 본 배우 (회전문 관객용)
+// 작품별: 작품마다 몇 번 봤는지, 처음·마지막 관람, 본 배우 (회전문 관객용).
+// 카드를 펼치면 캐스트 조합 · 아직 못 본 캐스트(공연만) · 이 작품 또 기록하기 · 관람 기록
 export function DiaryWorks() {
   const { entries, rounds, open } = useDiaryPage();
   const [filter, setFilter] = useState<(typeof FILTERS)[number]>("전체");
@@ -46,7 +48,7 @@ export function DiaryWorks() {
         <ul className="mt-4 flex flex-col gap-2">
           {shown.map((w) => (
             <li key={w.key}>
-              <WorkCard w={w} rounds={rounds} onOpen={(entry) => open({ entry })} />
+              <WorkCard w={w} rounds={rounds} onOpen={(entry) => open({ entry })} onAgain={(work) => open({ work })} />
             </li>
           ))}
         </ul>
@@ -55,7 +57,17 @@ export function DiaryWorks() {
   );
 }
 
-function WorkCard({ w, rounds, onOpen }: { w: WorkGroup; rounds: Map<string, number>; onOpen: Parameters<typeof EntryRow>[0]["onOpen"] }) {
+function WorkCard({
+  w,
+  rounds,
+  onOpen,
+  onAgain,
+}: {
+  w: WorkGroup;
+  rounds: Map<string, number>;
+  onOpen: Parameters<typeof EntryRow>[0]["onOpen"];
+  onAgain: (work: StartWork) => void;
+}) {
   const [expanded, setExpanded] = useState(false);
   const castShown = w.cast.slice(0, 6);
   return (
@@ -85,15 +97,131 @@ function WorkCard({ w, rounds, onOpen }: { w: WorkGroup; rounds: Map<string, num
         </span>
         <ChevronDown className={`mt-1 h-4 w-4 shrink-0 text-muted transition-transform ${expanded ? "rotate-180" : ""}`} aria-hidden />
       </button>
-      {expanded && (
-        <ul className="flex flex-col gap-2 border-t border-foreground/10 p-3" aria-label={`${w.title} 관람 기록`}>
+      {expanded && <WorkDetail w={w} rounds={rounds} onOpen={onOpen} onAgain={onAgain} />}
+    </div>
+  );
+}
+
+// 펼친 카드: 회전문 정보 + 또 기록하기 + 관람 기록
+function WorkDetail({
+  w,
+  rounds,
+  onOpen,
+  onAgain,
+}: {
+  w: WorkGroup;
+  rounds: Map<string, number>;
+  onOpen: (e: DiaryEntry) => void;
+  onAgain: (work: StartWork) => void;
+}) {
+  const combos = useMemo(() => castCombos(w.entries), [w.entries]);
+  const isShow = w.category !== "영화";
+  // 출연진은 가장 최근 기록의 공연(작품 코드)으로 — 시즌·지역이 바뀌면 출연진도 바뀐다
+  const latest = w.entries.find((e) => e.code);
+  const again = w.entries[0];
+
+  return (
+    <div className="flex flex-col gap-5 border-t border-foreground/10 p-3">
+      {combos.length > 0 && w.count >= 2 && <Combos combos={combos} />}
+      {isShow && latest && <Unseen code={latest.code} entries={w.entries} />}
+
+      <button
+        type="button"
+        onClick={() => onAgain({ code: again.code, title: again.title, category: again.category, poster: w.poster, venue: again.venue })}
+        className="flex h-11 items-center justify-center gap-1.5 rounded-xl bg-foreground/[0.06] text-sm font-semibold hover:bg-foreground/[0.1]"
+      >
+        <Plus className="h-4 w-4" aria-hidden />이 작품 또 기록하기 ({w.count + 1}회차)
+      </button>
+
+      <section aria-label={`${w.title} 관람 기록`}>
+        <h4 className="text-sm font-semibold text-muted">관람 기록</h4>
+        <ul className="mt-2 flex flex-col gap-2">
           {w.entries.map((e) => (
             <li key={e.id}>
               <EntryRow e={e} round={rounds.get(e.id) ?? 1} onOpen={onOpen} />
             </li>
           ))}
         </ul>
-      )}
+      </section>
     </div>
+  );
+}
+
+// 캐스트 조합: 같은 배우들로 몇 번 봤는지 (많은 순, 5개까지 + 더 보기)
+function Combos({ combos }: { combos: ReturnType<typeof castCombos> }) {
+  const [all, setAll] = useState(false);
+  const shown = all ? combos : combos.slice(0, 5);
+  return (
+    <section aria-label="캐스트 조합">
+      <h4 className="text-sm font-semibold text-muted">캐스트 조합</h4>
+      <ul className="mt-2 flex flex-col divide-y divide-foreground/10 rounded-xl bg-foreground/[0.03]">
+        {shown.map((c) => (
+          <li key={c.names.join("|")} className="flex items-center gap-3 px-3 py-2.5">
+            <span className="min-w-0 flex-1 text-sm">{c.names.join(" × ")}</span>
+            <span className="shrink-0 text-right">
+              <span className="block text-sm font-bold tabular-nums">{c.count}번</span>
+              <span className="block text-xs text-muted">{dot(c.last)}</span>
+            </span>
+          </li>
+        ))}
+      </ul>
+      {combos.length > 5 && (
+        <button type="button" onClick={() => setAll((v) => !v)} className="mt-1.5 text-sm text-muted hover:text-foreground hover:underline">
+          {all ? "접기" : `조합 ${combos.length - 5}개 더 보기`}
+        </button>
+      )}
+    </section>
+  );
+}
+
+// 아직 못 본 캐스트: 공연 출연진 전체(KOPIS) 중 내가 남긴 기록에 없는 배우
+function Unseen({ code, entries }: { code: string; entries: DiaryEntry[] }) {
+  const [cast, setCast] = useState<{ code: string; list: string[] | null } | null>(null);
+  useEffect(() => {
+    let alive = true;
+    loadWork(code, "show").then((w) => alive && setCast({ code, list: w ? w.cast : null }));
+    return () => {
+      alive = false;
+    };
+  }, [code]);
+  const loaded = cast?.code === code ? cast : null;
+  const full = useMemo(() => loaded?.list ?? [], [loaded]);
+  const unseen = useMemo(() => unseenCast(full, entries), [full, entries]);
+  const seen = full.length - unseen.length;
+
+  return (
+    <section aria-label="아직 못 본 캐스트" aria-busy={!loaded}>
+      <h4 className="flex items-baseline justify-between text-sm font-semibold text-muted">
+        아직 못 본 캐스트
+        {loaded && full.length > 0 && (
+          <span className="text-xs font-medium">
+            출연진 {full.length}명 중 <span className="font-bold text-foreground tabular-nums">{seen}명</span> 봤어요
+          </span>
+        )}
+      </h4>
+      {!loaded ? (
+        <p className="mt-2 text-sm text-muted">출연진을 불러오는 중…</p>
+      ) : loaded.list === null ? (
+        <p className="mt-2 text-sm text-muted">출연진을 불러오지 못했어요.</p>
+      ) : full.length === 0 ? (
+        <p className="mt-2 text-sm text-muted">이 공연은 출연진 정보가 없어요.</p>
+      ) : unseen.length === 0 ? (
+        <p className="mt-2 text-sm font-semibold">출연진을 모두 봤어요!</p>
+      ) : (
+        <>
+          <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-foreground/10" aria-hidden>
+            <div className="h-full rounded-full bg-purple-500" style={{ width: `${(seen / full.length) * 100}%` }} />
+          </div>
+          <ul className="mt-2.5 flex flex-wrap gap-1.5">
+            {unseen.map((n) => (
+              <li key={n} className="rounded-full border border-dashed border-foreground/20 px-2.5 py-1 text-sm text-muted">
+                {n}
+              </li>
+            ))}
+          </ul>
+          <p className="mt-1.5 text-xs text-muted">KOPIS 출연진 기준이에요. 회차마다 바뀌는 캐스트는 실제와 다를 수 있어요.</p>
+        </>
+      )}
+    </section>
   );
 }

@@ -21,6 +21,7 @@ import {
 import type { DiaryCategory, DiaryEntry } from "@/app/lib/diary-stats";
 import { CATEGORY_COLOR } from "@/app/lib/data";
 import { Poster } from "./parts";
+import type { StartWork } from "./DiaryShell";
 
 interface Work {
   code: string;
@@ -29,22 +30,31 @@ interface Work {
   poster?: string;
 }
 
-// 기록하기·고치기 시트. 새 기록은 작품 찾기 → 자세히 순서, 고치기는 바로 자세히
+// 기록하기·고치기 시트. 새 기록은 작품 찾기 → 자세히 순서, 고치기는 바로 자세히.
+// startWork: 작품을 정해 두고 새 기록 (작품별 화면의 '또 기록하기') — 작품 찾기를 건너뛰고, '다시 고르기'로 찾기로 갈 수 있다
 export function EntrySheet({
   uid,
   entry,
+  startWork,
   defaultDate,
   today,
   onClose,
 }: {
   uid: string;
   entry?: DiaryEntry;
+  startWork?: StartWork;
   defaultDate: string;
   today: string;
   onClose: () => void;
 }) {
-  const [work, setWork] = useState<Work | null>(entry ? { code: entry.code, title: entry.title, category: entry.category, poster: entry.poster } : null);
-  const [venueHint, setVenueHint] = useState<string>();
+  const [work, setWork] = useState<Work | null>(
+    entry
+      ? { code: entry.code, title: entry.title, category: entry.category, poster: entry.poster }
+      : startWork
+        ? { code: startWork.code, title: startWork.title, category: startWork.category, poster: startWork.poster }
+        : null
+  );
+  const [venueHint, setVenueHint] = useState<string | undefined>(startWork?.venue);
   return (
     <Sheet label={entry ? "관람 기록 고치기" : "관람 기록하기"} onClose={onClose} center="sm">
       <div className="rounded-t-2xl bg-background px-4 pb-5 pt-3 sm:rounded-2xl">

@@ -213,3 +213,32 @@ export function recapYear(entries: DiaryEntry[], today: string): number {
   const m = Number(today.slice(5, 7));
   return m <= 2 && entries.some((e) => e.date.startsWith(`${y - 1}-`)) ? y - 1 : y;
 }
+
+// ── 회전문: 캐스트 조합 · 아직 못 본 캐스트 ──
+
+export interface CastCombo {
+  names: string[]; // 그날 본 배우들 (가나다순)
+  count: number;
+  last: string; // 이 조합으로 마지막으로 본 날
+}
+
+// 한 작품의 기록들 → 같은 배우 조합끼리 묶어 많이 본 조합부터 (배우를 안 남긴 기록은 뺀다)
+export function castCombos(entries: DiaryEntry[]): CastCombo[] {
+  const map = new Map<string, CastCombo>();
+  for (const e of entries) {
+    const names = [...new Set(e.cast)].sort((a, b) => a.localeCompare(b, "ko"));
+    if (!names.length) continue;
+    const k = names.join("|");
+    const c = map.get(k) ?? { names, count: 0, last: e.date };
+    c.count++;
+    if (e.date > c.last) c.last = e.date;
+    map.set(k, c);
+  }
+  return [...map.values()].sort((a, b) => b.count - a.count || b.last.localeCompare(a.last));
+}
+
+// 출연진 전체 중 아직 한 번도 못 본 배우 (출연진 순서 그대로)
+export function unseenCast(fullCast: string[], entries: DiaryEntry[]): string[] {
+  const seen = new Set(entries.flatMap((e) => e.cast.map((n) => n.replace(/\s+/g, ""))));
+  return [...new Set(fullCast)].filter((n) => !seen.has(n.replace(/\s+/g, "")));
+}
