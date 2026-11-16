@@ -121,7 +121,8 @@ export default function PrivacyPage() {
           body: (
             <p>
               이용자는 언제든 자기 개인정보의 열람·정정·삭제·처리 정지를 요구할 수 있어요. 별명·프로필 사진은{" "}
-              <Link href="/account" className="underline">내 계정</Link>에서 바로 고치거나 지울 수 있고, 그 밖의 요청은{" "}
+              <Link href="/account" className="underline">내 계정</Link>에서 바로 고치거나 지울 수 있고, 관람 일지는{" "}
+              <Link href="/diary" className="underline">내 일지</Link>의 「기록 내보내기」로 언제든 파일로 받을 수 있어요. 그 밖의 요청은{" "}
               <Link href="/support" className="underline">고객센터</Link>나 {CONTACT_EMAIL} 로 하면 지체 없이 처리해요.
             </p>
           ),

@@ -40,7 +40,12 @@ function Service({ name }: { name: "뮤즈증권" | "뮤즈다이어리" }) {
 
 // 뮤즈다이어리 화면 (이름·순서는 다이어리 메뉴 DIARY_NAV 와 같게)
 const DIARY_SCREENS = [
-  { href: "/diary", name: "내 일지", Icon: NotebookPen, desc: "한 해 요약(관람 횟수·분야별·작품 수·티켓값·가장 많이 본 작품)과 그해 기록을 달마다 모아 봐요." },
+  {
+    href: "/diary",
+    name: "내 일지",
+    Icon: NotebookPen,
+    desc: "한 해 요약(관람 횟수·분야별·작품 수·티켓값·가장 많이 본 작품)과 그해 기록을 달마다 모아 봐요. 맨 아래 ‘기록 내보내기’로 모든 기록을 엑셀용 CSV 파일로 내려받을 수 있어요.",
+  },
   { href: "/diary/calendar", name: "달력", Icon: CalendarDays, desc: "본 날에 포스터가 붙어요. 빈 날을 누르면 그 날짜로 바로 기록해요." },
   {
     href: "/diary/works",

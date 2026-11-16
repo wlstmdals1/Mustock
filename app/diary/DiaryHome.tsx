@@ -2,10 +2,11 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { ChevronLeft, ChevronRight, Download } from "lucide-react";
 import { sortRecent, summarize, type DiaryEntry } from "@/app/lib/diary-stats";
 import { CATEGORY_COLOR } from "@/app/lib/data";
 import { won } from "@/app/lib/format";
+import { csvFileName, diaryCsv } from "@/app/lib/diary-export";
 import { PageHead, useDiaryPage } from "./DiaryShell";
 import { EntryRow, monthLabel } from "./parts";
 
@@ -27,7 +28,37 @@ export function DiaryHome() {
         onOpen={(entry) => open({ entry })}
         onAdd={() => open({})}
       />
+      {entries.length > 0 && <ExportRow entries={entries} today={today} />}
     </>
+  );
+}
+
+// 내 기록 전체를 CSV 파일로 (엑셀·구글 시트에서 열린다). 브라우저 안에서 만들어 바로 내려받고, 서버로 보내지 않는다
+function ExportRow({ entries, today }: { entries: DiaryEntry[]; today: string }) {
+  const download = () => {
+    const url = URL.createObjectURL(new Blob([diaryCsv(entries)], { type: "text/csv;charset=utf-8" }));
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = csvFileName(today);
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  };
+  return (
+    <section aria-label="내 기록 내려받기" className="mt-10 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-foreground/[0.03] p-4">
+      <p className="text-sm text-muted">
+        모든 해의 기록 {entries.length}건을 엑셀에서 여는 CSV 파일로 내려받아요.
+      </p>
+      <button
+        type="button"
+        onClick={download}
+        className="flex h-10 items-center gap-1.5 rounded-xl border border-foreground/15 px-4 text-sm font-semibold hover:bg-foreground/[0.06]"
+      >
+        <Download className="h-4 w-4" aria-hidden />
+        기록 내보내기
+      </button>
+    </section>
   );
 }
 
