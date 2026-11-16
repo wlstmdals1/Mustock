@@ -3,39 +3,45 @@ import { Rss } from "lucide-react";
 import { Logo } from "./Logo";
 import { FooterSpacer } from "./FooterSpacer";
 
+// 서비스마다 한 칸: 뮤즈증권 · 뮤즈다이어리 · 같이 쓰는 도움말·계정
 const COLUMNS: { title: string; links: { href: string; label: string; external?: boolean }[] }[] = [
   {
-    title: "서비스",
+    title: "뮤즈증권",
     links: [
-      { href: "/", label: "뮤즈닷컴 홈" },
-      { href: "/stock", label: "뮤즈증권" },
-      { href: "/diary", label: "뮤즈다이어리" },
+      { href: "/stock", label: "증권 홈" },
       { href: "/explore", label: "작품 둘러보기" },
       { href: "/compare", label: "멀티 차트" },
       { href: "/news", label: "작품 소식" },
+      { href: "/portfolio", label: "내 계좌" },
+      { href: "/ranking", label: "랭킹" },
+      { href: "/events", label: "이벤트·출석 체크" },
     ],
   },
   {
-    title: "내 투자",
+    title: "뮤즈다이어리",
     links: [
-      { href: "/portfolio", label: "내 계좌" },
-      { href: "/events", label: "이벤트·출석 체크" },
+      { href: "/diary", label: "내 일지" },
+      { href: "/diary/calendar", label: "달력" },
+      { href: "/diary/works", label: "작품별" },
+      { href: "/diary/recap", label: "연말 결산" },
+    ],
+  },
+  {
+    title: "도움말·계정",
+    links: [
+      { href: "/", label: "뮤즈닷컴 홈" },
+      { href: "/notices", label: "공지사항" },
+      { href: "/guide", label: "이용 안내" },
+      { href: "/support", label: "고객센터" },
       { href: "/account", label: "내 계정·간편 인증" },
       { href: "/login", label: "로그인" },
-    ],
-  },
-  {
-    title: "도움말",
-    links: [
-      { href: "/support", label: "고객센터" },
-      { href: "/guide", label: "이용 안내" },
       { href: "/rss.xml", label: "RSS 피드", external: true },
       { href: "/sitemap.xml", label: "사이트맵", external: true },
     ],
   },
 ];
 
-// 사이트 공통 하단: 서비스 링크 · 데이터 출처 · 모의투자 안내
+// 사이트 공통 하단 (뮤즈닷컴 전체): 서비스별 링크 · 모의투자·관람 일지 안내 · 데이터 출처
 // (서버에서 그려 링크가 검색 엔진에도 그대로 보인다)
 export function Footer() {
   return (
@@ -84,13 +90,14 @@ export function Footer() {
 
         <div className="mt-10 space-y-2 border-t border-foreground/10 pt-6 text-xs leading-relaxed text-muted">
           <p>
-            뮤즈증권은 비상업 학습용 프로젝트이자 가상 투자금으로 하는 <span className="font-semibold text-foreground">모의투자 서비스</span>로,
-            실제 돈이 오가거나 실제 지분이 거래되지 않아요. 화면의 가치·수익률·소식은 학습용 모의 데이터이며
-            실제 작품의 흥행·가치와 무관하고, 투자 권유가 아니에요.
+            뮤즈닷컴은 비상업 학습용 프로젝트예요. 뮤즈증권은 가상 투자금으로 하는{" "}
+            <span className="font-semibold text-foreground">모의투자 서비스</span>로, 실제 돈이 오가거나 실제 지분이 거래되지 않아요.
+            화면의 가치·수익률·소식은 학습용 모의 데이터이며 실제 작품의 흥행·가치와 무관하고, 투자 권유가 아니에요.
           </p>
+          <p>뮤즈다이어리의 관람 기록은 내 계정에만 저장되고 나만 볼 수 있어요. 계정을 지우면 기록도 함께 지워져요.</p>
           <p>
-            실데이터 모드에서는 영화진흥위원회 영화관입장권통합전산망(KOBIS)과 예술경영지원센터
-            공연예술통합전산망(KOPIS)의 박스오피스 순위를 참고해 작품 목록과 가치 방향을 정해요.
+            영화진흥위원회 영화관입장권통합전산망(KOBIS)과 예술경영지원센터 공연예술통합전산망(KOPIS)의 박스오피스·예매 순위를 참고해
+            뮤즈증권의 작품 목록과 가치 방향을 정하고, 뮤즈다이어리의 작품 찾기·출연진도 같은 곳에서 가져와요.
             영화 포스터는 TMDB, 공연 포스터는 KOPIS에서 가져와요.
           </p>
           {/* 제공처가 정한 출처 표기 (KOPIS 는 출처가 없으면 서비스를 끊을 수 있다고 정해 두었다) */}
@@ -121,7 +128,7 @@ export function Footer() {
             <Link href="/terms" className="inline-block py-1 hover:text-foreground hover:underline">
               이용약관
             </Link>
-            <span>© {new Date().getFullYear()} 뮤즈증권. All rights reserved.</span>
+            <span>© {new Date().getFullYear()} 뮤즈닷컴. All rights reserved.</span>
           </p>
         </div>
       </div>
