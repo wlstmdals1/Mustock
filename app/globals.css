@@ -293,6 +293,12 @@ body {
   }
 }
 
+/* 뮤즈다이어리: 로그인 상태를 알기 전에는 회원에게 '불러오는 중', 아닌 사람(검색엔진 포함)에게 소개를 보인다 (DiaryShell) */
+html[data-member] .diary-intro,
+html:not([data-member]) .diary-loading {
+  display: none;
+}
+
 /* 이 브라우저에서 로그인한 회원에게는 홈 소개를 숨긴다 (data-member 는 첫 페인트 전에 붙는다 — auth-context 의 memberHintScript) */
 html[data-member] .home-intro,
 html[data-intro-seen] .home-intro {

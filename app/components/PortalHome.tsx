@@ -39,10 +39,10 @@ export function PortalHome() {
         <ServiceCard
           href="/diary"
           name="뮤즈다이어리"
-          tagline="본 작품을 남기는 관람 일지"
+          tagline="뮤지컬 관극 일지 · 영화 관람 기록"
           Icon={NotebookPen}
           tint="#9333ea"
-          features={["같은 작품은 n회차로 자동 계산", "그날 본 캐스트·좌석·티켓값 기록", "달력·작품별로 모아 보기"]}
+          features={["회전문 관객을 위한 n회차 자동 계산", "그날 본 캐스트·좌석·티켓값 기록", "캐스트 조합 · 못 본 캐스트 · 연말 결산"]}
           peek={<DiaryPeek />}
         />
       </div>

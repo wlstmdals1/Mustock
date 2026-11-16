@@ -54,6 +54,20 @@ export function DiaryShell({ children }: { children: ReactNode }) {
     return () => window.removeEventListener(DIARY_NEW_EVENT, onNew);
   }, [ready, user, unlocked, requestUnlock, router, pathname]);
 
+  // 로그인 상태를 알기 전(서버가 그린 화면 = 검색엔진이 읽는 화면): 소개와 '불러오는 중'을 같이 그려 두고
+  // 이 브라우저에서 로그인한 적 있는 회원(<html data-member>, 첫 페인트 전에 붙는다)은 '불러오는 중'만, 아니면 소개만 보이게 (globals.css).
+  // 예전엔 '불러오는 중…' 한 줄만 그려서 검색엔진에 제목도 설명도 없는 빈 화면으로 보였다
+  if (!ready) {
+    return (
+      <>
+        <div className="diary-intro">
+          <Intro />
+        </div>
+        <p className="diary-loading py-20 text-center text-sm text-muted">불러오는 중…</p>
+      </>
+    );
+  }
+
   return (
     <AuthGate preview={<Intro />}>
       <Loaded editing={editing} setEditing={setEditing}>
@@ -114,10 +128,10 @@ export function PageHead({ title, desc }: { title: string; desc: string }) {
 function Intro() {
   const pathname = usePathname();
   const points = [
-    { title: "n회차 자동 계산", desc: "같은 작품을 다시 보면 몇 번째 관람인지 세어 드려요. 지역·시즌이 달라도 한 작품으로요." },
-    { title: "그날의 캐스트", desc: "KOPIS·KOBIS 출연진 목록에서 그날 본 배우를 골라 남겨요." },
+    { title: "n회차 자동 계산", desc: "같은 작품을 다시 보면 몇 번째 관람인지 세어 드려요. 회전문 관객이라면 시즌·지역 공연이 달라도 한 작품으로 이어져요." },
+    { title: "그날의 캐스트", desc: "KOPIS·KOBIS 출연진 목록에서 그날 본 배우를 골라 남겨요. 캐스트 조합별 관람 횟수와 아직 못 본 캐스트도 알려 드려요." },
     { title: "달력과 작품별 모아 보기", desc: "달력에 포스터로 모아 보고, 작품마다 몇 번 봤는지·어떤 배우를 봤는지 확인해요." },
-    { title: "한 해 요약", desc: "올해 몇 번 봤는지, 티켓값은 얼마였는지, 가장 많이 본 작품은 무엇인지 보여 드려요." },
+    { title: "연말 결산", desc: "올해 몇 번 봤는지, 티켓값은 얼마였는지, 가장 많이 본 작품·배우는 누구인지 정리해 스토리용 결산 그림으로 만들어 드려요." },
   ];
   return (
     <>
@@ -127,7 +141,7 @@ function Intro() {
         </span>
         <div>
           <h1 className="text-2xl font-bold tracking-tight">뮤즈다이어리</h1>
-          <p className="mt-0.5 text-[15px] text-muted">본 영화·뮤지컬·연극을 기록하는 나만의 관람 일지예요.</p>
+          <p className="mt-0.5 text-[15px] text-muted">뮤지컬·연극 관극 일지와 영화 관람 기록을 한곳에 남기는 나만의 일지예요.</p>
         </div>
       </div>
       <div className="mt-6 rounded-2xl border border-foreground/10 p-6">
@@ -139,7 +153,7 @@ function Intro() {
             </li>
           ))}
         </ul>
-        <p className="mt-5 text-sm text-muted">일지는 나만 볼 수 있어요. 게스트로도 시작할 수 있어요.</p>
+        <p className="mt-5 text-sm text-muted">무료이고, 일지는 나만 볼 수 있어요. 게스트로도 바로 시작할 수 있어요.</p>
         <Link
           href={`/login?next=${encodeURIComponent(pathname)}`}
           className="mt-4 inline-block rounded-xl bg-accent px-5 py-2.5 font-semibold text-background hover:opacity-90"

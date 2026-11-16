@@ -15,9 +15,10 @@ export const SITE_DESCRIPTION =
 
 // 사이트 첫 화면 '/' : 뮤즈닷컴 — 그 안에 뮤즈증권(/stock, 모의투자)과 뮤즈다이어리(/diary, 관람 일지)
 export const PORTAL_NAME = "뮤즈닷컴";
-export const PORTAL_TITLE = "뮤즈닷컴 | 영화·뮤지컬·연극 모의투자 뮤즈증권 · 관람 일지 뮤즈다이어리";
+// 검색 결과 제목은 30자 안쪽으로 (길면 구글이 잘라 '…' 로 끝난다)
+export const PORTAL_TITLE = "뮤즈닷컴 – 영화·뮤지컬·연극 모의투자와 관람 일지";
 export const PORTAL_DESCRIPTION =
-  "박스오피스·예매 순위로 흥행을 예측하는 무료 모의투자 뮤즈증권, 본 영화·뮤지컬·연극을 회차·캐스트와 함께 기록하는 관람 일지 뮤즈다이어리.";
+  "박스오피스·예매 순위로 흥행을 예측하는 무료 모의투자 뮤즈증권, 뮤지컬·연극 관극 일지와 영화 관람 기록을 회차·캐스트·좌석까지 남기는 뮤즈다이어리.";
 
 // 프록시를 여러 번 거치면 "a.com, b.com" 처럼 값이 쌓이므로 맨 앞(원래 요청)만 쓴다
 function firstValue(v: string | null): string | null {
