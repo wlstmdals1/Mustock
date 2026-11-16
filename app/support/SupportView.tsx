@@ -25,26 +25,44 @@ import { KST } from "@/app/lib/format";
 
 const KINDS: { kind: TicketKind; label: string; desc: string; icon: typeof Bug }[] = [
   { kind: "bug", label: "버그 제보", desc: "화면이 이상하거나 기능이 안 될 때", icon: Bug },
-  { kind: "question", label: "문의하기", desc: "이용 방법·계정·투자금 등", icon: MessageCircleQuestion },
-  { kind: "listing", label: "작품 상장 건의", desc: "투자하고 싶은 작품이 없을 때", icon: PlusCircle },
+  { kind: "question", label: "문의하기", desc: "이용 방법·계정·투자금·관람 일지 등", icon: MessageCircleQuestion },
+  { kind: "listing", label: "작품 상장 건의", desc: "뮤즈증권에 투자하고 싶은 작품이 없을 때", icon: PlusCircle },
 ];
 
-const FAQ: { q: string; a: string }[] = [
+// service: 어느 서비스 질문인지 (없으면 둘 다)
+const FAQ: { q: string; a: string; service?: "뮤즈증권" | "뮤즈다이어리" }[] = [
   {
     q: "실제 돈이 드나요?",
-    a: "아니요. 뮤즈증권은 가상 투자금으로 하는 모의투자예요. 실제 돈이 오가거나 실제 지분이 거래되지 않아요.",
+    a: "아니요. 뮤즈닷컴은 무료예요. 뮤즈증권은 가상 투자금으로 하는 모의투자라 실제 돈이 오가거나 실제 지분이 거래되지 않아요.",
   },
   {
+    service: "뮤즈증권",
     q: "작품은 어떻게 올라오나요?",
     a: "영화는 KOBIS 박스오피스, 뮤지컬·연극은 KOPIS 예매 순위를 매일 참고해 자동으로 올라와요. 개봉·개막 전 작품은 '개봉·개막 예정'으로 먼저 올라와 사전 예매할 수 있어요. 목록에 없는 작품은 상장 건의로 알려 주세요.",
   },
   {
+    service: "뮤즈증권",
     q: "갖고 있던 작품에 최종 막이 내리면요?",
     a: "상영·공연이 끝나고 유지 기간이 지나면 최종 막이 내려 거래가 끝나요. 투자한 작품은 마지막 가치로 자동 정산돼서 내 계좌로 돌아와요.",
   },
   {
+    service: "뮤즈다이어리",
+    q: "관람 기록은 누가 볼 수 있나요?",
+    a: "나만 볼 수 있어요. 운영자도 볼 수 없어요. 연말 결산 그림은 내가 저장·공유할 때만 밖으로 나가고, 좌석·메모·날짜는 그림에 들어가지 않아요.",
+  },
+  {
+    service: "뮤즈다이어리",
+    q: "기록하려는 작품이 검색에 안 나와요.",
+    a: "공연은 최근 1년 안에 공연한 뮤지컬·연극을, 영화는 개봉일이 정해진 영화를 찾아요. 목록에 없으면 기록하기 화면의 '직접 입력하기'로 남길 수 있어요. 이때는 출연진 목록과 포스터 없이 기록돼요.",
+  },
+  {
+    service: "뮤즈다이어리",
+    q: "'아직 못 본 캐스트'가 실제와 달라요.",
+    a: "KOPIS 공연 출연진 전체 목록을 기준으로 해서, 회차마다 바뀌는 캐스팅표와 다를 수 있어요. 그날 본 배우는 기록을 눌러 직접 고칠 수 있어요.",
+  },
+  {
     q: "게스트로 쓰던 기록을 옮길 수 있나요?",
-    a: "게스트로 쓰는 중에 내 계정에서 Google 로그인을 연결하면 투자 기록이 그대로 이어져요.",
+    a: "게스트로 쓰는 중에 내 계정에서 Google 로그인을 연결하면 투자 기록과 관람 일지가 그대로 이어져요.",
   },
 ];
 
@@ -62,7 +80,7 @@ export function SupportView({ initialKind }: { initialKind: TicketKind }) {
         </span>
         <div>
           <h1 className="text-2xl font-bold tracking-tight">고객센터</h1>
-          <p className="mt-0.5 text-[15px] text-muted">버그 제보, 궁금한 점, 상장됐으면 하는 작품을 알려 주세요.</p>
+          <p className="mt-0.5 text-[15px] text-muted">뮤즈증권·뮤즈다이어리를 쓰다 생긴 문제나 궁금한 점, 상장됐으면 하는 작품을 알려 주세요.</p>
         </div>
       </div>
 
@@ -105,7 +123,14 @@ export function SupportView({ initialKind }: { initialKind: TicketKind }) {
           {FAQ.map((f) => (
             <details key={f.q} className="group px-4">
               <summary className="flex cursor-pointer list-none items-center justify-between gap-3 py-3.5 font-medium [&::-webkit-details-marker]:hidden">
-                {f.q}
+                <span>
+                  {f.service && (
+                    <span className="mr-2 inline-block rounded bg-foreground/[0.07] px-1.5 py-0.5 align-[1px] text-xs font-semibold text-muted">
+                      {f.service}
+                    </span>
+                  )}
+                  {f.q}
+                </span>
                 <ChevronDown className="h-4 w-4 shrink-0 text-muted transition-transform group-open:rotate-180" />
               </summary>
               <p className="pb-4 text-sm leading-relaxed text-muted">{f.a}</p>
@@ -238,7 +263,7 @@ function TicketForm({ uid, author, initialKind }: { uid: string; author: string;
           maxLength={TICKET_TITLE_MAX}
           onChange={(e) => setTitle(e.target.value)}
           placeholder={
-            listing ? "예: 레미제라블" : kind === "bug" ? "예: 주문 버튼을 눌러도 반응이 없어요" : "예: 투자금을 더 받을 수 있나요?"
+            listing ? "예: 레미제라블" : kind === "bug" ? "예: 저장 버튼을 눌러도 반응이 없어요" : "예: 게스트 기록을 Google 계정으로 옮길 수 있나요?"
           }
           className="h-10 rounded-lg border border-foreground/15 bg-transparent px-3 outline-none focus:border-foreground/40"
         />
@@ -267,7 +292,7 @@ function TicketForm({ uid, author, initialKind }: { uid: string; author: string;
             value={where}
             maxLength={TICKET_WHERE_MAX}
             onChange={(e) => setWhere(e.target.value)}
-            placeholder="예: 작품 상세 > 주문하기, 내 계좌"
+            placeholder="예: 작품 상세 > 주문하기, 다이어리 > 기록하기"
             className="h-10 rounded-lg border border-foreground/15 bg-transparent px-3 outline-none focus:border-foreground/40"
           />
         </label>
