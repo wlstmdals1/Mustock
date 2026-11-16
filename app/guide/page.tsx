@@ -153,7 +153,7 @@ export default function GuidePage() {
           <h3 className="font-semibold">응원 화환</h3>
           <p className="mt-1 text-sm text-muted">
             투자로 번 돈으로 좋아하는 작품에 화환을 보낼 수 있어요({WREATH_TIERS.map((t) => `${WREATH[t].name} ${compactWon(WREATH[t].price)} 원`).join(" · ")}).
-            리본 문구는 직접 써요. 화환은 작품 화면 관객 토론 탭에 {WREATH_DAYS}일 동안 놓이고, 많이 받은 작품은 홈의 ‘응원 화환 순위’에 올라요.
+            리본 문구는 직접 써요. 화환은 작품 화면 관객 토론 탭에 {WREATH_DAYS}일 동안 놓이고, 많이 받은 작품은 증권 홈의 ‘응원 화환 순위’에 올라요.
             쓴 돈은 번 돈으로 쳐서 수익률 랭킹은 깎이지 않아요.
           </p>
         </section>
