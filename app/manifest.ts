@@ -1,12 +1,12 @@
 import type { MetadataRoute } from "next";
-import { SITE_DESCRIPTION } from "./lib/site";
+import { PORTAL_DESCRIPTION, PORTAL_NAME } from "./lib/site";
 
-// 설치 없이 브라우저로 쓰다가, 원하면 '홈 화면에 추가'로 앱처럼 실행
+// 설치 없이 브라우저로 쓰다가, 원하면 '홈 화면에 추가'로 앱처럼 실행 (첫 화면 '/' = 뮤즈닷컴)
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "뮤즈증권 · 작품 모의투자",
-    short_name: "뮤즈증권",
-    description: SITE_DESCRIPTION,
+    name: `${PORTAL_NAME} · 모의투자·관람 일지`,
+    short_name: PORTAL_NAME,
+    description: PORTAL_DESCRIPTION,
     lang: "ko",
     start_url: "/",
     display: "standalone",

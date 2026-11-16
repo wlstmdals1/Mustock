@@ -20,7 +20,7 @@ export function PortalHome() {
     <div className="mx-auto w-full max-w-5xl px-4 py-10 @3xl:py-16">
       <div className="text-center">
         <h1 className="flex items-center justify-center gap-2 text-3xl font-extrabold tracking-tight @3xl:text-5xl">
-          <Logo className="h-[0.96em] w-[0.98em]" />
+          <Logo className="h-[0.96em] w-[1.3em]" />
           뮤즈닷컴
         </h1>
         <p className="mt-3 text-[15px] text-muted @3xl:text-lg">영화·뮤지컬·연극을 즐기는 두 가지 방법</p>

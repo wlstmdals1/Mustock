@@ -1,27 +1,20 @@
-// 뮤즈증권 로고: 무대 아치 + 붉은 막 + 오르는 캔들
-// 무대 안쪽은 원본처럼 늘 크림색, 테두리는 글자색(currentColor)을 따라간다.
-// 여백 없이 그림 크기에 딱 맞춘 viewBox 라 높이를 글자 크기에 맞추기 쉽다.
-// 파비콘(app/favicon.ico, icon.png, apple-icon.png)도 같은 모양으로 만들었다.
+// 뮤즈닷컴 로고 'M 무대': 두 겹 아치(뮤즈의 M) + 양쪽으로 걷힌 붉은 막 + 막 사이 금빛 별(보러 온 내 배우)
+// 원본·색·사용 안내는 brand/ (brand/사용안내.md). 여기 그림은 16~48px 전용 단순판(brand/svg/musedotcom-symbol-small.svg)의
+// 어두운 바탕용: 테두리는 글자색(currentColor)을 따라가고, 무대 안쪽은 비워 어두운 무대에 별이 뜨게 했다.
+// 여백 없이 그림 크기에 딱 맞춘 viewBox(가로:세로 = 248:184 ≈ 1.35) 라 높이를 글자 크기에 맞추기 쉽다 — 너비는 높이 × 1.35.
+// 파비콘(app/favicon.ico, icon.png, apple-icon.png)도 같은 그림으로 만들었다 (brand/web).
 export function Logo({ className }: { className?: string }) {
   return (
-    <svg viewBox="172 186 296 289" className={className} aria-hidden>
-      <path d="M197 460V262C197 214 235 193.5 320 193.5C405 193.5 442.5 214 442.5 262V460Z" fill="#f7f4ee" />
-      <g fill="#8e1b2c">
-        <path d="M212 452V262C212 230 245 210 316 208C270 255 243 330 243 452Z" />
-        <path d="M428 452V262C428 230 395 210 324 208C370 255 397 330 397 452Z" />
-      </g>
-      <g stroke="#c99a2e" strokeWidth="5" strokeLinecap="round">
-        <path d="M287.5 390.5V450.5M320 346.5V428.5M352 292.5V396.5" />
-      </g>
-      <g fill="#c99a2e">
-        <rect x="277" y="403" width="21" height="36" rx="2" />
-        <rect x="309.5" y="360" width="21" height="53" rx="2" />
-        <rect x="341.5" y="306" width="21" height="71" rx="2" />
-      </g>
-      <g fill="none" stroke="currentColor" strokeWidth="15" strokeLinecap="round">
-        <path d="M197 460V262C197 214 235 193.5 320 193.5C405 193.5 442.5 214 442.5 262V460" strokeLinecap="butt" />
-        <path d="M179.5 467H460" />
-      </g>
+    <svg viewBox="4 44 248 184" className={className} aria-hidden>
+      <path
+        fill="#8e1b2c"
+        d="M52 204V92A24 24 0 0 1 100 92C96 124 88 164 88 204ZM204 204V92A24 24 0 0 0 156 92C160 124 168 164 168 204Z"
+      />
+      <path fill="#c99a2e" d="M128 124Q132 156 160 160Q132 164 128 196Q124 164 96 160Q124 156 128 124Z" />
+      <path
+        fill="currentColor"
+        d="M28 216V92A48 48 0 0 1 124 92A4 4 0 0 0 132 92A48 48 0 0 1 228 92V216H204V92A24 24 0 0 0 156 92A28 28 0 0 1 100 92A24 24 0 0 0 52 92V216ZM16 204H240A12 12 0 0 1 240 228H16A12 12 0 0 1 16 204Z"
+      />
     </svg>
   );
 }

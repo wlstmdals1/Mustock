@@ -1,0 +1,32 @@
+{
+  "brand": "뮤즈닷컴",
+  "tagline": "좋아하는 배우를 보러 온 당신을, 막을 열고 맞이합니다",
+  "brief": "뮤지컬·연극을 보러 다니는 관객, 특히 좋아하는 배우를 보러 오는 팬을 위한 사이트. 처음 온 사람도 따뜻하게 맞이받는 느낌이어야 한다.",
+  "adjectives": ["따뜻함", "환대", "팬심", "무대"],
+  "criteria": "공연(뮤지컬·연극)으로 바로 읽히고, 16px 파비콘에서도 알아볼 수 있으며, 한 가지 색·어두운 화면에서도 성립할 것.",
+  "industry": "consumer-app",
+  "mockups": ["website", "app-icon", "favicon-tab", "social", "sticker", "badge"],
+  "nav": ["공연", "관람 일지", "랭킹"],
+  "brand_color": "#8e1b2c",
+  "tile_color": "#f7f4ee",
+  "greyscale": false,
+  "designer": "뮤즈닷컴",
+  "round": 2,
+  "concepts": [
+    {
+      "name": "M 무대",
+      "symbol": "svg/musedotcom-symbol.svg",
+      "lockup": "svg/musedotcom-horizontal.svg",
+      "symbol_on_tile": "svg/musedotcom-symbol.svg",
+      "lockup_on_dark": "svg/musedotcom-horizontal-dark.svg",
+      "idea": "두 겹 아치는 뮤즈의 M, 걷힌 막 사이에서 내 배우가 금빛 별로 빛난다.",
+      "rationale": [
+        "무대와 막으로 뮤지컬·연극을 바로 가리킨다",
+        "막이 열려 있어 '어서 오세요'가 전해진다",
+        "기존 로고의 아치·버건디·금색을 이어받는다"
+      ]
+    }
+  ],
+  "recommendation": "M 무대 — 공연, 이름(M), 내 배우를 한 그림에 담았다.",
+  "next_steps": ["사이트의 로고·파비콘 교체", "사이트 이름 '뮤즈증권' → '뮤즈닷컴' 정리", "상표 검색"]
+}

@@ -69,7 +69,7 @@ export function Header() {
       <div className="mx-auto flex w-full max-w-[1600px] flex-wrap items-center gap-x-4 px-4 @3xl:h-16 @3xl:flex-nowrap @3xl:gap-8 @3xl:px-8">
         <Link href={home.href} className="flex h-14 shrink-0 items-center gap-1.5 text-lg font-extrabold tracking-tight @3xl:h-auto @3xl:gap-2 @3xl:text-[26px]">
           {/* 로고 높이 = 제목 글자 높이 (글자 크기를 바꾸면 로고도 따라 바뀐다) */}
-          <Logo className="h-[0.96em] w-[0.98em] translate-y-[0.04em] @3xl:translate-y-0" />
+          <Logo className="h-[0.96em] w-[1.3em] translate-y-[0.04em] @3xl:translate-y-0" />
           {home.brand}
         </Link>
         {/* 한글이 줄 상자 안에서 살짝 위에 그려져서, 제목과 같은 높이(헤더 가운데)로 조금 내린다 */}
