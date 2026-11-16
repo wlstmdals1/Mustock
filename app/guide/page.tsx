@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { CalendarDays, ChartNoAxesColumn, Library, Lock, NotebookPen, Repeat } from "lucide-react";
 import { TERMS } from "@/app/lib/terms";
 import { LEVEL_REWARD, LEVELS, MAX_LEVEL, MISSION_REWARD, titleOf, XP } from "@/app/lib/game";
 import { CARD_HOW, CARD_KINDS, CARD_NAME, COLLECTION_TITLES } from "@/app/lib/cards";
@@ -26,24 +27,56 @@ const LEVEL_TITLES = [[1, 2], [3, 4], [5, 6], [7, MAX_LEVEL]].map(([lo, hi]) => 
 const CHIP = "inline-flex min-h-11 items-center rounded-full border border-foreground/10 px-4 text-muted hover:bg-foreground/[0.04] hover:text-foreground";
 
 export const metadata: Metadata = {
-  title: "이용 안내 | 뮤즈증권",
+  title: "이용 안내 | 뮤즈닷컴",
+  description: "뮤즈증권 레벨·미션·포스터 카드와 용어 사전, 뮤즈다이어리 관람 기록·n회차·작품별·연말 결산 사용법",
   alternates: { canonical: "/guide" },
 };
+
+// 서비스 이름 표시 (섹션 제목 앞)
+function Service({ name }: { name: "뮤즈증권" | "뮤즈다이어리" }) {
+  return <span className="mr-2 inline-block rounded bg-foreground/[0.07] px-1.5 py-0.5 align-[3px] text-xs font-semibold text-muted">{name}</span>;
+}
+
+// 뮤즈다이어리 화면 (이름·순서는 다이어리 메뉴 DIARY_NAV 와 같게)
+const DIARY_SCREENS = [
+  { href: "/diary", name: "내 일지", Icon: NotebookPen, desc: "한 해 요약(관람 횟수·분야별·작품 수·티켓값·가장 많이 본 작품)과 그해 기록을 달마다 모아 봐요." },
+  { href: "/diary/calendar", name: "달력", Icon: CalendarDays, desc: "본 날에 포스터가 붙어요. 빈 날을 누르면 그 날짜로 바로 기록해요." },
+  {
+    href: "/diary/works",
+    name: "작품별",
+    Icon: Library,
+    desc: "작품마다 몇 번 봤는지, 본 배우와 그 배우로 본 횟수(×n)를 보여 줘요. 카드를 펼치면 캐스트 조합·아직 못 본 캐스트·이 작품 또 기록하기가 있어요.",
+  },
+  {
+    href: "/diary/recap",
+    name: "연말 결산",
+    Icon: ChartNoAxesColumn,
+    desc: "한 해 동안 가장 많이 본 작품·많이 만난 배우·자주 간 곳·바빴던 달을 돌아보고, 스토리 크기 그림으로 저장·공유해요. 1~2월에는 지난해부터 보여 줘요.",
+  },
+];
 
 export default function GuidePage() {
   return (
     <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-8">
       <h1 className="text-2xl font-bold tracking-tight">이용 안내</h1>
+      <p className="mt-1 text-[15px] text-muted">
+        뮤즈닷컴에는 영화·뮤지컬·연극 모의투자 <strong className="font-semibold text-foreground">뮤즈증권</strong>과 관람 일지{" "}
+        <strong className="font-semibold text-foreground">뮤즈다이어리</strong>가 있어요. 같은 계정으로 둘 다 쓸 수 있어요.
+      </p>
       <nav aria-label="이 페이지 차례" className="mt-3 flex flex-wrap gap-2 text-sm">
         <a href="#game" className={CHIP}>
-          레벨 · 미션 · 포스터 카드
+          뮤즈증권 · 레벨 · 미션 · 포스터 카드
         </a>
         <a href="#terms" className={CHIP}>
-          용어 사전
+          뮤즈증권 · 용어 사전
+        </a>
+        <a href="#diary" className={CHIP}>
+          뮤즈다이어리 사용법
         </a>
       </nav>
 
       <h2 id="game" className="mt-8 scroll-mt-24 text-xl font-bold tracking-tight">
+        <Service name="뮤즈증권" />
         레벨 · 미션 · 포스터 카드
       </h2>
       <p className="mt-1 text-sm text-muted">
@@ -148,6 +181,7 @@ export default function GuidePage() {
       </div>
 
       <h2 id="terms" className="mt-12 scroll-mt-24 text-xl font-bold tracking-tight">
+        <Service name="뮤즈증권" />
         용어 사전
       </h2>
       <p className="mt-1 text-sm text-muted">
@@ -190,6 +224,98 @@ export default function GuidePage() {
             ))}
           </tbody>
         </table>
+      </div>
+
+      <h2 id="diary" className="mt-12 scroll-mt-24 text-xl font-bold tracking-tight">
+        <Service name="뮤즈다이어리" />
+        사용법
+      </h2>
+      <p className="mt-1 text-sm text-muted">본 영화·뮤지컬·연극을 기록하고 모아 보는 관람 일지예요. 투자와 상관없이 따로 쓸 수 있어요.</p>
+
+      <div className="mt-4 grid gap-3 sm:grid-cols-2">
+        <section className="rounded-xl border border-foreground/10 px-4 py-3 sm:col-span-2">
+          <h3 className="flex items-center gap-1.5 font-semibold">
+            <NotebookPen className="h-4 w-4 text-muted" aria-hidden />
+            기록하기
+          </h3>
+          <ol className="mt-1.5 flex list-decimal flex-col gap-1 pl-5 text-sm">
+            <li>
+              <span className="font-medium">작품 찾기</span>
+              <span className="text-muted">
+                {" "}
+                — 뮤지컬·연극은 KOPIS에서 최근 1년 안에 공연한 작품을, 영화는 KOBIS에서 개봉일이 정해진 영화를 찾아요. 목록에 없으면 ‘직접
+                입력하기’로 남겨요(출연진 목록·포스터 없이).
+              </span>
+            </li>
+            <li>
+              <span className="font-medium">본 날짜</span>
+              <span className="text-muted"> — 꼭 필요한 건 작품과 날짜뿐이에요. 오늘이나 그 전 날짜만 고를 수 있어요.</span>
+            </li>
+            <li>
+              <span className="font-medium">나머지는 선택</span>
+              <span className="text-muted">
+                {" "}
+                — 회차 시각, 그날 본 캐스트(출연진 목록에서 누르고, 없는 배우는 직접 추가), 공연장·좌석, 티켓값, 별점(반 개 단위), 한 줄 메모.
+              </span>
+            </li>
+          </ol>
+          <p className="mt-2 text-sm text-muted">
+            다이어리 화면 오른쪽 위 ‘기록하기’나, 폰에서는 하단 가운데 ‘기록’을 눌러요. 남긴 기록은 눌러서 고치거나 지울 수 있어요.
+          </p>
+        </section>
+
+        <section className="rounded-xl border border-foreground/10 px-4 py-3">
+          <h3 className="flex items-center gap-1.5 font-semibold">
+            <Repeat className="h-4 w-4 text-muted" aria-hidden />
+            n회차 자동 계산
+          </h3>
+          <p className="mt-1.5 text-sm text-muted">
+            같은 작품을 다시 보면 본 날짜 순서대로 ‘2회차’, ‘3회차’를 붙여요. 분야와 제목이 같으면(띄어쓰기는 무시) 시즌·지역 공연이 달라도 한
+            작품으로 세요. 같은 날 두 번 보면 회차 시각 순서예요.
+          </p>
+        </section>
+
+        <section className="rounded-xl border border-foreground/10 px-4 py-3">
+          <h3 className="flex items-center gap-1.5 font-semibold">
+            <Lock className="h-4 w-4 text-muted" aria-hidden />
+            나만 보는 일지
+          </h3>
+          <p className="mt-1.5 text-sm text-muted">
+            관람 기록은 나만 볼 수 있고 운영자도 볼 수 없어요. 간편 비밀번호를 설정하면 일지를 열 때도 확인해요. 게스트로 쓰다가 Google 계정을
+            연결하면 그대로 이어지고, 계정을 지우면 일지도 함께 지워져요.
+          </p>
+        </section>
+
+        <section className="rounded-xl border border-foreground/10 px-4 py-3 sm:col-span-2">
+          <h3 className="font-semibold">화면</h3>
+          <ul className="mt-2 flex flex-col gap-2.5 text-sm">
+            {DIARY_SCREENS.map(({ href, name, Icon, desc }) => (
+              <li key={href} className="flex gap-2.5">
+                <Icon className="mt-0.5 h-4 w-4 shrink-0 text-muted" aria-hidden />
+                <span>
+                  <Link href={href} className="font-medium underline-offset-2 hover:underline">
+                    {name}
+                  </Link>
+                  <span className="text-muted"> — {desc}</span>
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
+
+        <section className="rounded-xl border border-foreground/10 px-4 py-3 sm:col-span-2">
+          <h3 className="font-semibold">회전문 관객을 위한 기능</h3>
+          <dl className="mt-1.5 grid gap-x-4 gap-y-1 text-sm sm:grid-cols-[auto_1fr]">
+            <dt className="font-medium">캐스트 조합</dt>
+            <dd className="mb-1 text-muted sm:mb-0">같은 배우들로 몇 번 봤는지 (예: A × B · 3번). 두 번 이상 본 작품에 나와요.</dd>
+            <dt className="font-medium">아직 못 본 캐스트</dt>
+            <dd className="mb-1 text-muted sm:mb-0">
+              뮤지컬·연극의 KOPIS 출연진 중 내 기록에 없는 배우와 ‘n명 중 n명 봤어요’. 회차마다 바뀌는 캐스팅표가 아니라 공연 전체 출연진 기준이에요.
+            </dd>
+            <dt className="font-medium">또 기록하기</dt>
+            <dd className="text-muted">작품별 카드에서 누르면 작품 찾기 없이 그 작품으로 다음 회차를 바로 기록해요.</dd>
+          </dl>
+        </section>
       </div>
     </main>
   );

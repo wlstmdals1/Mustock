@@ -1,11 +1,11 @@
 // 사이트 구역: 뮤즈닷컴 첫 화면('/') 아래에 뮤즈증권(/stock 과 작품·계좌 화면들)과 뮤즈다이어리(/diary).
 // 맨 위 구역 탭(SectionBar)으로 오가고, 구역마다 머리글 메뉴·폰 하단 탭 바·로고 이름이 바뀐다.
 // 내 계정·로그인·공지사항·고객센터·약관처럼 두 서비스가 같이 쓰는 화면은 뮤즈닷컴 구역으로 보여 준다
-// (예전엔 증권 구역이라, 다이어리에서 내 계정을 누르면 머리글이 뮤즈증권으로 바뀌었다). 이용 안내는 내용이 모의투자라 증권 구역
+// (예전엔 증권 구역이라, 다이어리에서 내 계정을 누르면 머리글이 뮤즈증권으로 바뀌었다). 이용 안내도 두 서비스를 다 설명해서 여기
 
 export type Section = "home" | "market" | "diary";
 
-const SHARED = ["/account", "/login", "/notices", "/support", "/terms", "/privacy"];
+const SHARED = ["/account", "/login", "/notices", "/support", "/guide", "/terms", "/privacy"];
 const under = (pathname: string, base: string) => pathname === base || pathname.startsWith(`${base}/`);
 
 export const sectionOf = (pathname: string): Section =>
