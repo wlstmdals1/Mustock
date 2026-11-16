@@ -21,7 +21,7 @@ import {
 import type { DiaryCategory, DiaryEntry } from "@/app/lib/diary-stats";
 import { CATEGORY_COLOR } from "@/app/lib/data";
 import { Poster } from "./parts";
-import type { StartWork } from "./DiaryShell";
+import type { StartSearch, StartWork } from "./DiaryShell";
 
 interface Work {
   code: string;
@@ -36,6 +36,7 @@ export function EntrySheet({
   uid,
   entry,
   startWork,
+  startSearch,
   defaultDate,
   today,
   onClose,
@@ -43,6 +44,7 @@ export function EntrySheet({
   uid: string;
   entry?: DiaryEntry;
   startWork?: StartWork;
+  startSearch?: StartSearch;
   defaultDate: string;
   today: string;
   onClose: () => void;
@@ -79,6 +81,7 @@ export function EntrySheet({
           />
         ) : (
           <WorkPicker
+            initial={startSearch}
             onPick={(w, venue) => {
               setWork(w);
               setVenueHint(venue);
@@ -92,21 +95,21 @@ export function EntrySheet({
 
 // ── 작품 찾기 ──
 
-function WorkPicker({ onPick }: { onPick: (w: Work, venue?: string) => void }) {
-  const [kind, setKind] = useState<DiaryKind>("show");
-  const [q, setQ] = useState("");
+// initial: 이 이름·분야로 열자마자 찾아 둔다 (뮤즈증권 작품 화면에서 넘어올 때)
+function WorkPicker({ onPick, initial }: { onPick: (w: Work, venue?: string) => void; initial?: StartSearch }) {
+  const [kind, setKind] = useState<DiaryKind>(initial?.kind ?? "show");
+  const [q, setQ] = useState(initial?.q ?? "");
   const [hits, setHits] = useState<WorkHit[] | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [manual, setManual] = useState(false);
 
-  const search = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!q.trim() || busy) return;
+  const run = async (query: string, k: DiaryKind) => {
+    if (!query.trim()) return;
     setBusy(true);
     setError(null);
     try {
-      setHits(await searchWorks(q.trim(), kind));
+      setHits(await searchWorks(query.trim(), k));
     } catch {
       setHits(null);
       setError("작품을 찾지 못했어요. 잠시 후 다시 찾거나 직접 입력해 주세요.");
@@ -114,6 +117,18 @@ function WorkPicker({ onPick }: { onPick: (w: Work, venue?: string) => void }) {
       setBusy(false);
     }
   };
+
+  const search = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!busy) run(q, kind);
+  };
+
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- 넘어온 작품 이름으로 한 번 찾아 둔다
+    if (initial) run(initial.q, initial.kind);
+    // 시트가 열릴 때 한 번만
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   if (manual) return <ManualWork onPick={onPick} onBack={() => setManual(false)} initialTitle={q} kind={kind} />;
 

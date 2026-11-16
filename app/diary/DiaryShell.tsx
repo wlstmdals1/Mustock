@@ -16,8 +16,18 @@ import { EntrySheet } from "./EntrySheet";
 // 로그인 확인 → 내 기록을 한 번만 불러와 나눠 주고, 기록하기·고치기 시트를 연다 (폰 하단 탭 바의 '기록' 버튼도 여기로)
 
 // entry: 고치기 · date: 그날로 새 기록 · work: 이 작품으로 새 기록 (작품 찾기를 건너뛴다 — 회전문 관객의 '또 보러 감')
+// search: 이 이름으로 작품 찾기를 미리 해 둔다 (뮤즈증권 작품 화면의 '일지에 기록' → /diary?record=제목&kind=show|movie)
 export type StartWork = { code: string; title: string; category: DiaryEntry["category"]; poster?: string; venue?: string };
-type Editing = { entry?: DiaryEntry; date?: string; work?: StartWork };
+export type StartSearch = { q: string; kind: "show" | "movie" };
+type Editing = { entry?: DiaryEntry; date?: string; work?: StartWork; search?: StartSearch };
+
+// 주소의 ?record= (뮤즈증권에서 넘어올 때). 서버에서는 없다 — 화면에 그리는 값이 아니라 다르게 읽혀도 괜찮다
+function recordFromUrl(): StartSearch | null {
+  if (typeof window === "undefined") return null;
+  const p = new URLSearchParams(window.location.search);
+  const q = p.get("record")?.trim().slice(0, 50);
+  return q ? { q, kind: p.get("kind") === "movie" ? "movie" : "show" } : null;
+}
 
 interface DiaryPage {
   entries: DiaryEntry[];
@@ -39,6 +49,17 @@ export function DiaryShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const { user, ready, unlocked, requestUnlock } = useAuth();
   const [editing, setEditing] = useState<Editing | null>(null);
+  const [pendingRecord, setPendingRecord] = useState(recordFromUrl);
+
+  // 뮤즈증권에서 '일지에 기록'으로 왔으면: 로그인·잠금이 풀린 뒤 그 작품 찾기로 기록하기 시트를 연다.
+  // 주소의 ?record= 는 지운다 (새로고침해도 또 열리지 않게)
+  useEffect(() => {
+    if (!pendingRecord || !ready || !user || !unlocked) return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- 로그인 확인이 끝난 뒤 한 번 연다
+    setEditing({ search: pendingRecord });
+    setPendingRecord(null);
+    window.history.replaceState(null, "", window.location.pathname);
+  }, [pendingRecord, ready, user, unlocked]);
 
   // 폰 하단 탭 바의 '기록': 로그인 전이면 로그인으로, 잠겨 있으면 잠금부터
   useEffect(() => {
@@ -94,6 +115,7 @@ function Loaded({ editing, setEditing, children }: { editing: Editing | null; se
           uid={user.id}
           entry={editing.entry}
           startWork={editing.work}
+          startSearch={editing.search}
           defaultDate={editing.date ?? today}
           today={today}
           onClose={() => setEditing(null)}
@@ -127,6 +149,12 @@ export function PageHead({ title, desc }: { title: string; desc: string }) {
 // 로그인 전: 다이어리로 무엇을 할 수 있는지 + 로그인
 function Intro() {
   const pathname = usePathname();
+  // 로그인하고 돌아올 주소 (뮤즈증권에서 온 ?record= 도 그대로 — 서버 화면과 어긋나지 않게 그린 뒤에 붙인다)
+  const [next, setNext] = useState(pathname);
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- 주소의 검색어는 브라우저에서만 안다
+    setNext(window.location.pathname + window.location.search);
+  }, []);
   const points = [
     { title: "n회차 자동 계산", desc: "같은 작품을 다시 보면 몇 번째 관람인지 세어 드려요. 회전문 관객이라면 시즌·지역 공연이 달라도 한 작품으로 이어져요." },
     { title: "그날의 캐스트", desc: "KOPIS·KOBIS 출연진 목록에서 그날 본 배우를 골라 남겨요. 캐스트 조합별 관람 횟수와 아직 못 본 캐스트도 알려 드려요." },
@@ -155,7 +183,7 @@ function Intro() {
         </ul>
         <p className="mt-5 text-sm text-muted">무료이고, 일지는 나만 볼 수 있어요. 게스트로도 바로 시작할 수 있어요.</p>
         <Link
-          href={`/login?next=${encodeURIComponent(pathname)}`}
+          href={`/login?next=${encodeURIComponent(next)}`}
           className="mt-4 inline-block rounded-xl bg-accent px-5 py-2.5 font-semibold text-background hover:opacity-90"
         >
           로그인하고 기록하기

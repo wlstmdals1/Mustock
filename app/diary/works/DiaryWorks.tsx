@@ -1,7 +1,12 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { ChevronDown, Plus } from "lucide-react";
+import Link from "next/link";
+import { ChevronDown, ChevronRight, Plus, TrendingUp } from "lucide-react";
+import { useMarket } from "@/app/lib/market";
+import { changeRate } from "@/app/lib/explore";
+import { pct, won } from "@/app/lib/format";
+import { signClass } from "@/app/components/ChangeBadge";
 import { loadWork } from "@/app/lib/diary";
 import { castCombos, perWork, unseenCast, type DiaryCategory, type DiaryEntry, type WorkGroup } from "@/app/lib/diary-stats";
 import { PageHead, useDiaryPage, type StartWork } from "../DiaryShell";
@@ -122,6 +127,7 @@ function WorkDetail({
 
   return (
     <div className="flex flex-col gap-5 border-t border-foreground/10 p-3">
+      <MarketLink w={w} />
       {combos.length > 0 && w.count >= 2 && <Combos combos={combos} />}
       {isShow && latest && <Unseen code={latest.code} entries={w.entries} />}
 
@@ -223,5 +229,33 @@ function Unseen({ code, entries }: { code: string; entries: DiaryEntry[] }) {
         </>
       )}
     </section>
+  );
+}
+
+// 뮤즈증권에서 지금 거래 중인 같은 작품 (분야 + 띄어쓰기 뺀 제목이 같으면) → 현재 가치·오늘 등락과 함께 작품 화면으로.
+// 상장되지 않은 작품(소극장·지난 공연·직접 입력)은 아무것도 그리지 않는다
+function MarketLink({ w }: { w: WorkGroup }) {
+  const { listings, lives } = useMarket();
+  const key = w.title.replace(/\s+/g, "");
+  const listing = listings.find((l) => l.category === w.category && lives[l.id] && l.title.replace(/\s+/g, "") === key);
+  if (!listing) return null;
+  const live = lives[listing.id];
+  const rate = changeRate(live);
+  return (
+    <Link
+      href={`/listing/${listing.id}`}
+      className="flex items-center gap-3 rounded-xl border border-foreground/10 px-3 py-2.5 hover:bg-foreground/[0.04]"
+    >
+      <TrendingUp className="h-4 w-4 shrink-0 text-muted" aria-hidden />
+      <span className="min-w-0 flex-1 text-sm">
+        <span className="block font-semibold">뮤즈증권에서 거래 중</span>
+        <span className="block text-muted">이 작품의 흥행에 투자해 볼 수 있어요</span>
+      </span>
+      <span className="shrink-0 text-right text-sm tabular-nums">
+        <span className="block font-semibold">{won(live.price)}</span>
+        <span className={`block text-xs font-medium ${signClass(rate)}`}>{pct(rate)}</span>
+      </span>
+      <ChevronRight className="h-4 w-4 shrink-0 text-muted" aria-hidden />
+    </Link>
   );
 }
