@@ -249,7 +249,7 @@ export default function GuidePage() {
               <span className="font-medium">작품 찾기</span>
               <span className="text-muted">
                 {" "}
-                — 뮤지컬·연극은 KOPIS에서 최근 1년 안에 공연한 작품을, 영화는 KOBIS에서 개봉일이 정해진 영화를 찾아요. 목록에 없으면 ‘직접
+                — 뮤지컬·연극은 KOPIS에서 최근 1년 안에 공연한 작품을(‘더 예전 공연 찾기’를 누르면 9년 전까지), 영화는 KOBIS에서 개봉일이 정해진 영화를 찾아요. 목록에 없으면 ‘직접
                 입력하기’로 남겨요(출연진 목록·포스터 없이).
               </span>
             </li>

@@ -103,18 +103,40 @@ function WorkPicker({ onPick, initial }: { onPick: (w: Work, venue?: string) => 
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [manual, setManual] = useState(false);
+  // 더 예전 공연: 찾은 검색어 (같은 검색어로 한 번만), 찾는 중, 찾아서 더한 개수
+  const [searched, setSearched] = useState("");
+  const [older, setOlder] = useState<{ busy: boolean; added?: number } | null>(null);
 
   const run = async (query: string, k: DiaryKind) => {
     if (!query.trim()) return;
     setBusy(true);
     setError(null);
+    setOlder(null);
     try {
       setHits(await searchWorks(query.trim(), k));
+      setSearched(query.trim());
     } catch {
       setHits(null);
       setError("작품을 찾지 못했어요. 잠시 후 다시 찾거나 직접 입력해 주세요.");
     } finally {
       setBusy(false);
+    }
+  };
+
+  // 최근 1년 결과 아래에 1~9년 전 공연을 이어 붙인다 (이미 나온 공연은 빼고)
+  const findOlder = async () => {
+    if (!hits || older?.busy) return;
+    setOlder({ busy: true });
+    setError(null);
+    try {
+      const more = await searchWorks(searched, "show", true);
+      const have = new Set(hits.map((h) => h.code));
+      const add = more.filter((h) => !have.has(h.code));
+      setHits([...hits, ...add]);
+      setOlder({ busy: false, added: add.length });
+    } catch {
+      setOlder(null);
+      setError("예전 공연을 찾지 못했어요. 잠시 후 다시 찾거나 직접 입력해 주세요.");
     }
   };
 
@@ -148,6 +170,7 @@ function WorkPicker({ onPick, initial }: { onPick: (w: Work, venue?: string) => 
             onClick={() => {
               setKind(k.key);
               setHits(null);
+              setOlder(null);
             }}
             className={`h-9 rounded-lg text-sm ${kind === k.key ? "bg-background font-bold shadow" : "font-medium text-muted hover:text-foreground"}`}
           >
@@ -172,7 +195,7 @@ function WorkPicker({ onPick, initial }: { onPick: (w: Work, venue?: string) => 
           {busy ? "찾는 중" : "찾기"}
         </button>
       </form>
-      {kind === "show" && <p className="mt-2 text-xs text-muted">최근 1년 안에 막을 올린 공연을 찾아요.</p>}
+      {kind === "show" && <p className="mt-2 text-xs text-muted">최근 1년 안에 공연한 작품을 먼저 찾아요. 예전 공연은 결과 아래 ‘더 예전 공연 찾기’로.</p>}
 
       {error && (
         <p role="alert" className="mt-3 text-sm text-danger">
@@ -219,6 +242,21 @@ function WorkPicker({ onPick, initial }: { onPick: (w: Work, venue?: string) => 
                 </li>
               ))}
             </ul>
+          )}
+          {kind === "show" && !busy && older?.added === undefined && (
+            <button
+              type="button"
+              onClick={findOlder}
+              disabled={older?.busy}
+              className="mt-3 h-10 w-full rounded-xl border border-foreground/15 text-sm font-medium hover:bg-foreground/[0.06] disabled:opacity-50"
+            >
+              {older?.busy ? "예전 공연 찾는 중…" : "더 예전 공연 찾기 (9년 전까지)"}
+            </button>
+          )}
+          {older?.added !== undefined && (
+            <p className="mt-3 text-center text-xs text-muted">
+              {older.added > 0 ? `9년 전까지의 공연 ${older.added}편을 더 찾았어요.` : "9년 전까지 찾아봤지만 더 나온 공연이 없어요."}
+            </p>
           )}
         </div>
       )}

@@ -455,13 +455,14 @@ export interface ShowHit {
   poster?: string;
 }
 
-// 관리자 검색: 공연명으로 앞뒤 1년 안의 뮤지컬·연극
-export async function searchShows(q: string): Promise<ShowHit[]> {
+// 관리자 검색: 공연명으로 앞뒤 1년 안의 뮤지컬·연극.
+// 기간을 바꿔 부를 수 있다 (from·to = 며칠 전, kstYmd). 지난 기간은 결과가 거의 바뀌지 않아 더 오래 저장한다
+export async function searchShows(q: string, from = 365, to = -365, revalidate = 3600): Promise<ShowHit[]> {
   const key = process.env.KOPIS_API_KEY;
   if (!key || !q.trim()) return [];
   const xml = await getXml(
-    `${KOPIS}/pblprfr?service=${key}&stdate=${kstYmd(365)}&eddate=${kstYmd(-365)}&cpage=1&rows=40&shprfnm=${encodeURIComponent(q.trim())}`,
-    3600
+    `${KOPIS}/pblprfr?service=${key}&stdate=${kstYmd(from)}&eddate=${kstYmd(to)}&cpage=1&rows=40&shprfnm=${encodeURIComponent(q.trim())}`,
+    revalidate
   );
   const blocks = xml?.match(/<db>[\s\S]*?<\/db>/g) ?? [];
   return blocks.flatMap((b) => {
@@ -516,18 +517,36 @@ export interface DiaryShowHit {
   venue?: string;
 }
 
-// 관람 일지 작품 찾기: 관리자 검색과 같은 범위(앞뒤 1년)에서 이미 막을 올린 공연만 (개막 예정은 아직 볼 수 없다)
+// 관람 일지 '더 예전 공연 찾기': 1년 전부터 9년 전까지를 2년씩 나눠 찾는다.
+// 한 번에 긴 기간을 묻지 않고 지금 쓰는 기간(앞뒤 1년 = 2년)과 같은 너비로만 묻는다 (KOPIS 가 긴 기간을 어떻게 다루는지 확인하지 못해서)
+const YEAR = 365;
+const OLDER_WINDOWS = [1, 3, 5, 7].map((y) => ({ from: (y + 2) * YEAR, to: y * YEAR }));
+
+// 관람 일지 작품 찾기: 기본은 관리자 검색과 같은 범위(앞뒤 1년)에서 이미 막을 올린 공연만 (개막 예정은 아직 볼 수 없다).
+// older 면 그보다 예전(9년 전까지)에 공연한 작품을 최근에 끝난 순으로 (KOPIS 요청 4번, 하루 저장).
 //   지역 순회·시즌이 다르면 공연장·기간이 달라 따로 보여 준다
-export async function diarySearchShows(q: string): Promise<DiaryShowHit[]> {
-  const hits = await searchShows(q);
+export async function diarySearchShows(q: string, older = false): Promise<DiaryShowHit[]> {
+  let hits: ShowHit[];
+  if (older) {
+    const seen = new Set<string>();
+    // 기간 경계에 걸친 공연은 두 번 나온다
+    hits = (await Promise.all(OLDER_WINDOWS.map((w) => searchShows(q, w.from, w.to, DAY))))
+      .flat()
+      .filter((h) => !seen.has(h.code) && seen.add(h.code))
+      .sort((a, b) => periodEnd(b).localeCompare(periodEnd(a)))
+      .slice(0, 30);
+  } else hits = await searchShows(q);
   return hits
     .filter((h) => h.state !== "공연예정")
-    .slice(0, 20)
+    .slice(0, older ? 30 : 20)
     .map((h) => {
       const venue = venueName(h.venue);
       return { code: h.code, title: h.title, category: h.category, sub: [venue, h.period].filter(Boolean).join(" · "), poster: h.poster, venue };
     });
 }
+
+// "2019.03.01 ~ 2019.05.31" → "2019.05.31" (같은 꼴이라 글자로 비교해도 날짜 순)
+const periodEnd = (h: ShowHit) => h.period.split("~")[1]?.trim() ?? "";
 
 // 관람 일지에 남길 공연 정보: 출연진 전체·공연장·포스터 (KOPIS 공연 상세)
 export async function diaryShow(

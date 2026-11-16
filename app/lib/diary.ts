@@ -222,8 +222,9 @@ async function authed(url: string, init?: RequestInit): Promise<Response> {
   return fetch(url, { ...init, headers: { ...init?.headers, Authorization: `Bearer ${token ?? ""}` } });
 }
 
-export async function searchWorks(q: string, kind: DiaryKind): Promise<WorkHit[]> {
-  const res = await authed(`/api/diary/search?kind=${kind}&q=${encodeURIComponent(q)}`);
+// older: 공연만, 1년보다 예전(9년 전까지)에 공연한 작품
+export async function searchWorks(q: string, kind: DiaryKind, older = false): Promise<WorkHit[]> {
+  const res = await authed(`/api/diary/search?kind=${kind}&q=${encodeURIComponent(q)}${older ? "&older=1" : ""}`);
   if (!res.ok) throw new Error(String(res.status));
   const { hits } = (await res.json()) as { hits: (Omit<WorkHit, "category"> & { category?: DiaryCategory })[] };
   return hits.map((h) => ({ ...h, category: h.category ?? "영화" }));
