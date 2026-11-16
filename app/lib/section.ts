@@ -17,12 +17,6 @@ export const SECTIONS: { key: Section; href: string; label: string; brand: strin
   { key: "diary", href: "/diary", label: "다이어리", brand: "뮤즈다이어리" },
 ];
 
-// 뮤즈닷컴 첫 화면의 메뉴: 두 서비스로
-export const HOME_NAV = [
-  { href: "/stock", label: "뮤즈증권" },
-  { href: "/diary", label: "뮤즈다이어리" },
-];
-
 // 다이어리 메뉴 (머리글·폰 하단 탭 바가 같이 쓴다)
 export const DIARY_NAV = [
   { href: "/diary", label: "내 일지" },

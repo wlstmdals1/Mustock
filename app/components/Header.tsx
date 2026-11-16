@@ -15,7 +15,7 @@ import { CATEGORY_COLOR } from "@/app/lib/data";
 import { pct } from "@/app/lib/format";
 import { useKstToday } from "@/app/lib/today";
 import { signClass } from "./ChangeBadge";
-import { DIARY_NAV, HOME_NAV, isNavOn, SECTIONS, sectionOf } from "@/app/lib/section";
+import { DIARY_NAV, isNavOn, SECTIONS, sectionOf } from "@/app/lib/section";
 
 const NAV = [
   { href: "/stock", label: "홈" },
@@ -52,8 +52,9 @@ export function Header() {
   const section = sectionOf(pathname);
   const diary = section !== "market"; // 증권 기능을 숨기는 구역 (뮤즈닷컴 첫 화면 · 다이어리)
   const home = SECTIONS.find((s) => s.key === section)!;
-  const nav = section === "diary" ? DIARY_NAV : section === "home" ? HOME_NAV : NAV;
-  const more = diary ? SHARED_MORE : MORE;
+  // 뮤즈닷컴 화면: 서비스 링크는 맨 위 구역 탭에 있으니 머리글에는 같이 쓰는 화면(공지·이용 안내·고객센터)을 바로 (더보기 없이)
+  const nav = section === "diary" ? DIARY_NAV : section === "home" ? SHARED_MORE : NAV;
+  const more = section === "home" ? [] : diary ? SHARED_MORE : MORE;
   // 좁은 헤더에서 펼친 검색창 (다른 화면으로 가면 닫는다)
   const [searching, setSearching] = useState(false);
   const [searchedAt, setSearchedAt] = useState(pathname);
@@ -230,6 +231,7 @@ function MoreMenu({
   }, [open]);
   const active = items.some((m) => isOn(pathname, m.href));
   const dotOf = (href: string) => (href === "/events" && checkinDue ? "출석 전" : href === "/notices" && unread ? "새 공지" : null);
+  if (!items.length) return null; // 뮤즈닷컴 화면은 메뉴를 다 펼쳐 둔다
   return (
     <div ref={box} className="relative hidden h-full @3xl:flex">
       <button
