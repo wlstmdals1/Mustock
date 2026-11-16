@@ -21,6 +21,7 @@ import {
 } from "firebase/firestore";
 import { firebaseAuth, firebaseConfigured, firestore, USERS } from "./firebase";
 import type { DiaryCategory, DiaryEntry } from "./diary-stats";
+import type { RecapCard } from "./diary-recap";
 
 const DIARY = "diary";
 // 한 번에 불러오는 기록 수 (하루 한 편씩 몇 년을 봐도 넘지 않는다)
@@ -154,4 +155,16 @@ export async function loadWork(code: string, kind: DiaryKind): Promise<WorkDetai
   } catch {
     return null;
   }
+}
+
+// 연말 결산 공유 그림 (PNG). 그림에 들어갈 값만 서버에 보내고, 서버는 저장하지 않는다
+export async function makeRecapImage(card: RecapCard): Promise<Blob> {
+  const token = await firebaseAuth().currentUser?.getIdToken();
+  const res = await fetch("/api/diary/recap-image", {
+    method: "POST",
+    headers: { Authorization: `Bearer ${token ?? ""}`, "Content-Type": "application/json" },
+    body: JSON.stringify(card),
+  });
+  if (!res.ok) throw new Error(String(res.status));
+  return res.blob();
 }

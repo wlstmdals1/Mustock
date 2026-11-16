@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import Link from "next/link";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { sortRecent, summarize, type DiaryEntry } from "@/app/lib/diary-stats";
 import { CATEGORY_COLOR } from "@/app/lib/data";
@@ -93,6 +94,14 @@ function Summary({
           <dd className="mt-0.5 truncate font-semibold">{s.topWork ? `${s.topWork.title} ${s.topWork.count}회` : "–"}</dd>
         </div>
       </dl>
+      {s.count > 0 && (
+        <Link
+          href="/diary/recap"
+          className="mt-4 flex h-11 items-center justify-center rounded-xl bg-foreground/[0.06] text-sm font-semibold hover:bg-foreground/[0.1]"
+        >
+          {year}년 결산 보기 · 그림으로 공유
+        </Link>
+      )}
     </section>
   );
 }

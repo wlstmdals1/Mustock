@@ -134,3 +134,82 @@ export function perWork(entries: DiaryEntry[]): WorkGroup[] {
     })
     .sort((a, b) => b.count - a.count || b.last.localeCompare(a.last));
 }
+
+// ── 연말 결산 ──
+
+export interface YearRecap {
+  year: number;
+  count: number; // 관람 횟수
+  works: number; // 서로 다른 작품 수
+  repeatWorks: number; // 2번 이상 본 작품 수
+  byCategory: Record<DiaryCategory, number>;
+  months: number[]; // 1~12월 관람 횟수
+  busiestMonth?: { month: number; count: number };
+  topWork?: { title: string; category: DiaryCategory; poster?: string; count: number };
+  topActor?: { name: string; count: number; works: string[] }; // 가장 많이 만난 배우 (본 작품들)
+  actors: number; // 만난 배우 수
+  topVenue?: { name: string; count: number };
+  spent: number; // 티켓값 합계
+  priced: number; // 티켓값을 적은 기록 수
+  bestRated?: { title: string; category: DiaryCategory; rating: number; poster?: string };
+  first?: DiaryEntry; // 그해 처음 본 작품
+  last?: DiaryEntry; // 그해 마지막으로 본 작품
+  posters: string[]; // 포스터 (많이 본 작품부터, 작품마다 하나, 9장까지)
+}
+
+// 많은 순, 같으면 먼저 나온(최근) 것
+const topOf = <T,>(counts: Map<string, { count: number; v: T }>) =>
+  [...counts.values()].reduce<{ count: number; v: T } | undefined>((best, c) => (!best || c.count > best.count ? c : best), undefined);
+
+export function yearRecap(all: DiaryEntry[], year: number): YearRecap {
+  const list = sortRecent(all.filter((e) => e.date.startsWith(`${year}-`)));
+  const s = summarize(list, "");
+  const works = perWork(list);
+  const months = Array.from({ length: 12 }, () => 0);
+  const actors = new Map<string, { count: number; v: { name: string; works: Set<string> } }>();
+  const venues = new Map<string, { count: number; v: string }>();
+  let priced = 0;
+  for (const e of list) {
+    months[Number(e.date.slice(5, 7)) - 1]++;
+    if (e.price !== undefined) priced++;
+    for (const name of new Set(e.cast)) {
+      const a = actors.get(name) ?? { count: 0, v: { name, works: new Set<string>() } };
+      a.count++;
+      a.v.works.add(e.title);
+      actors.set(name, a);
+    }
+    const venue = e.venue?.trim();
+    if (venue) venues.set(venue, { count: (venues.get(venue)?.count ?? 0) + 1, v: venue });
+  }
+  const peak = Math.max(...months);
+  const actor = topOf(actors);
+  const venue = topOf(venues);
+  const rated = list.filter((e) => e.rating !== undefined).reduce<DiaryEntry | undefined>((b, e) => (!b || e.rating! > b.rating! ? e : b), undefined);
+  const top = works[0];
+  return {
+    year,
+    count: list.length,
+    works: works.length,
+    repeatWorks: works.filter((w) => w.count >= 2).length,
+    byCategory: s.byCategory,
+    months,
+    busiestMonth: peak > 0 ? { month: months.indexOf(peak) + 1, count: peak } : undefined,
+    topWork: top && { title: top.title, category: top.category, poster: top.poster, count: top.count },
+    topActor: actor && { name: actor.v.name, count: actor.count, works: [...actor.v.works] },
+    actors: actors.size,
+    topVenue: venue && { name: venue.v, count: venue.count },
+    spent: s.spent,
+    priced,
+    bestRated: rated && { title: rated.title, category: rated.category, rating: rated.rating!, poster: rated.poster },
+    first: list[list.length - 1],
+    last: list[0],
+    posters: works.flatMap((w) => (w.poster ? [w.poster] : [])).slice(0, 9),
+  };
+}
+
+// 결산을 보여 줄 해: 1~2월에는 지난해 기록이 있으면 지난해 (연초에 지난해를 돌아본다), 아니면 올해
+export function recapYear(entries: DiaryEntry[], today: string): number {
+  const y = Number(today.slice(0, 4));
+  const m = Number(today.slice(5, 7));
+  return m <= 2 && entries.some((e) => e.date.startsWith(`${y - 1}-`)) ? y - 1 : y;
+}

@@ -1,7 +1,7 @@
 // 관람 일지 계산 테스트 — `npm test` (n회차, 한 해 요약, 달력 칸)
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { monthCells, perWork, sortRecent, stars, summarize, watchRounds, type DiaryEntry } from "./diary-stats.ts";
+import { monthCells, perWork, recapYear, sortRecent, stars, summarize, watchRounds, yearRecap, type DiaryEntry } from "./diary-stats.ts";
 
 let n = 0;
 const entry = (p: Partial<DiaryEntry> & Pick<DiaryEntry, "title" | "date">): DiaryEntry => ({
@@ -100,4 +100,46 @@ test("작품별: 많이 본 작품부터, 배우는 본 횟수 순", () => {
   assert.equal(top.poster, "https://kopis.or.kr/a.jpg");
   assert.deepEqual(top.cast[0], { name: "옥주현", count: 2 });
   assert.equal(next.title, "파묘");
+});
+
+test("연말 결산: 많이 본 작품·많이 만난 배우·자주 간 곳·바빴던 달", () => {
+  const list = [
+    entry({ title: "레베카", date: "2026-03-01", cast: ["옥주현", "민영기"], venue: "블루스퀘어", price: 150000, rating: 9, poster: "https://kopis.or.kr/r.jpg" }),
+    entry({ title: "레베카", date: "2026-03-20", cast: ["옥주현"], venue: "블루스퀘어", price: 140000 }),
+    entry({ title: "웃는 남자", date: "2026-07-01", cast: ["옥주현", "옥주현"], venue: "예술의전당", rating: 10 }),
+    entry({ title: "파묘", date: "2026-11-01", category: "영화", poster: "https://image.tmdb.org/t/p/w185/p.jpg" }),
+    entry({ title: "작년 작품", date: "2025-12-31", cast: ["다른 배우"] }),
+  ];
+  const r = yearRecap(list, 2026);
+  assert.equal(r.count, 4);
+  assert.equal(r.works, 3);
+  assert.equal(r.repeatWorks, 1);
+  assert.deepEqual(r.topWork, { title: "레베카", category: "뮤지컬", poster: "https://kopis.or.kr/r.jpg", count: 2 });
+  // 한 기록에 같은 배우가 두 번 적혀도 한 번으로. 본 작품은 최근 순
+  assert.deepEqual(r.topActor, { name: "옥주현", count: 3, works: ["웃는 남자", "레베카"] });
+  assert.equal(r.actors, 2);
+  assert.deepEqual(r.topVenue, { name: "블루스퀘어", count: 2 });
+  assert.deepEqual(r.busiestMonth, { month: 3, count: 2 });
+  assert.equal(r.months[2], 2);
+  assert.equal(r.spent, 290000);
+  assert.equal(r.priced, 2);
+  assert.equal(r.bestRated?.title, "웃는 남자");
+  assert.equal(r.first?.title, "레베카");
+  assert.equal(r.last?.title, "파묘");
+  assert.deepEqual(r.posters, ["https://kopis.or.kr/r.jpg", "https://image.tmdb.org/t/p/w185/p.jpg"]);
+});
+
+test("연말 결산: 기록이 없는 해", () => {
+  const r = yearRecap([entry({ title: "A", date: "2025-05-05" })], 2026);
+  assert.equal(r.count, 0);
+  assert.equal(r.topWork, undefined);
+  assert.equal(r.busiestMonth, undefined);
+  assert.equal(r.first, undefined);
+});
+
+test("결산할 해: 1~2월에는 지난해 기록이 있으면 지난해", () => {
+  const list = [entry({ title: "A", date: "2025-12-01" })];
+  assert.equal(recapYear(list, "2026-01-15"), 2025);
+  assert.equal(recapYear(list, "2026-03-01"), 2026);
+  assert.equal(recapYear([], "2026-01-15"), 2026);
 });

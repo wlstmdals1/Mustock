@@ -3,7 +3,7 @@
 import { Fragment, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { BookOpen, CalendarDays, Compass, Gift, Headset, Home, Library, Megaphone, MessageCircle, MoreHorizontal, Newspaper, NotebookPen, Plus, TrendingUp, Trophy, Wallet, X } from "lucide-react";
+import { BookOpen, CalendarDays, ChartNoAxesColumn, Compass, Gift, Headset, Home, Library, Megaphone, MessageCircle, MoreHorizontal, Newspaper, NotebookPen, Plus, TrendingUp, Trophy, Wallet, X } from "lucide-react";
 import { Sheet } from "./Sheet";
 import { useCheckinDue } from "./Header";
 import { LevelChip } from "./LevelBadge";
@@ -61,7 +61,8 @@ export function BottomNav() {
   const section = sectionOf(pathname);
   const diary = section === "diary";
   const tabs = diary ? DIARY_TABS : section === "home" ? HOME_TABS : TABS;
-  const moreItems = section === "market" ? MORE : SHARED_MORE;
+  // 다이어리 더보기: 연말 결산(하단 탭에 자리가 없어서) + 같이 쓰는 화면
+  const moreItems = section === "market" ? MORE : diary ? [{ href: "/diary/recap", label: "연말 결산", Icon: ChartNoAxesColumn }, ...SHARED_MORE] : SHARED_MORE;
   const isOn = (href: string) => isNavOn(pathname, href);
   const moreOn = moreItems.some((m) => isOn(m.href));
   const moreDot = checkinDue && section === "market"; // 출석(이벤트)은 증권 구역 메뉴에만 있다

@@ -24,6 +24,7 @@ export const DIARY_NAV = [
   { href: "/diary", label: "내 일지" },
   { href: "/diary/calendar", label: "달력" },
   { href: "/diary/works", label: "작품별" },
+  { href: "/diary/recap", label: "연말 결산" },
 ];
 
 // 구역 첫 화면은 그 주소일 때만 '지금 있는 메뉴', 나머지는 아래 화면까지
