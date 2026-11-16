@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { PORTAL_NAME } from "@/app/lib/site";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowRight, ChevronLeft, ChevronRight, Megaphone } from "lucide-react";
@@ -12,12 +13,12 @@ import { MarkSeen } from "../MarkSeen";
 export async function generateMetadata({ params }: PageProps<"/notices/[id]">): Promise<Metadata> {
   const { id } = await params;
   const n = (await loadNotices()).find((x) => x.id === id);
-  if (!n) return { title: "공지를 찾을 수 없어요 | 뮤즈증권" };
+  if (!n) return { title: "공지를 찾을 수 없어요 | 뮤즈닷컴" };
   return {
-    title: `${n.title} · 공지사항 | 뮤즈증권`,
+    title: `${n.title} · 공지사항 | 뮤즈닷컴`,
     description: n.body ?? n.title,
     alternates: { canonical: `/notices/${n.id}` },
-    openGraph: { title: n.title, description: n.body ?? n.title, type: "article", publishedTime: new Date(n.at).toISOString() },
+    openGraph: { title: n.title, description: n.body ?? n.title, siteName: PORTAL_NAME, locale: "ko_KR", type: "article", publishedTime: new Date(n.at).toISOString() },
   };
 }
 

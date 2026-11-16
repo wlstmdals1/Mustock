@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { PORTAL_NAME } from "@/app/lib/site";
 import Link from "next/link";
 import { notFound, permanentRedirect } from "next/navigation";
 import { ArrowRight, ChevronLeft } from "lucide-react";
@@ -23,7 +24,7 @@ export async function generateMetadata({ params }: PageProps<"/news/[id]">): Pro
     alternates: { canonical: `/news/${a.id}` },
     // 기사는 작품 목록에서 그때그때 만들어져 주소가 생겼다 없어진다 → 검색엔진에는 싣지 않는다 (사이트맵·RSS 에도 없음)
     robots: { index: false, follow: true },
-    openGraph: { title: a.title, description: a.body, type: "article", publishedTime: a.publishedAt.toISOString() },
+    openGraph: { title: a.title, description: a.body, siteName: PORTAL_NAME, locale: "ko_KR", type: "article", publishedTime: a.publishedAt.toISOString() },
   };
 }
 

@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { daysToListing, listingTitle, runProgress, statusText, type Listing } from "@/app/lib/data";
 import { people } from "@/app/lib/format";
 import { currentListings, liveConfigured } from "@/app/lib/live";
-import { SITE_NAME } from "@/app/lib/site";
+import { PORTAL_NAME, SITE_NAME } from "@/app/lib/site";
 import { ListingShell, type ListingPreview } from "./ListingShell";
 
 // 작품 화면은 작품 목록을 브라우저에서 받아 그려서, 서버가 보내는 HTML(검색 로봇이 읽는 것)에는 작품 이름조차 없었다
@@ -61,7 +61,7 @@ export async function generateMetadata({ params }: LayoutProps<"/listing/[id]">)
     title,
     description,
     alternates: { canonical: `/listing/${l.id}` },
-    openGraph: { title, description, siteName: SITE_NAME, locale: "ko_KR", type: "website" },
+    openGraph: { title, description, siteName: PORTAL_NAME, locale: "ko_KR", type: "website" },
   };
 }
 

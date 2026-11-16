@@ -3,8 +3,8 @@ import type { TicketKind } from "@/app/lib/support";
 import { SupportView } from "./SupportView";
 
 export const metadata: Metadata = {
-  title: "고객센터 | 뮤즈증권",
-  description: "뮤즈증권 버그 제보 · 문의하기 · 작품 상장 건의",
+  title: "고객센터 | 뮤즈닷컴",
+  description: "뮤즈닷컴(뮤즈증권·뮤즈다이어리) 버그 제보 · 문의하기 · 작품 상장 건의",
   alternates: { canonical: "/support" },
 };
 

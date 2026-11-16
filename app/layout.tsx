@@ -10,7 +10,7 @@ import { Footer } from "./components/Footer";
 import { SideDock } from "./components/SideDock";
 import { BottomNav } from "./components/BottomNav";
 import { SectionBar } from "./components/SectionBar";
-import { SITE_DESCRIPTION, SITE_HOME, SITE_NAME, SITE_TITLE } from "./lib/site";
+import { PORTAL_NAME, SITE_DESCRIPTION, SITE_HOME, SITE_TITLE } from "./lib/site";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -18,11 +18,11 @@ export const metadata: Metadata = {
   metadataBase: new URL(SITE_HOME),
   title: SITE_TITLE,
   description: SITE_DESCRIPTION,
-  // 카카오톡·SNS 에 링크를 붙였을 때 미리보기
+  // 카카오톡·SNS 에 링크를 붙였을 때 미리보기: 여기서는 사이트 이름(뮤즈닷컴)만 정한다.
+  // 제목·설명을 여기 두면 자기 openGraph 가 없는 모든 화면이 그 값을 그대로 물려받아 미리보기가 다 '뮤즈증권' 첫 화면 제목이 됐다 —
+  // 비워 두면 화면마다 자기 title·description 이 미리보기 제목·설명이 된다. 화면에서 openGraph 를 직접 정하면 siteName 도 같이 적는다 (통째로 덮어써진다)
   openGraph: {
-    title: SITE_TITLE,
-    description: SITE_DESCRIPTION,
-    siteName: SITE_NAME,
+    siteName: PORTAL_NAME,
     locale: "ko_KR",
     type: "website",
   },
