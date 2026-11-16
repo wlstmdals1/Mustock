@@ -1,25 +1,28 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { LegalDoc } from "@/app/components/LegalDoc";
-import { CONTACT_EMAIL, EFFECTIVE_DATE, OPERATOR } from "@/app/lib/legal";
+import { CONTACT_EMAIL, OPERATOR, PRIVACY_EFFECTIVE_DATE } from "@/app/lib/legal";
 
 export const metadata: Metadata = {
-  title: "개인정보처리방침 | 뮤즈증권",
-  description: "뮤즈증권 개인정보처리방침",
+  title: "개인정보처리방침 | 뮤즈닷컴",
+  description: "뮤즈닷컴(뮤즈증권·뮤즈다이어리) 개인정보처리방침",
   alternates: { canonical: "/privacy" },
 };
 
-// 적은 항목은 실제로 저장하는 곳과 맞춘다 — users(회원 정보) · portfolios(모의투자 계좌) · rankings · posts/talks/likes ·
-// picks · ipo · trades · support(+브라우저 정보) · supportLimits · 브라우저 저장소. 저장하는 것이 바뀌면 여기도 고친다
+// 적은 항목은 실제로 저장하는 곳과 맞춘다 — users(회원 정보) · users/{uid}/diary(관람 일지) · portfolios(모의투자 계좌) · rankings ·
+// posts/talks/likes · picks · ipo · trades · support(+브라우저 정보) · supportLimits · 브라우저 저장소,
+// 저장하지 않고 거쳐 가는 것: 결산 그림 값(app/api/diary/recap-image) · 작품 찾기 검색어(app/api/diary/search). 저장하는 것이 바뀌면 여기도 고친다
 export default function PrivacyPage() {
   return (
     <LegalDoc
       title="개인정보처리방침"
+      effective={PRIVACY_EFFECTIVE_DATE}
       intro={
         <>
           <p>
-            뮤즈증권(www.mustock.kr)은 {OPERATOR}이 운영하는 <strong className="text-foreground">비상업 학습용 프로젝트</strong>예요. 이용자의
-            개인정보를 「개인정보 보호법」에 따라 처리하고, 그 내용을 아래와 같이 알려 드려요.
+            뮤즈닷컴(www.mustock.kr)은 {OPERATOR}이 운영하는 <strong className="text-foreground">비상업 학습용 프로젝트</strong>로, 영화·뮤지컬·연극
+            모의투자 <strong className="text-foreground">뮤즈증권</strong>과 관람 일지 <strong className="text-foreground">뮤즈다이어리</strong>를 제공해요.
+            두 서비스는 같은 계정을 쓰며, 이용자의 개인정보를 「개인정보 보호법」에 따라 처리하고 그 내용을 아래와 같이 알려 드려요.
           </p>
         </>
       }
@@ -29,7 +32,8 @@ export default function PrivacyPage() {
           body: (
             <ul>
               <li>회원 식별과 로그인 유지</li>
-              <li>모의투자 서비스 제공: 가상 계좌·주문·보유 작품 저장, 수익률 랭킹, 출석·흥행 예측·업적</li>
+              <li>모의투자 서비스(뮤즈증권) 제공: 가상 계좌·주문·보유 작품 저장, 수익률 랭킹, 출석·흥행 예측·업적</li>
+              <li>관람 일지 서비스(뮤즈다이어리) 제공: 관람 기록 저장, 몇 번째 관람인지·작품별·한 해 통계 계산, 연말 결산 그림 만들기</li>
               <li>피드·관객 토론·좋아요 등 회원 간 소통 기능</li>
               <li>고객센터 문의·버그 제보 처리와 답변</li>
               <li>시세·랭킹 조작, 사칭, 도배 등 부정 이용 방지</li>
@@ -52,7 +56,16 @@ export default function PrivacyPage() {
                   작품·배당·출석·흥행 예측·업적), 랭킹에 공개되는 별명·수익률·가상 총자산, 작성한 글·댓글·사진·좋아요, 고객센터 문의 내용과 마지막으로
                   보낸 시각(버그 제보에는 문제가 생긴 화면과 브라우저 정보)
                 </li>
+                <li>
+                  <strong>관람 일지(뮤즈다이어리)에 직접 남긴 정보:</strong> 본 작품, 본 날짜와 회차 시각, 공연장·극장, 좌석, 그날 본 배우, 티켓값, 별점,
+                  메모. 남기지 않은 항목은 저장하지 않아요. 관람 일지는 <strong>본인만 볼 수 있고 운영자(관리자)도 볼 수 없어요.</strong>
+                </li>
               </ul>
+              <p>
+                관람 일지에서 작품을 찾으면 입력한 작품 이름을 영화진흥위원회(KOBIS)·예술경영지원센터(KOPIS)에 보내 작품 목록을 받아 와요. 이때
+                누가 찾았는지는 보내지 않아요. 연말 결산 그림을 만들 때는 그림에 들어가는 값(관람 횟수, 작품 제목, 배우 이름, 공연장, 포스터 주소,
+                넣기로 고른 경우 별명)만 서버로 보내 그림을 그리고, 보낸 값과 그림은 저장하지 않아요. 좌석·메모·날짜는 그림에 넣지 않아요.
+              </p>
               <p>
                 사이트를 운영하는 서버(호스팅)에는 보안과 장애 대응을 위해 접속 IP 주소·접속 시각·브라우저 정보가 기록될 수 있어요. 화면 설정·관심 작품과
                 간편 인증(PIN·생체 인증) 설정은 이용자의 기기(브라우저 저장소)에만 저장되고 운영자에게 보내지 않아요.
@@ -66,8 +79,8 @@ export default function PrivacyPage() {
             <>
               <p>
                 개인정보는 회원이 계정을 삭제할 때까지 보유해요. <Link href="/account" className="underline">내 계정</Link> 화면의 「계정 삭제」로
-                언제든 직접 지울 수 있고, 삭제하면 계좌·랭킹·회원 정보, 작성한 피드 글(달린 댓글 포함)·토론 글·고객센터 문의와 로그인 계정이 바로
-                지워져요.
+                언제든 직접 지울 수 있고, 삭제하면 계좌·랭킹·회원 정보, 관람 일지, 작성한 피드 글(달린 댓글 포함)·토론 글·고객센터 문의와 로그인
+                계정이 바로 지워져요. 관람 기록은 하나씩 지울 수도 있어요.
               </p>
               <p>
                 다만 이름 없이 계정 식별자와 작품·수량만 담긴 거래 기록·흥행 예측 선택(시세와 선택 비율 계산에 쓰여요), 다른 사람 글에 단 댓글과
@@ -91,7 +104,8 @@ export default function PrivacyPage() {
                   항목
                 </li>
                 <li>
-                  <strong>Vercel Inc. (미국 등):</strong> 웹사이트 호스팅 — 접속 IP·접속 기록·브라우저 정보
+                  <strong>Vercel Inc. (미국 등):</strong> 웹사이트 호스팅 — 접속 IP·접속 기록·브라우저 정보, 연말 결산 그림을 그릴 때 보낸 값(그리는
+                  동안만 처리하고 저장하지 않아요)
                 </li>
               </ul>
               <p>
@@ -119,7 +133,8 @@ export default function PrivacyPage() {
           title: "안전성 확보 조치",
           body: (
             <ul>
-              <li>데이터베이스 보안 규칙으로 본인과 관리자만 개인정보에 접근하게 제한</li>
+              <li>데이터베이스 보안 규칙으로 본인과 관리자만 개인정보에 접근하게 제한하고, 관람 일지는 본인만 접근</li>
+              <li>서버 기능(작품 찾기·결산 그림)은 로그인 확인을 거친 요청만 처리</li>
               <li>모든 통신을 HTTPS로 암호화</li>
               <li>관리 권한은 지정한 운영자 계정에만 부여</li>
             </ul>
@@ -158,7 +173,15 @@ export default function PrivacyPage() {
         },
         {
           title: "방침의 변경",
-          body: <p>이 방침은 {EFFECTIVE_DATE}부터 시행해요. 내용이 바뀌면 공지사항으로 알려요.</p>,
+          body: (
+            <>
+              <p>이 방침은 {PRIVACY_EFFECTIVE_DATE}부터 시행해요. 내용이 바뀌면 공지사항으로 알려요.</p>
+              <p>
+                바뀐 점({PRIVACY_EFFECTIVE_DATE}): 서비스 이름을 뮤즈닷컴으로 하고, 관람 일지 뮤즈다이어리에서 처리하는 정보(관람 기록·작품 찾기·연말
+                결산 그림)를 더했어요. 이전 방침은 2026년 11월 1일부터 시행했어요.
+              </p>
+            </>
+          ),
         },
       ]}
     />
