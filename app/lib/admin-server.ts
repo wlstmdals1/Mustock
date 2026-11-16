@@ -13,6 +13,8 @@ interface Claims {
   aud?: string;
   iss?: string;
   exp?: number;
+  iat?: number;
+  auth_time?: number;
   sub?: string; // uid
   email?: string;
   email_verified?: boolean;
@@ -33,7 +35,19 @@ export async function verifyIdToken(req: Request): Promise<Claims | null> {
     const key = await crypto.subtle.importKey("jwk", jwk, { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" }, false, ["verify"]);
     const valid = await crypto.subtle.verify("RSASSA-PKCS1-v1_5", key, Buffer.from(s, "base64url"), new TextEncoder().encode(`${h}.${p}`));
     const project = process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID;
-    if (!valid || claims.aud !== project || claims.iss !== `https://securetoken.google.com/${project}` || (claims.exp ?? 0) * 1000 < Date.now())
+    const now = Date.now() / 1000;
+    // Firebase 가 정한 확인 항목: 대상·발급처·만료, 계정(sub)이 있고, 발급·로그인 시각이 미래가 아님 (시계 차이 5분까지)
+    if (
+      !valid ||
+      claims.aud !== project ||
+      claims.iss !== `https://securetoken.google.com/${project}` ||
+      (claims.exp ?? 0) < now ||
+      typeof claims.sub !== "string" ||
+      !claims.sub ||
+      claims.sub.length > 128 ||
+      (claims.iat ?? Infinity) > now + 300 ||
+      (claims.auth_time ?? Infinity) > now + 300
+    )
       return null;
     return claims;
   } catch {

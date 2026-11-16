@@ -239,12 +239,15 @@ function ShareSheet({ r, onClose }: { r: YearRecap; onClose: () => void }) {
   const [showName, setShowName] = useState(true);
   const name = user && user.provider !== "guest" && showName ? user.name : undefined;
   const [state, setState] = useState<{ key: string; url?: string; file?: File; error?: string } | null>(null);
-  const key = `${r.year}|${name ?? ""}`;
+  // 그림에 들어가는 값 그대로를 열쇠로: 다른 기기에서 일지가 바뀌어 결산 객체가 새로 만들어져도
+  // 그림 값이 같으면 다시 그리지 않고(서버 요청·깨진 미리보기 없음), 달라지면 그때 새로 그린다
+  const card = useMemo(() => toCard(r, name), [r, name]);
+  const key = JSON.stringify(card);
 
   useEffect(() => {
     let alive = true;
     let url: string | undefined;
-    makeRecapImage(toCard(r, name))
+    makeRecapImage(JSON.parse(key))
       .then((blob) => {
         if (!alive) return;
         url = URL.createObjectURL(blob);
@@ -255,7 +258,9 @@ function ShareSheet({ r, onClose }: { r: YearRecap; onClose: () => void }) {
       alive = false;
       if (url) URL.revokeObjectURL(url);
     };
-  }, [r, name, key]);
+    // r.year 는 key 에 들어 있다
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key]);
 
   const ready = state?.key === key ? state : null;
   const canShare = Boolean(ready?.file && typeof navigator !== "undefined" && navigator.canShare?.({ files: [ready.file] }));

@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { ArrowRight, BookOpen, Check, Headset, Megaphone, NotebookPen, TrendingUp } from "lucide-react";
 import { Logo } from "./Logo";
@@ -8,8 +8,8 @@ import { PosterThumb } from "./PosterThumb";
 import { signClass } from "./ChangeBadge";
 import { useAuth } from "@/app/lib/auth-context";
 import { useMarket } from "@/app/lib/market";
-import { useDiary } from "@/app/lib/diary";
-import { summarize } from "@/app/lib/diary-stats";
+import { loadDiaryPeek } from "@/app/lib/diary";
+import type { DiaryEntry } from "@/app/lib/diary-stats";
 import { changeRate } from "@/app/lib/explore";
 import { pct } from "@/app/lib/format";
 import { useKstToday } from "@/app/lib/today";
@@ -150,21 +150,34 @@ function MarketPeek() {
 }
 
 // 뮤즈다이어리: 로그인했고 잠금이 풀려 있으면 올해 관람 수·최근 기록, 아니면 안내 한 줄
+// 일지 전체를 실시간으로 읽지 않고 그해 횟수(세기만)와 최근 기록 하나만 한 번 읽는다 (loadDiaryPeek)
 function DiaryPeek() {
   const { user, unlocked } = useAuth();
-  const entries = useDiary(user && unlocked ? user.id : undefined);
   const today = useKstToday();
   const year = today.slice(0, 4);
-  if (!user || !unlocked || entries === null) {
+  const uid = user && unlocked ? user.id : undefined;
+  const [peek, setPeek] = useState<{ key: string; count: number; last?: DiaryEntry } | null>(null);
+  const key = `${uid}|${year}`;
+  useEffect(() => {
+    if (!uid) return;
+    let alive = true;
+    loadDiaryPeek(uid, year)
+      .then((p) => alive && setPeek({ key, ...p }))
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, [uid, year, key]);
+  const mine = uid && peek?.key === key ? peek : null;
+  if (!mine) {
     return <p className="rounded-2xl bg-foreground/[0.04] p-4 text-sm text-muted">일지는 나만 볼 수 있어요. 게스트로도 바로 시작할 수 있어요.</p>;
   }
-  const s = summarize(entries, year);
-  const last = [...entries].sort((a, b) => b.date.localeCompare(a.date) || b.at - a.at)[0];
+  const last = mine.last;
   return (
     <div className="rounded-2xl bg-foreground/[0.04] p-4">
       <p className="text-sm text-muted">{year}년 내 관람</p>
       <p className="mt-1">
-        <span className="text-3xl font-extrabold tabular-nums">{s.count}</span>
+        <span className="text-3xl font-extrabold tabular-nums">{mine.count}</span>
         <span className="ml-1 text-muted">번</span>
       </p>
       <p className="mt-1 truncate text-sm text-muted">{last ? `최근: ${last.title} (${last.date.slice(5).replace("-", "/")})` : "아직 기록이 없어요. 첫 관람을 남겨 보세요."}</p>

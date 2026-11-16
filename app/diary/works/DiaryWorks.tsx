@@ -8,7 +8,8 @@ import { changeRate } from "@/app/lib/explore";
 import { pct, won } from "@/app/lib/format";
 import { signClass } from "@/app/components/ChangeBadge";
 import { loadWork } from "@/app/lib/diary";
-import { castCombos, perWork, unseenCast, type DiaryCategory, type DiaryEntry, type WorkGroup } from "@/app/lib/diary-stats";
+import { castCombos, perWork, unseenCast, workKey, type DiaryCategory, type DiaryEntry, type WorkGroup } from "@/app/lib/diary-stats";
+import { daysToListing } from "@/app/lib/data";
 import { PageHead, useDiaryPage, type StartWork } from "../DiaryShell";
 import { EntryRow, Poster } from "../parts";
 
@@ -123,7 +124,8 @@ function WorkDetail({
   const isShow = w.category !== "영화";
   // 출연진은 가장 최근 기록의 공연(작품 코드)으로 — 시즌·지역이 바뀌면 출연진도 바뀐다
   const latest = w.entries.find((e) => e.code);
-  const again = w.entries[0];
+  // 또 기록하기: 작품 코드가 있는 가장 최근 기록 기준 (직접 입력한 기록이면 출연진·포스터 없이 열렸다)
+  const again = latest ?? w.entries[0];
 
   return (
     <div className="flex flex-col gap-5 border-t border-foreground/10 p-3">
@@ -232,12 +234,13 @@ function Unseen({ code, entries }: { code: string; entries: DiaryEntry[] }) {
   );
 }
 
-// 뮤즈증권에서 지금 거래 중인 같은 작품 (분야 + 띄어쓰기 뺀 제목이 같으면) → 현재 가치·오늘 등락과 함께 작품 화면으로.
-// 상장되지 않은 작품(소극장·지난 공연·직접 입력)은 아무것도 그리지 않는다
+// 뮤즈증권에서 지금 거래 중인 같은 작품 (분야 + 띄어쓰기 뺀 제목이 같으면, diary-stats workKey) → 현재 가치·오늘 등락과 함께 작품 화면으로.
+// 상장되지 않은 작품(소극장·지난 공연·직접 입력)은 아무것도 그리지 않는다.
+// 실데이터 작품(source 가 있음)만 — 실제 목록을 받기 전 잠깐 보이는 예시 작품과 겹치지 않게. 개봉·개막 전(아직 거래 전)도 뺀다
 function MarketLink({ w }: { w: WorkGroup }) {
   const { listings, lives } = useMarket();
-  const key = w.title.replace(/\s+/g, "");
-  const listing = listings.find((l) => l.category === w.category && lives[l.id] && l.title.replace(/\s+/g, "") === key);
+  const key = workKey(w);
+  const listing = listings.find((l) => l.source && lives[l.id] && daysToListing(l) === undefined && workKey(l) === key);
   if (!listing) return null;
   const live = lives[listing.id];
   const rate = changeRate(live);

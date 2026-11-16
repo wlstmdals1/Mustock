@@ -6,6 +6,7 @@ import { useParams, useRouter, useSelectedLayoutSegment } from "next/navigation"
 import { Activity, CalendarClock, ChevronLeft, Columns2, Heart, NotebookPen, TriangleAlert } from "lucide-react";
 import { useMarket, type Live } from "@/app/lib/market";
 import { ACTIVE_TRADING, CATEGORY_COLOR, closingIn, daysToListing, listingTitle, runProgress, statusText, type Listing } from "@/app/lib/data";
+import { kindOf } from "@/app/lib/diary";
 import { openLabel } from "@/app/lib/explore";
 import { people } from "@/app/lib/format";
 import { daySummary } from "@/app/lib/day-summary";
@@ -331,7 +332,7 @@ function ListingHeader({ listing, live, segment }: { listing: Listing; live: Liv
             {/* 뮤즈다이어리로: 이 작품을 찾아 둔 기록하기 시트가 열린다 (개봉·개막 전 작품은 아직 볼 수 없어 숨긴다) */}
             {dday === undefined && (
               <Link
-                href={`/diary?record=${encodeURIComponent(listing.title)}&kind=${listing.category === "영화" ? "movie" : "show"}`}
+                href={`/diary?record=${encodeURIComponent(listing.title)}&kind=${kindOf(listing.category)}`}
                 aria-label="뮤즈다이어리 관람 일지에 기록하기"
                 title="관람 일지에 기록하기"
                 className="hit-44 flex h-9 items-center justify-center gap-1.5 rounded-xl bg-foreground/[0.06] px-3 text-muted hover:bg-foreground/[0.1] hover:text-foreground"

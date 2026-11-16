@@ -126,6 +126,11 @@ try {
   check("관리자 아닌 회원이 다이어리 통계 읽기", await fetch(`${base}/${G}`, { headers: A.H }).then((r) => r.status), 403);
   check("기록 없이 통계만 +1", await commit(A, [bump(A, `${A.uid}_rulecheck${stamp}`)]), 403);
   check("남의 기록 이름으로 통계 +1", await commit(A, [bump(A, `${B.uid}_rulecheck${stamp}`)]), 403);
+  // '시작함' 표시: 빈 문서로 한 번 만들 수 있고, 지울 수 없다 (지웠다 다시 만들어 회원 수를 올리지 못하게)
+  const META = `${U}/diaryMeta/started`;
+  check("시작함 표시에 내용 넣기", await commit(A, [{ update: { name: name(META), fields: { at: s("x") } } }]), 403);
+  check("시작함 표시 만들기 (빈 문서)", await commit(A, [{ update: { name: name(META), fields: {} } }]), 200);
+  check("시작함 표시 지우기", await remove(A, META), 403);
 
   console.log("— 고객센터 (1분에 한 번)");
   const ticket = (title) => {

@@ -9,6 +9,7 @@ import { useEffect, useState } from "react";
 import {
   collection,
   deleteDoc,
+  getCountFromServer,
   deleteField,
   doc,
   getDoc,
@@ -21,14 +22,14 @@ import {
   serverTimestamp,
   setDoc,
   updateDoc,
+  where,
   writeBatch,
   type DocumentData,
   type QueryDocumentSnapshot,
 } from "firebase/firestore";
 import { firebaseAuth, firebaseConfigured, firestore, USERS } from "./firebase";
-import { hashId } from "./data";
-import { workKey, type DiaryCategory, type DiaryEntry } from "./diary-stats";
-import type { RecapCard } from "./diary-recap";
+import { sortRecent, type DiaryCategory, type DiaryEntry } from "./diary-stats";
+import { POSTER_URL, type RecapCard } from "./diary-recap";
 
 const DIARY = "diary";
 // 한 번에 불러오는 기록 수 (하루 한 편씩 몇 년을 봐도 넘지 않는다)
@@ -45,8 +46,6 @@ export type DiaryKind = "show" | "movie";
 export const kindOf = (c: DiaryCategory): DiaryKind => (c === "영화" ? "movie" : "show");
 
 const CATEGORIES: DiaryCategory[] = ["뮤지컬", "연극", "영화"];
-// 포스터는 KOPIS·TMDB 그림만 저장한다 (규칙도 같은 주소만 받는다)
-const POSTER = /^https:\/\/(kopis\.or\.kr|image\.tmdb\.org)\/[^"<> ]{1,400}$/;
 
 function toEntry(d: QueryDocumentSnapshot<DocumentData>): DiaryEntry {
   const v = d.data();
@@ -69,19 +68,33 @@ function toEntry(d: QueryDocumentSnapshot<DocumentData>): DiaryEntry {
   };
 }
 
-// 내 기록 전체 (실시간 — 다른 기기에서 남긴 기록도 바로 보인다). null = 불러오는 중
-export function useDiary(uid: string | undefined): DiaryEntry[] | null {
-  const [state, setState] = useState<{ uid: string; list: DiaryEntry[] } | null>(null);
+// 내 기록 전체 (실시간 — 다른 기기에서 남긴 기록도 바로 보인다). entries: null = 불러오는 중.
+// 못 불러오면 error (빈 일지로 보이면 기록이 지워진 줄 안다) — retry 로 다시 연결
+export function useDiary(uid: string | undefined): { entries: DiaryEntry[] | null; error: boolean; retry: () => void } {
+  const [state, setState] = useState<{ key: string; list: DiaryEntry[] | null; error: boolean } | null>(null);
+  const [attempt, setAttempt] = useState(0);
+  const key = `${uid}|${attempt}`;
   useEffect(() => {
     if (!uid || !firebaseConfigured) return;
     const q = query(collection(firestore(), USERS, uid, DIARY), limit(LOAD_MAX));
     return onSnapshot(
       q,
-      (s) => setState({ uid, list: s.docs.map(toEntry) }),
-      () => setState({ uid, list: [] })
+      (s) => setState({ key, list: s.docs.map(toEntry), error: false }),
+      () => setState({ key, list: null, error: true })
     );
-  }, [uid]);
-  return uid && state?.uid === uid ? state.list : null;
+  }, [uid, key]);
+  const mine = uid && state?.key === key ? state : null;
+  return { entries: mine?.list ?? null, error: Boolean(mine?.error), retry: () => setAttempt((n) => n + 1) };
+}
+
+// 첫 화면 카드용: 그해 관람 횟수와 가장 최근 기록 하나만 (일지 전체를 실시간으로 읽지 않는다 — 읽은 문서 수만큼 비용)
+export async function loadDiaryPeek(uid: string, year: string): Promise<{ count: number; last?: DiaryEntry }> {
+  const coll = collection(firestore(), USERS, uid, DIARY);
+  const [count, recent] = await Promise.all([
+    getCountFromServer(query(coll, where("date", ">=", `${year}-01-01`), where("date", "<=", `${year}-12-31`))),
+    getDocs(query(coll, orderBy("date", "desc"), limit(5))), // 같은 날 여러 번 본 경우까지 회차 시각으로 가린다
+  ]);
+  return { count: count.data().count, last: sortRecent(recent.docs.map(toEntry))[0] };
 }
 
 export type DiaryInput = Omit<DiaryEntry, "id" | "at">;
@@ -96,7 +109,8 @@ function fields(e: DiaryInput, clear: boolean) {
     category: e.category,
     date: e.date,
     cast: [...new Set(e.cast.map((c) => c.trim().slice(0, 30)).filter(Boolean))].slice(0, CAST_MAX),
-    poster: e.poster && POSTER.test(e.poster) ? e.poster : none,
+    // 포스터는 KOPIS·TMDB 그림만 (diary-recap POSTER_URL, 규칙도 같은 주소만 받는다)
+    poster: e.poster && POSTER_URL.test(e.poster) ? e.poster : none,
     time: e.time && /^\d{2}:\d{2}$/.test(e.time) ? e.time : none,
     venue: text(e.venue, VENUE_MAX),
     seat: text(e.seat, SEAT_MAX),
@@ -112,8 +126,11 @@ function fields(e: DiaryInput, clear: boolean) {
 // ── 익명 통계 ──
 export const STATS_GLOBAL = ["diaryStats", "global"] as const;
 export const STATS_WORKS = "diaryWorks";
-// 작품별 통계 문서 id: 같은 작품(분야 + 띄어쓰기 뺀 제목, diary-stats workKey)은 같은 id
-export const statsWorkId = (e: Pick<DiaryEntry, "category" | "title">) => `w${hashId(workKey(e)).slice(3)}`;
+// 작품별 통계 문서 id: "분야_빈칸과 / 를 뺀 제목" — 규칙이 같은 식으로 확인한다 (firestore.rules diaryWorks).
+// 빼는 글자는 빈칸과 / 뿐이다 (정규식의 공백 기호는 규칙에서는 ASCII 공백만, JS 에서는 전각 공백까지라 어긋날 수 있다)
+// 같은 작품(띄어쓰기만 다른 제목)은 같은 문서로 모인다. title 은 저장하는 기록의 제목과 같은 값(trim·100자)이어야 한다
+export const statsTitle = (title: string) => title.trim().slice(0, 100);
+export const statsWorkId = (e: Pick<DiaryEntry, "category" | "title">) => `${e.category}_${statsTitle(e.title).replace(/[ /]/g, "")}`;
 // 이 브라우저에서 이미 '시작함' 표시를 확인한 계정 (매번 읽지 않게)
 const started = new Set<string>();
 
@@ -128,11 +145,11 @@ export async function addEntry(uid: string, e: DiaryInput): Promise<void> {
     const lastEntry = `${uid}_${ref.id}`;
     const batch = writeBatch(db);
     batch.set(ref, data);
-    if (first) batch.set(meta, { at: serverTimestamp() });
+    if (first) batch.set(meta, {}); // 내용 없는 표시 (규칙: 지울 수 없고 한 번만 만든다)
     batch.set(doc(db, ...STATS_GLOBAL), { entries: increment(1), ...(first && { users: increment(1) }), lastEntry }, { merge: true });
     batch.set(
       doc(db, STATS_WORKS, statsWorkId(e)),
-      { title: e.title.trim().slice(0, 100), category: e.category, count: increment(1), lastEntry },
+      { title: statsTitle(e.title), category: e.category, count: increment(1), lastEntry },
       { merge: true }
     );
     await batch.commit();
@@ -156,15 +173,19 @@ export async function loadDiaryStats(top = 30): Promise<DiaryAdminStats> {
     getDoc(doc(db, ...STATS_GLOBAL)),
     getDocs(query(collection(db, STATS_WORKS), orderBy("count", "desc"), limit(top))),
   ]);
+  // 같은 작품(분야 + 띄어쓰기 뺀 제목)끼리 합친다 — 문서 id 방식을 바꾸기 전(11월 16일)에 쌓인 문서가 따로 있을 수 있다
+  const merged = new Map<string, DiaryAdminStats["works"][number]>();
+  for (const d of w.docs) {
+    const title = String(d.get("title") ?? "");
+    const category: DiaryCategory = CATEGORIES.includes(d.get("category")) ? d.get("category") : "뮤지컬";
+    const id = statsWorkId({ category, title });
+    const prev = merged.get(id);
+    merged.set(id, { id, title: prev?.title ?? title, category, count: (prev?.count ?? 0) + Number(d.get("count") ?? 0) });
+  }
   return {
     entries: Number(g.get("entries") ?? 0),
     users: Number(g.get("users") ?? 0),
-    works: w.docs.map((d) => ({
-      id: d.id,
-      title: String(d.get("title") ?? ""),
-      category: CATEGORIES.includes(d.get("category")) ? d.get("category") : "뮤지컬",
-      count: Number(d.get("count") ?? 0),
-    })),
+    works: [...merged.values()].sort((a, b) => b.count - a.count),
   };
 }
 
@@ -196,9 +217,9 @@ export interface WorkDetail {
   runtime?: number;
 }
 
-async function authed(url: string): Promise<Response> {
+async function authed(url: string, init?: RequestInit): Promise<Response> {
   const token = await firebaseAuth().currentUser?.getIdToken();
-  return fetch(url, { headers: { Authorization: `Bearer ${token ?? ""}` } });
+  return fetch(url, { ...init, headers: { ...init?.headers, Authorization: `Bearer ${token ?? ""}` } });
 }
 
 export async function searchWorks(q: string, kind: DiaryKind): Promise<WorkHit[]> {
@@ -229,10 +250,9 @@ export function loadWork(code: string, kind: DiaryKind): Promise<WorkDetail | nu
 
 // 연말 결산 공유 그림 (PNG). 그림에 들어갈 값만 서버에 보내고, 서버는 저장하지 않는다
 export async function makeRecapImage(card: RecapCard): Promise<Blob> {
-  const token = await firebaseAuth().currentUser?.getIdToken();
-  const res = await fetch("/api/diary/recap-image", {
+  const res = await authed("/api/diary/recap-image", {
     method: "POST",
-    headers: { Authorization: `Bearer ${token ?? ""}`, "Content-Type": "application/json" },
+    headers: { "Content-Type": "application/json" },
     body: JSON.stringify(card),
   });
   if (!res.ok) throw new Error(String(res.status));

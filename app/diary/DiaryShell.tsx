@@ -1,8 +1,8 @@
 "use client";
 
-import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import { createContext, Suspense, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { NotebookPen, Plus } from "lucide-react";
 import { AuthGate } from "@/app/components/AuthGate";
 import { useAuth } from "@/app/lib/auth-context";
@@ -21,12 +21,18 @@ export type StartWork = { code: string; title: string; category: DiaryEntry["cat
 export type StartSearch = { q: string; kind: "show" | "movie" };
 type Editing = { entry?: DiaryEntry; date?: string; work?: StartWork; search?: StartSearch };
 
-// 주소의 ?record= (뮤즈증권에서 넘어올 때). 서버에서는 없다 — 화면에 그리는 값이 아니라 다르게 읽혀도 괜찮다
-function recordFromUrl(): StartSearch | null {
-  if (typeof window === "undefined") return null;
-  const p = new URLSearchParams(window.location.search);
-  const q = p.get("record")?.trim().slice(0, 50);
-  return q ? { q, kind: p.get("kind") === "movie" ? "movie" : "show" } : null;
+// 주소의 ?record= (뮤즈증권에서 넘어올 때)를 읽어 알려 준다.
+// Next 가 주는 값(useSearchParams)으로 읽는다: 다른 화면에서 링크로 넘어오면 Next 는 화면을 그린 '뒤에' 주소를 바꿔서,
+// 그리는 동안 window.location 을 읽으면 아직 이전 화면 주소였다 (작품 화면의 '일지에 기록'이 시트를 못 열었다).
+// useSearchParams 는 Suspense 안에서만 쓸 수 있어 따로 떼어 둔다 (정적으로 그리는 화면)
+function RecordFromUrl({ onFound }: { onFound: (s: StartSearch) => void }) {
+  const params = useSearchParams();
+  const q = params.get("record")?.trim().slice(0, 50);
+  const kind = params.get("kind") === "movie" ? "movie" : "show";
+  useEffect(() => {
+    if (q) onFound({ q, kind });
+  }, [q, kind, onFound]);
+  return null;
 }
 
 interface DiaryPage {
@@ -49,7 +55,7 @@ export function DiaryShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const { user, ready, unlocked, requestUnlock } = useAuth();
   const [editing, setEditing] = useState<Editing | null>(null);
-  const [pendingRecord, setPendingRecord] = useState(recordFromUrl);
+  const [pendingRecord, setPendingRecord] = useState<StartSearch | null>(null);
 
   // 뮤즈증권에서 '일지에 기록'으로 왔으면: 로그인·잠금이 풀린 뒤 그 작품 찾기로 기록하기 시트를 연다.
   // 주소의 ?record= 는 지운다 (새로고침해도 또 열리지 않게)
@@ -78,9 +84,16 @@ export function DiaryShell({ children }: { children: ReactNode }) {
   // 로그인 상태를 알기 전(서버가 그린 화면 = 검색엔진이 읽는 화면): 소개와 '불러오는 중'을 같이 그려 두고
   // 이 브라우저에서 로그인한 적 있는 회원(<html data-member>, 첫 페인트 전에 붙는다)은 '불러오는 중'만, 아니면 소개만 보이게 (globals.css).
   // 예전엔 '불러오는 중…' 한 줄만 그려서 검색엔진에 제목도 설명도 없는 빈 화면으로 보였다
+  const recordParam = (
+    <Suspense fallback={null}>
+      <RecordFromUrl onFound={setPendingRecord} />
+    </Suspense>
+  );
+
   if (!ready) {
     return (
       <>
+        {recordParam}
         <div className="diary-intro">
           <Intro />
         </div>
@@ -90,22 +103,36 @@ export function DiaryShell({ children }: { children: ReactNode }) {
   }
 
   return (
-    <AuthGate preview={<Intro />}>
-      <Loaded editing={editing} setEditing={setEditing}>
-        {children}
-      </Loaded>
-    </AuthGate>
+    <>
+      {recordParam}
+      <AuthGate preview={<Intro />}>
+        <Loaded editing={editing} setEditing={setEditing}>
+          {children}
+        </Loaded>
+      </AuthGate>
+    </>
   );
 }
 
 function Loaded({ editing, setEditing, children }: { editing: Editing | null; setEditing: (e: Editing | null) => void; children: ReactNode }) {
   const { user } = useAuth();
-  const entries = useDiary(user?.id);
+  const { entries, error, retry } = useDiary(user?.id);
   const today = useKstToday();
   const rounds = useMemo(() => watchRounds(entries ?? []), [entries]);
   const value = useMemo(() => (entries ? { entries, rounds, today, open: setEditing } : null), [entries, rounds, today, setEditing]);
 
   if (!user) return null;
+  if (error) {
+    return (
+      <div role="alert" className="mx-auto max-w-sm py-16 text-center">
+        <p className="font-semibold">관람 기록을 불러오지 못했어요</p>
+        <p className="mt-1 text-sm text-muted">기록은 그대로 있어요. 네트워크를 확인하고 다시 불러와 주세요.</p>
+        <button type="button" onClick={retry} className="mt-4 rounded-xl bg-accent px-5 py-2.5 font-semibold text-background hover:opacity-90">
+          다시 불러오기
+        </button>
+      </div>
+    );
+  }
   if (!value) return <p className="py-16 text-center text-sm text-muted">불러오는 중…</p>;
   return (
     <Ctx.Provider value={value}>
