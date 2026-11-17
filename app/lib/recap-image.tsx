@@ -1,6 +1,7 @@
 import { ImageResponse } from "next/og";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
+import sharp from "sharp";
 import type { RecapCard } from "./diary-recap";
 import { CATEGORY_COLOR } from "./data";
 import { groupDigits } from "./format";
@@ -14,22 +15,31 @@ const [medium, bold, black] = await Promise.all([
   readFile(join(process.cwd(), "assets/recap/Pretendard-Black.otf")),
 ]);
 
+// 자랑 그림(brag-image.tsx)도 같은 글꼴을 쓴다
+export const FONTS = [
+  { name: "Pretendard", data: medium, weight: 500 as const, style: "normal" as const },
+  { name: "Pretendard", data: bold, weight: 700 as const, style: "normal" as const },
+  { name: "Pretendard", data: black, weight: 900 as const, style: "normal" as const },
+];
+
 const W = 1080;
 const H = 1920;
 const ACCENT = "#a855f7";
 const MUTED = "#a1a1aa";
 
 // 포스터는 서버가 받아 그림 안에 넣는다 (못 받은 포스터는 빼고 그린다). TMDB 는 작은 그림 대신 한 단계 큰 그림
-async function posterData(url: string): Promise<string | null> {
+export async function posterData(url: string): Promise<string | null> {
   try {
     const res = await fetch(url.replace("image.tmdb.org/t/p/w185/", "image.tmdb.org/t/p/w342/"), {
       signal: AbortSignal.timeout(4000),
       cache: "force-cache",
     });
     const type = res.headers.get("content-type")?.split(";")[0] ?? "";
-    if (!res.ok || !/^image\/(jpeg|png)$/.test(type)) return null;
+    if (!res.ok || !/^image\/(jpeg|png|gif)$/.test(type)) return null;
     const buf = Buffer.from(await res.arrayBuffer());
     if (buf.length > 3_000_000) return null;
+    // KOPIS 포스터는 GIF 인데 그림 도구(next/og)가 GIF 를 그리지 못해 빈 칸이 된다 → 첫 장면을 PNG 로 바꿔 넣는다
+    if (type === "image/gif") return `data:image/png;base64,${(await sharp(buf).png().toBuffer()).toString("base64")}`;
     return `data:${type};base64,${buf.toString("base64")}`;
   } catch {
     return null;
@@ -44,11 +54,7 @@ export async function renderRecap(card: RecapCard): Promise<ImageResponse> {
   return new ImageResponse(<Card card={card} posters={posters} />, {
     width: W,
     height: H,
-    fonts: [
-      { name: "Pretendard", data: medium, weight: 500, style: "normal" },
-      { name: "Pretendard", data: bold, weight: 700, style: "normal" },
-      { name: "Pretendard", data: black, weight: 900, style: "normal" },
-    ],
+    fonts: FONTS,
     headers: { "Cache-Control": "no-store" },
   });
 }

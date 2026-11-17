@@ -1017,7 +1017,8 @@ export function usePortfolioTotals() {
   const total = cash + reserved + stockValue;
   const principal = SEED_CASH + granted + bonus; // 관리자가 더 준 돈·출석·예측 보상은 수익이 아니라 원금
   // 응원 화환에 쓴 돈은 번 돈으로 친다 (화환을 보내도 수익률·랭킹이 깎이지 않게)
-  const totalReturn = ((total + spent - principal) / principal) * 100;
+  const profit = total + spent - principal;
+  const totalReturn = (profit / principal) * 100;
   const evalPL = stockValue - costBasis;
-  return { cash, reserved, stockValue, total, totalReturn, evalPL, spent, spendable: spendable(total, principal, cash) };
+  return { cash, reserved, stockValue, total, totalReturn, profit, evalPL, spent, spendable: spendable(total, principal, cash) };
 }

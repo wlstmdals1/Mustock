@@ -1,9 +1,9 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter, useSelectedLayoutSegment } from "next/navigation";
-import { Activity, CalendarClock, ChevronLeft, Columns2, Heart, NotebookPen, TriangleAlert } from "lucide-react";
+import { Activity, CalendarClock, Check, ChevronLeft, Columns2, Heart, NotebookPen, Share2, TriangleAlert } from "lucide-react";
 import { useMarket, type Live } from "@/app/lib/market";
 import { ACTIVE_TRADING, CATEGORY_COLOR, closingIn, daysToListing, listingTitle, runProgress, statusText, type Listing } from "@/app/lib/data";
 import { kindOf } from "@/app/lib/diary";
@@ -204,6 +204,7 @@ function ListingHeader({ listing, live, segment }: { listing: Listing; live: Liv
                 className="inline-block h-2 w-2 shrink-0 rounded-full"
                 style={{ backgroundColor: CATEGORY_COLOR[listing.category] }}
               />
+              <ShareButton listing={listing} />
             </div>
             <WorkFacts listing={listing} />
             <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1">
@@ -509,6 +510,41 @@ function WatchButton({ listing }: { listing: Listing }) {
     >
       <Heart className={`h-4 w-4 ${on ? "fill-current" : ""}`} />
       <span className="text-xs font-medium @min-[1000px]:hidden">관심</span>
+    </button>
+  );
+}
+
+// 작품 링크 공유: 폰은 공유 창(카카오톡 등), 공유 창이 없으면 링크 복사. 미리보기 그림은 포스터 (layout.tsx openGraph)
+function ShareButton({ listing }: { listing: Listing }) {
+  const [copied, setCopied] = useState(false);
+  async function share() {
+    const url = `${window.location.origin}/listing/${listing.id}`;
+    if (typeof navigator.share === "function") {
+      try {
+        await navigator.share({ title: listing.title, text: `${listing.title} · 뮤즈증권`, url });
+      } catch {
+        // 공유 창을 닫은 경우
+      }
+      return;
+    }
+    try {
+      await navigator.clipboard.writeText(url);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1500);
+    } catch {}
+  }
+  return (
+    <button
+      type="button"
+      onClick={share}
+      aria-label="작품 링크 공유"
+      title={copied ? "링크를 복사했어요" : "작품 링크 공유"}
+      className="hit-44 -my-1 shrink-0 rounded-lg p-1.5 text-muted hover:bg-foreground/[0.06] hover:text-foreground"
+    >
+      {copied ? <Check className="h-4 w-4 text-good" aria-hidden /> : <Share2 className="h-4 w-4" aria-hidden />}
+      <span role="status" className="sr-only">
+        {copied ? "링크를 복사했어요" : ""}
+      </span>
     </button>
   );
 }

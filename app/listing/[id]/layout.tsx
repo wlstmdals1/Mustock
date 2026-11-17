@@ -61,7 +61,8 @@ export async function generateMetadata({ params }: LayoutProps<"/listing/[id]">)
     title,
     description,
     alternates: { canonical: `/listing/${l.id}` },
-    openGraph: { title, description, siteName: PORTAL_NAME, locale: "ko_KR", type: "website" },
+    // 카카오톡 등에 작품 링크를 붙이면 포스터가 미리보기로 (포스터가 없으면 사이트 기본 그림)
+    openGraph: { title, description, siteName: PORTAL_NAME, locale: "ko_KR", type: "website", ...(l.poster && { images: [{ url: l.poster, alt: l.title }] }) },
   };
 }
 

@@ -15,6 +15,7 @@ import { TERMS } from "@/app/lib/terms";
 import { SEED_CASH } from "@/app/lib/data";
 import { daySummary } from "@/app/lib/day-summary";
 import { PortfolioTabs } from "@/app/components/PortfolioTabs";
+import { BragButton } from "@/app/components/BragShare";
 
 export default function PortfolioPage() {
   return (
@@ -165,6 +166,9 @@ function Portfolio() {
               {pct(totalReturn)}
             </span>
             {spent > 0 && <span className="ml-1 text-xs text-muted">(응원 화환 {won(spent)} 포함)</span>}
+          </div>
+          <div className="mt-3">
+            <BragButton />
           </div>
         </div>
         <div>
