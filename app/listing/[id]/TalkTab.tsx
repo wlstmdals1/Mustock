@@ -161,7 +161,8 @@ export function TalkTab({ listing }: { listing: Listing }) {
       ) : (
         <div className="rounded-xl bg-foreground/[0.04] p-4 text-center text-sm">
           <p className="text-muted">
-            {shared.length === 0 ? "아직 첫 의견도, 첫 화환도 없어요. 로그인하고 첫 번째로 남겨 보세요." : "로그인하면 토론에 참여하고 화환을 보낼 수 있어요."}
+            {/* 화환 수는 위 화환 칸이 말한다 (여기서 '화환도 없어요'라고 하면 화환이 놓인 작품에서 틀린 말이 된다) */}
+            {shared.length === 0 ? "아직 첫 의견이 없어요. 로그인하고 첫 의견을 남기거나 화환을 보내 보세요." : "로그인하면 토론에 참여하고 화환을 보낼 수 있어요."}
           </p>
           <Link
             href={`/login?next=${encodeURIComponent(pathname)}`}
