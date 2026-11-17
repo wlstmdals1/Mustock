@@ -243,6 +243,32 @@ function SendWreath({ listing, onClose, onSent }: { listing: Listing; onClose: (
   );
 }
 
+// 작품 머리글 배지: 놓인 화환이 있으면 '화환 n개' → 관객 토론 탭 (없거나 불러오는 중이면 숨긴다)
+// shortcut: 토론 탭에서는 WreathBox 와 한 번씩 따로 읽고, 보낸 직후 배지는 새로 고쳐야 바뀐다 — 읽기가 많아지면 둘이 같은 값을 쓰게
+export function WreathChip({ listingId }: { listingId: string }) {
+  const [list, setList] = useState<Wreath[]>([]);
+  useEffect(() => {
+    let alive = true;
+    loadWreaths(listingId)
+      .then((w) => alive && setList(w))
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, [listingId]);
+  if (!list.length) return null;
+  const top = WREATH_TIERS.findLast((t) => list.some((w) => w.tier === t))!;
+  return (
+    <Link
+      href={`/listing/${listingId}/talk`}
+      className="hit-44 flex items-center gap-1 rounded-full border border-foreground/15 py-0.5 pl-1.5 pr-2 text-xs font-medium hover:bg-foreground/[0.06]"
+    >
+      <WreathIcon tier={top} size={14} />
+      응원 화환 {list.length}개
+    </Link>
+  );
+}
+
 // 홈: 이번 주 응원 화환 순위 (화환이 하나도 없으면 숨긴다)
 export function WreathRanking({ listings, lives }: { listings: Listing[]; lives: Record<string, Live> }) {
   const [ranking, setRanking] = useState<WreathRank[]>([]);

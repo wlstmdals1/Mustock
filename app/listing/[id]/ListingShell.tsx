@@ -18,6 +18,7 @@ import { arrow, changeClass } from "@/app/components/ChangeBadge";
 import { OrderPanel } from "@/app/components/OrderPanel";
 import { HoldingsPanel, OrdersPanel } from "@/app/components/MyPanel";
 import { OrderBar } from "@/app/components/OrderBar";
+import { WreathChip } from "@/app/components/Wreath";
 import { PosterThumb } from "@/app/components/PosterThumb";
 import { TopTraded } from "@/app/components/TopTraded";
 import { PriceAlertButton } from "@/app/components/PriceAlertButton";
@@ -217,6 +218,7 @@ function ListingHeader({ listing, live, segment }: { listing: Listing; live: Liv
                   {fund.source === "KOBIS" ? "어제 박스오피스" : "최근 7일 예매"} {fund.rank}위 · 실제
                 </span>
               )}
+              <WreathChip listingId={listing.id} />
               {dday !== undefined ? (
                 <span
                   title={`${listing.category === "영화" ? "개봉일" : "개막일"}부터 거래할 수 있어요. 그 전날까지 예매가로 사전 예매할 수 있어요.`}
