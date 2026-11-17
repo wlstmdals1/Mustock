@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Star, StarHalf } from "lucide-react";
 import { stars, type DiaryEntry } from "@/app/lib/diary-stats";
 import { CATEGORY_COLOR } from "@/app/lib/data";
+import { Ticket } from "@/app/components/Ticket";
 
 // 관람 일지 화면 조각: 날짜 글자, 기록 한 줄, 별점 표시, 포스터 썸네일
 
@@ -52,32 +53,28 @@ export const dayLabel = (date: string) => {
   return `${m}월 ${d}일 (${dow})`;
 };
 
-// 기록 한 줄 (누르면 고치기)
+// 기록 한 장 (티켓 모양, 누르면 고치기): 꼬리표에 회차·날짜·요일과 시각
 export function EntryRow({ e, round, onOpen }: { e: DiaryEntry; round: number; onOpen: (e: DiaryEntry) => void }) {
-  const where = [e.venue, e.seat].filter(Boolean).join(" · ");
+  const [y, m, d] = e.date.split("-").map(Number);
+  const dow = "일월화수목금토"[new Date(Date.UTC(y, m - 1, d)).getUTCDay()];
   return (
-    <button
-      type="button"
-      onClick={() => onOpen(e)}
-      className="flex w-full gap-3 rounded-2xl border border-foreground/10 p-3 text-left hover:bg-foreground/[0.03]"
-    >
-      <Poster e={e} />
-      <span className="min-w-0 flex-1">
-        <span className="flex items-center gap-2">
-          <span className="truncate font-semibold">{e.title}</span>
-          {round >= 2 && (
-            <span className="shrink-0 rounded-full bg-accent/15 px-2 py-0.5 text-xs font-bold text-accent">{round}회차</span>
-          )}
-        </span>
-        <span className="mt-0.5 block text-sm text-muted">
-          {dayLabel(e.date)}
-          {e.time && ` ${e.time}`} · {e.category}
-        </span>
-        {where && <span className="block truncate text-sm text-muted">{where}</span>}
-        {e.cast.length > 0 && <span className="mt-1 block truncate text-sm">{e.cast.join(", ")}</span>}
-        {e.rating !== undefined && <Stars rating={e.rating} />}
-        {e.memo && <span className="mt-1 line-clamp-2 block text-sm text-muted">“{e.memo}”</span>}
-      </span>
+    <button type="button" onClick={() => onOpen(e)} aria-label={`${e.title} ${dayLabel(e.date)} ${round}회차 기록 고치기`} className="block w-full rounded-xl transition-[filter] hover:brightness-125">
+      <Ticket
+        kicker={[e.category, e.venue].filter(Boolean).join(" · ")}
+        title={e.title}
+        poster={<Poster e={e} />}
+        details={
+          <>
+            {e.cast.length > 0 && <span className="truncate text-foreground/85">{e.cast.join(" · ")}</span>}
+            {e.seat && <span className="truncate">{e.seat}</span>}
+            {e.rating !== undefined && <Stars rating={e.rating} />}
+          </>
+        }
+        memo={e.memo}
+        round={round}
+        date={`${String(m).padStart(2, "0")}.${String(d).padStart(2, "0")}`}
+        when={[dow, e.time].filter(Boolean).join(" ")}
+      />
     </button>
   );
 }

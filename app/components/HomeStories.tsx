@@ -10,6 +10,8 @@ import { daysToListing, runProgress, type Listing } from "@/app/lib/data";
 import type { Live } from "@/app/lib/market";
 import { openLabel } from "@/app/lib/explore";
 import { won } from "@/app/lib/format";
+import type { WreathRank } from "@/app/lib/wreath-core";
+import { WreathStand } from "./Wreath";
 import { ChangeBadge } from "./ChangeBadge";
 import { PosterThumb } from "./PosterThumb";
 
@@ -67,8 +69,9 @@ function stories(tradable: Listing[]): Story[] {
   return all.filter((s) => s.items.length > 0);
 }
 
-export function HomeStories({ tradable, lives }: { tradable: Listing[]; lives: Record<string, Live> }) {
+export function HomeStories({ tradable, lives, wreaths = [] }: { tradable: Listing[]; lives: Record<string, Live>; wreaths?: WreathRank[] }) {
   const list = stories(tradable);
+  const wreathOf = new Map(wreaths.map((w) => [w.listingId, w])); // 이번 주 화환을 받은 작품은 포스터 옆에 화환이 선다
   if (list.length === 0) return null;
   return (
     <div className="flex flex-col gap-7">
@@ -84,12 +87,19 @@ export function HomeStories({ tradable, lives }: { tradable: Listing[]; lives: R
           <Rail label={s.title}>
             {s.items.slice(0, MAX).map((l) => {
               const live = lives[l.id];
+              const w = wreathOf.get(l.id);
               return (
                 <li key={l.id} className="snap-start">
                   <Link href={`/listing/${l.id}`} className="group flex w-28 flex-col gap-1 rounded-lg @3xl:w-36">
-                    <PosterThumb l={l} size="xl" />
+                    <span className="relative block">
+                      <PosterThumb l={l} size="xl" />
+                      {w && <WreathStand rank={w} />}
+                    </span>
                     <span className="mt-1 truncate text-sm font-semibold group-hover:underline">{l.title}</span>
-                    <span className={`break-keep text-xs ${s.metaClass ?? "text-muted"}`}>{s.meta(l)}</span>
+                    <span className={`break-keep text-xs ${s.metaClass ?? "text-muted"}`}>
+                      {s.meta(l)}
+                      {w && <span className="whitespace-nowrap font-normal text-pink-300"> · 화환 {w.count}개</span>}
+                    </span>
                     <span className="flex flex-col text-xs tabular-nums">
                       <span className="font-medium">{won(live.price)}</span>
                       {s.ipo ? (

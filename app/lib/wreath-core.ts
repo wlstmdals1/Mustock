@@ -43,16 +43,26 @@ export interface WreathRank {
   listingId: string;
   count: number;
   amount: number; // 받은 화환 값 합계
+  tiers: WreathTier[]; // 받은 화환 종류, 비싼 것부터 (그림으로 세워 둘 때)
+  ribbon?: string; // 가장 많이 쓴 리본 문구 (같으면 먼저 나온 것)
 }
 
 // 화환 순위: 받은 화환 값이 큰 작품부터 (같으면 개수)
-export function rankWreaths(list: { listingId: string; tier: WreathTier }[]): WreathRank[] {
-  const by = new Map<string, WreathRank>();
+export function rankWreaths(list: { listingId: string; tier: WreathTier; text?: string }[]): WreathRank[] {
+  const by = new Map<string, WreathRank & { texts: Map<string, number> }>();
   for (const w of list) {
-    const r = by.get(w.listingId) ?? { listingId: w.listingId, count: 0, amount: 0 };
+    const r = by.get(w.listingId) ?? { listingId: w.listingId, count: 0, amount: 0, tiers: [] as WreathTier[], texts: new Map<string, number>() };
     r.count++;
     r.amount += WREATH[w.tier].price;
+    r.tiers.push(w.tier);
+    if (w.text) r.texts.set(w.text, (r.texts.get(w.text) ?? 0) + 1);
     by.set(w.listingId, r);
   }
-  return [...by.values()].sort((a, b) => b.amount - a.amount || b.count - a.count);
+  return [...by.values()]
+    .map(({ texts, ...r }) => {
+      let ribbon: string | undefined;
+      for (const [t, n] of texts) if (!ribbon || n > texts.get(ribbon)!) ribbon = t;
+      return { ...r, tiers: r.tiers.sort((a, b) => WREATH[b].price - WREATH[a].price), ...(ribbon && { ribbon }) };
+    })
+    .sort((a, b) => b.amount - a.amount || b.count - a.count);
 }

@@ -286,8 +286,8 @@ export function WreathChip({ listingId }: { listingId: string }) {
   );
 }
 
-// 홈: 이번 주 응원 화환 순위 (화환이 하나도 없으면 숨긴다)
-export function WreathRanking({ listings, lives }: { listings: Listing[]; lives: Record<string, Live> }) {
+// 홈: 이번 주 화환 순위를 한 번 읽어 포스터 줄(WreathStand)과 순위(WreathRanking)가 같이 쓴다
+export function useWreathRanking(): WreathRank[] {
   const [ranking, setRanking] = useState<WreathRank[]>([]);
   useEffect(() => {
     let alive = true;
@@ -298,36 +298,91 @@ export function WreathRanking({ listings, lives }: { listings: Listing[]; lives:
       alive = false;
     };
   }, []);
+  return ranking;
+}
+
+// 포스터 오른쪽 아래에 서 있는 화환 (공연장 로비처럼, 큰 화환이 앞). 개수는 옆 글자가 말하므로 그림은 숨긴다
+const STAND: Record<WreathTier, number> = { small: 22, flower: 26, gold: 30 };
+export function WreathStand({ rank }: { rank: WreathRank }) {
+  return (
+    <span aria-hidden className="pointer-events-none absolute -bottom-2 -right-1.5 flex flex-row-reverse items-end">
+      {rank.tiers.slice(0, 3).map((t, i) => (
+        <span key={i} className="-ml-2 drop-shadow-[0_2px_3px_rgb(0_0_0/0.6)]" style={{ zIndex: 3 - i }}>
+          <WreathIcon tier={t} size={STAND[t]} />
+        </span>
+      ))}
+    </span>
+  );
+}
+
+// 홈: 이번 주 응원 화환 순위 — 1위는 포스터 양옆으로 화환이 늘어선 로비, 2위부터는 한 줄씩 (화환이 하나도 없으면 숨긴다)
+const LOBBY: Record<WreathTier, number> = { small: 32, flower: 40, gold: 48 };
+export function WreathRanking({ ranking, listings, lives }: { ranking: WreathRank[]; listings: Listing[]; lives: Record<string, Live> }) {
   const byId = new Map(listings.map((l) => [l.id, l]));
   const rows = ranking.filter((r) => byId.has(r.listingId) && lives[r.listingId]).slice(0, 5);
   if (!rows.length) return null;
+  const [top, ...rest] = rows;
+  const topL = byId.get(top.listingId)!;
+  // 큰 화환이 포스터 가까이: 오른쪽·왼쪽 번갈아 (폰 폭에 맞게 4개까지)
+  const shown = top.tiers.slice(0, 4);
+  const right = shown.filter((_, i) => i % 2 === 0);
+  const left = shown.filter((_, i) => i % 2 === 1).reverse();
   return (
-    <section aria-labelledby="wreath-ranking" className="mb-8">
+    <section aria-labelledby="wreath-ranking" className="mb-8 mt-7">
       <div className="mb-3 flex flex-wrap items-baseline justify-between gap-x-3">
         <h2 id="wreath-ranking" className="text-lg font-bold">
           응원 화환 순위
         </h2>
         <p className="text-xs text-muted">이번 주 · 투자로 번 돈으로 보낸 화환</p>
       </div>
-      <ol className="grid gap-2 sm:grid-cols-2 lg:grid-cols-5">
-        {rows.map((r, i) => {
-          const l = byId.get(r.listingId)!;
-          return (
-            <li key={r.listingId}>
-              <Link href={`/listing/${l.id}/talk`} className="flex items-center gap-3 rounded-xl border border-foreground/10 p-2.5 hover:bg-foreground/[0.03]">
-                <span className={`w-5 text-center text-lg font-black tabular-nums ${i === 0 ? "text-warn" : "text-muted"}`}>{i + 1}</span>
-                <PosterThumb l={l} />
-                <span className="min-w-0">
-                  <span className="block truncate text-sm font-semibold">{l.title}</span>
-                  <span className="text-xs tabular-nums text-muted">
-                    화환 {r.count}개 · {won(r.amount)}어치
-                  </span>
-                </span>
-              </Link>
-            </li>
-          );
-        })}
-      </ol>
+      <div className={`grid gap-3 md:items-start ${rest.length ? "md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]" : ""}`}>
+        <Link href={`/listing/${topL.id}/talk`} className="group block rounded-2xl border border-foreground/10 p-4 hover:bg-foreground/[0.03]">
+          <div aria-hidden className="flex items-end justify-center gap-1 rounded-xl bg-[linear-gradient(transparent_62%,rgb(120_80_50/0.28)_62%)] px-2 pb-3 pt-2">
+            {left.map((t, i) => (
+              <WreathIcon key={`l${i}`} tier={t} size={LOBBY[t]} />
+            ))}
+            <span className="mx-1 shrink-0">
+              <PosterThumb l={topL} size="hero" />
+            </span>
+            {right.map((t, i) => (
+              <WreathIcon key={`r${i}`} tier={t} size={LOBBY[t]} />
+            ))}
+          </div>
+          <p className="mt-3 truncate text-center font-bold group-hover:underline">
+            <span className="mr-1.5 text-warn">1</span>
+            {topL.title}
+          </p>
+          <p className="truncate text-center text-xs tabular-nums text-muted">
+            화환 {top.count}개 · {won(top.amount)}어치{top.ribbon && ` · “${top.ribbon}”`}
+          </p>
+        </Link>
+        {rest.length > 0 && (
+          <ol start={2} className="flex flex-col divide-y divide-foreground/5 rounded-2xl border border-foreground/10 px-3">
+            {rest.map((r, i) => {
+              const l = byId.get(r.listingId)!;
+              return (
+                <li key={r.listingId}>
+                  <Link href={`/listing/${l.id}/talk`} className="flex items-center gap-3 py-2.5 hover:underline">
+                    <span className="w-4 text-center font-bold tabular-nums text-muted">{i + 2}</span>
+                    <PosterThumb l={l} />
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-sm font-semibold">{l.title}</span>
+                      <span className="text-xs tabular-nums text-muted">
+                        화환 {r.count}개 · {won(r.amount)}어치
+                      </span>
+                    </span>
+                    <span aria-hidden className="flex shrink-0 items-end">
+                      {r.tiers.slice(0, 3).map((t, k) => (
+                        <WreathIcon key={k} tier={t} size={20} />
+                      ))}
+                    </span>
+                  </Link>
+                </li>
+              );
+            })}
+          </ol>
+        )}
+      </div>
     </section>
   );
 }

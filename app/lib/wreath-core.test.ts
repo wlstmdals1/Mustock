@@ -29,3 +29,14 @@ test("화환 순위: 받은 화환 값이 큰 작품부터", () => {
   ]);
   assert.deepEqual(r.map((x) => [x.listingId, x.count, x.amount]), [["b", 1, 500_000], ["a", 2, 200_000]]);
 });
+
+test("화환 순위: 받은 화환은 비싼 것부터, 가장 많이 쓴 리본 문구", () => {
+  const [r] = rankWreaths([
+    { listingId: "a", tier: "small", text: "응원합니다" },
+    { listingId: "a", tier: "gold", text: "막공까지 달려요" },
+    { listingId: "a", tier: "flower", text: "막공까지 달려요" },
+  ]);
+  assert.deepEqual(r.tiers, ["gold", "flower", "small"]);
+  assert.equal(r.ribbon, "막공까지 달려요");
+  assert.equal(rankWreaths([{ listingId: "b", tier: "small" }])[0].ribbon, undefined);
+});
