@@ -165,7 +165,7 @@ function Portfolio() {
             >
               {pct(totalReturn)}
             </span>
-            {spent > 0 && <span className="ml-1 text-xs text-muted">(응원 화환 {won(spent)} 포함)</span>}
+            {spent > 0 && <span className="ml-1 text-xs text-muted">응원 화환에 쓴 {won(spent)}도 수익으로 쳐요</span>}
           </div>
           <div className="mt-3">
             <BragButton />

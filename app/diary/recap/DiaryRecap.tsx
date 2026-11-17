@@ -292,7 +292,7 @@ function ShareSheet({ r, onClose }: { r: YearRecap; onClose: () => void }) {
               {ready.error}
             </p>
           ) : (
-            <p className="text-sm text-muted">그림을 만드는 중…</p>
+            <p role="status" className="text-sm text-muted">그림을 만드는 중…</p>
           )}
         </div>
         {user && user.provider !== "guest" && (

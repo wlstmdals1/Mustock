@@ -7,3 +7,10 @@ export const SECTIONS = [
 ] as const;
 
 export type SectionKey = (typeof SECTIONS)[number]["key"];
+
+// 탭 페이지 제목: 작품 화면 제목(layout.tsx) 앞에 탭 이름을 붙인다
+export async function sectionTitle(key: SectionKey, parent: Promise<{ title?: { absolute: string } | null }>) {
+  const t = (await parent).title?.absolute;
+  const label = SECTIONS.find((s) => s.key === key)!.label;
+  return t ? { title: { absolute: `${label} · ${t}` } } : {};
+}

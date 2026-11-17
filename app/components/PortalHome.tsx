@@ -57,7 +57,7 @@ export function PortalHome() {
           { href: "/guide", label: "이용 안내", Icon: BookOpen },
           { href: "/support", label: "고객센터", Icon: Headset },
         ].map(({ href, label, Icon }) => (
-          <Link key={href} href={href} className="flex h-10 items-center gap-1.5 rounded-full border border-foreground/10 px-4 text-muted hover:text-foreground">
+          <Link key={href} href={href} className="hit-44 flex h-10 items-center gap-1.5 rounded-full border border-foreground/10 px-4 text-muted hover:text-foreground">
             <Icon className="h-4 w-4" aria-hidden />
             {label}
           </Link>

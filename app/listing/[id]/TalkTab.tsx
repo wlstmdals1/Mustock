@@ -104,9 +104,9 @@ export function TalkTab({ listing }: { listing: Listing }) {
     <div className="flex flex-col gap-4">
       {/* 응원 화환: 투자로 번 돈으로 보내는 화환 (wreath-core.ts) */}
       <WreathBox listing={listing} />
-      {/* 의견 게이지 */}
+      {/* 의견 게이지 (글이 하나도 없으면 아래 빈 안내 한 곳에서만 말한다) */}
       {ups + downs === 0 ? (
-        <p className="text-sm text-muted">아직 오를지 내릴지 의견을 남긴 투자자가 없어요.</p>
+        shared.length > 0 && <p className="text-sm text-muted">아직 오를지 내릴지 의견을 남긴 투자자가 없어요.</p>
       ) : (
       <div>
         <div className="flex justify-between text-sm font-semibold">
@@ -160,7 +160,9 @@ export function TalkTab({ listing }: { listing: Listing }) {
         </div>
       ) : (
         <div className="rounded-xl bg-foreground/[0.04] p-4 text-center text-sm">
-          <p className="text-muted">로그인하면 토론에 참여할 수 있어요.</p>
+          <p className="text-muted">
+            {shared.length === 0 ? "아직 첫 의견도, 첫 화환도 없어요. 로그인하고 첫 번째로 남겨 보세요." : "로그인하면 토론에 참여하고 화환을 보낼 수 있어요."}
+          </p>
           <Link
             href={`/login?next=${encodeURIComponent(pathname)}`}
             className="hit-44 mt-2 inline-block rounded-lg bg-foreground px-4 py-1.5 font-semibold text-background"
@@ -176,7 +178,8 @@ export function TalkTab({ listing }: { listing: Listing }) {
         </p>
       )}
 
-      {/* 보기 옵션 */}
+      {/* 보기 옵션 (글이 생기면) */}
+      {shared.length > 0 && (
       <div className="flex items-center justify-between text-sm">
         <label className="flex min-h-8 cursor-pointer items-center gap-1.5 text-muted pointer-coarse:min-h-11">
           <input
@@ -200,9 +203,10 @@ export function TalkTab({ listing }: { listing: Listing }) {
           ))}
         </div>
       </div>
+      )}
 
       {/* 글 목록 */}
-      {all.length === 0 && (
+      {all.length === 0 && (user || shared.length > 0) && (
         <p className="py-10 text-center text-sm text-muted">
           {onlyHolders ? "보유한 투자자의 글이 아직 없어요." : "아직 글이 없어요. 이 작품에 대한 첫 의견을 남겨 보세요."}
         </p>

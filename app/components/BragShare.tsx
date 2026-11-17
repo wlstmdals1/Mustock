@@ -13,6 +13,10 @@ import { RARITY, parseKey, type CardKind } from "@/app/lib/cards";
 // 내 계좌 자랑: 서버가 그린 스토리 비율 그림(PNG)을 미리 보여 주고 저장·공유 (연말 결산 그림과 같은 방식, app/api/stock/brag-image)
 export function BragButton() {
   const [open, setOpen] = useState(false);
+  const { holdings } = useMarket();
+  const { totalReturn } = usePortfolioTotals();
+  if (!Object.keys(holdings).length && Math.abs(totalReturn) < 0.05) return null; // 아직 보여 줄 게 없다
+  const label = totalReturn > 0 ? "수익률 자랑하기" : "내 수익률 공유";
   return (
     <>
       <button
@@ -21,9 +25,9 @@ export function BragButton() {
         className="hit-44 inline-flex h-9 items-center gap-1.5 rounded-xl bg-foreground/[0.06] px-3 text-sm font-medium text-muted hover:bg-foreground/[0.1] hover:text-foreground"
       >
         <Share2 className="h-4 w-4" aria-hidden />
-        수익률 자랑하기
+        {label}
       </button>
-      {open && <BragSheet onClose={() => setOpen(false)} />}
+      {open && <BragSheet label={label} onClose={() => setOpen(false)} />}
     </>
   );
 }
@@ -39,7 +43,7 @@ async function makeBragImage(card: BragCard): Promise<Blob> {
   return res.blob();
 }
 
-function BragSheet({ onClose }: { onClose: () => void }) {
+function BragSheet({ label, onClose }: { label: string; onClose: () => void }) {
   const { user } = useAuth();
   const { listings, lives, holdings, cards, sentWreaths, game } = useMarket();
   const { totalReturn, profit } = usePortfolioTotals();
@@ -106,10 +110,10 @@ function BragSheet({ onClose }: { onClose: () => void }) {
   };
 
   return (
-    <Sheet label="수익률 자랑 그림" onClose={onClose} center="sm">
+    <Sheet label={label} onClose={onClose} center="sm">
       <div className="rounded-t-2xl bg-background px-4 pb-5 pt-3 sm:rounded-2xl">
         <div className="flex items-center justify-between">
-          <h2 className="font-bold">수익률 자랑하기</h2>
+          <h2 className="font-bold">{label}</h2>
           <button type="button" onClick={onClose} aria-label="닫기" className="hit-44 -mr-2 rounded-lg p-2 text-muted hover:text-foreground">
             <X className="h-5 w-5" />
           </button>
@@ -123,7 +127,7 @@ function BragSheet({ onClose }: { onClose: () => void }) {
               {ready.error}
             </p>
           ) : (
-            <p className="text-sm text-muted">그림을 만드는 중…</p>
+            <p role="status" className="text-sm text-muted">그림을 만드는 중…</p>
           )}
         </div>
         {named && (

@@ -206,7 +206,16 @@ function Intro() {
       </div>
       {/* 이렇게 남아요: 기록 한 장(또는 결산 그림) 예시 */}
       <div className="mt-6">{recap ? <RecapSample /> : <DiarySample />}</div>
-      <div className="mt-4 rounded-2xl border border-foreground/10 p-6">
+      <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2">
+        <Link
+          href={`/login?next=${encodeURIComponent(next)}`}
+          className="inline-block rounded-xl bg-accent px-5 py-2.5 font-semibold text-background hover:opacity-90"
+        >
+          기록 시작하기
+        </Link>
+        <p className="text-sm text-muted">무료 · 일지는 나만 봐요 · Google 계정이나 게스트로 바로 시작</p>
+      </div>
+      <div className="mt-6 rounded-2xl border border-foreground/10 p-6">
         <ul className="flex flex-col gap-4">
           {shown.map((p) => (
             <li key={p.title}>
@@ -215,13 +224,6 @@ function Intro() {
             </li>
           ))}
         </ul>
-        <p className="mt-5 text-sm text-muted">무료이고, 일지는 나만 볼 수 있어요. Google 계정이나 게스트로 바로 시작해요.</p>
-        <Link
-          href={`/login?next=${encodeURIComponent(next)}`}
-          className="mt-4 inline-block rounded-xl bg-accent px-5 py-2.5 font-semibold text-background hover:opacity-90"
-        >
-          기록 시작하기
-        </Link>
       </div>
     </>
   );

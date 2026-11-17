@@ -68,16 +68,16 @@ export function Footer() {
           {COLUMNS.map((col) => (
             <nav key={col.title} aria-label={col.title}>
               <h2 className="text-sm font-semibold">{col.title}</h2>
-              <ul className="mt-3 flex flex-col gap-2 text-sm text-muted">
+              <ul className="mt-3 flex flex-col gap-2 text-sm text-muted pointer-coarse:gap-0">
                 {col.links.map((l) => (
                   <li key={l.href}>
                     {l.external ? (
                       // 파일(XML)은 페이지 이동이 아니라 그대로 열리도록 일반 링크
-                      <a href={l.href} className="inline-block py-1 hover:text-foreground">
+                      <a href={l.href} className="inline-flex items-center py-1 hover:text-foreground pointer-coarse:min-h-11 pointer-coarse:py-0">
                         {l.label}
                       </a>
                     ) : (
-                      <Link href={l.href} className="inline-block py-1 hover:text-foreground">
+                      <Link href={l.href} className="inline-flex items-center py-1 hover:text-foreground pointer-coarse:min-h-11 pointer-coarse:py-0">
                         {l.label}
                       </Link>
                     )}
@@ -122,10 +122,10 @@ export function Footer() {
           </p>
           <p className="flex flex-wrap items-center gap-x-3 gap-y-1">
             {/* 개인정보처리방침은 다른 링크보다 눈에 띄게 (굵게) */}
-            <Link href="/privacy" className="inline-block py-1 font-bold text-foreground hover:underline">
+            <Link href="/privacy" className="inline-flex items-center py-1 pointer-coarse:min-h-11 font-bold text-foreground hover:underline">
               개인정보처리방침
             </Link>
-            <Link href="/terms" className="inline-block py-1 hover:text-foreground hover:underline">
+            <Link href="/terms" className="inline-flex items-center py-1 pointer-coarse:min-h-11 hover:text-foreground hover:underline">
               이용약관
             </Link>
             <span>© {new Date().getFullYear()} 뮤즈닷컴. All rights reserved.</span>

@@ -1,11 +1,11 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter, useSelectedLayoutSegment } from "next/navigation";
 import { Activity, CalendarClock, Check, ChevronLeft, Columns2, Heart, NotebookPen, Share2, TriangleAlert } from "lucide-react";
 import { useMarket, type Live } from "@/app/lib/market";
-import { ACTIVE_TRADING, CATEGORY_COLOR, closingIn, daysToListing, listingTitle, runProgress, statusText, type Listing } from "@/app/lib/data";
+import { ACTIVE_TRADING, closingIn, daysToListing, listingTitle, runProgress, statusText, type Listing } from "@/app/lib/data";
 import { kindOf } from "@/app/lib/diary";
 import { openLabel } from "@/app/lib/explore";
 import { people } from "@/app/lib/format";
@@ -55,7 +55,9 @@ export function ListingShell({ children, preview }: { children: React.ReactNode;
 
   // 브라우저 탭 제목을 작품 이름으로. 보통은 서버 metadata(layout.tsx)가 정하지만, 서버가 작품 목록을 제때 못 받았을 때를 위해 화면에서도
   // (서버와 같은 모양으로). 떠나면 되돌린다
-  const title = listing && listingTitle(listing.title, listing.category);
+  // 탭 페이지는 '관객 토론 · 작품 제목' (서버 제목과 같게 — sections.ts sectionTitle)
+  const tab = SECTIONS.find((s) => s.key === segment)?.label;
+  const title = listing && `${tab ? `${tab} · ` : ""}${listingTitle(listing.title, listing.category)}`;
   useEffect(() => {
     if (!title) return;
     const before = document.title;
@@ -161,6 +163,15 @@ function ListingHeader({ listing, live, segment }: { listing: Listing; live: Liv
   const router = useRouter();
   const { fundamentals } = useMarket();
   const m = useMoney();
+  // 좁은 폭에서 메뉴가 옆으로 넘칠 때 지금 탭이 오른쪽에 잘리지 않게 (예: 관객 토론으로 바로 들어오면 '관객'만 보였다)
+  const navRef = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const nav = navRef.current;
+    const cur = nav?.querySelector<HTMLElement>('[aria-current="page"]');
+    if (!nav || !cur) return;
+    const over = cur.getBoundingClientRect().right - nav.getBoundingClientRect().right + 32; // 32: 오른쪽 흐림 폭
+    if (over > 0) nav.scrollLeft += over;
+  }, [segment]);
   const fund = fundamentals[listing.id];
   const dday = daysToListing(listing);
   const base = `/listing/${listing.id}`;
@@ -199,12 +210,6 @@ function ListingHeader({ listing, live, segment }: { listing: Listing; live: Liv
           <div className="min-w-0">
             <div className="flex items-center gap-2">
               <h1 className="text-lg font-bold leading-snug tracking-tight @3xl:text-xl">{listing.title}</h1>
-              <span
-                aria-hidden
-                title={listing.category}
-                className="inline-block h-2 w-2 shrink-0 rounded-full"
-                style={{ backgroundColor: CATEGORY_COLOR[listing.category] }}
-              />
               <ShareButton listing={listing} />
             </div>
             <WorkFacts listing={listing} />
@@ -351,7 +356,7 @@ function ListingHeader({ listing, live, segment }: { listing: Listing; live: Liv
       <div className="flex items-center justify-between gap-2">
         {/* 메뉴: 누르면 각 페이지로 */}
         {/* 좁은 본문에서는 메뉴가 옆으로 넘친다: 오른쪽 끝을 흐리게 해서 더 있다는 걸 보여 준다 (다 들어오는 폭에서는 흐림 없음) */}
-        <nav aria-label="작품 메뉴" className="-mx-1 flex min-w-0 gap-1 overflow-x-auto px-1 [mask-image:linear-gradient(to_right,#000_calc(100%-2rem),transparent)] [scrollbar-width:none] @min-[34rem]:[mask-image:none]">
+        <nav ref={navRef} aria-label="작품 메뉴" className="-mx-1 flex min-w-0 gap-1 overflow-x-auto px-1 [mask-image:linear-gradient(to_right,#000_calc(100%-2rem),transparent)] [scrollbar-width:none] @min-[34rem]:[mask-image:none]">
           {menu.map((x) => (
             <Link
               key={x.href}
@@ -518,7 +523,7 @@ function WatchButton({ listing }: { listing: Listing }) {
 
 // 작품 링크 공유: 폰은 공유 창(카카오톡 등), 공유 창이 없으면 링크 복사. 미리보기 그림은 포스터 (layout.tsx openGraph)
 function ShareButton({ listing }: { listing: Listing }) {
-  const [copied, setCopied] = useState(false);
+  const [copied, setCopied] = useState<"ok" | "fail" | null>(null);
   async function share() {
     const url = `${window.location.origin}/listing/${listing.id}`;
     if (typeof navigator.share === "function") {
@@ -531,21 +536,24 @@ function ShareButton({ listing }: { listing: Listing }) {
     }
     try {
       await navigator.clipboard.writeText(url);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 1500);
-    } catch {}
+      setCopied("ok");
+    } catch {
+      setCopied("fail");
+    }
+    setTimeout(() => setCopied(null), 2500);
   }
+  const status = copied === "ok" ? "링크를 복사했어요" : copied === "fail" ? "링크를 복사하지 못했어요. 주소창의 주소를 복사해 주세요." : "";
   return (
     <button
       type="button"
       onClick={share}
       aria-label="작품 링크 공유"
-      title={copied ? "링크를 복사했어요" : "작품 링크 공유"}
+      title={status || "작품 링크 공유"}
       className="hit-44 -my-1 shrink-0 rounded-lg p-1.5 text-muted hover:bg-foreground/[0.06] hover:text-foreground"
     >
-      {copied ? <Check className="h-4 w-4 text-good" aria-hidden /> : <Share2 className="h-4 w-4" aria-hidden />}
+      {copied === "ok" ? <Check className="h-4 w-4 text-good" aria-hidden /> : <Share2 className="h-4 w-4" aria-hidden />}
       <span role="status" className="sr-only">
-        {copied ? "링크를 복사했어요" : ""}
+        {status}
       </span>
     </button>
   );
