@@ -82,6 +82,7 @@ function BragSheet({ label, onClose }: { label: string; onClose: () => void }) {
   const key = JSON.stringify({ ...base, name });
 
   const [state, setState] = useState<{ key: string; url?: string; file?: File; error?: string } | null>(null);
+  const [attempt, setAttempt] = useState(0); // '다시 만들기'
   useEffect(() => {
     let alive = true;
     let url: string | undefined;
@@ -96,7 +97,7 @@ function BragSheet({ label, onClose }: { label: string; onClose: () => void }) {
       alive = false;
       if (url) URL.revokeObjectURL(url);
     };
-  }, [key]);
+  }, [key, attempt]);
 
   const ready = state?.key === key ? state : null;
   const canShare = Boolean(ready?.file && typeof navigator !== "undefined" && navigator.canShare?.({ files: [ready.file] }));
@@ -123,9 +124,21 @@ function BragSheet({ label, onClose }: { label: string; onClose: () => void }) {
             // eslint-disable-next-line @next/next/no-img-element -- 방금 만든 그림(blob 주소)
             <img src={ready.url} alt={`내 수익률 그림: ${base.ret.toFixed(1)}%`} className="h-full w-full object-contain" />
           ) : ready?.error ? (
-            <p role="alert" className="px-6 text-center text-sm text-danger">
-              {ready.error}
-            </p>
+            <div className="flex flex-col items-center gap-3 px-6 text-center">
+              <p role="alert" className="text-sm text-danger">
+                {ready.error}
+              </p>
+              <button
+                type="button"
+                onClick={() => {
+                  setState(null);
+                  setAttempt((n) => n + 1);
+                }}
+                className="rounded-lg bg-foreground/[0.08] px-4 py-2 text-sm font-semibold hover:bg-foreground/[0.12]"
+              >
+                다시 만들기
+              </button>
+            </div>
           ) : (
             <p role="status" className="text-sm text-muted">그림을 만드는 중…</p>
           )}

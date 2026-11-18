@@ -12,6 +12,7 @@ import { groupDigits, pct, won } from "@/app/lib/format";
 import { timeAgo } from "@/app/lib/feed";
 import { hasBannedWord } from "@/app/lib/feed-filter";
 import { TitleChip, useDisplayTitle } from "@/app/components/LevelBadge";
+import { RecentRibbons } from "@/app/components/Wreath";
 import {
   compressImage,
   FEED_MAX,
@@ -158,9 +159,9 @@ function Feed() {
           </p>
         )}
 
-        <div className="mt-5 flex flex-wrap items-center justify-between gap-2 border-b border-foreground/10">
+        <div className={`mt-5 flex flex-wrap items-center justify-between gap-2 ${user ? "border-b border-foreground/10" : ""}`}>
           {!user ? (
-            <h2 className="px-1 py-2.5 text-sm font-semibold">회원 글</h2>
+            <h2 className="py-1 font-semibold">회원 글</h2>
           ) : (
           <div role="tablist" className="flex gap-1">
             {TABS.map((t) => (
@@ -214,6 +215,7 @@ function Feed() {
                 작품 둘러보기
               </Link>
             </div>
+            {tab === "all" && <RecentRibbons />}
           </div>
         ) : (
           <ul className="divide-y divide-foreground/10">

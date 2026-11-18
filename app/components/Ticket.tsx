@@ -49,7 +49,7 @@ export function Ticket({
         <span className={`font-[family-name:var(--font-ticket)] leading-none tabular-nums ${size === "sm" ? "text-[34px]" : "text-[42px]"}`}>{round}</span>
         <span className="mt-0.5 text-[11px] font-semibold text-muted">회차</span>
         <span className="mt-2 font-[family-name:var(--font-ticket)] text-sm tabular-nums text-muted">{date}</span>
-        {when && <span className="text-[10px] tabular-nums text-muted">{when}</span>}
+        {when && <span className="text-[11px] tabular-nums text-muted">{when}</span>}
       </div>
     </div>
   );

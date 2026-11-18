@@ -49,7 +49,7 @@ export function Footer() {
       <div className="mx-auto w-full max-w-[1600px] px-4 py-10 sm:px-8">
         <div className="grid grid-cols-2 gap-x-6 gap-y-8 sm:grid-cols-3 md:grid-cols-[minmax(0,1.4fr)_repeat(3,minmax(0,1fr))]">
           <div className="col-span-2 sm:col-span-3 md:col-span-1">
-            <Link href="/" className="flex items-center gap-1.5 text-lg font-extrabold tracking-tight">
+            <Link href="/" className="hit-44 flex items-center gap-1.5 text-lg font-extrabold tracking-tight">
               <Logo className="h-[0.95em] w-[1.28em] translate-y-[0.04em]" />
               뮤즈닷컴
             </Link>
@@ -58,7 +58,7 @@ export function Footer() {
             </p>
             <a
               href="/rss.xml"
-              className="mt-4 inline-flex items-center gap-1.5 rounded-full border border-foreground/15 px-3 py-1.5 text-xs text-muted hover:text-foreground"
+              className="hit-44 mt-4 inline-flex items-center gap-1.5 rounded-full border border-foreground/15 px-3 py-1.5 text-xs text-muted hover:text-foreground"
             >
               <Rss className="h-3.5 w-3.5 text-orange-500" />
               작품 소식 구독
@@ -114,7 +114,7 @@ export function Footer() {
           </p>
           {/* TMDB 약관: 고지 문구 + 공식 로고 (사이트 로고보다 눈에 덜 띄게 작게) */}
           <p className="flex items-center gap-2">
-            <a href="https://www.themoviedb.org" target="_blank" rel="noopener noreferrer" className="shrink-0">
+            <a href="https://www.themoviedb.org" target="_blank" rel="noopener noreferrer" className="hit-44 shrink-0">
               {/* eslint-disable-next-line @next/next/no-img-element -- 작은 SVG 로고라 최적화가 필요 없다 */}
               <img src="/tmdb-logo.svg" alt="TMDB" width={33} height={24} className="h-6 w-auto" />
             </a>

@@ -171,6 +171,7 @@ function ListingHeader({ listing, live, segment }: { listing: Listing; live: Liv
     if (!nav || !cur) return;
     const over = cur.getBoundingClientRect().right - nav.getBoundingClientRect().right + 32; // 32: 오른쪽 흐림 폭
     if (over > 0) nav.scrollLeft += over;
+    nav.toggleAttribute("data-scrolled", nav.scrollLeft > 4);
   }, [segment]);
   const fund = fundamentals[listing.id];
   const dday = daysToListing(listing);
@@ -356,7 +357,12 @@ function ListingHeader({ listing, live, segment }: { listing: Listing; live: Liv
       <div className="flex items-center justify-between gap-2">
         {/* 메뉴: 누르면 각 페이지로 */}
         {/* 좁은 본문에서는 메뉴가 옆으로 넘친다: 오른쪽 끝을 흐리게 해서 더 있다는 걸 보여 준다 (다 들어오는 폭에서는 흐림 없음) */}
-        <nav ref={navRef} aria-label="작품 메뉴" className="-mx-1 flex min-w-0 gap-1 overflow-x-auto px-1 [mask-image:linear-gradient(to_right,#000_calc(100%-2rem),transparent)] [scrollbar-width:none] @min-[34rem]:[mask-image:none]">
+        <nav
+          ref={navRef}
+          aria-label="작품 메뉴"
+          onScroll={(e) => e.currentTarget.toggleAttribute("data-scrolled", e.currentTarget.scrollLeft > 4)}
+          className="-mx-1 flex min-w-0 gap-1 overflow-x-auto px-1 [mask-image:linear-gradient(to_right,#000_calc(100%-2rem),transparent)] [scrollbar-width:none] data-scrolled:[mask-image:linear-gradient(to_right,transparent,#000_2rem,#000_calc(100%-2rem),transparent)] @min-[34rem]:[mask-image:none]"
+        >
           {menu.map((x) => (
             <Link
               key={x.href}

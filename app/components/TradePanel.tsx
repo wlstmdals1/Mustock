@@ -175,7 +175,7 @@ export function TradePanel({
       <div className={`flex border-b border-foreground/10 ${onClose ? "sticky top-0 z-10 rounded-t-2xl bg-background" : ""}`}>
         {/* 가진 게 없으면 회수 탭은 숨긴다 (처음 보는 사람에게 '투자금 회수'가 투자하기와 같은 무게로 보이지 않게) */}
         {!(holding || sellable(id) > 0) ? (
-          <span className={`flex-1 text-center font-bold ${embedded ? "py-2.5" : "py-3.5"} ${SIDE_STYLE.buy.text}`}>{SIDE_STYLE.buy.label}</span>
+          <span className={`flex-1 px-4 font-bold ${embedded ? "py-2.5" : "py-3.5"}`}>{SIDE_STYLE.buy.label}</span>
         ) : (["buy", "sell"] as Side[]).map((s) => (
           <button
             key={s}

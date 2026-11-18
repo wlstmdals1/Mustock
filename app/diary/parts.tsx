@@ -58,7 +58,7 @@ export function EntryRow({ e, round, onOpen }: { e: DiaryEntry; round: number; o
   const [y, m, d] = e.date.split("-").map(Number);
   const dow = "일월화수목금토"[new Date(Date.UTC(y, m - 1, d)).getUTCDay()];
   return (
-    <button type="button" onClick={() => onOpen(e)} aria-label={`${e.title} ${dayLabel(e.date)} ${round}회차 기록 고치기`} className="block w-full rounded-xl transition-[filter] hover:brightness-125">
+    <button type="button" onClick={() => onOpen(e)} className="block w-full rounded-xl transition-[filter] hover:brightness-125">
       <Ticket
         kicker={[e.category, e.venue].filter(Boolean).join(" · ")}
         title={e.title}
@@ -75,6 +75,7 @@ export function EntryRow({ e, round, onOpen }: { e: DiaryEntry; round: number; o
         date={`${String(m).padStart(2, "0")}.${String(d).padStart(2, "0")}`}
         when={[dow, e.time].filter(Boolean).join(" ")}
       />
+      <span className="sr-only">기록 고치기</span>
     </button>
   );
 }

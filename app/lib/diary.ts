@@ -97,6 +97,12 @@ export async function loadDiaryPeek(uid: string, year: string): Promise<{ count:
   return { count: count.data().count, last: sortRecent(recent.docs.map(toEntry))[0] };
 }
 
+// 응원 화환 리본 'N회차 관람 중': 내 일지에서 제목이 같은 기록 수 (문서를 읽지 않고 세기만)
+export async function countWatched(uid: string, title: string): Promise<number> {
+  const snap = await getCountFromServer(query(collection(firestore(), USERS, uid, DIARY), where("title", "==", title.trim().slice(0, 100))));
+  return snap.data().count;
+}
+
 export type DiaryInput = Omit<DiaryEntry, "id" | "at">;
 
 // 빈 값은 저장하지 않는다 (고칠 때는 지운다)

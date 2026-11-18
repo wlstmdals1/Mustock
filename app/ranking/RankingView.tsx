@@ -119,9 +119,13 @@ export function RankingView() {
             {FEW}명이 모이면 순위표가 열려요. 지금 투자를 시작하면 첫 순위에 이름을 올릴 수 있어요.
           </p>
           {/* 로그인 전에는 바로 위 카드에 '로그인하고 참여하기'가 있어서, 로그인한 뒤의 다음 할 일(첫 투자)만 */}
-          {user && (
+          {user ? (
             <Link href="/explore" className="mt-5 inline-block rounded-full bg-accent px-5 py-2.5 text-sm font-semibold text-background hover:opacity-90">
               작품 골라 투자하기
+            </Link>
+          ) : (
+            <Link href="/explore?theme=now" className="mt-4 inline-block text-sm font-medium text-muted underline underline-offset-4 hover:text-foreground">
+              막 오른 작품 둘러보기
             </Link>
           )}
         </div>

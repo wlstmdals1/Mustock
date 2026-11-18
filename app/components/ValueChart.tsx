@@ -657,7 +657,7 @@ export function ValueChart({
                     fontWeight={600}
                     style={TEXT_UP}
                   >
-                    {bars || intraday ? "최고" : "마감 최고"} {groupDigits(hiOf(rows[hiIdx]))}
+                    {bars || intraday ? "최고" : hiIdx === rows.length - 1 ? "오늘 최고" : "마감 최고"} {groupDigits(hiOf(rows[hiIdx]))}
                   </text>
                   <circle cx={xOf(loIdx)} cy={yOf(loOf(rows[loIdx]))} r={2.5} fill={DOWN} />
                   <text
@@ -669,7 +669,7 @@ export function ValueChart({
                     fontWeight={600}
                     style={TEXT_DOWN}
                   >
-                    {bars || intraday ? "최저" : "마감 최저"} {groupDigits(loOf(rows[loIdx]))}
+                    {bars || intraday ? "최저" : loIdx === rows.length - 1 ? "오늘 최저" : "마감 최저"} {groupDigits(loOf(rows[loIdx]))}
                   </text>
                 </>
               )}

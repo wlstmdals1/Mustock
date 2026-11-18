@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import type { Listing } from "@/app/lib/data";
 import { useMarket, usePortfolioTotals, type Live } from "@/app/lib/market";
@@ -8,7 +8,8 @@ import { useAuth } from "@/app/lib/auth-context";
 import { hasBannedWord } from "@/app/lib/feed-filter";
 import { timeAgo } from "@/app/lib/feed";
 import { compactWon, won } from "@/app/lib/format";
-import { createWreath, loadWreathRanking, loadWreaths, type Wreath } from "@/app/lib/wreaths";
+import { createWreath, loadRecentWreaths, loadWreathRanking, loadWreaths, type Wreath } from "@/app/lib/wreaths";
+import { countWatched } from "@/app/lib/diary";
 import { RIBBON_MAX, RIBBON_PRESETS, WREATH, WREATH_DAYS, WREATH_TIERS, type WreathRank, type WreathTier } from "@/app/lib/wreath-core";
 import { PosterThumb } from "./PosterThumb";
 import { Sheet } from "./Sheet";
@@ -96,7 +97,7 @@ export function WreathBox({ listing }: { listing: Listing }) {
       {list && list.length > 0 && (
         <>
           {/* 무대 바닥에 늘어선 화환 (큰 화환일수록 크게). 폭이 모자라면 옆으로 넘긴다 (잘리지 않게) */}
-          <ul className="mt-3 flex snap-x items-end gap-2 overflow-x-auto rounded-xl bg-[linear-gradient(transparent_60%,rgb(120_80_50/0.25)_60%)] px-2 pt-2 [scrollbar-width:none]">
+          <ul aria-hidden className="mt-3 flex snap-x items-end gap-2 overflow-x-auto rounded-xl bg-[linear-gradient(transparent_60%,rgb(120_80_50/0.25)_60%)] px-2 pt-2 [scrollbar-width:none]">
             {list.slice(0, SHOWN_ON_STAGE).map((w, i) => (
               <li key={w.id} className={`flex w-[72px] shrink-0 snap-start flex-col items-center ${sent && i === 0 ? "animate-ticket-in" : ""}`}>
                 <WreathIcon tier={w.tier} size={SIZE[w.tier]} />
@@ -141,6 +142,19 @@ function SendWreath({ listing, onClose, onSent }: { listing: Listing; onClose: (
   const { spendable } = usePortfolioTotals();
   const [tier, setTier] = useState<WreathTier>("small"); // 되돌릴 수 없는 돈이라 기본은 가장 작은 화환
   const [text, setText] = useState(RIBBON_PRESETS[0]);
+  const [round, setRound] = useState(0); // 내 일지에 남긴 이 작품 관람 횟수
+  const ribbonRef = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (!user) return;
+    let alive = true;
+    countWatched(user.id, listing.title)
+      .then((n) => alive && setRound(n))
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, [user, listing.title]);
+  const presets = RIBBON_PRESETS.map((p) => (round ? p.replace("N", String(round)) : p));
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const price = WREATH[tier].price;
@@ -150,6 +164,7 @@ function SendWreath({ listing, onClose, onSent }: { listing: Listing; onClose: (
     if (!user || busy) return;
     if (!ribbon) return setError("리본 문구를 써 주세요.");
     if (hasBannedWord(ribbon)) return setError("리본에 쓸 수 없는 말이 있어요.");
+    if (ribbon.includes("N회차")) return setError("‘N’ 자리에 몇 번째 관람인지 숫자를 써 주세요.");
     if (price > spendable) return setError("투자로 번 돈이 모자라요. 수익이 나면 보낼 수 있어요.");
     setBusy(true);
     setError("");
@@ -211,19 +226,28 @@ function SendWreath({ listing, onClose, onSent }: { listing: Listing; onClose: (
           리본 문구
         </label>
         <div className="mt-2 flex flex-wrap gap-1.5">
-          {RIBBON_PRESETS.map((p) => (
+          {presets.map((p) => (
             <button
               key={p}
               type="button"
-              onClick={() => setText(p)}
+              onClick={() => {
+                setText(p);
+                const at = p.indexOf("N회차");
+                if (at >= 0)
+                  requestAnimationFrame(() => {
+                    ribbonRef.current?.focus();
+                    ribbonRef.current?.setSelectionRange(at, at + 1);
+                  });
+              }}
               aria-pressed={text === p}
-              className={`rounded-full border px-3 py-1.5 text-xs ${text === p ? "border-foreground text-foreground" : "border-foreground/15 text-muted"}`}
+              className={`hit-44 rounded-full border px-3 py-1.5 text-xs ${text === p ? "border-foreground text-foreground" : "border-foreground/15 text-muted"}`}
             >
               {p}
             </button>
           ))}
         </div>
         <input
+          ref={ribbonRef}
           id="ribbon"
           value={text}
           onChange={(e) => setText(e.target.value.slice(0, RIBBON_MAX))}
@@ -323,6 +347,7 @@ export function WreathRanking({ ranking, listings, lives }: { ranking: WreathRan
   if (!rows.length) return null;
   const [top, ...rest] = rows;
   const topL = byId.get(top.listingId)!;
+  const lobby = top.count >= 3 || rest.length > 0; // 화환 한두 개로 큰 로비를 펼치면 빈 공연장처럼 보인다
   // 큰 화환이 포스터 가까이: 오른쪽·왼쪽 번갈아 (폰 폭에 맞게 4개까지)
   const shown = top.tiers.slice(0, 4);
   const right = shown.filter((_, i) => i % 2 === 0);
@@ -336,6 +361,21 @@ export function WreathRanking({ ranking, listings, lives }: { ranking: WreathRan
         <p className="text-xs text-muted">이번 주 · 투자로 번 돈으로 보낸 화환</p>
       </div>
       <div className={`grid gap-3 md:items-start ${rest.length ? "md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]" : ""}`}>
+        {!lobby ? (
+          <Link href={`/listing/${topL.id}/talk`} className="flex items-center gap-3 rounded-2xl border border-foreground/10 p-3 hover:bg-foreground/[0.03] md:max-w-xl">
+            <PosterThumb l={topL} />
+            <span className="min-w-0 flex-1">
+              <span className="block text-xs text-muted">{top.count === 1 ? "이번 주 첫 화환" : `이번 주 화환 ${top.count}개`}</span>
+              <span className="block truncate text-sm font-semibold">{topL.title}</span>
+              {top.ribbon && <span className="block truncate text-xs text-muted">“{top.ribbon}”</span>}
+            </span>
+            <span aria-hidden className="flex shrink-0 items-end">
+              {top.tiers.map((t, i) => (
+                <WreathIcon key={i} tier={t} size={30} />
+              ))}
+            </span>
+          </Link>
+        ) : (
         <Link href={`/listing/${topL.id}/talk`} className="group block rounded-2xl border border-foreground/10 p-4 hover:bg-foreground/[0.03]">
           <div aria-hidden className="flex items-end justify-center gap-1 rounded-xl bg-[linear-gradient(transparent_62%,rgb(120_80_50/0.28)_62%)] px-2 pb-3 pt-2">
             {left.map((t, i) => (
@@ -356,6 +396,7 @@ export function WreathRanking({ ranking, listings, lives }: { ranking: WreathRan
             화환 {top.count}개 · {won(top.amount)}어치{top.ribbon && ` · “${top.ribbon}”`}
           </p>
         </Link>
+        )}
         {rest.length > 0 && (
           <ol start={2} className="flex flex-col divide-y divide-foreground/5 rounded-2xl border border-foreground/10 px-3">
             {rest.map((r, i) => {
@@ -363,7 +404,7 @@ export function WreathRanking({ ranking, listings, lives }: { ranking: WreathRan
               return (
                 <li key={r.listingId}>
                   <Link href={`/listing/${l.id}/talk`} className="flex items-center gap-3 py-2.5 hover:underline">
-                    <span className="w-4 text-center font-bold tabular-nums text-muted">{i + 2}</span>
+                    <span aria-hidden className="w-4 text-center font-bold tabular-nums text-muted">{i + 2}</span>
                     <PosterThumb l={l} />
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-sm font-semibold">{l.title}</span>
@@ -383,6 +424,49 @@ export function WreathRanking({ ranking, listings, lives }: { ranking: WreathRan
           </ol>
         )}
       </div>
+    </section>
+  );
+}
+
+// 피드가 비었을 때: 이번 주 작품에 실제로 놓인 화환 리본 (모의 글 없이 진짜 활동만)
+export function RecentRibbons() {
+  const { listings } = useMarket();
+  const [list, setList] = useState<Wreath[]>([]);
+  const [now] = useState(() => Date.now());
+  useEffect(() => {
+    let alive = true;
+    loadRecentWreaths(20)
+      .then((w) => alive && setList(w.filter((x) => x.at >= now - WREATH_DAYS * 86_400_000)))
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, [now]);
+  const byId = new Map(listings.map((l) => [l.id, l]));
+  const rows = list.filter((w) => byId.has(w.listingId)).slice(0, 5);
+  if (!rows.length) return null;
+  return (
+    <section aria-labelledby="recent-ribbons" className="w-full max-w-md text-left">
+      <h3 id="recent-ribbons" className="text-sm font-semibold">
+        이번 주 작품에 놓인 응원 화환
+      </h3>
+      <ul className="mt-2 divide-y divide-foreground/5 rounded-2xl border border-foreground/10 px-3">
+        {rows.map((w) => (
+          <li key={w.id}>
+            <Link href={`/listing/${w.listingId}/talk`} className="flex items-center gap-2.5 py-2.5 text-sm hover:underline">
+              <WreathIcon tier={w.tier} size={26} />
+              <span className="min-w-0 flex-1 truncate">
+                <b className="font-semibold">{byId.get(w.listingId)!.title}</b>
+                <span className="text-muted">
+                  {" "}
+                  · {w.author} “{w.text}”
+                </span>
+              </span>
+              <span className="shrink-0 text-xs text-muted">{timeAgo(w.at, now)}</span>
+            </Link>
+          </li>
+        ))}
+      </ul>
     </section>
   );
 }
