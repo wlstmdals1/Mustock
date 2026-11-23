@@ -10,6 +10,9 @@ import { articleDate, IMPACT_CLASS } from "@/app/lib/news";
 import { IMPACT_LABEL } from "@/app/lib/feed";
 import { MarkSeen } from "../MarkSeen";
 
+// 공지는 관리자가 수시로 올리고 지운다 → 요청마다 새로 그려서 정적 캐시로 인한 불일치를 막는다
+export const dynamic = "force-dynamic";
+
 export async function generateMetadata({ params }: PageProps<"/notices/[id]">): Promise<Metadata> {
   const { id } = await params;
   const n = (await loadNotices()).find((x) => x.id === id);
