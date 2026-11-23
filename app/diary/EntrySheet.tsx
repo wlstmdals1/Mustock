@@ -102,7 +102,6 @@ function WorkPicker({ onPick, initial }: { onPick: (w: Work, venue?: string) => 
   const [hits, setHits] = useState<WorkHit[] | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [manual, setManual] = useState(false);
   // 더 예전 공연: 찾은 검색어 (같은 검색어로 한 번만), 찾는 중, 찾아서 더한 개수
   const [searched, setSearched] = useState("");
   const [older, setOlder] = useState<{ busy: boolean; added?: number } | null>(null);
@@ -151,8 +150,6 @@ function WorkPicker({ onPick, initial }: { onPick: (w: Work, venue?: string) => 
     // 시트가 열릴 때 한 번만
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-
-  if (manual) return <ManualWork onPick={onPick} onBack={() => setManual(false)} initialTitle={q} kind={kind} />;
 
   return (
     <div className="mt-3">
@@ -262,62 +259,14 @@ function WorkPicker({ onPick, initial }: { onPick: (w: Work, venue?: string) => 
         </div>
       )}
 
-      <button type="button" onClick={() => setManual(true)} className="mt-4 text-sm text-muted underline-offset-2 hover:text-foreground hover:underline">
+      <button
+        type="button"
+        onClick={() => onPick({ code: "", title: q.trim(), category: kind === "movie" ? "영화" : "뮤지컬" })}
+        className="mt-4 text-sm text-muted underline-offset-2 hover:text-foreground hover:underline"
+      >
         목록에 없나요? 직접 입력하기
       </button>
     </div>
-  );
-}
-
-function ManualWork({
-  onPick,
-  onBack,
-  initialTitle,
-  kind,
-}: {
-  onPick: (w: Work) => void;
-  onBack: () => void;
-  initialTitle: string;
-  kind: DiaryKind;
-}) {
-  const [title, setTitle] = useState(initialTitle);
-  const [category, setCategory] = useState<DiaryCategory>(kind === "movie" ? "영화" : "뮤지컬");
-  return (
-    <form
-      className="mt-3 flex flex-col gap-3"
-      onSubmit={(e) => {
-        e.preventDefault();
-        if (title.trim()) onPick({ code: "", title: title.trim(), category });
-      }}
-    >
-      <Field label="작품 이름">
-        <input value={title} onChange={(e) => setTitle(e.target.value)} maxLength={100} required autoFocus className={inputClass} />
-      </Field>
-      <Field label="분야">
-        <div className="flex gap-2">
-          {(["뮤지컬", "연극", "영화"] as const).map((c) => (
-            <button
-              key={c}
-              type="button"
-              aria-pressed={category === c}
-              onClick={() => setCategory(c)}
-              className={`h-10 flex-1 rounded-xl border text-sm ${category === c ? "border-accent font-bold" : "border-foreground/15 text-muted"}`}
-            >
-              {c}
-            </button>
-          ))}
-        </div>
-      </Field>
-      <p className="text-xs text-muted">직접 입력하면 출연진 목록과 포스터 없이 기록돼요.</p>
-      <div className="flex gap-2">
-        <button type="button" onClick={onBack} className="h-11 flex-1 rounded-xl border border-foreground/15 font-medium">
-          찾기로 돌아가기
-        </button>
-        <button type="submit" disabled={!title.trim()} className="h-11 flex-1 rounded-xl bg-accent font-semibold text-background disabled:opacity-40">
-          다음
-        </button>
-      </div>
-    </form>
   );
 }
 
@@ -358,6 +307,9 @@ function EntryForm({
   onPoster: (poster: string) => void;
   onDone: () => void;
 }) {
+  const manual = !work.code;
+  const [title, setTitle] = useState(work.title);
+  const [category, setCategory] = useState<DiaryCategory>(work.category);
   const [date, setDate] = useState(entry?.date ?? defaultDate);
   const [time, setTime] = useState(entry?.time ?? "");
   const [venue, setVenue] = useState(entry?.venue ?? venueHint ?? "");
@@ -404,6 +356,10 @@ function EntryForm({
   const save = async (e: React.FormEvent) => {
     e.preventDefault();
     if (busy) return;
+    if (manual && !title.trim()) {
+      setError("작품 이름을 입력해 주세요.");
+      return;
+    }
     if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || date > today) {
       setError("본 날짜를 오늘이나 그 전으로 골라 주세요.");
       return;
@@ -416,8 +372,8 @@ function EntryForm({
     setError(null);
     const input = {
       code: work.code,
-      title: work.title,
-      category: work.category,
+      title: title.trim(),
+      category,
       poster: work.poster,
       date,
       time: time || undefined,
@@ -450,22 +406,50 @@ function EntryForm({
     }
   };
 
-  const isShow = work.category !== "영화";
+  const isShow = category !== "영화";
 
   return (
     <form onSubmit={save} className="mt-3 flex flex-col gap-4">
-      <div className="flex items-center gap-3 rounded-xl bg-foreground/[0.04] p-2.5">
-        <Poster e={work} />
-        <div className="min-w-0 flex-1">
-          <p className="truncate font-semibold">{work.title}</p>
-          <p className="text-sm text-muted">{work.category}</p>
+      {manual ? (
+        <div className="grid grid-cols-2 gap-3 rounded-xl bg-foreground/[0.04] p-2.5">
+          <Field label="작품 이름" hint="직접 입력">
+            <input value={title} onChange={(e) => setTitle(e.target.value)} maxLength={100} required autoFocus className={inputClass} />
+          </Field>
+          <Field label="분야">
+            <div className="flex h-11 gap-1.5">
+              {(["뮤지컬", "연극", "영화"] as const).map((c) => (
+                <button
+                  key={c}
+                  type="button"
+                  aria-pressed={category === c}
+                  onClick={() => setCategory(c)}
+                  className={`h-full flex-1 rounded-lg border text-sm ${category === c ? "border-accent font-bold" : "border-foreground/15 text-muted"}`}
+                >
+                  {c}
+                </button>
+              ))}
+            </div>
+          </Field>
+          {onRepick && (
+            <button type="button" onClick={onRepick} className="col-span-2 -mt-1 text-left text-sm text-muted hover:text-foreground hover:underline">
+              찾기로 돌아가기
+            </button>
+          )}
         </div>
-        {onRepick && (
-          <button type="button" onClick={onRepick} className="shrink-0 text-sm text-muted hover:text-foreground hover:underline">
-            다시 고르기
-          </button>
-        )}
-      </div>
+      ) : (
+        <div className="flex items-center gap-3 rounded-xl bg-foreground/[0.04] p-2.5">
+          <Poster e={work} />
+          <div className="min-w-0 flex-1">
+            <p className="truncate font-semibold">{work.title}</p>
+            <p className="text-sm text-muted">{work.category}</p>
+          </div>
+          {onRepick && (
+            <button type="button" onClick={onRepick} className="shrink-0 text-sm text-muted hover:text-foreground hover:underline">
+              다시 고르기
+            </button>
+          )}
+        </div>
+      )}
 
       <div className="grid grid-cols-2 gap-3">
         <Field label="본 날짜">
