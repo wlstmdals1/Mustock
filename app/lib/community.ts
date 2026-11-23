@@ -23,6 +23,7 @@ import {
   writeBatch,
   type DocumentData,
   type QueryDocumentSnapshot,
+  type QuerySnapshot,
 } from "firebase/firestore";
 import { FirebaseError } from "firebase/app";
 import type { SessionUser } from "./auth-context";
@@ -179,14 +180,22 @@ export async function deleteReply(postId: string, replyId: string): Promise<void
 
 // ── 관객 토론 ─────────────────────────────────────────
 
-// 작품별로 가져와 최신순 정렬은 화면에서 (정렬까지 서버에 맡기면 복합 색인을 따로 만들어야 한다)
+// 작품별 최근 글 TALK_LIMIT 개 (새것부터). 서버가 최신순으로 잘라야 글이 쌓인 작품에서도 새 글이 빠지지 않는다
+// → 복합 색인 talks(listingId 오름차순, createdAt 내림차순)가 필요하다 (Firebase 콘솔 → Firestore → 색인).
+// 색인이 아직 없으면(failed-precondition) 예전처럼 작품으로만 찾고 화면에서 정렬한다
 export function subscribeTalks(
   listingId: string,
   onData: (posts: Post[]) => void,
   onError: (e: Error) => void
 ): () => void {
-  const q = query(collection(firestore(), TALKS), where("listingId", "==", listingId), limit(TALK_LIMIT));
-  return onSnapshot(q, (s) => onData(s.docs.map(toTalk).sort((a, b) => b.at - a.at)), onError);
+  const byListing = where("listingId", "==", listingId);
+  const show = (s: QuerySnapshot<DocumentData>) => onData(s.docs.map(toTalk).sort((a, b) => b.at - a.at));
+  let stop = onSnapshot(query(collection(firestore(), TALKS), byListing, orderBy("createdAt", "desc"), limit(TALK_LIMIT)), show, (e) => {
+    if ((e as { code?: string }).code !== "failed-precondition") return onError(e);
+    console.warn("관객 토론 색인이 없어 예전 방식으로 불러와요 (아래 주소로 색인을 만들 수 있어요)", e.message);
+    stop =onSnapshot(query(collection(firestore(), TALKS), byListing, limit(TALK_LIMIT)), show, onError);
+  });
+  return () => stop();
 }
 
 export async function createTalk(
