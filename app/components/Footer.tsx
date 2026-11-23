@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Rss } from "lucide-react";
 import { Logo } from "./Logo";
 import { FooterSpacer } from "./FooterSpacer";
+import { FamilySiteMenu } from "./FamilySiteMenu";
 
 // 서비스마다 한 칸: 뮤즈증권 · 뮤즈다이어리 · 같이 쓰는 도움말·계정
 const COLUMNS: { title: string; links: { href: string; label: string; external?: boolean }[] }[] = [
@@ -130,6 +131,16 @@ export function Footer() {
             </Link>
             <span>© {new Date().getFullYear()} 뮤즈닷컴. All rights reserved.</span>
           </p>
+        </div>
+
+        {/* 회사 홈페이지 식 맨 아래 줄: 만든 사람·수업 표기 + 패밀리 사이트 */}
+        <div className="mt-6 flex flex-col items-start justify-between gap-4 border-t border-foreground/10 pt-5 text-xs leading-relaxed text-muted sm:flex-row sm:items-center">
+          <div>
+            <p className="font-semibold text-foreground">뮤즈닷컴</p>
+            <p className="mt-0.5">만든 사람 POKI · 2026 웹페이지 만들기 수업</p>
+            <p className="mt-0.5">© 2026</p>
+          </div>
+          <FamilySiteMenu />
         </div>
       </div>
       <FooterSpacer />
