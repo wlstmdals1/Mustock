@@ -3,20 +3,21 @@
 import { useMemo, useState } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { byDate, monthCells, type DiaryEntry } from "@/app/lib/diary-stats";
+import { CATEGORY_COLOR } from "@/app/lib/data";
 import { PageHead, useDiaryPage } from "../DiaryShell";
-import { dayLabel, EntryRow, Poster } from "../parts";
+import { dayLabel, EntryRow } from "../parts";
 
 export function DiaryCalendar() {
   const { entries, rounds, today, open } = useDiaryPage();
   return (
     <>
-      <PageHead title="달력" desc="본 날에 포스터가 붙어요. 빈 날을 누르면 그날로 기록해요." />
+      <PageHead title="달력" desc="본 날이 작품 분야 색으로 칠해지고 제목이 보여요. 빈 날을 누르면 그날로 기록해요." />
       <Calendar entries={entries} rounds={rounds} today={today} onOpen={(entry) => open({ entry })} onAdd={(date) => open({ date })} />
     </>
   );
 }
 
-// 달력: 본 날에 포스터, 누르면 그날 기록 (기록이 없는 날은 그날로 새 기록)
+// 달력: 본 날은 분야 색 바탕에 제목, 누르면 그날 기록 (기록이 없는 날은 그날로 새 기록)
 function Calendar({
   entries,
   rounds,
@@ -71,28 +72,35 @@ function Calendar({
         {cells.map((date, i) => {
           if (!date) return <span key={i} />;
           const list = days.get(date) ?? [];
+          const last = list[list.length - 1];
           const future = date > today;
           const d = Number(date.slice(8));
+          const color = last ? CATEGORY_COLOR[last.category] : undefined;
           return (
             <button
               key={date}
               type="button"
               disabled={future}
               onClick={() => (list.length ? setPicked(date === picked ? null : date) : onAdd(date))}
-              aria-label={`${dayLabel(date)}${list.length ? `, ${list.length}번 관람` : ", 기록 없음 — 눌러서 기록"}`}
+              aria-label={`${dayLabel(date)}${last ? `, ${list.length}번 관람 · ${last.title}` : ", 기록 없음 — 눌러서 기록"}`}
               aria-pressed={list.length ? picked === date : undefined}
-              className={`relative aspect-[2/3] overflow-hidden rounded-md text-left disabled:opacity-30 ${
+              style={color ? { backgroundColor: `${color}30` } : undefined}
+              className={`relative flex aspect-square flex-col gap-0.5 overflow-hidden rounded-md p-1 text-left disabled:opacity-30 ${
                 list.length ? "" : "bg-foreground/[0.03] hover:bg-foreground/[0.07]"
               } ${picked === date ? "ring-2 ring-accent" : ""} ${date === today ? "outline outline-1 outline-foreground/40" : ""}`}
             >
-              {list.length > 0 && <Poster e={list[list.length - 1]} size="sm" />}
-              <span
-                className={`absolute left-1 top-0.5 text-[11px] font-semibold ${list.length ? "rounded bg-black/60 px-1 text-white" : "text-muted"}`}
-              >
+              <span className={`text-[11px] font-semibold ${color ? "" : "text-muted"}`} style={color ? { color } : undefined}>
                 {d}
               </span>
+              {last && (
+                <span className="line-clamp-2 break-words text-[11px] font-medium leading-tight" style={{ color }}>
+                  {last.title}
+                </span>
+              )}
               {list.length > 1 && (
-                <span className="absolute bottom-0.5 right-1 rounded bg-black/60 px-1 text-[11px] font-bold text-white">+{list.length - 1}</span>
+                <span className="absolute bottom-0.5 right-1 text-[10px] font-bold" style={{ color }}>
+                  +{list.length - 1}
+                </span>
               )}
             </button>
           );
