@@ -11,7 +11,8 @@ export interface DiaryEntry {
   title: string;
   category: DiaryCategory;
   poster?: string; // KOPIS·TMDB 공식 포스터
-  photo?: string; // 직접 올린 사진 (줄여 저장한 data URL) — 있으면 포스터보다 먼저 보여 준다
+  photo?: string; // 예전에 기록 안에 바로 넣은 사진 (data URL). 지금은 큰 사진을 따로(diaryPhotos) 두고 기록에는 thumb 만
+  thumb?: string; // 직접 올린 사진의 작은 썸네일 (data URL) — 있으면 포스터보다 먼저 보여 준다
   date: string; // 본 날 "2026-11-16" (한국 날짜)
   time?: string; // 회차 시각 "19:30"
   venue?: string; // 공연장·극장
@@ -29,23 +30,41 @@ export interface DiaryEntry {
 export const EMOTION_TAGS = ["눈물", "소름", "웃참", "심쿵", "먹먹", "벅참", "졸림", "인생작"] as const;
 export const TAGS_MAX = 3;
 
-// 내 색 고르기 프리셋 (분야 기본 3색 + 비슷한 채도의 보조 색, firestore.rules 도 같은 목록)
+// 내 색 고르기 프리셋: 티켓 금빛과 어울리는 차분한 따뜻한 색 (firestore.rules 도 같은 목록).
+// 시세 색(빨강·파랑)과 분야 색(보라·청록·앰버)은 빼서 뜻이 섞이지 않게, 모두 어두운 바탕에서 글자로도 읽히는 밝기
 export const DIARY_COLORS = [
-  { value: "#9333ea", label: "보라" },
-  { value: "#0d9488", label: "청록" },
-  { value: "#d97706", label: "앰버" },
-  { value: "#db2777", label: "핑크" },
-  { value: "#2563eb", label: "파랑" },
-  { value: "#16a34a", label: "초록" },
-  { value: "#e11d48", label: "로즈" },
-  { value: "#64748b", label: "그레이" },
+  { value: "#e0b75a", label: "금빛" },
+  { value: "#e8a87c", label: "살구" },
+  { value: "#d4949a", label: "장미" },
+  { value: "#b5b26a", label: "올리브" },
+  { value: "#8fb39a", label: "세이지" },
+  { value: "#c9b79c", label: "모래" },
+  { value: "#b08463", label: "밤색" },
 ] as const;
+
+// 예전 색 → 가장 가까운 새 색 (이미 고른 색이 사라지지 않게 읽을 때 바꿔 보여 주고, 고쳐 저장하면 새 색으로 남는다)
+const LEGACY_COLORS: Record<string, string> = {
+  "#9333ea": "#d4949a",
+  "#0d9488": "#8fb39a",
+  "#d97706": "#e0b75a",
+  "#db2777": "#d4949a",
+  "#2563eb": "#8fb39a",
+  "#16a34a": "#b5b26a",
+  "#e11d48": "#e8a87c",
+  "#64748b": "#c9b79c",
+};
+export function diaryColor(v: unknown): string | undefined {
+  if (typeof v !== "string") return undefined;
+  const c = LEGACY_COLORS[v] ?? v;
+  return DIARY_COLORS.some((x) => x.value === c) ? c : undefined;
+}
 
 // 그날 칸·목록에 쓸 색: 직접 고른 색이 있으면 그 색, 없으면 분야 기본 색
 export const entryColor = (e: Pick<DiaryEntry, "category" | "color">): string => e.color ?? CATEGORY_COLOR[e.category];
 
 // 좌석 등급 (자유 입력 글자에서 'VIP'·'R석'처럼 등급+석 꼴만 찾는다 — "C구역"처럼 구역 글자는 등급이 아니라 걸러진다)
-const SEAT_GRADE_COLOR: Record<string, string> = { VIP: "#eab308", R: "#9333ea", S: "#0ea5e9", A: "#10b981", B: "#64748b" };
+// 색은 포스터 카드 등급과 같은 말: A석 회색 · S석 은색 · R석 붉은 막 · VIP석 금빛
+const SEAT_GRADE_COLOR: Record<string, string> = { VIP: "#e0b75a", R: "#f0a0a0", S: "#d4d4d8", A: "#a1a1aa", B: "#a1a1aa" };
 export function seatGrade(seat: string | undefined): { label: string; color: string } | undefined {
   if (!seat) return undefined;
   if (/\bVIP\b/i.test(seat)) return { label: "VIP", color: SEAT_GRADE_COLOR.VIP };
@@ -80,6 +99,13 @@ export const workKey = (e: Pick<DiaryEntry, "category" | "title">) => `${e.categ
 // 본 순서: 날짜 → 회차 시각(없으면 그날 맨 앞) → 기록한 순서
 const byWatched = (a: DiaryEntry, b: DiaryEntry) =>
   a.date.localeCompare(b.date) || (a.time ?? "").localeCompare(b.time ?? "") || a.at - b.at;
+
+// 새 기록의 기본 날짜: 한국 시간 새벽 3시 전이면 어제 (밤 공연·심야 영화를 자정 넘어 기록하는 경우가 많다)
+export function defaultEntryDate(today: string, now = Date.now()): string {
+  if (new Date(now + 9 * 3_600_000).getUTCHours() >= 3) return today;
+  const [y, m, d] = today.split("-").map(Number);
+  return new Date(Date.UTC(y, m - 1, d - 1)).toISOString().slice(0, 10);
+}
 
 // 최근에 본 것부터
 export function sortRecent(entries: DiaryEntry[]): DiaryEntry[] {

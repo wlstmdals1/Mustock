@@ -46,7 +46,7 @@ export function PortalHome() {
           tagline="뮤지컬 관극 일지 · 영화 관람 기록"
           Icon={NotebookPen}
           tint="#e0b75a"
-          features={["회전문 관객을 위한 n회차 자동 계산", "그날 본 캐스트·좌석·티켓값 기록", "캐스트 조합 · 못 본 캐스트 · 연말 결산"]}
+          features={["회전문 관객을 위한 n회차 자동 계산", "그날 본 캐스트·좌석·감정·내 사진 기록", "캐스트 조합 · 달력 · 연말 결산"]}
           peek={<DiaryPeek />}
         />
       </div>

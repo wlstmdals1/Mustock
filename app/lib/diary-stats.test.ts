@@ -1,7 +1,7 @@
 // 관람 일지 계산 테스트 — `npm test` (n회차, 한 해 요약, 달력 칸)
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { castCombos, monthCells, perWork, recapYear, sortRecent, stars, summarize, unseenCast, watchRounds, yearRecap, type DiaryEntry } from "./diary-stats.ts";
+import { castCombos, defaultEntryDate, diaryColor, monthCells, perWork, recapYear, sortRecent, stars, summarize, unseenCast, watchRounds, yearRecap, type DiaryEntry } from "./diary-stats.ts";
 
 let n = 0;
 const entry = (p: Partial<DiaryEntry> & Pick<DiaryEntry, "title" | "date">): DiaryEntry => ({
@@ -160,4 +160,18 @@ test("캐스트 조합: 같은 배우들끼리 묶고(순서 무관) 많이 본 
 test("아직 못 본 캐스트: 출연진 순서대로, 띄어쓰기 차이는 같은 배우", () => {
   const list = [entry({ title: "레베카", date: "2026-01-01", cast: ["옥주현", "민 영기"] })];
   assert.deepEqual(unseenCast(["옥주현", "신영숙", "민영기", "에녹", "신영숙"], list), ["신영숙", "에녹"]);
+});
+
+test("새 기록 기본 날짜: 한국 시간 새벽 3시 전이면 어제 (달·해가 바뀌어도)", () => {
+  const kst = (iso: string) => Date.parse(iso) - 9 * 3_600_000; // 한국 시각 → UTC 밀리초
+  assert.equal(defaultEntryDate("2026-11-24", kst("2026-11-24T02:30:00Z")), "2026-11-23");
+  assert.equal(defaultEntryDate("2026-11-24", kst("2026-11-24T03:00:00Z")), "2026-11-24");
+  assert.equal(defaultEntryDate("2027-01-01", kst("2027-01-01T00:10:00Z")), "2026-12-31");
+});
+
+test("내 색: 예전 색은 가장 가까운 새 색으로, 모르는 값은 버린다", () => {
+  assert.equal(diaryColor("#2563eb"), "#8fb39a");
+  assert.equal(diaryColor("#e0b75a"), "#e0b75a");
+  assert.equal(diaryColor("#123456"), undefined);
+  assert.equal(diaryColor(undefined), undefined);
 });

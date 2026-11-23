@@ -28,9 +28,9 @@ export function HomeIntro() {
         className="pointer-events-none absolute inset-0 z-[3] bg-[radial-gradient(ellipse_45%_55%_at_50%_50%,rgb(0_0_0/0.45),transparent)]"
       />
       <div className="relative z-[4] flex max-w-3xl flex-col items-center">
-        <h1 className="text-balance text-3xl font-bold leading-tight tracking-tight @3xl:text-5xl">
+        <h2 className="text-balance text-3xl font-bold leading-tight tracking-tight @3xl:text-5xl">
           영화·뮤지컬·연극의 흥행에 투자하는 모의 주식시장
-        </h1>
+        </h2>
         <p className="mt-4 max-w-[44ch] text-pretty text-base leading-relaxed text-white/85 @3xl:text-lg">
           박스오피스와 예매율이 오르면 작품 가치도 올라요. 가상 투자금 {MAN}만 원으로, 진짜 돈 없이 시작해 보세요.
         </p>
@@ -48,7 +48,7 @@ export function HomeIntro() {
             window.dispatchEvent(new Event(CURTAIN_EVENT));
             window.scrollTo({ top: 0 });
           }}
-          className="mt-4 rounded-full px-4 py-2 text-sm font-medium text-white/85 underline underline-offset-4 hover:text-white"
+          className="hit-44 mt-4 rounded-full px-4 py-2 text-sm font-medium text-white/85 underline underline-offset-4 hover:text-white"
         >
           로그인 없이 먼저 둘러보기
         </button>

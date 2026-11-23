@@ -9,10 +9,11 @@ import { won } from "@/app/lib/format";
 import { csvFileName, diaryCsv } from "@/app/lib/diary-export";
 import { PageHead, useDiaryPage } from "./DiaryShell";
 import { EntryRow, monthLabel } from "./parts";
+import { DiarySample } from "@/app/components/DiarySample";
 
 // 내 일지: 한 해 요약 + 그해 기록 (월별)
 export function DiaryHome() {
-  const { entries, rounds, badges, today, open } = useDiaryPage();
+  const { entries, rounds, badges, fresh, today, open } = useDiaryPage();
   const thisYear = Number(today.slice(0, 4));
   const [year, setYear] = useState(thisYear);
   return (
@@ -25,6 +26,7 @@ export function DiaryHome() {
         entries={entries.filter((e) => e.date.startsWith(String(year)))}
         rounds={rounds}
         badges={badges}
+        fresh={fresh}
         year={year}
         onOpen={(entry) => open({ entry })}
         onAdd={() => open({})}
@@ -142,6 +144,7 @@ function EntryList({
   entries,
   rounds,
   badges,
+  fresh,
   year,
   onOpen,
   onAdd,
@@ -149,6 +152,7 @@ function EntryList({
   entries: DiaryEntry[];
   rounds: Map<string, number>;
   badges: Map<string, string>;
+  fresh: string | null;
   year: number;
   onOpen: (e: DiaryEntry) => void;
   onAdd: () => void;
@@ -162,11 +166,17 @@ function EntryList({
     return [...map];
   }, [entries]);
 
+  // 빈 해: 어떤 티켓이 남는지 예시로 보여 주고 바로 기록하게 (제목만 적어도 된다)
   if (!entries.length) {
     return (
-      <div className="mt-6 rounded-2xl bg-foreground/[0.04] py-12 text-center">
-        <p className="text-sm text-muted">{year}년에 남긴 기록이 없어요.</p>
-        <button type="button" onClick={onAdd} className="mt-3 text-sm font-semibold text-foreground hover:underline">
+      <div className="mt-6 rounded-2xl bg-foreground/[0.03] p-5">
+        <p className="text-sm text-muted">
+          {year}년에 남긴 기록이 없어요. 작품 이름만 적어도 이런 티켓이 한 장 남고, 같은 작품을 또 보면 회차가 올라가요.
+        </p>
+        <div className="mt-4 opacity-80">
+          <DiarySample compact />
+        </div>
+        <button type="button" onClick={onAdd} className="mt-4 flex h-11 w-full items-center justify-center rounded-xl bg-accent font-semibold text-background hover:opacity-90">
           첫 관람 기록하기
         </button>
       </div>
@@ -182,7 +192,7 @@ function EntryList({
           <ul className="mt-2 flex flex-col gap-2">
             {list.map((e) => (
               <li key={e.id}>
-                <EntryRow e={e} round={rounds.get(e.id) ?? 1} badge={badges.get(e.id)} onOpen={onOpen} />
+                <EntryRow e={e} round={rounds.get(e.id) ?? 1} badge={badges.get(e.id)} fresh={fresh === e.id} onOpen={onOpen} />
               </li>
             ))}
           </ul>

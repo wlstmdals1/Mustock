@@ -7,21 +7,23 @@ import { PageHead, useDiaryPage } from "../DiaryShell";
 import { dayLabel, EntryRow, Poster, Stars } from "../parts";
 
 export function DiaryCalendar() {
-  const { entries, rounds, badges, today, open } = useDiaryPage();
+  const { entries, rounds, badges, fresh, today, open } = useDiaryPage();
   return (
     <>
-      <PageHead title="달력" desc="본 날은 분야 색 점과 글자로 작품 제목이 적혀요. 빈 날을 누르면 그날로 기록해요." />
-      <Calendar entries={entries} rounds={rounds} badges={badges} today={today} onOpen={(entry) => open({ entry })} onAdd={(date) => open({ date })} />
+      <PageHead title="달력" desc="본 날엔 작품 제목이 적히고 이달의 한 편이 표지가 돼요. 빈 날을 누르면 그날로 기록해요." />
+      <Calendar entries={entries} rounds={rounds} badges={badges} fresh={fresh} today={today} onOpen={(entry) => open({ entry })} onAdd={(date) => open({ date })} />
     </>
   );
 }
 
-// 달력: 맨 위는 이달의 한 편(표지), 본 날은 분야 점·색 글자로 제목(별점 있으면 ★), 누르면 그날 기록
+// 달력: 맨 위는 이달의 한 편(표지), 본 날은 색 점과 제목(별점 있으면 ★, 글자는 늘 읽히는 밝은 색), 누르면 그날 기록.
+// 칸이 작은 폰에서는 두 편까지 적고 나머지는 '+n'
 // (기록이 없는 날은 그날로 새 기록, 기록 있는 날은 칸 위쪽에 옅은 절취선)
 function Calendar({
   entries,
   rounds,
   badges,
+  fresh,
   today,
   onOpen,
   onAdd,
@@ -29,6 +31,7 @@ function Calendar({
   entries: DiaryEntry[];
   rounds: Map<string, number>;
   badges: Map<string, string>;
+  fresh: string | null;
   today: string;
   onOpen: (e: DiaryEntry) => void;
   onAdd: (date: string) => void;
@@ -110,13 +113,21 @@ function Calendar({
               } ${picked === date ? "ring-2 ring-accent" : ""} ${date === today ? "outline outline-1 outline-foreground/40" : ""}`}
             >
               <span className={`text-[11px] font-semibold ${list.length ? "" : "text-muted"}`}>{d}</span>
-              {list.map((e) => (
-                <span key={e.id} className="flex min-w-0 items-center gap-1 text-[11px] font-medium leading-tight" style={{ color: entryColor(e) }}>
-                  <span aria-hidden className="h-1 w-1 shrink-0 rounded-full" style={{ backgroundColor: entryColor(e) }} />
+              {list.map((e, n) => (
+                <span
+                  key={e.id}
+                  className={`min-w-0 items-center gap-1 text-[11px] font-medium leading-tight text-foreground/90 ${n >= 2 ? "hidden sm:flex" : "flex"}`}
+                >
+                  <span aria-hidden className="h-1.5 w-1.5 shrink-0 rounded-full" style={{ backgroundColor: entryColor(e) }} />
                   <span className="truncate">{e.title}</span>
-                  {e.rating !== undefined && <span aria-hidden className="shrink-0">★</span>}
+                  {e.rating !== undefined && <span aria-hidden className="shrink-0 text-warn">★</span>}
                 </span>
               ))}
+              {list.length > 2 && (
+                <span aria-hidden className="text-[11px] font-semibold leading-tight text-muted sm:hidden">
+                  +{list.length - 2}
+                </span>
+              )}
             </button>
           );
         })}
@@ -133,7 +144,7 @@ function Calendar({
           <ul className="mt-2 flex flex-col gap-2">
             {pickedList.map((e) => (
               <li key={e.id}>
-                <EntryRow e={e} round={rounds.get(e.id) ?? 1} badge={badges.get(e.id)} onOpen={onOpen} />
+                <EntryRow e={e} round={rounds.get(e.id) ?? 1} badge={badges.get(e.id)} fresh={fresh === e.id} onOpen={onOpen} />
               </li>
             ))}
           </ul>

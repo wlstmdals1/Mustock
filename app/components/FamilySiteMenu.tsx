@@ -55,9 +55,9 @@ export function FamilySiteMenu() {
         onClick={() => setOpen((o) => !o)}
         aria-expanded={open}
         aria-haspopup="true"
-        className="hit-44 flex h-9 items-center gap-1.5 rounded-full border border-foreground/15 px-4 text-xs font-semibold tracking-wide hover:bg-foreground/[0.06]"
+        className="hit-44 flex h-9 items-center gap-1.5 rounded-full border border-foreground/15 px-4 text-xs font-semibold hover:bg-foreground/[0.06]"
       >
-        FAMILY SITE
+        패밀리 사이트
         <ChevronUp className={`h-3.5 w-3.5 transition-transform ${open ? "" : "rotate-180"}`} aria-hidden />
       </button>
 
@@ -65,7 +65,7 @@ export function FamilySiteMenu() {
         <ul
           role="menu"
           aria-label="패밀리 사이트"
-          className="absolute bottom-full right-0 z-30 mb-2 max-h-72 w-56 overflow-y-auto rounded-2xl border border-foreground/10 bg-background p-1.5"
+          className="absolute bottom-full left-0 z-30 mb-2 max-h-72 w-56 overflow-y-auto rounded-2xl border border-foreground/10 bg-background p-1.5"
         >
           {SITES.map((s) => (
             <li key={s.href} role="none">

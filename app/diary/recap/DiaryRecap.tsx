@@ -12,7 +12,7 @@ import { won } from "@/app/lib/format";
 import { PageHead, useDiaryPage } from "../DiaryShell";
 import { dayLabel, Poster, Stars } from "../parts";
 
-const BAR = "#a855f7"; // 다이어리 보라 (한 가지 값만 그리는 막대라 한 색)
+const BAR = "#e0b75a"; // 다이어리 금빛 (한 가지 값만 그리는 막대라 한 색)
 
 // 연말 결산: 한 해 동안 본 작품을 돌아보고, 스토리 비율 그림으로 저장·공유
 export function DiaryRecap() {
@@ -63,9 +63,9 @@ function Recap({ r }: { r: YearRecap }) {
     <>
       <section
         aria-label="한 해 요약"
-        className="mt-4 rounded-3xl border border-foreground/10 bg-gradient-to-br from-purple-500/20 via-purple-500/5 to-transparent p-6"
+        className="mt-4 rounded-3xl border border-foreground/10 bg-[linear-gradient(160deg,rgb(224_183_90/0.16),rgb(224_183_90/0.04)_45%,transparent_70%)] p-6"
       >
-        <p className="text-sm font-semibold text-purple-300">{r.year}년, 나는</p>
+        <p className="text-sm font-semibold text-[#e0b75a]">{r.year}년, 나는</p>
         <p className="mt-1">
           <span className="text-6xl font-extrabold tabular-nums tracking-tight">{r.count}</span>
           <span className="ml-1.5 text-2xl font-bold">번</span>
@@ -111,7 +111,7 @@ function Recap({ r }: { r: YearRecap }) {
         {r.topActor && (
           <Highlight label="가장 많이 만난 배우">
             <p className="text-lg font-bold">
-              {r.topActor.name} <span className="text-base font-semibold text-purple-300">{r.topActor.count}번</span>
+              {r.topActor.name} <span className="text-base font-semibold text-[#e0b75a]">{r.topActor.count}번</span>
             </p>
             <p className="mt-0.5 line-clamp-2 text-sm text-muted">{r.topActor.works.join(", ")}</p>
           </Highlight>
@@ -119,7 +119,7 @@ function Recap({ r }: { r: YearRecap }) {
         {r.topVenue && (
           <Highlight label="가장 자주 간 곳">
             <p className="text-lg font-bold">
-              {r.topVenue.name} <span className="text-base font-semibold text-purple-300">{r.topVenue.count}번</span>
+              {r.topVenue.name} <span className="text-base font-semibold text-[#e0b75a]">{r.topVenue.count}번</span>
             </p>
           </Highlight>
         )}

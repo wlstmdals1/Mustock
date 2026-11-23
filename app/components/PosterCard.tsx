@@ -159,7 +159,7 @@ export function PosterCard({
               <span className={`absolute inset-x-0 bottom-0 ${lg ? "p-2.5" : "p-1.5"}`}>
                 <span className={`block truncate font-bold leading-tight text-white ${lg ? "text-sm" : "text-[11px]"}`}>{title}</span>
                 {lg && (
-                  <span className="mt-0.5 flex justify-between text-[10px] text-white/75">
+                  <span className="mt-0.5 flex justify-between text-[11px] text-white/80">
                     <span>{category}</span>
                     <span>포스터 {category === "영화" ? "TMDB" : "KOPIS"}</span>
                   </span>

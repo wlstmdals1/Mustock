@@ -52,7 +52,7 @@ const DIARY_SCREENS = [
     href: "/diary/works",
     name: "작품별",
     Icon: Library,
-    desc: "작품마다 몇 번 봤는지, 본 배우와 그 배우로 본 횟수(×n)를 보여 줘요. 카드를 펼치면 캐스트 조합·아직 못 본 캐스트·이 작품 또 기록하기가 있어요.",
+    desc: "작품마다 몇 번 봤는지, 본 배우와 그 배우로 본 횟수(×n)를 보여 줘요. 카드를 펼치면 캐스트 조합과 이 작품 또 기록하기가 있어요.",
   },
   {
     href: "/diary/recap",
@@ -259,8 +259,8 @@ export default function GuidePage() {
               <span className="font-medium">작품 이름·분야 입력</span>
               <span className="text-muted">
                 {" "}
-                — 뮤지컬·연극·영화 중 분야를 고르고 작품 이름을 직접 적어요(출연진 목록·포스터 없이). 뮤즈증권 작품 화면의 ‘또 보러 감’으로 오면 이름·분야를
-                다시 적지 않고 그 작품의 출연진 전체를 자동으로 받아 와요.
+                — 뮤지컬·연극·영화 중 분야를 고르고 작품 이름을 직접 적어요. 뮤즈증권 작품 화면의 ‘일지에 기록’으로 오면 이름·분야가
+                미리 채워져요. 자정을 넘겨 새벽 3시 전에 기록하면 본 날짜가 어제로 잡혀요.
               </span>
             </li>
             <li>
@@ -271,7 +271,7 @@ export default function GuidePage() {
               <span className="font-medium">나머지는 선택</span>
               <span className="text-muted">
                 {" "}
-                — 회차 시각, 그날 본 캐스트(출연진 목록에서 누르고, 없는 배우는 직접 추가), 공연장·좌석, 티켓값, 별점(반 개 단위), 한 줄 메모.
+                — 별점(같은 별을 다시 누르면 반 개)은 바로, ‘더 남기기’를 펼치면 회차 시각, 그날 본 캐스트(배우 이름을 적어 추가), 공연장·좌석, 티켓값, 한 줄 메모, 감정 태그(3개까지), 내 사진, 점 색.
               </span>
             </li>
           </ol>
@@ -326,7 +326,7 @@ export default function GuidePage() {
             <dd className="mb-1 text-muted sm:mb-0">같은 배우들로 몇 번 봤는지 (예: A × B · 3번). 두 번 이상 본 작품에 나와요.</dd>
             <dt className="font-medium">아직 못 본 캐스트</dt>
             <dd className="mb-1 text-muted sm:mb-0">
-              뮤지컬·연극의 KOPIS 출연진 중 내 기록에 없는 배우와 ‘n명 중 n명 봤어요’. 회차마다 바뀌는 캐스팅표가 아니라 공연 전체 출연진 기준이에요.
+              작품 코드가 있는 기록(예전에 작품 찾기로 남긴 기록과 그 작품을 ‘또 기록하기’로 이어 남긴 기록)에만 나와요. KOPIS 출연진 중 내 기록에 없는 배우와 ‘n명 중 n명 봤어요’. 회차마다 바뀌는 캐스팅표가 아니라 공연 전체 출연진 기준이에요.
             </dd>
             <dt className="font-medium">또 기록하기</dt>
             <dd className="text-muted">작품별 카드에서 누르면 이름·분야를 다시 적지 않고 그 작품으로 다음 회차를 바로 기록해요.</dd>

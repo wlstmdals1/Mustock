@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Star, StarHalf } from "lucide-react";
 import { entryColor, seatGrade, stars, type DiaryEntry } from "@/app/lib/diary-stats";
 import { Ticket } from "@/app/components/Ticket";
@@ -29,12 +29,12 @@ export function Poster({
   e,
   size = "md",
 }: {
-  e: Pick<DiaryEntry, "poster" | "photo" | "title" | "category" | "color">;
+  e: Pick<DiaryEntry, "poster" | "photo" | "thumb" | "title" | "category" | "color">;
   size?: "sm" | "md";
 }) {
   const [broken, setBroken] = useState<string>();
   const box = size === "sm" ? "h-full w-full text-xs" : "h-[72px] w-12 text-lg";
-  const src = e.photo ?? e.poster;
+  const src = e.thumb ?? e.photo ?? e.poster;
   if (src && src !== broken) {
     return (
       // eslint-disable-next-line @next/next/no-img-element -- 직접 올린 사진(data URL)이거나 외부(KOPIS·TMDB) 포스터, 작은 썸네일
@@ -64,18 +64,32 @@ export function EntryRow({
   e,
   round,
   badge,
+  fresh = false,
   onOpen,
 }: {
   e: DiaryEntry;
   round: number;
   badge?: string; // 기념 뱃지 (있으면 '100번째 관람' 처럼 도장으로)
+  fresh?: boolean; // 방금 남긴 기록: 보이는 곳으로 옮기고 잠깐 금빛 테두리
   onOpen: (e: DiaryEntry) => void;
 }) {
   const [y, m, d] = e.date.split("-").map(Number);
   const dow = "일월화수목금토"[new Date(Date.UTC(y, m - 1, d)).getUTCDay()];
   const grade = seatGrade(e.seat);
+  const ref = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (fresh) ref.current?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+  }, [fresh]);
+  // 올해가 아닌 기록은 연도까지 (작품별 화면에서 몇 해 전 기록이 섞여도 헷갈리지 않게)
+  const md = `${String(m).padStart(2, "0")}.${String(d).padStart(2, "0")}`;
+  const date = y === new Date().getFullYear() ? md : `${String(y).slice(2)}.${md}`;
   return (
-    <button type="button" onClick={() => onOpen(e)} className="block w-full rounded-xl transition-[filter] hover:brightness-125">
+    <button
+      ref={ref}
+      type="button"
+      onClick={() => onOpen(e)}
+      className={`block w-full rounded-xl transition-[filter,box-shadow] duration-700 hover:brightness-125 ${fresh ? "ring-2 ring-[#e0b75a]/70" : ""}`}
+    >
       <Ticket
         kicker={[e.category, e.venue].filter(Boolean).join(" · ")}
         title={e.title}
@@ -86,7 +100,7 @@ export function EntryRow({
             {e.seat && (
               <span className="flex min-w-0 items-center gap-1 truncate">
                 {grade && (
-                  <span aria-hidden className="shrink-0 rounded px-1 text-[10px] font-bold" style={{ backgroundColor: `${grade.color}30`, color: grade.color }}>
+                  <span aria-hidden className="shrink-0 rounded px-1 text-[11px] font-bold" style={{ backgroundColor: `${grade.color}26`, color: grade.color }}>
                     {grade.label}
                   </span>
                 )}
@@ -100,7 +114,7 @@ export function EntryRow({
         tags={e.tags}
         badge={badge}
         round={round}
-        date={`${String(m).padStart(2, "0")}.${String(d).padStart(2, "0")}`}
+        date={date}
         when={[dow, e.time].filter(Boolean).join(" ")}
       />
       <span className="sr-only">기록 고치기</span>

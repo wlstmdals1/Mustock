@@ -347,7 +347,10 @@ export function WreathRanking({ ranking, listings, lives }: { ranking: WreathRan
   if (!rows.length) return null;
   const [top, ...rest] = rows;
   const topL = byId.get(top.listingId)!;
-  const lobby = top.count >= 3 || rest.length > 0; // 화환 한두 개로 큰 로비를 펼치면 빈 공연장처럼 보인다
+  // 큰 로비는 화환이 모였을 때만 (1위 3개 이상이거나 모두 합쳐 5개 이상). 그 전에는 받은 작품을 3편까지 한 줄씩 —
+  // 화환 한두 개로 넓은 무대를 펼치면 빈 공연장처럼 보인다
+  const total = rows.reduce((n, r) => n + r.count, 0);
+  const lobby = top.count >= 3 || total >= 5;
   // 큰 화환이 포스터 가까이: 오른쪽·왼쪽 번갈아 (폰 폭에 맞게 4개까지)
   const shown = top.tiers.slice(0, 4);
   const right = shown.filter((_, i) => i % 2 === 0);
@@ -360,21 +363,30 @@ export function WreathRanking({ ranking, listings, lives }: { ranking: WreathRan
         </h2>
         <p className="text-xs text-muted">이번 주 · 투자로 번 돈으로 보낸 화환</p>
       </div>
-      <div className={`grid gap-3 md:items-start ${rest.length ? "md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]" : ""}`}>
+      <div className={`grid gap-3 md:items-start ${lobby && rest.length ? "md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]" : ""}`}>
         {!lobby ? (
-          <Link href={`/listing/${topL.id}/talk`} className="flex items-center gap-3 rounded-2xl border border-foreground/10 p-3 hover:bg-foreground/[0.03] md:max-w-xl">
-            <PosterThumb l={topL} />
-            <span className="min-w-0 flex-1">
-              <span className="block text-xs text-muted">{top.count === 1 ? "이번 주 첫 화환" : `이번 주 화환 ${top.count}개`}</span>
-              <span className="block truncate text-sm font-semibold">{topL.title}</span>
-              {top.ribbon && <span className="block truncate text-xs text-muted">“{top.ribbon}”</span>}
-            </span>
-            <span aria-hidden className="flex shrink-0 items-end">
-              {top.tiers.map((t, i) => (
-                <WreathIcon key={i} tier={t} size={30} />
-              ))}
-            </span>
-          </Link>
+          <ul className="flex flex-col divide-y divide-foreground/5 rounded-2xl border border-foreground/10 px-3 md:max-w-xl">
+            {rows.slice(0, 3).map((r) => {
+              const l = byId.get(r.listingId)!;
+              return (
+                <li key={r.listingId}>
+                  <Link href={`/listing/${l.id}/talk`} className="flex items-center gap-3 py-2.5 hover:underline">
+                    <PosterThumb l={l} />
+                    <span className="min-w-0 flex-1">
+                      <span className="block text-xs text-muted">{total === 1 ? "이번 주 첫 화환" : `화환 ${r.count}개`}</span>
+                      <span className="block truncate text-sm font-semibold">{l.title}</span>
+                      {r.ribbon && <span className="block truncate text-xs text-muted">“{r.ribbon}”</span>}
+                    </span>
+                    <span aria-hidden className="flex shrink-0 items-end">
+                      {r.tiers.slice(0, 3).map((t, k) => (
+                        <WreathIcon key={k} tier={t} size={26} />
+                      ))}
+                    </span>
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
         ) : (
         <Link href={`/listing/${topL.id}/talk`} className="group block rounded-2xl border border-foreground/10 p-4 hover:bg-foreground/[0.03]">
           <div aria-hidden className="flex items-end justify-center gap-1 rounded-xl bg-[linear-gradient(transparent_62%,rgb(120_80_50/0.28)_62%)] px-2 pb-3 pt-2">
@@ -397,7 +409,7 @@ export function WreathRanking({ ranking, listings, lives }: { ranking: WreathRan
           </p>
         </Link>
         )}
-        {rest.length > 0 && (
+        {lobby && rest.length > 0 && (
           <ol start={2} className="flex flex-col divide-y divide-foreground/5 rounded-2xl border border-foreground/10 px-3">
             {rest.map((r, i) => {
               const l = byId.get(r.listingId)!;

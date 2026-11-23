@@ -222,7 +222,7 @@ function Unseen({ code, entries }: { code: string; entries: DiaryEntry[] }) {
       ) : (
         <>
           <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-foreground/10" aria-hidden>
-            <div className="h-full rounded-full bg-purple-500" style={{ width: `${(seen / full.length) * 100}%` }} />
+            <div className="h-full rounded-full bg-[#e0b75a]" style={{ width: `${(seen / full.length) * 100}%` }} />
           </div>
           <ul className="mt-2.5 flex flex-wrap gap-1.5">
             {unseen.map((n) => (

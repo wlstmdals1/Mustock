@@ -82,7 +82,9 @@ export function makeReply(author: string, avatar: string | undefined, text: stri
 
 // 사진은 JPEG 로 줄여 글과 함께 저장한다. Firestore 문서 하나가 1MB 까지라 700KB 안쪽이 될 때까지 줄인다
 export const IMAGE_MAX_CHARS = 700_000;
-export async function compressImage(file: File): Promise<string> {
+const PHOTO_STEPS: [number, number][] = [[1280, 0.82], [1080, 0.75], [900, 0.7], [720, 0.65], [560, 0.6]];
+// steps: [긴 변 px, JPEG 품질] 을 차례로 줄여 maxChars 안에 들 때까지 (썸네일은 작은 단계만 넘긴다)
+export async function compressImage(file: File, steps = PHOTO_STEPS, maxChars = IMAGE_MAX_CHARS): Promise<string> {
   const url = URL.createObjectURL(file);
   try {
     const img = await new Promise<HTMLImageElement>((resolve, reject) => {
@@ -91,7 +93,7 @@ export async function compressImage(file: File): Promise<string> {
       el.onerror = () => reject(new Error("사진을 읽지 못했어요. 다른 사진을 골라 주세요."));
       el.src = url;
     });
-    for (const [max, quality] of [[1280, 0.82], [1080, 0.75], [900, 0.7], [720, 0.65], [560, 0.6]]) {
+    for (const [max, quality] of steps) {
       const scale = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
       const w = Math.max(1, Math.round(img.naturalWidth * scale));
       const h = Math.max(1, Math.round(img.naturalHeight * scale));
@@ -104,7 +106,7 @@ export async function compressImage(file: File): Promise<string> {
       ctx.fillRect(0, 0, w, h);
       ctx.drawImage(img, 0, 0, w, h);
       const url = canvas.toDataURL("image/jpeg", quality);
-      if (url.length <= IMAGE_MAX_CHARS) return url;
+      if (url.length <= maxChars) return url;
     }
     throw new Error("사진이 너무 커요. 다른 사진을 골라 주세요.");
   } finally {

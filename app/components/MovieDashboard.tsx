@@ -142,8 +142,8 @@ export default function MovieDashboard() {
       {/* 이번 주 응원 화환 순위 (화환이 없으면 숨김) */}
       <WreathRanking ranking={wreaths} listings={tradable} lives={lives} />
 
-      {/* 상단 마켓 지표 */}
-      <section className="mt-8 grid grid-cols-2 gap-3 @page-xl:grid-cols-4">
+      {/* 상단 마켓 지표 (아래 순위표와 같은 폭까지 — 넓은 화면에서 오른쪽 끝이 어긋나지 않게) */}
+      <section className="mt-8 grid max-w-6xl grid-cols-2 gap-3 @page-xl:grid-cols-4">
         {/* 소속 작품이 없는 지수(예: 영화 순위를 못 받은 날)는 '-' 카드 대신 뺀다 */}
         {INDICES.map((def) => ({ def, members: tradable.filter(def.match) }))
           .filter((x) => x.members.length > 0)
@@ -334,7 +334,7 @@ function DashboardSkeleton() {
             <div key={i} className="h-[230px] w-28 shrink-0 rounded-lg bg-foreground/[0.06] @3xl:h-[278px] @3xl:w-36" />
           ))}
         </div>
-        <div className="mt-8 grid grid-cols-2 gap-3 @page-xl:grid-cols-4">
+        <div className="mt-8 grid max-w-6xl grid-cols-2 gap-3 @page-xl:grid-cols-4">
           {[0, 1, 2, 3].map((i) => (
             <div key={i} className="h-[88px] rounded-2xl bg-foreground/[0.04]" />
           ))}
@@ -368,8 +368,9 @@ function IndexCard({
   const change = value !== undefined ? (value / 1000 - 1) * 100 : 0;
   const color = change >= 0 ? UP : DOWN;
   return (
-    <div className="flex items-end justify-between rounded-2xl bg-foreground/[0.04] px-5 py-4">
-      <div>
+    // 카드가 좁으면(폰 두 칸) 작은 차트를 빼고 숫자만 — 96px 차트가 눌려 숫자와 겹쳤다
+    <div className="@container flex items-end justify-between gap-2 rounded-2xl bg-foreground/[0.04] px-4 py-4 @min-[200px]:px-5">
+      <div className="min-w-0">
         <div className="text-sm text-muted">{name}</div>
         {/* 숫자만으로는 뜻을 몰라서: 기준점 */}
         <div className="text-xs text-muted/80">어제 마감 = 1,000</div>
@@ -387,6 +388,7 @@ function IndexCard({
         </div>
       </div>
       {series.length > 0 && (
+        <div aria-hidden className="hidden shrink-0 @min-[200px]:block">
         <LineChart width={96} height={40} data={series.map((v) => ({ v }))} accessibilityLayer={false}>
           <YAxis hide domain={["dataMin", "dataMax"]} />
           <Line
@@ -398,6 +400,7 @@ function IndexCard({
             isAnimationActive={false}
           />
         </LineChart>
+        </div>
       )}
     </div>
   );

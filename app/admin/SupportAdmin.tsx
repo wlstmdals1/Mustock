@@ -189,13 +189,13 @@ function TicketDetail({
         <p className="text-xs text-muted">
           {t.author} · {new Date(t.at).toLocaleString("ko-KR")}
         </p>
-        <p className="truncate font-mono text-[10px] text-muted/70">{t.uid}</p>
+        <p className="truncate font-mono text-[11px] text-muted/70">{t.uid}</p>
       </div>
 
       <div className="rounded-xl bg-foreground/[0.04] p-3 text-sm">
         {t.where && <p className="mb-1 text-xs text-muted">화면: {t.where}</p>}
         <p className="whitespace-pre-wrap break-words leading-relaxed">{t.body || <span className="text-muted">내용 없음</span>}</p>
-        {t.ua && <p className="mt-2 break-all text-[10px] text-muted/80">{t.ua}</p>}
+        {t.ua && <p className="mt-2 break-all text-[11px] text-muted/80">{t.ua}</p>}
       </div>
 
       {t.kind === "listing" && (

@@ -27,7 +27,7 @@ export function Ticket({
   tags?: string[]; // 감정 태그 (최대 3개)
   badge?: string; // 기념 뱃지 ("100번째 관람" 등) — 도장처럼 오른쪽 위에 비스듬히
   round: number;
-  date: string; // "11.08"
+  date: string; // "11.08" (올해가 아니면 "25.11.08")
   when?: string; // "토 19:30"
   size?: "md" | "sm";
 }) {
@@ -40,13 +40,15 @@ export function Ticket({
       <div className={`relative min-w-0 flex-1 ${size === "sm" ? "p-3" : "p-3.5"}`}>
         {badge && (
           <span
-            aria-hidden
-            className="absolute right-2 top-2 -rotate-6 whitespace-nowrap rounded border border-[#e0b75a]/50 px-1.5 py-0.5 text-[10px] font-bold text-[#e0b75a]/80"
+            data-badge
+            className="absolute right-2 top-2 -rotate-6 whitespace-nowrap rounded border border-[#e0b75a]/60 bg-[#17130d] px-1.5 py-0.5 text-[11px] font-bold text-[#e0b75a]"
           >
+            <span className="sr-only">기념 도장: </span>
             {badge}
           </span>
         )}
-        <div className="flex min-w-0 items-center gap-1.5 truncate text-[11px] font-semibold text-[#e0b75a]">{kicker}</div>
+        {/* 도장이 있으면 머리말이 도장 밑으로 들어가지 않게 오른쪽을 비운다 */}
+        <div className={`flex min-w-0 items-center gap-1.5 truncate text-[11px] font-semibold text-[#e0b75a] ${badge ? "pr-24" : ""}`}>{kicker}</div>
         <div className="mt-1 flex gap-3">
           {poster}
           <div className="min-w-0 flex-1">
@@ -58,16 +60,16 @@ export function Ticket({
         {tags && tags.length > 0 && (
           <div className="mt-1.5 flex flex-wrap gap-1">
             {tags.map((t) => (
-              <span key={t} className="rounded-full border border-[#e0b75a]/25 px-1.5 py-0.5 text-[10px] font-medium text-[#e0b75a]/70">
+              <span key={t} className="rounded-full border border-[#e0b75a]/30 px-1.5 py-0.5 text-[11px] font-medium text-[#e0b75a]">
                 {t}
               </span>
             ))}
           </div>
         )}
       </div>
-      <div aria-hidden className="my-3 border-l-[1.5px] border-dashed border-[#e0b75a]/30" />
+      <div aria-hidden data-perf className="my-3 border-l-[1.5px] border-dashed border-[#e0b75a]/30" />
       <div className="flex shrink-0 flex-col items-center justify-center px-1 text-center" style={{ width: stub - 2 }}>
-        <span className={`font-[family-name:var(--font-ticket)] leading-none tabular-nums ${size === "sm" ? "text-[34px]" : "text-[42px]"}`}>{round}</span>
+        <span data-round className={`font-[family-name:var(--font-ticket)] leading-none tabular-nums ${size === "sm" ? "text-[34px]" : "text-[42px]"}`}>{round}</span>
         <span className="mt-0.5 text-[11px] font-semibold text-muted">회차</span>
         <span className="mt-2 font-[family-name:var(--font-ticket)] text-sm tabular-nums text-muted">{date}</span>
         {when && <span className="text-[11px] tabular-nums text-muted">{when}</span>}

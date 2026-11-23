@@ -1,7 +1,8 @@
 "use client";
 
 // 관람 일지 (Firestore) — 본인만 읽고 쓴다 (firestore.rules)
-//   users/{uid}/diary/{id}  { code, title, category, poster?, photo?, date, time?, venue?, seat?, cast, price?, rating?, memo?, tags?, color?, createdAt, updatedAt }
+//   users/{uid}/diary/{id}  { code, title, category, poster?, thumb?, photo?(예전), date, time?, venue?, seat?, cast, price?, rating?, memo?, tags?, color?, createdAt, updatedAt }
+//   users/{uid}/diaryPhotos/{기록 id}  { photo } — 직접 올린 큰 사진. 기록에는 작은 썸네일(thumb)만 둬서 일지를 열 때 큰 사진을 모두 받지 않는다
 // 계정을 지우면 같이 지운다 (delete-account.ts). 출연진·포스터는 이미 아는 작품 코드로 서버 API(app/api/diary)가 KOPIS·KOBIS 에서
 // 익명 통계(관리자 화면): 새 기록을 남길 때 같은 묶음으로 diaryStats/global·diaryWorks/{작품} 숫자만 +1 (누가 무엇을 봤는지는 남기지 않는다)
 
@@ -28,7 +29,7 @@ import {
   type QueryDocumentSnapshot,
 } from "firebase/firestore";
 import { firebaseAuth, firebaseConfigured, firestore, USERS } from "./firebase";
-import { DIARY_COLORS, EMOTION_TAGS, TAGS_MAX, sortRecent, type DiaryCategory, type DiaryEntry } from "./diary-stats";
+import { DIARY_COLORS, diaryColor, EMOTION_TAGS, TAGS_MAX, sortRecent, type DiaryCategory, type DiaryEntry } from "./diary-stats";
 import { POSTER_URL, type RecapCard } from "./diary-recap";
 import { IMAGE_MAX_CHARS } from "./social";
 
@@ -36,6 +37,8 @@ import { IMAGE_MAX_CHARS } from "./social";
 const PHOTO_RE = /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/;
 
 const DIARY = "diary";
+const PHOTOS = "diaryPhotos";
+export const THUMB_MAX_CHARS = 30_000; // 썸네일 data URL 한도 (firestore.rules 와 같은 값)
 // 한 번에 불러오는 기록 수 (하루 한 편씩 몇 년을 봐도 넘지 않는다)
 const LOAD_MAX = 3000;
 
@@ -60,6 +63,7 @@ function toEntry(d: QueryDocumentSnapshot<DocumentData>): DiaryEntry {
     category: CATEGORIES.includes(v.category) ? v.category : "뮤지컬",
     poster: typeof v.poster === "string" ? v.poster : undefined,
     photo: typeof v.photo === "string" ? v.photo : undefined,
+    thumb: typeof v.thumb === "string" ? v.thumb : undefined,
     date: String(v.date ?? ""),
     time: typeof v.time === "string" ? v.time : undefined,
     venue: typeof v.venue === "string" ? v.venue : undefined,
@@ -69,7 +73,7 @@ function toEntry(d: QueryDocumentSnapshot<DocumentData>): DiaryEntry {
     rating: typeof v.rating === "number" ? v.rating : undefined,
     memo: typeof v.memo === "string" ? v.memo : undefined,
     tags: Array.isArray(v.tags) ? v.tags.filter((t: unknown): t is string => EMOTION_TAGS.includes(t as (typeof EMOTION_TAGS)[number])) : undefined,
-    color: DIARY_COLORS.some((c) => c.value === v.color) ? v.color : undefined,
+    color: diaryColor(v.color),
     // 방금 쓴 기록은 서버 시각이 정해지기 전이라 추정 시각으로
     at: v.createdAt ? d.get("createdAt", { serverTimestamps: "estimate" }).toMillis() : Date.now(),
   };
@@ -112,6 +116,8 @@ export async function countWatched(uid: string, title: string, category: DiaryCa
 }
 
 export type DiaryInput = Omit<DiaryEntry, "id" | "at">;
+// 사진 바꾸기: undefined = 그대로, null = 빼기, 문자열 = 새 큰 사진 (썸네일은 input.thumb)
+export type PhotoChange = string | null | undefined;
 
 // 빈 값은 저장하지 않는다 (고칠 때는 지운다)
 function fields(e: DiaryInput, clear: boolean) {
@@ -126,6 +132,7 @@ function fields(e: DiaryInput, clear: boolean) {
     // 포스터는 KOPIS·TMDB 그림만 (diary-recap POSTER_URL, 규칙도 같은 주소만 받는다)
     poster: e.poster && POSTER_URL.test(e.poster) ? e.poster : none,
     photo: e.photo && e.photo.length <= IMAGE_MAX_CHARS && PHOTO_RE.test(e.photo) ? e.photo : none,
+    thumb: e.thumb && e.thumb.length <= THUMB_MAX_CHARS && PHOTO_RE.test(e.thumb) ? e.thumb : none,
     time: e.time && /^\d{2}:\d{2}$/.test(e.time) ? e.time : none,
     venue: text(e.venue, VENUE_MAX),
     seat: text(e.seat, SEAT_MAX),
@@ -151,10 +158,18 @@ export const statsWorkId = (e: Pick<DiaryEntry, "category" | "title">) => `${e.c
 // 이 브라우저에서 이미 '시작함' 표시를 확인한 계정 (매번 읽지 않게)
 const started = new Set<string>();
 
-export async function addEntry(uid: string, e: DiaryInput): Promise<void> {
+const okPhoto = (p: string) => p.length <= IMAGE_MAX_CHARS && PHOTO_RE.test(p);
+
+// 새 기록 id 를 먼저 정해 돌려준다 (저장이 끝나기 전에도 화면이 그 기록을 가리킬 수 있게). 저장은 done 으로 기다린다
+export function addEntry(uid: string, e: DiaryInput, photo?: string): { id: string; done: Promise<void> } {
+  const ref = doc(collection(firestore(), USERS, uid, DIARY));
+  return { id: ref.id, done: saveNew(uid, ref, e, photo) };
+}
+
+async function saveNew(uid: string, ref: ReturnType<typeof doc>, e: DiaryInput, photo?: string): Promise<void> {
   const db = firestore();
-  const ref = doc(collection(db, USERS, uid, DIARY));
   const data = { ...fields(e, false), createdAt: serverTimestamp() };
+  const photoDoc = photo && okPhoto(photo) ? doc(db, USERS, uid, PHOTOS, ref.id) : null;
   try {
     // 기록 + 통계를 한 묶음으로 (규칙이 '이 묶음에서 새로 만드는 내 기록'이 있을 때만 숫자를 +1 하게 한다)
     const meta = doc(db, USERS, uid, "diaryMeta", "started");
@@ -162,6 +177,7 @@ export async function addEntry(uid: string, e: DiaryInput): Promise<void> {
     const lastEntry = `${uid}_${ref.id}`;
     const batch = writeBatch(db);
     batch.set(ref, data);
+    if (photoDoc) batch.set(photoDoc, { photo });
     if (first) batch.set(meta, {}); // 내용 없는 표시 (규칙: 지울 수 없고 한 번만 만든다)
     batch.set(doc(db, ...STATS_GLOBAL), { entries: increment(1), ...(first && { users: increment(1) }), lastEntry }, { merge: true });
     batch.set(
@@ -174,6 +190,7 @@ export async function addEntry(uid: string, e: DiaryInput): Promise<void> {
   } catch {
     // 통계가 막혀도(규칙을 아직 게시하지 않음·다른 탭과 겹침) 기록은 남긴다 — 통계만 빠진다
     await setDoc(ref, data);
+    if (photoDoc) await setDoc(photoDoc, { photo });
   }
 }
 
@@ -206,12 +223,28 @@ export async function loadDiaryStats(top = 30): Promise<DiaryAdminStats> {
   };
 }
 
-export async function updateEntry(uid: string, id: string, e: DiaryInput): Promise<void> {
-  await updateDoc(doc(firestore(), USERS, uid, DIARY, id), fields(e, true));
+export async function updateEntry(uid: string, id: string, e: DiaryInput, photo: PhotoChange): Promise<void> {
+  const db = firestore();
+  const photoDoc = doc(db, USERS, uid, PHOTOS, id);
+  await Promise.all([
+    updateDoc(doc(db, USERS, uid, DIARY, id), fields(e, true)),
+    photo === null ? deleteDoc(photoDoc).catch(() => {}) : photo && okPhoto(photo) ? setDoc(photoDoc, { photo }) : null,
+  ]);
 }
 
 export async function deleteEntry(uid: string, id: string): Promise<void> {
-  await deleteDoc(doc(firestore(), USERS, uid, DIARY, id));
+  const db = firestore();
+  // 큰 사진 지우기가 막혀도(규칙 게시 전) 기록은 지운다
+  await Promise.all([deleteDoc(doc(db, USERS, uid, DIARY, id)), deleteDoc(doc(db, USERS, uid, PHOTOS, id)).catch(() => {})]);
+}
+
+// 큰 사진 (고치기 창·크게 보기에서만 받는다). 예전 기록은 기록 안의 photo
+export async function loadEntryPhoto(uid: string, e: Pick<DiaryEntry, "id" | "photo" | "thumb">): Promise<string | undefined> {
+  if (e.photo) return e.photo;
+  if (!e.thumb) return undefined;
+  const s = await getDoc(doc(firestore(), USERS, uid, PHOTOS, e.id));
+  const p = s.get("photo");
+  return typeof p === "string" ? p : e.thumb;
 }
 
 // ── 작품 정보 (서버 API, 로그인 토큰을 같이 보낸다). 이름으로 찾지 않고, 이미 아는 작품 코드로만 받는다 ──

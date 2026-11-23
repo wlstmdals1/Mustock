@@ -19,7 +19,12 @@ export function DiarySample({ compact = false }: { compact?: boolean }) {
         details={
           <>
             <span className="truncate text-foreground/85">배우 A · 배우 B · 배우 C</span>
-            <span>1층 B열 12번</span>
+            <span className="flex items-center gap-1">
+              <span aria-hidden className="rounded bg-[#f0a0a0]/15 px-1 text-[11px] font-bold text-[#f0a0a0]">
+                R석
+              </span>
+              R석 1층 B열 12번
+            </span>
             {!compact && (
               <span aria-label="별점 4.5개" className="mt-0.5 text-sm text-warn">
                 ★★★★½
@@ -28,6 +33,8 @@ export function DiarySample({ compact = false }: { compact?: boolean }) {
           </>
         }
         memo={compact ? undefined : "2막 넘버에서 울었다"}
+        tags={compact ? undefined : ["소름", "벅참"]}
+        badge={compact ? undefined : "50번째 관람"}
         round={3}
         date="11.08"
         when="토 19:30"

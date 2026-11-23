@@ -143,6 +143,7 @@ components:
 ### Secondary
 - **Diary Gold** (`diary-gold`): 뮤즈다이어리 전용. 티켓의 분야·공연장 글자, 절취선, 허브의 다이어리 카드 아이콘, 결산 그림 바탕 빛.
 - **Ticket Paper** (`ticket-paper`): 다이어리 티켓 한 장의 따뜻한 검정 종이.
+- **Diary Personal Colors**: 기록마다 고르는 점 색 7개(금빛 #e0b75a · 살구 #e8a87c · 장미 #d4949a · 올리브 #b5b26a · 세이지 #8fb39a · 모래 #c9b79c · 밤색 #b08463). 금빛과 어울리는 차분한 따뜻한 색만 — 시세 빨강·파랑과 분야 색은 넣지 않아요. 달력·목록의 점에만 쓰고 제목 글자는 늘 stage-light.
 
 ### Tertiary
 - **Curtain Red** (`curtain-red`): 첫 방문 막과 R석 카드 테두리의 붉은 줄무늬(실제로는 #7f1d1d·#991b1b·#b91c1c 세 줄).

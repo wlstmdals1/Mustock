@@ -440,12 +440,12 @@ function Dashboard() {
                         <span className="truncate font-semibold">{r.name}</span>
                         <ProviderBadge provider={r.provider} />
                         {flagOf(r) && (
-                          <span title={flagOf(r)} className="shrink-0 rounded-full bg-red-600/10 px-1.5 py-0.5 text-[10px] font-semibold text-danger">
+                          <span title={flagOf(r)} className="shrink-0 rounded-full bg-red-600/10 px-1.5 py-0.5 text-[11px] font-semibold text-danger">
                             랭킹 의심
                           </span>
                         )}
                         {ranking?.bans.has(r.id) && (
-                          <span className="shrink-0 rounded-full bg-foreground/10 px-1.5 py-0.5 text-[10px] font-medium text-muted">랭킹 막힘</span>
+                          <span className="shrink-0 rounded-full bg-foreground/10 px-1.5 py-0.5 text-[11px] font-medium text-muted">랭킹 막힘</span>
                         )}
                       </div>
                       {r.email && <div className="truncate text-xs text-muted">{r.email}</div>}
@@ -496,7 +496,7 @@ function Stat({ label, value, sub, tone = "" }: { label: string; value: string; 
 function ProviderBadge({ provider }: { provider: Member["provider"] }) {
   const label = provider === "google" ? "Google" : provider === "guest" ? "게스트" : "정보 없음";
   return (
-    <span className="shrink-0 rounded-full bg-foreground/[0.06] px-1.5 py-0.5 text-[10px] font-medium text-muted">
+    <span className="shrink-0 rounded-full bg-foreground/[0.06] px-1.5 py-0.5 text-[11px] font-medium text-muted">
       {label}
     </span>
   );
@@ -592,7 +592,7 @@ function MemberDetail({
           {row.email ?? "이메일 없음"} · 가입 {row.createdAt ? new Date(row.createdAt).toLocaleDateString("ko-KR", KST) : "-"} · 접속{" "}
           {ago(row.lastSeenAt, now)}
         </p>
-        <p className="truncate font-mono text-[10px] text-muted/70">{row.id}</p>
+        <p className="truncate font-mono text-[11px] text-muted/70">{row.id}</p>
       </div>
 
       <dl className="grid grid-cols-2 gap-x-4 gap-y-1.5 rounded-xl bg-foreground/[0.04] p-3 text-sm tabular-nums">

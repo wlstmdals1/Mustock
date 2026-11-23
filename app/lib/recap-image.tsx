@@ -24,7 +24,7 @@ export const FONTS = [
 
 const W = 1080;
 const H = 1920;
-const ACCENT = "#a855f7";
+const ACCENT = "#e0b75a"; // 다이어리 금빛 (DESIGN.md: 금빛은 다이어리의 것)
 const MUTED = "#a1a1aa";
 
 // 포스터는 서버가 받아 그림 안에 넣는다 (못 받은 포스터는 빼고 그린다). TMDB 는 작은 그림 대신 한 단계 큰 그림
@@ -79,7 +79,7 @@ function Card({ card, posters }: { card: RecapCard; posters: string[] }) {
         padding: "96px 88px 80px",
         fontFamily: "Pretendard",
         color: "#ededed",
-        background: "linear-gradient(160deg, #1e1030 0%, #0a0a0a 45%, #0a0a0a 100%)",
+        background: "linear-gradient(160deg, #2b2213 0%, #17130d 40%, #0a0a0a 100%)",
       }}
     >
       <div style={{ display: "flex", flexDirection: "column" }}>
@@ -87,6 +87,8 @@ function Card({ card, posters }: { card: RecapCard; posters: string[] }) {
         <div style={{ display: "flex", marginTop: 20, fontSize: 76, fontWeight: 900, letterSpacing: "-0.03em", lineHeight: 1.15 }}>
           {card.name ? `${cut(card.name, 12)}님의 ${card.year}년 객석` : `나의 ${card.year}년 객석`}
         </div>
+        {/* 티켓 절취선 */}
+        <div style={{ display: "flex", marginTop: 36, borderTop: "3px dashed rgba(224,183,90,0.45)" }} />
       </div>
 
       <div style={{ display: "flex", flexDirection: "column" }}>

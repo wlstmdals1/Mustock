@@ -7,10 +7,12 @@ import { NotebookPen, Plus } from "lucide-react";
 import { AuthGate } from "@/app/components/AuthGate";
 import { useAuth } from "@/app/lib/auth-context";
 import { useDiary } from "@/app/lib/diary";
-import { milestoneBadges, watchRounds, type DiaryEntry } from "@/app/lib/diary-stats";
+import { defaultEntryDate, milestoneBadges, watchRounds, type DiaryEntry } from "@/app/lib/diary-stats";
+import { Ticket } from "@/app/components/Ticket";
 import { DIARY_NEW_EVENT } from "@/app/lib/section";
 import { useKstToday } from "@/app/lib/today";
-import { EntrySheet } from "./EntrySheet";
+import { EntrySheet, type Saved } from "./EntrySheet";
+import { Poster } from "./parts";
 import { DiarySample, RecapSample } from "@/app/components/DiarySample";
 
 // 다이어리 구역의 모든 화면(내 일지·달력·작품별)이 같이 쓰는 틀:
@@ -40,6 +42,7 @@ interface DiaryPage {
   entries: DiaryEntry[];
   rounds: Map<string, number>; // 기록 id → 몇 번째 관람
   badges: Map<string, string>; // 기록 id → 기념 뱃지(있으면)
+  fresh: string | null; // 방금 남긴 기록 id (목록에서 잠깐 표시)
   today: string;
   open: (e: Editing) => void;
 }
@@ -122,9 +125,10 @@ function Loaded({ editing, setEditing, children }: { editing: Editing | null; se
   const today = useKstToday();
   const rounds = useMemo(() => watchRounds(entries ?? []), [entries]);
   const badges = useMemo(() => milestoneBadges(entries ?? []), [entries]);
+  const [saved, setSaved] = useState<Saved | null>(null);
   const value = useMemo(
-    () => (entries ? { entries, rounds, badges, today, open: setEditing } : null),
-    [entries, rounds, badges, today, setEditing]
+    () => (entries ? { entries, rounds, badges, fresh: saved?.id ?? null, today, open: setEditing } : null),
+    [entries, rounds, badges, saved, today, setEditing]
   );
 
   if (!user) return null;
@@ -149,16 +153,62 @@ function Loaded({ editing, setEditing, children }: { editing: Editing | null; se
           entry={editing.entry}
           startWork={editing.work}
           startSearch={editing.search}
-          defaultDate={editing.date ?? today}
+          defaultDate={editing.date ?? defaultEntryDate(today)}
           today={today}
           onClose={() => setEditing(null)}
+          onSaved={setSaved}
         />
       )}
+      <SavedStamp saved={saved} value={value} onDone={() => setSaved(null)} />
     </Ctx.Provider>
   );
 }
 
-// 화면 제목 + 기록하기 버튼
+// 방금 남긴 기록: 티켓이 올라오고 절취선이 그어진 뒤 회차 숫자가 도장처럼 찍힌다 (globals.css ticket-stamp).
+// 화면 읽기 프로그램에는 늘 붙어 있는 알림 칸으로 '3회차 기록을 남겼어요'. 연결이 느리면 '연결되면 저장돼요'
+function SavedStamp({ saved, value, onDone }: { saved: Saved | null; value: DiaryPage | null; onDone: () => void }) {
+  const e = saved && value?.entries.find((x) => x.id === saved.id);
+  const round = e ? (value?.rounds.get(e.id) ?? 1) : 0;
+  useEffect(() => {
+    if (!saved) return;
+    const t = setTimeout(onDone, saved.slow ? 6000 : 3200);
+    return () => clearTimeout(t);
+  }, [saved, onDone]);
+  const message = !saved ? "" : saved.slow ? "연결이 느려요. 기록은 이 기기에 두었다가 연결되면 저장돼요." : e ? `${e.title} ${round}회차 기록을 남겼어요.` : "기록을 저장했어요.";
+  const [y, m, d] = e ? e.date.split("-") : [];
+  return (
+    <>
+      <p role="status" className="sr-only">
+        {message}
+      </p>
+      {saved && e && (
+        <button
+          type="button"
+          onClick={onDone}
+          aria-hidden
+          tabIndex={-1}
+          className="fixed inset-x-4 bottom-24 z-40 mx-auto block max-w-sm text-left md:bottom-8"
+        >
+          <div className="ticket-stamp">
+            <Ticket
+              size="sm"
+              kicker={saved.slow ? "연결되면 저장돼요" : "기록했어요"}
+              title={e.title}
+              poster={<Poster e={e} />}
+              details={<span>{[e.category, e.venue].filter(Boolean).join(" · ")}</span>}
+              badge={value?.badges.get(e.id)}
+              round={round}
+              date={`${m}.${d}`}
+              when={y !== new Date().getFullYear().toString() ? y : undefined}
+            />
+          </div>
+        </button>
+      )}
+    </>
+  );
+}
+
+// 화면 제목 + 기록하기 버튼 (폰에서는 아래 탭 바의 '기록'이 같은 일을 해서 숨긴다)
 export function PageHead({ title, desc }: { title: string; desc: string }) {
   const { open } = useDiaryPage();
   return (
@@ -170,7 +220,7 @@ export function PageHead({ title, desc }: { title: string; desc: string }) {
       <button
         type="button"
         onClick={() => open({})}
-        className="flex h-11 shrink-0 items-center gap-1.5 rounded-xl bg-accent px-4 font-semibold text-background hover:opacity-90"
+        className="hidden h-11 shrink-0 items-center gap-1.5 rounded-xl bg-accent px-4 font-semibold text-background hover:opacity-90 md:flex"
       >
         <Plus className="h-4 w-4" aria-hidden />
         기록하기
@@ -190,8 +240,8 @@ function Intro() {
   }, []);
   const points = [
     { title: "n회차 자동 계산", desc: "같은 작품을 다시 보면 몇 번째 관람인지 세어 드려요. 회전문 관객이라면 시즌·지역 공연이 달라도 한 작품으로 이어져요." },
-    { title: "그날의 캐스트", desc: "KOPIS·KOBIS 출연진 목록에서 그날 본 배우를 골라 남겨요. 캐스트 조합별 관람 횟수와 아직 못 본 캐스트도 알려 드려요." },
-    { title: "달력과 작품별 모아 보기", desc: "달력에 포스터로 모아 보고, 작품마다 몇 번 봤는지·어떤 배우를 봤는지 확인해요." },
+    { title: "그날의 캐스트·좌석·감정", desc: "그날 본 배우와 좌석, 별점, 감정 태그, 한 줄 메모, 내 사진까지 티켓 한 장에 남겨요. 배우를 적어 두면 캐스트 조합별로 몇 번 봤는지 세어 드려요." },
+    { title: "달력과 작품별 모아 보기", desc: "달력에 본 작품 제목이 적히고 이달의 한 편이 표지가 돼요. 작품마다 몇 번 봤는지·어떤 배우를 봤는지 확인해요." },
     { title: "연말 결산", desc: "올해 몇 번 봤는지, 티켓값은 얼마였는지, 가장 많이 본 작품·배우는 누구인지 정리해 스토리용 결산 그림으로 만들어 드려요." },
   ];
   // 지금 화면(달력·작품별·연말 결산)에 맞는 설명을 맨 위로 — 탭마다 같은 소개만 나와 고장 난 것처럼 보였다
@@ -201,7 +251,7 @@ function Intro() {
   return (
     <>
       <div className="flex items-center gap-3">
-        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-accent/15 text-accent">
+        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[#e0b75a]/15 text-[#e0b75a]">
           <NotebookPen className="h-5 w-5" />
         </span>
         <div>

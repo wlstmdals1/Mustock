@@ -48,8 +48,9 @@ export function Footer() {
   return (
     <footer className="intro-hide mt-12 border-t border-foreground/10 bg-foreground/[0.02]">
       <div className="mx-auto w-full max-w-[1600px] px-4 py-10 sm:px-8">
-        <div className="grid grid-cols-2 gap-x-6 gap-y-8 sm:grid-cols-3 md:grid-cols-[minmax(0,1.4fr)_repeat(3,minmax(0,1fr))]">
-          <div className="col-span-2 sm:col-span-3 md:col-span-1">
+        {/* 폰: 칸마다 링크를 가로로 흘려 짧게 (세로 목록이면 링크 20여 개가 페이지 끝을 1,000px 가까이 차지했다) */}
+        <div className="grid grid-cols-1 gap-x-6 gap-y-6 sm:grid-cols-3 sm:gap-y-8 md:grid-cols-[minmax(0,1.4fr)_repeat(3,minmax(0,1fr))]">
+          <div className="sm:col-span-3 md:col-span-1">
             <Link href="/" className="hit-44 flex items-center gap-1.5 text-lg font-extrabold tracking-tight">
               <Logo className="h-[0.95em] w-[1.28em] translate-y-[0.04em]" />
               뮤즈닷컴
@@ -69,7 +70,7 @@ export function Footer() {
           {COLUMNS.map((col) => (
             <nav key={col.title} aria-label={col.title}>
               <h2 className="text-sm font-semibold">{col.title}</h2>
-              <ul className="mt-3 flex flex-col gap-2 text-sm text-muted pointer-coarse:gap-0">
+              <ul className="mt-2 flex flex-wrap gap-x-4 text-sm text-muted sm:mt-3 sm:flex-col sm:gap-2 pointer-coarse:sm:gap-0">
                 {col.links.map((l) => (
                   <li key={l.href}>
                     {l.external ? (
@@ -98,7 +99,7 @@ export function Footer() {
           <p>뮤즈다이어리의 관람 기록은 내 계정에만 저장되고 나만 볼 수 있어요. 계정을 지우면 기록도 함께 지워져요.</p>
           <p>
             영화진흥위원회 영화관입장권통합전산망(KOBIS)과 예술경영지원센터 공연예술통합전산망(KOPIS)의 박스오피스·예매 순위를 참고해
-            뮤즈증권의 작품 목록과 가치 방향을 정하고, 뮤즈다이어리의 작품 찾기·출연진도 같은 곳에서 가져와요.
+            뮤즈증권의 작품 목록과 가치 방향을 정해요.
             영화 포스터는 TMDB, 공연 포스터는 KOPIS에서 가져와요.
           </p>
           {/* 제공처가 정한 출처 표기 (KOPIS 는 출처가 없으면 서비스를 끊을 수 있다고 정해 두었다) */}
@@ -129,18 +130,12 @@ export function Footer() {
             <Link href="/terms" className="inline-flex items-center py-1 pointer-coarse:min-h-11 hover:text-foreground hover:underline">
               이용약관
             </Link>
-            <span>© {new Date().getFullYear()} 뮤즈닷컴. All rights reserved.</span>
+            <span>© {new Date().getFullYear()} 뮤즈닷컴 · 만든 사람 POKI</span>
           </p>
-        </div>
-
-        {/* 회사 홈페이지 식 맨 아래 줄: 만든 사람 표기 + 패밀리 사이트 */}
-        <div className="mt-6 flex flex-col items-start justify-between gap-4 border-t border-foreground/10 pt-5 text-xs leading-relaxed text-muted sm:flex-row sm:items-center">
-          <div>
-            <p className="font-semibold text-foreground">뮤즈닷컴</p>
-            <p className="mt-0.5">만든 사람 POKI</p>
-            <p className="mt-0.5">© 2026</p>
+          {/* 패밀리 사이트: 저작권 줄과 같은 단에 (따로 회사식 줄을 두면 © 가 두 번 나왔다) */}
+          <div className="pt-2">
+            <FamilySiteMenu />
           </div>
-          <FamilySiteMenu />
         </div>
       </div>
       <FooterSpacer />
