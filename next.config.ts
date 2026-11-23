@@ -1,6 +1,21 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  // 보안 헤더: 다른 사이트가 이 사이트를 몰래 틀(iframe)에 넣어 누르게 하지 못하게, HTTPS 로만, 파일 종류를 추측하지 않게
+  // shortcut: 스크립트 출처 제한(CSP script-src)은 애널리틱스·태그 관리자·애드센스가 불러오는 주소가 많아 아직 없다
+  async headers() {
+    return [
+      {
+        source: "/:path*",
+        headers: [
+          { key: "Content-Security-Policy", value: "frame-ancestors 'self'" },
+          { key: "X-Frame-Options", value: "SAMEORIGIN" },
+          { key: "Strict-Transport-Security", value: "max-age=63072000" },
+          { key: "X-Content-Type-Options", value: "nosniff" },
+        ],
+      },
+    ];
+  },
   // Vercel 기본 주소(my-dmu.vercel.app)로도 사이트 전체가 열리고 자기 주소로 된 사이트맵까지 내보내서,
   // 검색엔진이 같은 사이트를 두 개로 봤다 → 대표 주소로 영구 이동 (미리보기 배포 주소는 그대로)
   async redirects() {

@@ -615,8 +615,10 @@ export function MarketProvider({ children }: { children: ReactNode }) {
         const next = parseLedger(data.ledger, SEED_CASH);
         const json = JSON.stringify(next);
         if (json === savedJson.current) return;
-        // 이 화면에도 아직 저장하지 않은 변경이 있으면(0.8초 안에 양쪽에서 바꾼 경우) 관리자 기록만 이기고, 아니면 곧 이 화면 것이 저장된다
-        if (pending.current && !admin) return;
+        // 이 화면에도 아직 저장하지 않은 변경이 있으면(0.8초 안에 양쪽에서 바꾼 경우) 관리자 기록만 이기고, 아니면 곧 이 화면 것이 저장된다.
+        // 숨겨진 탭은 양보한다: 타이머가 늦춰져 저장이 1분까지 밀리는 동안 다른 탭의 거래를 옛 계좌로 덮어쓰지 않게
+        // (숨겨진 탭의 자동 체결은 받은 계좌에서 다음 틱에 다시 계산된다)
+        if (pending.current && !admin && !document.hidden) return;
         pending.current = null;
         savedJson.current = json;
         commitLedger(next);

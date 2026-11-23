@@ -48,12 +48,14 @@ export async function createWreath(user: SessionUser, p: { listingId: string; ti
   });
 }
 
-// 이 작품의 화환 (최근 7일, 새것부터). 색인을 따로 만들지 않으려고 작품으로만 찾고 날짜는 여기서 거른다
+// 이 작품의 화환 (최근 7일, 새것부터). 색인을 따로 만들지 않으려고 순위와 같은 '최근 7일' 조회로 받고 작품은 여기서 거른다
+// (작품으로 찾고 개수를 자르면 화환이 쌓인 작품에서 이번 주 화환이 잘려 나갈 수 있다)
 export async function loadWreaths(listingId: string, now = Date.now()): Promise<Wreath[]> {
-  const snap = await getDocs(query(collection(firestore(), WREATHS), where("listingId", "==", listingId), limit(100)));
+  const since = Timestamp.fromMillis(now - WREATH_DAYS * DAY_MS);
+  const snap = await getDocs(query(collection(firestore(), WREATHS), where("createdAt", ">=", since), limit(500)));
   return snap.docs
     .map(toWreath)
-    .filter((w): w is Wreath => !!w && w.at >= now - WREATH_DAYS * DAY_MS)
+    .filter((w): w is Wreath => !!w && w.listingId === listingId)
     .sort((a, b) => b.at - a.at);
 }
 
