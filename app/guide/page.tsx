@@ -256,11 +256,11 @@ export default function GuidePage() {
           </h3>
           <ol className="mt-1.5 flex list-decimal flex-col gap-1 pl-5 text-sm">
             <li>
-              <span className="font-medium">작품 찾기</span>
+              <span className="font-medium">작품 이름·분야 입력</span>
               <span className="text-muted">
                 {" "}
-                — 뮤지컬·연극은 KOPIS에서 최근 1년 안에 공연한 작품을(‘더 예전 공연 찾기’를 누르면 9년 전까지), 영화는 KOBIS에서 개봉일이 정해진 영화를 찾아요. 목록에 없으면 ‘직접
-                입력하기’로 남겨요(출연진 목록·포스터 없이).
+                — 뮤지컬·연극·영화 중 분야를 고르고 작품 이름을 직접 적어요(출연진 목록·포스터 없이). 뮤즈증권 작품 화면의 ‘또 보러 감’으로 오면 이름·분야를
+                다시 적지 않고 그 작품의 출연진 전체를 자동으로 받아 와요.
               </span>
             </li>
             <li>
@@ -329,7 +329,7 @@ export default function GuidePage() {
               뮤지컬·연극의 KOPIS 출연진 중 내 기록에 없는 배우와 ‘n명 중 n명 봤어요’. 회차마다 바뀌는 캐스팅표가 아니라 공연 전체 출연진 기준이에요.
             </dd>
             <dt className="font-medium">또 기록하기</dt>
-            <dd className="text-muted">작품별 카드에서 누르면 작품 찾기 없이 그 작품으로 다음 회차를 바로 기록해요.</dd>
+            <dd className="text-muted">작품별 카드에서 누르면 이름·분야를 다시 적지 않고 그 작품으로 다음 회차를 바로 기록해요.</dd>
           </dl>
         </section>
       </div>

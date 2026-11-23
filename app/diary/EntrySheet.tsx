@@ -1,23 +1,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Check, Search, Star, StarHalf, Trash2, X } from "lucide-react";
+import { Check, Star, StarHalf, Trash2, X } from "lucide-react";
 import { Sheet } from "@/app/components/Sheet";
-import {
-  addEntry,
-  CAST_MAX,
-  deleteEntry,
-  kindOf,
-  loadWork,
-  MEMO_MAX,
-  PRICE_MAX,
-  searchWorks,
-  SEAT_MAX,
-  updateEntry,
-  VENUE_MAX,
-  type DiaryKind,
-  type WorkHit,
-} from "@/app/lib/diary";
+import { addEntry, CAST_MAX, deleteEntry, kindOf, loadWork, MEMO_MAX, PRICE_MAX, SEAT_MAX, updateEntry, VENUE_MAX } from "@/app/lib/diary";
 import { DIARY_COLORS, EMOTION_TAGS, TAGS_MAX, type DiaryCategory, type DiaryEntry } from "@/app/lib/diary-stats";
 import { CATEGORY_COLOR } from "@/app/lib/data";
 import { Poster } from "./parts";
@@ -30,8 +16,7 @@ interface Work {
   poster?: string;
 }
 
-// 기록하기·고치기 시트. 새 기록은 작품 찾기 → 자세히 순서, 고치기는 바로 자세히.
-// startWork: 작품을 정해 두고 새 기록 (작품별 화면의 '또 기록하기') — 작품 찾기를 건너뛰고, '다시 고르기'로 찾기로 갈 수 있다
+// 기록하기·고치기 시트: 바로 자세히(작품 찾기 없이 직접 입력, 또는 뮤즈증권에서 넘어온 작품으로)
 export function EntrySheet({
   uid,
   entry,
@@ -44,229 +29,39 @@ export function EntrySheet({
   uid: string;
   entry?: DiaryEntry;
   startWork?: StartWork;
-  startSearch?: StartSearch;
+  startSearch?: StartSearch; // 뮤즈증권에서 넘어온 제목·분야를 미리 채워 둔다 (작품 찾기는 안 한다)
   defaultDate: string;
   today: string;
   onClose: () => void;
 }) {
-  const [work, setWork] = useState<Work | null>(
+  const [work, setWork] = useState<Work>(
     entry
       ? { code: entry.code, title: entry.title, category: entry.category, poster: entry.poster }
       : startWork
         ? { code: startWork.code, title: startWork.title, category: startWork.category, poster: startWork.poster }
-        : null
+        : { code: "", title: startSearch?.q ?? "", category: startSearch?.kind === "movie" ? "영화" : "뮤지컬" }
   );
-  const [venueHint, setVenueHint] = useState<string | undefined>(startWork?.venue);
   return (
     <Sheet label={entry ? "관람 기록 고치기" : "관람 기록하기"} onClose={onClose} center="sm">
       <div className="rounded-t-2xl bg-background px-4 pb-5 pt-3 sm:rounded-2xl">
         <div className="flex items-center justify-between">
-          <h2 className="font-bold">{entry ? "기록 고치기" : work ? "관람 기록하기" : "어떤 작품을 봤나요?"}</h2>
+          <h2 className="font-bold">{entry ? "기록 고치기" : "관람 기록하기"}</h2>
           <button type="button" onClick={onClose} aria-label="닫기" className="hit-44 -mr-2 rounded-lg p-2 text-muted hover:text-foreground">
             <X className="h-5 w-5" />
           </button>
         </div>
-        {work ? (
-          <EntryForm
-            key={`${work.category}|${work.code}|${work.title}`}
-            uid={uid}
-            work={work}
-            entry={entry}
-            venueHint={venueHint}
-            defaultDate={defaultDate}
-            today={today}
-            onRepick={entry ? undefined : () => setWork(null)}
-            onPoster={(poster) => setWork((w) => (w && !w.poster ? { ...w, poster } : w))}
-            onDone={onClose}
-          />
-        ) : (
-          <WorkPicker
-            initial={startSearch}
-            onPick={(w, venue) => {
-              setWork(w);
-              setVenueHint(venue);
-            }}
-          />
-        )}
+        <EntryForm
+          uid={uid}
+          work={work}
+          entry={entry}
+          venueHint={startWork?.venue}
+          defaultDate={defaultDate}
+          today={today}
+          onPoster={(poster) => setWork((w) => (!w.poster ? { ...w, poster } : w))}
+          onDone={onClose}
+        />
       </div>
     </Sheet>
-  );
-}
-
-// ── 작품 찾기 ──
-
-// initial: 이 이름·분야로 열자마자 찾아 둔다 (뮤즈증권 작품 화면에서 넘어올 때)
-function WorkPicker({ onPick, initial }: { onPick: (w: Work, venue?: string) => void; initial?: StartSearch }) {
-  const [kind, setKind] = useState<DiaryKind>(initial?.kind ?? "show");
-  const [q, setQ] = useState(initial?.q ?? "");
-  const [hits, setHits] = useState<WorkHit[] | null>(null);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  // 더 예전 공연: 찾은 검색어 (같은 검색어로 한 번만), 찾는 중, 찾아서 더한 개수
-  const [searched, setSearched] = useState("");
-  const [older, setOlder] = useState<{ busy: boolean; added?: number } | null>(null);
-
-  const run = async (query: string, k: DiaryKind) => {
-    if (!query.trim()) return;
-    setBusy(true);
-    setError(null);
-    setOlder(null);
-    try {
-      setHits(await searchWorks(query.trim(), k));
-      setSearched(query.trim());
-    } catch {
-      setHits(null);
-      setError("작품을 찾지 못했어요. 잠시 후 다시 찾거나 직접 입력해 주세요.");
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  // 최근 1년 결과 아래에 1~9년 전 공연을 이어 붙인다 (이미 나온 공연은 빼고)
-  const findOlder = async () => {
-    if (!hits || older?.busy) return;
-    setOlder({ busy: true });
-    setError(null);
-    try {
-      const more = await searchWorks(searched, "show", true);
-      const have = new Set(hits.map((h) => h.code));
-      const add = more.filter((h) => !have.has(h.code));
-      setHits([...hits, ...add]);
-      setOlder({ busy: false, added: add.length });
-    } catch {
-      setOlder(null);
-      setError("예전 공연을 찾지 못했어요. 잠시 후 다시 찾거나 직접 입력해 주세요.");
-    }
-  };
-
-  const search = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!busy) run(q, kind);
-  };
-
-  useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- 넘어온 작품 이름으로 한 번 찾아 둔다
-    if (initial) run(initial.q, initial.kind);
-    // 시트가 열릴 때 한 번만
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  return (
-    <div className="mt-3">
-      <div className="grid grid-cols-2 rounded-xl bg-foreground/[0.06] p-1" role="group" aria-label="분야">
-        {(
-          [
-            { key: "show", label: "뮤지컬 · 연극" },
-            { key: "movie", label: "영화" },
-          ] as const
-        ).map((k) => (
-          <button
-            key={k.key}
-            type="button"
-            aria-pressed={kind === k.key}
-            onClick={() => {
-              setKind(k.key);
-              setHits(null);
-              setOlder(null);
-            }}
-            className={`h-9 rounded-lg text-sm ${kind === k.key ? "bg-background font-bold shadow" : "font-medium text-muted hover:text-foreground"}`}
-          >
-            {k.label}
-          </button>
-        ))}
-      </div>
-      <form onSubmit={search} className="mt-3 flex gap-2" role="search">
-        <label className="flex h-11 flex-1 items-center gap-2 rounded-xl border border-foreground/15 px-3 focus-within:border-foreground/40">
-          <Search className="h-4 w-4 shrink-0 text-muted" aria-hidden />
-          <input
-            value={q}
-            onChange={(e) => setQ(e.target.value)}
-            placeholder={kind === "show" ? "공연 이름 (예: 레베카)" : "영화 이름 (예: 파묘)"}
-            aria-label="작품 이름"
-            maxLength={50}
-            autoFocus
-            className="min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-muted"
-          />
-        </label>
-        <button type="submit" disabled={!q.trim() || busy} className="h-11 rounded-xl bg-accent px-4 font-semibold text-background disabled:opacity-40">
-          {busy ? "찾는 중" : "찾기"}
-        </button>
-      </form>
-      {kind === "show" && <p className="mt-2 text-xs text-muted">최근 1년 안에 공연한 작품을 먼저 찾아요. 예전 공연은 결과 아래 ‘더 예전 공연 찾기’로.</p>}
-      {busy && <p className="mt-2 text-xs text-muted">공공데이터를 바로 찾아보는 거라 조금 걸릴 수 있어요 (같은 검색어는 다음부턴 빨라요).</p>}
-
-      {error && (
-        <p role="alert" className="mt-3 text-sm text-danger">
-          {error}
-        </p>
-      )}
-
-      {hits && (
-        <div aria-live="polite">
-          {hits.length === 0 ? (
-            <p className="mt-4 text-center text-sm text-muted">찾는 작품이 없어요.</p>
-          ) : (
-            <ul className="mt-3 flex max-h-[45dvh] flex-col gap-1 overflow-y-auto">
-              {hits.map((h) => (
-                <li key={h.code}>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      onPick({ code: h.code, title: h.title, category: h.category, poster: h.poster }, h.venue)
-                    }
-                    className="flex w-full items-center gap-3 rounded-xl p-2 text-left hover:bg-foreground/[0.06]"
-                  >
-                    {h.category === "영화" ? (
-                      <span
-                        aria-hidden
-                        className="flex h-12 w-8 shrink-0 items-center justify-center rounded-md text-sm font-bold"
-                        style={{ backgroundColor: `${CATEGORY_COLOR["영화"]}40` }}
-                      >
-                        {h.title.slice(0, 1)}
-                      </span>
-                    ) : (
-                      <span className="h-12 w-8 shrink-0">
-                        <Poster e={h} size="sm" />
-                      </span>
-                    )}
-                    <span className="min-w-0 flex-1">
-                      <span className="block truncate font-medium">
-                        {h.title}
-                        <span className="ml-1.5 text-xs text-muted">{h.category}</span>
-                      </span>
-                      <span className="block truncate text-sm text-muted">{h.sub}</span>
-                    </span>
-                  </button>
-                </li>
-              ))}
-            </ul>
-          )}
-          {kind === "show" && !busy && older?.added === undefined && (
-            <button
-              type="button"
-              onClick={findOlder}
-              disabled={older?.busy}
-              className="mt-3 h-10 w-full rounded-xl border border-foreground/15 text-sm font-medium hover:bg-foreground/[0.06] disabled:opacity-50"
-            >
-              {older?.busy ? "예전 공연 찾는 중…" : "더 예전 공연 찾기 (9년 전까지)"}
-            </button>
-          )}
-          {older?.added !== undefined && (
-            <p className="mt-3 text-center text-xs text-muted">
-              {older.added > 0 ? `9년 전까지의 공연 ${older.added}편을 더 찾았어요.` : "9년 전까지 찾아봤지만 더 나온 공연이 없어요."}
-            </p>
-          )}
-        </div>
-      )}
-
-      <button
-        type="button"
-        onClick={() => onPick({ code: "", title: q.trim(), category: kind === "movie" ? "영화" : "뮤지컬" })}
-        className="mt-4 text-sm text-muted underline-offset-2 hover:text-foreground hover:underline"
-      >
-        목록에 없나요? 직접 입력하기
-      </button>
-    </div>
   );
 }
 
@@ -293,7 +88,6 @@ function EntryForm({
   venueHint,
   defaultDate,
   today,
-  onRepick,
   onPoster,
   onDone,
 }: {
@@ -303,7 +97,6 @@ function EntryForm({
   venueHint?: string;
   defaultDate: string;
   today: string;
-  onRepick?: () => void;
   onPoster: (poster: string) => void;
   onDone: () => void;
 }) {
@@ -339,7 +132,7 @@ function EntryForm({
     return () => {
       alive = false;
     };
-    // 작품이 바뀌면 시트가 새로 그려진다 (key)
+    // 시트가 열릴 때(이 작품으로) 한 번만
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -436,11 +229,6 @@ function EntryForm({
               ))}
             </div>
           </Field>
-          {onRepick && (
-            <button type="button" onClick={onRepick} className="col-span-2 -mt-1 text-left text-sm text-muted hover:text-foreground hover:underline">
-              찾기로 돌아가기
-            </button>
-          )}
         </div>
       ) : (
         <div className="flex items-center gap-3 rounded-xl bg-foreground/[0.04] p-2.5">
@@ -449,11 +237,6 @@ function EntryForm({
             <p className="truncate font-semibold">{work.title}</p>
             <p className="text-sm text-muted">{work.category}</p>
           </div>
-          {onRepick && (
-            <button type="button" onClick={onRepick} className="shrink-0 text-sm text-muted hover:text-foreground hover:underline">
-              다시 고르기
-            </button>
-          )}
         </div>
       )}
 

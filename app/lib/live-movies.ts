@@ -550,29 +550,7 @@ export async function searchMovies(q: string): Promise<MovieHit[]> {
   }));
 }
 
-// ── 관람 일지 (diary) ──────────────────────────────────
-
-export interface DiaryMovieHit {
-  code: string; // movieCd
-  title: string;
-  openDt: string; // "2026-11-20"
-  sub: string; // "2026 · 한국 · 드라마 · 감독 ○○"
-}
-
-// 관람 일지 작품 찾기: 개봉한(개봉일이 있는) 영화만, 최근 개봉순
-export async function diarySearchMovies(q: string): Promise<DiaryMovieHit[]> {
-  const hits = await searchMovies(q);
-  return hits
-    .filter((h): h is MovieHit & { openDt: string } => Boolean(h.openDt))
-    .sort((a, b) => b.openDt.localeCompare(a.openDt))
-    .slice(0, 20)
-    .map((h) => ({
-      code: h.code,
-      title: h.title,
-      openDt: h.openDt,
-      sub: [h.openDt.slice(0, 4), h.nation, h.genre, h.director && `감독 ${h.director}`].filter(Boolean).join(" · "),
-    }));
-}
+// ── 관람 일지 (diary): 이름으로 찾지 않고, 이미 아는 영화 코드로 출연진·포스터만 받는다 ──
 
 // 관람 일지에 남길 영화 정보: 출연진 전체(KOBIS) + 포스터(TMDB)
 export async function diaryMovie(code: string): Promise<{ title: string; poster?: string; cast: string[]; runtime?: number } | null> {

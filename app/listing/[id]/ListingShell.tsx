@@ -338,7 +338,7 @@ function ListingHeader({ listing, live, segment }: { listing: Listing; live: Liv
             </button>
             <WatchButton listing={listing} />
             {dday === undefined && <PriceAlertButton id={listing.id} />}
-            {/* 뮤즈다이어리로: 이 작품을 찾아 둔 기록하기 시트가 열린다 (개봉·개막 전 작품은 아직 볼 수 없어 숨긴다) */}
+            {/* 뮤즈다이어리로: 이 작품 이름·분야를 채운 기록하기 시트가 열린다 (개봉·개막 전 작품은 아직 볼 수 없어 숨긴다) */}
             {dday === undefined && (
               <Link
                 href={`/diary?record=${encodeURIComponent(listing.title)}&kind=${kindOf(listing.category)}`}

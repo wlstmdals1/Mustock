@@ -16,8 +16,8 @@ import { DiarySample, RecapSample } from "@/app/components/DiarySample";
 // 다이어리 구역의 모든 화면(내 일지·달력·작품별)이 같이 쓰는 틀:
 // 로그인 확인 → 내 기록을 한 번만 불러와 나눠 주고, 기록하기·고치기 시트를 연다 (폰 하단 탭 바의 '기록' 버튼도 여기로)
 
-// entry: 고치기 · date: 그날로 새 기록 · work: 이 작품으로 새 기록 (작품 찾기를 건너뛴다 — 회전문 관객의 '또 보러 감')
-// search: 이 이름으로 작품 찾기를 미리 해 둔다 (뮤즈증권 작품 화면의 '일지에 기록' → /diary?record=제목&kind=show|movie)
+// entry: 고치기 · date: 그날로 새 기록 · work: 이 작품으로 새 기록, 이름·분야를 다시 적지 않는다 (회전문 관객의 '또 보러 감')
+// search: 이 이름·분야를 직접 입력 칸에 미리 채워 둔다 (뮤즈증권 작품 화면의 '일지에 기록' → /diary?record=제목&kind=show|movie)
 export type StartWork = { code: string; title: string; category: DiaryEntry["category"]; poster?: string; venue?: string };
 export type StartSearch = { q: string; kind: "show" | "movie" };
 type Editing = { entry?: DiaryEntry; date?: string; work?: StartWork; search?: StartSearch };
@@ -59,7 +59,7 @@ export function DiaryShell({ children }: { children: ReactNode }) {
   const [editing, setEditing] = useState<Editing | null>(null);
   const [pendingRecord, setPendingRecord] = useState<StartSearch | null>(null);
 
-  // 뮤즈증권에서 '일지에 기록'으로 왔으면: 로그인·잠금이 풀린 뒤 그 작품 찾기로 기록하기 시트를 연다.
+  // 뮤즈증권에서 '일지에 기록'으로 왔으면: 로그인·잠금이 풀린 뒤 그 작품 이름·분야를 채운 기록하기 시트를 연다.
   // 주소의 ?record= 는 지운다 (새로고침해도 또 열리지 않게)
   useEffect(() => {
     if (!pendingRecord || !ready || !user || !unlocked) return;

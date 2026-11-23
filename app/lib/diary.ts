@@ -2,7 +2,7 @@
 
 // 관람 일지 (Firestore) — 본인만 읽고 쓴다 (firestore.rules)
 //   users/{uid}/diary/{id}  { code, title, category, poster?, date, time?, venue?, seat?, cast, price?, rating?, memo?, tags?, color?, createdAt, updatedAt }
-// 계정을 지우면 같이 지운다 (delete-account.ts). 작품 찾기·출연진은 서버 API(app/api/diary)가 KOPIS·KOBIS 에서
+// 계정을 지우면 같이 지운다 (delete-account.ts). 출연진·포스터는 이미 아는 작품 코드로 서버 API(app/api/diary)가 KOPIS·KOBIS 에서
 // 익명 통계(관리자 화면): 새 기록을 남길 때 같은 묶음으로 diaryStats/global·diaryWorks/{작품} 숫자만 +1 (누가 무엇을 봤는지는 남기지 않는다)
 
 import { useEffect, useState } from "react";
@@ -207,16 +207,7 @@ export async function deleteEntry(uid: string, id: string): Promise<void> {
   await deleteDoc(doc(firestore(), USERS, uid, DIARY, id));
 }
 
-// ── 작품 찾기 (서버 API, 로그인 토큰을 같이 보낸다) ──
-
-export interface WorkHit {
-  code: string;
-  title: string;
-  category: DiaryCategory;
-  sub: string; // 공연장·기간 / 개봉 연도·감독
-  poster?: string;
-  venue?: string; // 공연만: 공연장 (기록의 공연장 칸을 미리 채운다)
-}
+// ── 작품 정보 (서버 API, 로그인 토큰을 같이 보낸다). 이름으로 찾지 않고, 이미 아는 작품 코드로만 받는다 ──
 
 export interface WorkDetail {
   title: string;
@@ -230,14 +221,6 @@ export interface WorkDetail {
 async function authed(url: string, init?: RequestInit): Promise<Response> {
   const token = await firebaseAuth().currentUser?.getIdToken();
   return fetch(url, { ...init, headers: { ...init?.headers, Authorization: `Bearer ${token ?? ""}` } });
-}
-
-// older: 공연만, 1년보다 예전(9년 전까지)에 공연한 작품
-export async function searchWorks(q: string, kind: DiaryKind, older = false): Promise<WorkHit[]> {
-  const res = await authed(`/api/diary/search?kind=${kind}&q=${encodeURIComponent(q)}${older ? "&older=1" : ""}`);
-  if (!res.ok) throw new Error(String(res.status));
-  const { hits } = (await res.json()) as { hits: (Omit<WorkHit, "category"> & { category?: DiaryCategory })[] };
-  return hits.map((h) => ({ ...h, category: h.category ?? "영화" }));
 }
 
 // 못 받으면 null (출연진·포스터 없이 제목만으로도 기록할 수 있다).
