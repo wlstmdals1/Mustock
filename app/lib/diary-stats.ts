@@ -26,6 +26,37 @@ export interface DiaryEntry {
   at: number; // 기록한 시각 (같은 날 같은 시각 기록끼리 순서)
 }
 
+// 예매한 공연 (아직 보지 않은 날짜): 관람 기록과 따로 둔다 — 회차·결산·통계에 섞이지 않게.
+// 그날이 지나면 별점·메모를 채워 관람 기록으로 바꾼다 (diary.ts users/{uid}/diaryPlans)
+export interface DiaryPlan {
+  id: string;
+  code: string;
+  title: string;
+  category: DiaryCategory;
+  poster?: string;
+  date: string;
+  time?: string;
+  venue?: string;
+  seat?: string;
+  cast: string[];
+  price?: number;
+  memo?: string;
+  at: number;
+}
+
+// 오늘부터 며칠 남았는지 (0 = 오늘, 음수 = 지났다)
+export function daysUntil(date: string, today: string): number {
+  return Math.round((Date.parse(`${date}T00:00:00Z`) - Date.parse(`${today}T00:00:00Z`)) / 86_400_000);
+}
+
+// 홈 맨 위 순서: 날짜가 지났는데 아직 기록하지 않은 예매 먼저(오래된 것부터), 그다음 가까운 날부터
+export function sortPlans(plans: DiaryPlan[], today: string): DiaryPlan[] {
+  const key = (p: DiaryPlan) => `${p.date}${p.time ?? ""}`;
+  const past = plans.filter((p) => p.date < today).sort((a, b) => key(a).localeCompare(key(b)));
+  const coming = plans.filter((p) => p.date >= today).sort((a, b) => key(a).localeCompare(key(b)));
+  return [...past, ...coming];
+}
+
 // 감정 태그 고르는 칩 (최대 3개, firestore.rules 도 같은 목록)
 export const EMOTION_TAGS = ["눈물", "소름", "웃참", "심쿵", "먹먹", "벅참", "졸림", "인생작"] as const;
 export const TAGS_MAX = 3;

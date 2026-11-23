@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Star, StarHalf } from "lucide-react";
-import { entryColor, seatGrade, stars, type DiaryEntry } from "@/app/lib/diary-stats";
+import { daysUntil, entryColor, seatGrade, stars, type DiaryEntry, type DiaryPlan } from "@/app/lib/diary-stats";
 import { Ticket } from "@/app/components/Ticket";
 
 // 관람 일지 화면 조각: 날짜 글자, 기록 한 줄, 별점 표시, 포스터 썸네일
@@ -58,6 +58,34 @@ export const dayLabel = (date: string) => {
   const dow = "일월화수목금토"[new Date(Date.UTC(y, m - 1, d)).getUTCDay()];
   return `${m}월 ${d}일 (${dow})`;
 };
+
+// 예매한 공연 한 장: 꼬리표에 D-day. 날짜가 지났으면 '관람 기록 남기기'로 (누르면 별점·메모를 채워 기록으로 바꾼다)
+export function PlanRow({ p, today, onOpen }: { p: DiaryPlan; today: string; onOpen: (p: DiaryPlan) => void }) {
+  const [y, m, d] = p.date.split("-").map(Number);
+  const dow = "일월화수목금토"[new Date(Date.UTC(y, m - 1, d)).getUTCDay()];
+  const left = daysUntil(p.date, today);
+  const stub = left > 0 ? { big: `D-${left}`, label: "예매" } : left === 0 ? { big: "오늘", label: "관람일" } : { big: "기록", label: "남기기" };
+  return (
+    <button type="button" onClick={() => onOpen(p)} className="block w-full rounded-xl transition-[filter] hover:brightness-125">
+      <Ticket
+        kicker={[left < 0 ? "다녀왔나요?" : "예매", p.category, p.venue].filter(Boolean).join(" · ")}
+        title={p.title}
+        poster={<Poster e={p} />}
+        details={
+          <>
+            {p.cast.length > 0 && <span className="truncate text-foreground/85">{p.cast.join(" · ")}</span>}
+            {p.seat && <span className="truncate">{p.seat}</span>}
+          </>
+        }
+        memo={p.memo}
+        stubText={stub}
+        date={`${String(m).padStart(2, "0")}.${String(d).padStart(2, "0")}`}
+        when={[dow, p.time].filter(Boolean).join(" ")}
+      />
+      <span className="sr-only">{left < 0 ? "관람 기록으로 남기기" : "예매 고치기"}</span>
+    </button>
+  );
+}
 
 // 기록 한 장 (티켓 모양, 누르면 고치기): 꼬리표에 회차·날짜·요일과 시각
 export function EntryRow({

@@ -142,6 +142,13 @@ service cloud.firestore {
       allow update: if isOwner(uid) && okDiary(request.resource.data) && request.resource.data.createdAt == resource.data.createdAt;
     }
 
+    // 예매한 공연 (아직 보지 않은 날짜). 관람 기록과 같은 칸·같은 한도로 (사진·별점·감정·색은 본 뒤 기록에서) — 본인만
+    match /users/{uid}/diaryPlans/{planId} {
+      allow read, delete: if isOwner(uid);
+      allow create: if isOwner(uid) && okDiary(request.resource.data) && request.resource.data.createdAt == request.time;
+      allow update: if isOwner(uid) && okDiary(request.resource.data) && request.resource.data.createdAt == resource.data.createdAt;
+    }
+
     // 일지에 직접 올린 큰 사진 (문서 id = 기록 id). 본인만, 사진 한 장(줄인 JPEG)만
     match /users/{uid}/diaryPhotos/{entryId} {
       allow read, delete: if isOwner(uid);

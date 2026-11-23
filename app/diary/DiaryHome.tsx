@@ -3,22 +3,23 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { ChevronLeft, ChevronRight, Download } from "lucide-react";
-import { sortRecent, summarize, type DiaryEntry } from "@/app/lib/diary-stats";
+import { sortPlans, sortRecent, summarize, type DiaryEntry, type DiaryPlan } from "@/app/lib/diary-stats";
 import { CATEGORY_COLOR } from "@/app/lib/data";
 import { won } from "@/app/lib/format";
 import { csvFileName, diaryCsv } from "@/app/lib/diary-export";
 import { PageHead, useDiaryPage } from "./DiaryShell";
-import { EntryRow, monthLabel } from "./parts";
+import { EntryRow, monthLabel, PlanRow } from "./parts";
 import { DiarySample } from "@/app/components/DiarySample";
 
 // 내 일지: 한 해 요약 + 그해 기록 (월별)
 export function DiaryHome() {
-  const { entries, rounds, badges, fresh, today, open } = useDiaryPage();
+  const { entries, rounds, badges, fresh, plans, today, open } = useDiaryPage();
   const thisYear = Number(today.slice(0, 4));
   const [year, setYear] = useState(thisYear);
   return (
     <>
       <PageHead title="내 일지" desc="본 영화·뮤지컬·연극을 기록하고 몇 번째 관람인지 세어 드려요." />
+      <Upcoming plans={plans} today={today} onOpen={(plan) => open({ plan })} onAdd={() => open({})} />
       <div className="mt-6">
         <Summary entries={entries} year={year} setYear={setYear} thisYear={thisYear} />
       </div>
@@ -33,6 +34,38 @@ export function DiaryHome() {
       />
       {entries.length > 0 && <ExportRow entries={entries} today={today} />}
     </>
+  );
+}
+
+// 예매한 공연: 맨 위에 (지난 예매는 '기록 남기기'로 먼저, 그다음 가까운 날부터). 하나도 없으면 한 줄 안내
+function Upcoming({ plans, today, onOpen, onAdd }: { plans: DiaryPlan[]; today: string; onOpen: (p: DiaryPlan) => void; onAdd: () => void }) {
+  const list = sortPlans(plans, today);
+  if (!list.length) {
+    return (
+      <p className="mt-4 text-sm text-muted">
+        예매해 둔 공연이 있나요?{" "}
+        <button type="button" onClick={onAdd} className="hit-44 font-semibold text-[#e0b75a] hover:underline">
+          관람일을 오늘 이후로 골라 남기면
+        </button>{" "}
+        D-day로 기다리다 그날 바로 기록할 수 있어요.
+      </p>
+    );
+  }
+  const shown = list.slice(0, 5);
+  return (
+    <section aria-labelledby="upcoming-title" className="mt-6">
+      <h2 id="upcoming-title" className="text-sm font-semibold text-muted">
+        예매한 공연 · {list.length}편
+      </h2>
+      <ul className="mt-2 flex flex-col gap-2">
+        {shown.map((p) => (
+          <li key={p.id}>
+            <PlanRow p={p} today={today} onOpen={onOpen} />
+          </li>
+        ))}
+      </ul>
+      {list.length > shown.length && <p className="mt-2 text-xs text-muted">나머지 {list.length - shown.length}편은 달력에서 볼 수 있어요.</p>}
+    </section>
   );
 }
 

@@ -6,8 +6,8 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { NotebookPen, Plus } from "lucide-react";
 import { AuthGate } from "@/app/components/AuthGate";
 import { useAuth } from "@/app/lib/auth-context";
-import { useDiary } from "@/app/lib/diary";
-import { defaultEntryDate, milestoneBadges, watchRounds, type DiaryEntry } from "@/app/lib/diary-stats";
+import { useDiary, usePlans } from "@/app/lib/diary";
+import { daysUntil, defaultEntryDate, milestoneBadges, watchRounds, type DiaryEntry, type DiaryPlan } from "@/app/lib/diary-stats";
 import { Ticket } from "@/app/components/Ticket";
 import { DIARY_NEW_EVENT } from "@/app/lib/section";
 import { useKstToday } from "@/app/lib/today";
@@ -23,7 +23,8 @@ import { DiarySample, RecapSample } from "@/app/components/DiarySample";
 // 작품 코드가 있으면 그 작품으로 기록한다 (출연진 목록·포스터·공연장을 받아 오고, 작품별 화면에 아직 못 본 캐스트가 나온다)
 export type StartWork = { code: string; title: string; category: DiaryEntry["category"]; poster?: string; venue?: string };
 export type StartSearch = { q: string; kind: "show" | "movie"; category?: DiaryEntry["category"]; code?: string };
-type Editing = { entry?: DiaryEntry; date?: string; work?: StartWork; search?: StartSearch };
+// plan: 예매한 공연 고치기 (그날이 지났으면 관람 기록으로 바꾸기)
+type Editing = { entry?: DiaryEntry; plan?: DiaryPlan; date?: string; work?: StartWork; search?: StartSearch };
 
 // 주소의 ?record= (뮤즈증권에서 넘어올 때)를 읽어 알려 준다.
 // Next 가 주는 값(useSearchParams)으로 읽는다: 다른 화면에서 링크로 넘어오면 Next 는 화면을 그린 '뒤에' 주소를 바꿔서,
@@ -48,6 +49,7 @@ interface DiaryPage {
   rounds: Map<string, number>; // 기록 id → 몇 번째 관람
   badges: Map<string, string>; // 기록 id → 기념 뱃지(있으면)
   fresh: string | null; // 방금 남긴 기록 id (목록에서 잠깐 표시)
+  plans: DiaryPlan[]; // 예매한 공연
   today: string;
   open: (e: Editing) => void;
 }
@@ -127,13 +129,14 @@ export function DiaryShell({ children }: { children: ReactNode }) {
 function Loaded({ editing, setEditing, children }: { editing: Editing | null; setEditing: (e: Editing | null) => void; children: ReactNode }) {
   const { user } = useAuth();
   const { entries, error, retry } = useDiary(user?.id);
+  const plans = usePlans(user?.id);
   const today = useKstToday();
   const rounds = useMemo(() => watchRounds(entries ?? []), [entries]);
   const badges = useMemo(() => milestoneBadges(entries ?? []), [entries]);
   const [saved, setSaved] = useState<Saved | null>(null);
   const value = useMemo(
-    () => (entries ? { entries, rounds, badges, fresh: saved?.id ?? null, today, open: setEditing } : null),
-    [entries, rounds, badges, saved, today, setEditing]
+    () => (entries ? { entries, rounds, badges, fresh: saved?.id ?? null, plans, today, open: setEditing } : null),
+    [entries, rounds, badges, saved, plans, today, setEditing]
   );
 
   if (!user) return null;
@@ -157,6 +160,7 @@ function Loaded({ editing, setEditing, children }: { editing: Editing | null; se
           uid={user.id}
           entries={entries ?? []}
           entry={editing.entry}
+          plan={editing.plan}
           startWork={editing.work}
           startSearch={editing.search}
           defaultDate={editing.date ?? defaultEntryDate(today)}
@@ -174,19 +178,51 @@ function Loaded({ editing, setEditing, children }: { editing: Editing | null; se
 // 화면 읽기 프로그램에는 늘 붙어 있는 알림 칸으로 '3회차 기록을 남겼어요'. 연결이 느리면 '연결되면 저장돼요'
 function SavedStamp({ saved, value, onDone }: { saved: Saved | null; value: DiaryPage | null; onDone: () => void }) {
   const e = saved && value?.entries.find((x) => x.id === saved.id);
+  const plan = saved && !e ? value?.plans.find((x) => x.id === saved.id) : undefined;
   const round = e ? (value?.rounds.get(e.id) ?? 1) : 0;
+  const left = plan && value ? daysUntil(plan.date, value.today) : 0;
   useEffect(() => {
     if (!saved) return;
     const t = setTimeout(onDone, saved.slow ? 6000 : 3200);
     return () => clearTimeout(t);
   }, [saved, onDone]);
-  const message = !saved ? "" : saved.slow ? "연결이 느려요. 기록은 이 기기에 두었다가 연결되면 저장돼요." : e ? `${e.title} ${round}회차 기록을 남겼어요.` : "기록을 저장했어요.";
+  const message = !saved
+    ? ""
+    : saved.slow
+      ? "연결이 느려요. 기록은 이 기기에 두었다가 연결되면 저장돼요."
+      : e
+        ? `${e.title} ${round}회차 기록을 남겼어요.`
+        : plan
+          ? `${plan.title} 예매를 남겼어요. ${left > 0 ? `${left}일 남았어요.` : "오늘이에요."}`
+          : "기록을 저장했어요.";
   const [y, m, d] = e ? e.date.split("-") : [];
   return (
     <>
       <p role="status" className="sr-only">
         {message}
       </p>
+      {saved && plan && (
+        <button
+          type="button"
+          onClick={onDone}
+          aria-hidden
+          tabIndex={-1}
+          className="fixed inset-x-4 bottom-24 z-40 mx-auto block max-w-sm text-left md:bottom-8"
+        >
+          <div className="ticket-stamp">
+            <Ticket
+              size="sm"
+              kicker={saved.slow ? "연결되면 저장돼요" : "예매를 남겼어요"}
+              title={plan.title}
+              poster={<Poster e={plan} />}
+              details={<span>{[plan.category, plan.venue].filter(Boolean).join(" · ")}</span>}
+              stubText={left > 0 ? { big: `D-${left}`, label: "예매" } : { big: "오늘", label: "관람일" }}
+              date={`${plan.date.slice(5, 7)}.${plan.date.slice(8, 10)}`}
+              when={plan.time}
+            />
+          </div>
+        </button>
+      )}
       {saved && e && (
         <button
           type="button"

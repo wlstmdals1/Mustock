@@ -1,7 +1,7 @@
 // 관람 일지 계산 테스트 — `npm test` (n회차, 한 해 요약, 달력 칸)
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { castCombos, defaultEntryDate, diaryColor, entrySuggestions, monthCells, perWork, recapYear, sortRecent, stars, summarize, unseenCast, watchRounds, yearRecap, type DiaryEntry } from "./diary-stats.ts";
+import { castCombos, daysUntil, defaultEntryDate, diaryColor, entrySuggestions, sortPlans, monthCells, perWork, recapYear, sortRecent, stars, summarize, unseenCast, watchRounds, yearRecap, type DiaryEntry } from "./diary-stats.ts";
 
 let n = 0;
 const entry = (p: Partial<DiaryEntry> & Pick<DiaryEntry, "title" | "date">): DiaryEntry => ({
@@ -192,4 +192,13 @@ test("자동완성: 같은 작품 배우·같은 공연장 좌석이 먼저, 그
   const fresh = entrySuggestions(list, { title: "", category: "뮤지컬" });
   assert.equal(fresh.cast[0], "박효신");
   assert.equal(fresh.sameWork, false);
+});
+
+test("예매한 공연: 남은 날·순서 (지난 예매 먼저, 그다음 가까운 날)", () => {
+  assert.equal(daysUntil("2026-12-01", "2026-11-24"), 7);
+  assert.equal(daysUntil("2026-11-24", "2026-11-24"), 0);
+  assert.equal(daysUntil("2027-01-02", "2026-12-31"), 2);
+  const plan = (id: string, date: string, time?: string) => ({ id, code: "", title: id, category: "뮤지컬" as const, date, time, cast: [], at: 0 });
+  const order = sortPlans([plan("다음달", "2026-12-20"), plan("어제", "2026-11-23"), plan("오늘밤", "2026-11-24", "19:30"), plan("오늘낮", "2026-11-24", "14:00")], "2026-11-24").map((p) => p.id);
+  assert.deepEqual(order, ["어제", "오늘낮", "오늘밤", "다음달"]);
 });

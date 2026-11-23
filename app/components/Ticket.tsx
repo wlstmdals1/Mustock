@@ -15,6 +15,7 @@ export function Ticket({
   tags,
   badge,
   round,
+  stubText,
   date,
   when,
   size = "md",
@@ -26,7 +27,8 @@ export function Ticket({
   memo?: string;
   tags?: string[]; // 감정 태그 (최대 3개)
   badge?: string; // 기념 뱃지 ("100번째 관람" 등) — 도장처럼 오른쪽 위에 비스듬히
-  round: number;
+  round?: number;
+  stubText?: { big: string; label: string }; // 회차 대신 꼬리표에 (예매한 공연: "D-12" · "예매")
   date: string; // "11.08" (올해가 아니면 "25.11.08")
   when?: string; // "토 19:30"
   size?: "md" | "sm";
@@ -69,8 +71,20 @@ export function Ticket({
       </div>
       <div aria-hidden data-perf className="my-3 border-l-[1.5px] border-dashed border-[#e0b75a]/30" />
       <div className="flex shrink-0 flex-col items-center justify-center px-1 text-center" style={{ width: stub - 2 }}>
-        <span data-round className={`font-[family-name:var(--font-ticket)] leading-none tabular-nums ${size === "sm" ? "text-[34px]" : "text-[42px]"}`}>{round}</span>
-        <span className="mt-0.5 text-[11px] font-semibold text-muted">회차</span>
+        {stubText ? (
+          <>
+            {/* 세리프는 숫자에만 (D-12). "오늘"·"기록" 같은 한글은 본문 글꼴로 */}
+            <span data-round className={`whitespace-nowrap leading-none tabular-nums text-[#e0b75a] ${/\d/.test(stubText.big) ? "font-[family-name:var(--font-ticket)] text-[26px]" : "text-xl font-bold"}`}>
+              {stubText.big}
+            </span>
+            <span className="mt-1 text-[11px] font-semibold text-muted">{stubText.label}</span>
+          </>
+        ) : (
+          <>
+            <span data-round className={`font-[family-name:var(--font-ticket)] leading-none tabular-nums ${size === "sm" ? "text-[34px]" : "text-[42px]"}`}>{round}</span>
+            <span className="mt-0.5 text-[11px] font-semibold text-muted">회차</span>
+          </>
+        )}
         <span className="mt-2 font-[family-name:var(--font-ticket)] text-sm tabular-nums text-muted">{date}</span>
         {when && <span className="text-[11px] tabular-nums text-muted">{when}</span>}
       </div>

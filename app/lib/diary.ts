@@ -2,6 +2,7 @@
 
 // 관람 일지 (Firestore) — 본인만 읽고 쓴다 (firestore.rules)
 //   users/{uid}/diary/{id}  { code, title, category, poster?, thumb?, photo?(예전), date, time?, venue?, seat?, cast, price?, rating?, memo?, tags?, color?, createdAt, updatedAt }
+//   users/{uid}/diaryPlans/{id}  예매한 공연 { code, title, category, poster?, date, time?, venue?, seat?, cast, price?, memo?, createdAt, updatedAt } — 관람 기록과 따로 (회차·결산에 섞이지 않게)
 //   users/{uid}/diaryPhotos/{기록 id}  { photo } — 직접 올린 큰 사진. 기록에는 작은 썸네일(thumb)만 둬서 일지를 열 때 큰 사진을 모두 받지 않는다
 // 계정을 지우면 같이 지운다 (delete-account.ts). 출연진·포스터는 이미 아는 작품 코드로 서버 API(app/api/diary)가 KOPIS·KOBIS 에서
 // 익명 통계(관리자 화면): 새 기록을 남길 때 같은 묶음으로 diaryStats/global·diaryWorks/{작품} 숫자만 +1 (누가 무엇을 봤는지는 남기지 않는다)
@@ -29,7 +30,7 @@ import {
   type QueryDocumentSnapshot,
 } from "firebase/firestore";
 import { firebaseAuth, firebaseConfigured, firestore, USERS } from "./firebase";
-import { DIARY_COLORS, diaryColor, EMOTION_TAGS, TAGS_MAX, sortRecent, type DiaryCategory, type DiaryEntry } from "./diary-stats";
+import { DIARY_COLORS, diaryColor, EMOTION_TAGS, TAGS_MAX, sortRecent, type DiaryCategory, type DiaryEntry, type DiaryPlan } from "./diary-stats";
 import { POSTER_URL, type RecapCard } from "./diary-recap";
 import { IMAGE_MAX_CHARS } from "./social";
 
@@ -38,6 +39,8 @@ const PHOTO_RE = /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/;
 
 const DIARY = "diary";
 const PHOTOS = "diaryPhotos";
+const PLANS = "diaryPlans";
+const PLAN_MAX = 200; // 한꺼번에 들고 있는 예매 (지나면 기록으로 바꾸거나 지운다)
 export const THUMB_MAX_CHARS = 30_000; // 썸네일 data URL 한도 (firestore.rules 와 같은 값)
 // 한 번에 불러오는 기록 수 (하루 한 편씩 몇 년을 봐도 넘지 않는다)
 const LOAD_MAX = 3000;
@@ -116,6 +119,63 @@ export async function countWatched(uid: string, title: string, category: DiaryCa
 }
 
 export type DiaryInput = Omit<DiaryEntry, "id" | "at">;
+
+// ── 예매한 공연 ──
+
+function toPlan(d: QueryDocumentSnapshot<DocumentData>): DiaryPlan {
+  const v = d.data();
+  return {
+    id: d.id,
+    code: String(v.code ?? ""),
+    title: String(v.title ?? ""),
+    category: CATEGORIES.includes(v.category) ? v.category : "뮤지컬",
+    poster: typeof v.poster === "string" ? v.poster : undefined,
+    date: String(v.date ?? ""),
+    time: typeof v.time === "string" ? v.time : undefined,
+    venue: typeof v.venue === "string" ? v.venue : undefined,
+    seat: typeof v.seat === "string" ? v.seat : undefined,
+    cast: Array.isArray(v.cast) ? v.cast.filter((c: unknown): c is string => typeof c === "string") : [],
+    price: typeof v.price === "number" ? v.price : undefined,
+    memo: typeof v.memo === "string" ? v.memo : undefined,
+    at: v.createdAt ? d.get("createdAt", { serverTimestamps: "estimate" }).toMillis() : Date.now(),
+  };
+}
+
+// 내 예매 (실시간). 못 불러오면(규칙 게시 전 등) 빈 목록 — 관람 기록은 그대로 보인다
+export function usePlans(uid: string | undefined): DiaryPlan[] {
+  const [state, setState] = useState<{ uid: string; list: DiaryPlan[] } | null>(null);
+  useEffect(() => {
+    if (!uid || !firebaseConfigured) return;
+    return onSnapshot(
+      query(collection(firestore(), USERS, uid, PLANS), limit(PLAN_MAX)),
+      (s) => setState({ uid, list: s.docs.map(toPlan) }),
+      () => setState({ uid, list: [] })
+    );
+  }, [uid]);
+  return state && state.uid === uid ? state.list : [];
+}
+
+export type PlanInput = Omit<DiaryPlan, "id" | "at">;
+
+// 예매에 남기는 칸만 (사진·별점·감정·색은 본 뒤에)
+function planFields(p: PlanInput, clear: boolean) {
+  const all = fields({ ...p, rating: undefined, tags: undefined, color: undefined, photo: undefined, thumb: undefined }, clear);
+  for (const k of ["rating", "tags", "color", "photo", "thumb"]) delete all[k];
+  return all;
+}
+
+export function addPlan(uid: string, p: PlanInput): { id: string; done: Promise<void> } {
+  const ref = doc(collection(firestore(), USERS, uid, PLANS));
+  return { id: ref.id, done: setDoc(ref, { ...planFields(p, false), createdAt: serverTimestamp() }) };
+}
+
+export async function updatePlan(uid: string, id: string, p: PlanInput): Promise<void> {
+  await updateDoc(doc(firestore(), USERS, uid, PLANS, id), planFields(p, true));
+}
+
+export async function deletePlan(uid: string, id: string): Promise<void> {
+  await deleteDoc(doc(firestore(), USERS, uid, PLANS, id));
+}
 // 사진 바꾸기: undefined = 그대로, null = 빼기, 문자열 = 새 큰 사진 (썸네일은 input.thumb)
 export type PhotoChange = string | null | undefined;
 

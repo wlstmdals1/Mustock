@@ -5,8 +5,11 @@ import { Camera, Check, ChevronDown, Expand, Plus, Star, StarHalf, Trash2, X } f
 import { Sheet } from "@/app/components/Sheet";
 import {
   addEntry,
+  addPlan,
   CAST_MAX,
   deleteEntry,
+  deletePlan,
+  updatePlan,
   kindOf,
   loadEntryPhoto,
   loadWork,
@@ -18,7 +21,7 @@ import {
   VENUE_MAX,
   type PhotoChange,
 } from "@/app/lib/diary";
-import { DIARY_COLORS, EMOTION_TAGS, entrySuggestions, TAGS_MAX, type DiaryCategory, type DiaryEntry } from "@/app/lib/diary-stats";
+import { daysUntil, DIARY_COLORS, EMOTION_TAGS, entrySuggestions, TAGS_MAX, type DiaryCategory, type DiaryEntry, type DiaryPlan } from "@/app/lib/diary-stats";
 import { CATEGORY_COLOR } from "@/app/lib/data";
 import { groupDigits } from "@/app/lib/format";
 import { compressImage } from "@/app/lib/social";
@@ -83,6 +86,7 @@ export function EntrySheet({
   uid,
   entries,
   entry,
+  plan,
   startWork,
   startSearch,
   defaultDate,
@@ -93,6 +97,7 @@ export function EntrySheet({
   uid: string;
   entries: DiaryEntry[]; // 내 기록 전체 (공연장·좌석·배우 자동완성)
   entry?: DiaryEntry;
+  plan?: DiaryPlan; // 예매한 공연 고치기 (그날이 지났으면 관람 기록으로 바꾸기)
   startWork?: StartWork;
   startSearch?: StartSearch; // 뮤즈증권에서 넘어온 제목·분야를 미리 채워 둔다 (작품 찾기는 안 한다)
   defaultDate: string;
@@ -103,7 +108,9 @@ export function EntrySheet({
   const [work, setWork] = useState<Work>(
     entry
       ? { code: entry.code, title: entry.title, category: entry.category, poster: entry.poster }
-      : startWork
+      : plan
+        ? { code: plan.code, title: plan.title, category: plan.category, poster: plan.poster }
+        : startWork
         ? { code: startWork.code, title: startWork.title, category: startWork.category, poster: startWork.poster }
         : {
             code: startSearch?.code ?? "",
@@ -117,10 +124,10 @@ export function EntrySheet({
   const requestClose = () => (dirty.current ? setAskDiscard(true) : onClose());
   const [formKey, setFormKey] = useState(0); // '새로 쓰기': 불러온 초안을 버리고 빈 창으로
   return (
-    <Sheet label={entry ? "관람 기록 고치기" : "관람 기록하기"} onClose={requestClose} center="sm">
+    <Sheet label={entry ? "관람 기록 고치기" : plan ? (plan.date > today ? "예매 고치기" : "관람 기록 남기기") : "관람 기록하기"} onClose={requestClose} center="sm">
       <div className="rounded-t-2xl bg-background px-4 pt-3 sm:rounded-2xl">
         <div className="flex items-center justify-between">
-          <h2 className="font-bold">{entry ? "기록 고치기" : "관람 기록하기"}</h2>
+          <h2 className="font-bold">{entry ? "기록 고치기" : plan ? (plan.date > today ? "예매 고치기" : "관람 기록 남기기") : "관람 기록하기"}</h2>
           <button type="button" onClick={requestClose} aria-label="닫기" className="hit-44 -mr-2 rounded-lg p-2 text-muted hover:text-foreground">
             <X className="h-5 w-5" />
           </button>
@@ -131,6 +138,7 @@ export function EntrySheet({
           entries={entries}
           work={work}
           entry={entry}
+          plan={plan}
           venueHint={startWork?.venue}
           defaultDate={defaultDate}
           today={today}
@@ -182,6 +190,7 @@ function EntryForm({
   entries,
   work,
   entry,
+  plan,
   venueHint,
   defaultDate,
   today,
@@ -198,6 +207,7 @@ function EntryForm({
   entries: DiaryEntry[];
   work: Work;
   entry?: DiaryEntry;
+  plan?: DiaryPlan;
   venueHint?: string;
   defaultDate: string;
   today: string;
@@ -213,20 +223,21 @@ function EntryForm({
   const manual = !work.code;
   // 쓰던 기록: 새 기록을 빈 창으로 열었을 때만 불러오고 이어 저장한다
   // (뮤즈증권 '일지에 기록'·'또 기록하기'로 작품을 정해 열었으면 그 작품이 먼저 — 쓰던 기록은 건드리지 않는다)
-  const draftKey = !entry && !work.code && !work.title ? `${DRAFT_KEY}:${uid}` : null;
+  const draftKey = !entry && !plan && !work.code && !work.title ? `${DRAFT_KEY}:${uid}` : null;
+  const src = entry ?? plan; // 처음 값 (기록 고치기 · 예매 고치기·기록으로 바꾸기)
   const [draft] = useState(() => (draftKey ? readDraft(draftKey) : null));
   const [title, setTitle] = useState(draft?.title ?? work.title);
   const [category, setCategory] = useState<DiaryCategory>(draft?.category ?? work.category);
-  const [date, setDate] = useState(draft?.date ?? entry?.date ?? defaultDate);
-  const [time, setTime] = useState(draft?.time ?? entry?.time ?? "");
-  const [venue, setVenue] = useState(draft?.venue ?? entry?.venue ?? venueHint ?? "");
-  const [seat, setSeat] = useState(draft?.seat ?? entry?.seat ?? "");
-  const [cast, setCast] = useState<string[]>(draft?.cast ?? entry?.cast ?? []);
+  const [date, setDate] = useState(draft?.date ?? src?.date ?? defaultDate);
+  const [time, setTime] = useState(draft?.time ?? src?.time ?? "");
+  const [venue, setVenue] = useState(draft?.venue ?? src?.venue ?? venueHint ?? "");
+  const [seat, setSeat] = useState(draft?.seat ?? src?.seat ?? "");
+  const [cast, setCast] = useState<string[]>(draft?.cast ?? src?.cast ?? []);
   const [castOptions, setCastOptions] = useState<string[] | null>(work.code ? null : []);
   const [extraCast, setExtraCast] = useState("");
-  const [price, setPrice] = useState(draft?.price ?? (entry?.price !== undefined ? String(entry.price) : ""));
+  const [price, setPrice] = useState(draft?.price ?? (src?.price !== undefined ? String(src.price) : ""));
   const [rating, setRating] = useState<number | undefined>(draft ? draft.rating : entry?.rating);
-  const [memo, setMemo] = useState(draft?.memo ?? entry?.memo ?? "");
+  const [memo, setMemo] = useState(draft?.memo ?? src?.memo ?? "");
   const [tags, setTags] = useState<string[]>(draft?.tags ?? entry?.tags ?? []);
   const [color, setColor] = useState<string | undefined>(draft ? draft.color : entry?.color);
   // 사진: photoChange 는 바꾼 것만 (undefined 그대로 · null 뺌 · 새 큰 사진), thumb 은 기록에 넣을 작은 썸네일
@@ -259,6 +270,7 @@ function EntryForm({
   // '더 남기기': 고칠 기록에 이미 적은 게 있으면 펼친 채로, 새 기록은 지난번에 둔 대로
   const hasExtras = Boolean(
     (draft && (draft.time || draft.venue || draft.seat || draft.cast.length || draft.price || draft.memo || draft.tags.length || draft.color)) ||
+    (plan && (plan.time || plan.venue || plan.seat || plan.cast.length || plan.price !== undefined || plan.memo)) ||
     entry && (entry.time || entry.venue || entry.seat || entry.cast.length || entry.price !== undefined || entry.memo || entry.tags?.length || entry.color || entry.thumb || entry.photo)
   );
   const [more, setMore] = useState(hasExtras);
@@ -389,7 +401,10 @@ function EntryForm({
     e.preventDefault();
     if (busy) return;
     if (manual && !title.trim()) return fail("title", "작품 이름을 입력해 주세요.");
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || date > today) return fail("date", "본 날짜를 오늘이나 그 전으로 골라 주세요.");
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return fail("date", "날짜를 골라 주세요.");
+    // 이미 남긴 관람 기록은 미래로 옮길 수 없다 (예매는 새로 남긴다). 예매는 2년 안쪽까지
+    if (entry && date > today) return fail("date", "본 날짜를 오늘이나 그 전으로 골라 주세요.");
+    if (daysUntil(date, today) > 730) return fail("date", "예매한 공연은 2년 안쪽 날짜로 남길 수 있어요.");
     if (priceNum !== undefined && (!Number.isInteger(priceNum) || priceNum > PRICE_MAX))
       return fail("price", `티켓값은 ${groupDigits(PRICE_MAX)}원까지 적을 수 있어요.`);
     setBusy(true);
@@ -413,9 +428,18 @@ function EntryForm({
       tags,
       color,
     };
-    const saving = entry
-      ? { id: entry.id, done: updateEntry(uid, entry.id, input, photoChange) }
-      : addEntry(uid, input, photoChange || undefined);
+    // 오늘 이후 = 예매한 공연 (별점·감정·사진·색은 본 뒤에). 예매를 기록으로 바꾸면 기록을 남긴 뒤 예매를 지운다
+    const planInput = { code: input.code, title: input.title, category, poster: input.poster, date, time: input.time, venue, seat, cast, price: priceNum, memo };
+    const saving = future
+      ? plan
+        ? { id: plan.id, done: updatePlan(uid, plan.id, planInput) }
+        : addPlan(uid, planInput)
+      : entry
+        ? { id: entry.id, done: updateEntry(uid, entry.id, input, photoChange) }
+        : (() => {
+            const added = addEntry(uid, input, photoChange || undefined);
+            return plan ? { id: added.id, done: added.done.then(() => deletePlan(uid, plan.id)) } : added;
+          })();
     const slow = new Promise<"slow">((r) => setTimeout(() => r("slow"), SAVE_WAIT_MS));
     try {
       const r = await Promise.race([saving.done.then(() => "ok" as const), slow]);
@@ -429,10 +453,11 @@ function EntryForm({
   };
 
   const remove = async () => {
-    if (!entry || busy) return;
+    if ((!entry && !plan) || busy) return;
     setBusy(true);
     try {
-      await deleteEntry(uid, entry.id);
+      if (entry) await deleteEntry(uid, entry.id);
+      else if (plan) await deletePlan(uid, plan.id);
       onDeleted();
     } catch {
       setError({ field: null, text: "지우지 못했어요. 잠시 후 다시 시도해 주세요." });
@@ -441,6 +466,8 @@ function EntryForm({
   };
 
   const isShow = category !== "영화";
+  // 오늘 이후 날짜 = 예매한 공연 (이미 남긴 관람 기록은 미래로 옮기지 않는다)
+  const future = !entry && date > today;
   const invalid = (f: ErrorField) => (error?.field === f ? { "aria-invalid": true, "aria-describedby": errorId } : {});
 
   return (
@@ -502,11 +529,16 @@ function EntryForm({
         </div>
       )}
 
-      <Field label="본 날짜">
-        <input ref={dateRef} type="date" value={date} max={today} onChange={(e) => setDate(e.target.value)} required className={inputClass} {...invalid("date")} />
+      <Field label={future ? "관람 예정일" : "본 날짜"}>
+        <input ref={dateRef} type="date" value={date} max={entry ? today : undefined} onChange={(e) => setDate(e.target.value)} required className={inputClass} {...invalid("date")} />
       </Field>
+      {future && (
+        <p className="-mt-2 text-sm text-[#e0b75a]">
+          오늘 이후 날짜라 ‘예매한 공연’으로 남아요. 그날이 지나면 별점·감정을 채워 관람 기록으로 바꿔요.
+        </p>
+      )}
 
-      <RatingPicker rating={rating} onChange={setRating} />
+      {!future && <RatingPicker rating={rating} onChange={setRating} />}
 
       <button
         type="button"
@@ -516,7 +548,7 @@ function EntryForm({
         className="flex h-11 items-center justify-between rounded-xl bg-foreground/[0.04] px-3 text-sm font-semibold hover:bg-foreground/[0.07]"
       >
         <span>
-          더 남기기 <span className="font-normal text-muted">사진 · 캐스트 · 좌석 · 메모 · 감정</span>
+          더 남기기 <span className="font-normal text-muted">{future ? "회차 시각 · 캐스트 · 좌석 · 티켓값 · 메모" : "사진 · 캐스트 · 좌석 · 메모 · 감정"}</span>
         </span>
         <ChevronDown className={`h-4 w-4 text-muted transition-transform ${more ? "rotate-180" : ""}`} aria-hidden />
       </button>
@@ -646,7 +678,7 @@ function EntryForm({
           />
         </Field>
 
-        <fieldset>
+        <fieldset hidden={future}>
           <legend className="text-sm font-medium">
             감정 <span className="ml-1 font-normal text-muted">{tags.length ? `${tags.length}/${TAGS_MAX}` : `${TAGS_MAX}개까지`}</span>
           </legend>
@@ -662,7 +694,7 @@ function EntryForm({
           </div>
         </fieldset>
 
-        <div>
+        <div hidden={future}>
           <span className="text-sm font-medium">내 사진</span>
           <span className="ml-1.5 text-sm text-muted">포스터 대신 보여요</span>
           <input ref={photoRef} type="file" accept="image/*" hidden onChange={(e) => pickPhoto(e.target.files?.[0])} />
@@ -699,7 +731,7 @@ function EntryForm({
           {photoError && <p className="mt-1 text-xs text-danger">{photoError}</p>}
         </div>
 
-        <fieldset>
+        <fieldset hidden={future}>
           <legend className="text-sm font-medium">
             색 <span className="ml-1 font-normal text-muted">달력·목록 점 색</span>
           </legend>
@@ -767,9 +799,9 @@ function EntryForm({
                 {error.text}
               </p>
             )}
-            {confirmDelete && <p className="mb-2 text-sm text-muted">사진까지 함께 지워지고 되돌릴 수 없어요.</p>}
+            {confirmDelete && <p className="mb-2 text-sm text-muted">{entry ? "사진까지 함께 지워지고 되돌릴 수 없어요." : "예매를 지워요. 되돌릴 수 없어요."}</p>}
             <div className="flex gap-2">
-              {entry &&
+              {(entry || plan) &&
                 (confirmDelete ? (
                   <button type="button" onClick={remove} disabled={busy} className="h-12 flex-1 rounded-xl bg-danger/15 font-semibold text-danger disabled:opacity-40">
                     정말 지우기
@@ -778,14 +810,14 @@ function EntryForm({
                   <button
                     type="button"
                     onClick={() => setConfirmDelete(true)}
-                    aria-label="기록 지우기"
+                    aria-label={entry ? "기록 지우기" : "예매 지우기"}
                     className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-foreground/15 text-muted hover:text-danger"
                   >
                     <Trash2 className="h-5 w-5" />
                   </button>
                 ))}
               <button type="submit" disabled={busy} className="h-12 flex-1 rounded-xl bg-accent font-semibold text-background hover:opacity-90 disabled:opacity-40">
-                {busy ? "저장하는 중…" : entry ? "고친 내용 저장" : "기록하기"}
+                {busy ? "저장하는 중…" : future ? (plan ? "고친 예매 저장" : "예매한 공연으로 남기기") : entry ? "고친 내용 저장" : plan ? "관람 기록으로 남기기" : "기록하기"}
               </button>
             </div>
           </>

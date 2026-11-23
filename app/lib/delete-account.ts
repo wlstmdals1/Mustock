@@ -12,7 +12,7 @@ import { firestore, PORTFOLIOS, USERS } from "./firebase";
 export async function deleteMyData(uid: string): Promise<void> {
   const db = firestore();
   const mine = (c: string) => getDocs(query(collection(db, c), where("uid", "==", uid)));
-  const [posts, talks, tickets, ipos, wreaths, diary, photos] = await Promise.all([
+  const [posts, talks, tickets, ipos, wreaths, diary, photos, plans] = await Promise.all([
     mine("posts"),
     mine("talks"),
     mine("support"),
@@ -20,12 +20,13 @@ export async function deleteMyData(uid: string): Promise<void> {
     mine("wreaths"), // 이름·리본 문구가 남지 않게 (탈퇴 뒤에는 본인이 지울 수 없다)
     getDocs(collection(db, USERS, uid, "diary")), // 회원 정보 문서를 지워도 그 아래 일지는 따로 남아서 먼저 지운다
     getDocs(collection(db, USERS, uid, "diaryPhotos")).catch(() => null), // 일지에 올린 큰 사진 (규칙 게시 전이면 읽지 못한다)
+    getDocs(collection(db, USERS, uid, "diaryPlans")).catch(() => null), // 예매한 공연
   ]);
   for (const p of posts.docs) await deleteFeedPost(p.id);
   await Promise.all([...talks.docs, ...tickets.docs, ...ipos.docs, ...wreaths.docs].map((d) => deleteDoc(d.ref)));
   // 다이어리 '시작함' 표시(users/{uid}/diaryMeta/started)는 내용 없는 빈 문서라 남는다 — 규칙이 지우기를 막는다 (회원 수를 다시 올리지 못하게)
   // 일지는 수백 건일 수 있어 500건씩 한 번에 (Firestore 한 묶음 한도)
-  const diaryDocs = [...diary.docs, ...(photos?.docs ?? [])];
+  const diaryDocs = [...diary.docs, ...(photos?.docs ?? []), ...(plans?.docs ?? [])];
   for (let i = 0; i < diaryDocs.length; i += 500) {
     const batch = writeBatch(db);
     for (const d of diaryDocs.slice(i, i + 500)) batch.delete(d.ref);
