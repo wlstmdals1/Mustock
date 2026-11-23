@@ -61,15 +61,23 @@ export function WreathBox({ listing }: { listing: Listing }) {
     };
   }, [listing.id, tick]);
 
-  // 보낼 수 없을 때는 꺼진 버튼 대신 이유를 (번 돈이 가장 작은 화환 값보다 적으면)
+  // 보낼 수 없을 때는 꺼진 버튼 대신 이유를 (번 돈이 가장 작은 화환 값보다 적으면).
+  // 게스트(익명 계정)는 보낼 수 없다 — 버튼 한 번으로 계정을 여러 개 만들어 순위를 채울 수 있어서 (firestore.rules wreaths: member()).
+  // Google 로 로그인하면 지금 게스트 기록이 그대로 이어진다 (로그인 화면이 게스트 계정에 Google 을 붙인다)
+  const guest = user?.provider === "guest";
+  const login = `/login?next=${encodeURIComponent(`/listing/${listing.id}/talk`)}`;
   const action =
     ready && !user ? (
       list?.length === 0 ? null : (
-      <Link href={`/login?next=/listing/${listing.id}/talk`} className="hit-44 shrink-0 rounded-lg bg-foreground/[0.06] px-3 py-1.5 text-sm font-semibold hover:bg-foreground/[0.1]">
+      <Link href={login} className="hit-44 shrink-0 rounded-lg bg-foreground/[0.06] px-3 py-1.5 text-sm font-semibold hover:bg-foreground/[0.1]">
         로그인하고 보내기
       </Link>
       )
-    ) : !user ? null : spendable >= WREATH.small.price ? (
+    ) : !user ? null : guest ? (
+      <Link href={login} className="hit-44 shrink-0 rounded-lg bg-foreground/[0.06] px-3 py-1.5 text-sm font-semibold hover:bg-foreground/[0.1]">
+        Google로 로그인
+      </Link>
+    ) : spendable >= WREATH.small.price ? (
       <button type="button" onClick={() => setOpen(true)} className="hit-44 shrink-0 rounded-lg bg-accent px-3 py-1.5 text-sm font-bold text-background hover:opacity-90">
         화환 보내기
       </button>
@@ -89,6 +97,11 @@ export function WreathBox({ listing }: { listing: Listing }) {
         </h2>
         {action}
       </div>
+      {guest && (
+        <p className="mt-1.5 text-sm text-muted">
+          응원 화환은 Google 계정으로 로그인한 회원만 보낼 수 있어요. 화환을 보내고 싶다면 Google로 로그인해 주세요. 지금까지의 게스트 투자 기록은 그대로 이어져요.
+        </p>
+      )}
       {sent && (
         <p role="status" className="mt-2 text-sm font-semibold">
           {WREATH[sent].name}을 무대에 올렸어요. {WREATH_DAYS}일 동안 이 작품 화면에 놓여요.
