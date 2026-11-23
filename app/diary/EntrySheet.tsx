@@ -18,7 +18,7 @@ import {
   type DiaryKind,
   type WorkHit,
 } from "@/app/lib/diary";
-import type { DiaryCategory, DiaryEntry } from "@/app/lib/diary-stats";
+import { DIARY_COLORS, EMOTION_TAGS, TAGS_MAX, type DiaryCategory, type DiaryEntry } from "@/app/lib/diary-stats";
 import { CATEGORY_COLOR } from "@/app/lib/data";
 import { Poster } from "./parts";
 import type { StartSearch, StartWork } from "./DiaryShell";
@@ -320,6 +320,8 @@ function EntryForm({
   const [price, setPrice] = useState(entry?.price !== undefined ? String(entry.price) : "");
   const [rating, setRating] = useState<number | undefined>(entry?.rating);
   const [memo, setMemo] = useState(entry?.memo ?? "");
+  const [tags, setTags] = useState<string[]>(entry?.tags ?? []);
+  const [color, setColor] = useState<string | undefined>(entry?.color);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -350,6 +352,8 @@ function EntryForm({
     if (name && !cast.includes(name) && cast.length < CAST_MAX) setCast([...cast, name]);
     setExtraCast("");
   };
+  const toggleTag = (t: string) =>
+    setTags((ts) => (ts.includes(t) ? ts.filter((x) => x !== t) : ts.length >= TAGS_MAX ? ts : [...ts, t]));
 
   const priceNum = price.trim() ? Number(price.replace(/[^\d]/g, "")) : undefined;
 
@@ -383,6 +387,8 @@ function EntryForm({
       price: priceNum,
       rating,
       memo,
+      tags,
+      color,
     };
     try {
       if (entry) await updateEntry(uid, entry.id, input);
@@ -525,6 +531,57 @@ function EntryForm({
       </Field>
 
       <RatingPicker rating={rating} onChange={setRating} />
+
+      <Field label="감정 태그" hint={`선택 · 최대 ${TAGS_MAX}개`}>
+        <div className="flex flex-wrap gap-1.5">
+          {EMOTION_TAGS.map((t) => {
+            const on = tags.includes(t);
+            return (
+              <button
+                key={t}
+                type="button"
+                aria-pressed={on}
+                onClick={() => toggleTag(t)}
+                disabled={!on && tags.length >= TAGS_MAX}
+                className={`h-8 rounded-full border px-3 text-sm ${
+                  on ? "border-accent bg-accent/15 font-semibold" : "border-foreground/15 text-muted hover:text-foreground"
+                } disabled:opacity-40`}
+              >
+                {t}
+              </button>
+            );
+          })}
+        </div>
+      </Field>
+
+      <Field label="색" hint="선택 · 달력·목록에 쓸 색">
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setColor(undefined)}
+            aria-pressed={!color}
+            title="자동(분야 기본 색)"
+            className={`flex h-8 items-center gap-1.5 rounded-full border px-2.5 text-xs font-medium ${
+              !color ? "border-accent font-bold" : "border-foreground/15 text-muted"
+            }`}
+          >
+            <span aria-hidden className="h-3.5 w-3.5 rounded-full border border-foreground/30" style={{ backgroundColor: CATEGORY_COLOR[category] }} />
+            자동
+          </button>
+          {DIARY_COLORS.map((c) => (
+            <button
+              key={c.value}
+              type="button"
+              onClick={() => setColor(c.value)}
+              aria-pressed={color === c.value}
+              aria-label={c.label}
+              title={c.label}
+              className={`h-8 w-8 shrink-0 rounded-full ${color === c.value ? "ring-2 ring-offset-2 ring-offset-background ring-accent" : ""}`}
+              style={{ backgroundColor: c.value }}
+            />
+          ))}
+        </div>
+      </Field>
 
       <Field label="한 줄 메모" hint={`${memo.length}/${MEMO_MAX}`}>
         <textarea

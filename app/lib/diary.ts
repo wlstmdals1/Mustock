@@ -1,7 +1,7 @@
 "use client";
 
 // 관람 일지 (Firestore) — 본인만 읽고 쓴다 (firestore.rules)
-//   users/{uid}/diary/{id}  { code, title, category, poster?, date, time?, venue?, seat?, cast, price?, rating?, memo?, createdAt, updatedAt }
+//   users/{uid}/diary/{id}  { code, title, category, poster?, date, time?, venue?, seat?, cast, price?, rating?, memo?, tags?, color?, createdAt, updatedAt }
 // 계정을 지우면 같이 지운다 (delete-account.ts). 작품 찾기·출연진은 서버 API(app/api/diary)가 KOPIS·KOBIS 에서
 // 익명 통계(관리자 화면): 새 기록을 남길 때 같은 묶음으로 diaryStats/global·diaryWorks/{작품} 숫자만 +1 (누가 무엇을 봤는지는 남기지 않는다)
 
@@ -28,7 +28,7 @@ import {
   type QueryDocumentSnapshot,
 } from "firebase/firestore";
 import { firebaseAuth, firebaseConfigured, firestore, USERS } from "./firebase";
-import { sortRecent, type DiaryCategory, type DiaryEntry } from "./diary-stats";
+import { DIARY_COLORS, EMOTION_TAGS, TAGS_MAX, sortRecent, type DiaryCategory, type DiaryEntry } from "./diary-stats";
 import { POSTER_URL, type RecapCard } from "./diary-recap";
 
 const DIARY = "diary";
@@ -63,6 +63,8 @@ function toEntry(d: QueryDocumentSnapshot<DocumentData>): DiaryEntry {
     price: typeof v.price === "number" ? v.price : undefined,
     rating: typeof v.rating === "number" ? v.rating : undefined,
     memo: typeof v.memo === "string" ? v.memo : undefined,
+    tags: Array.isArray(v.tags) ? v.tags.filter((t: unknown): t is string => EMOTION_TAGS.includes(t as (typeof EMOTION_TAGS)[number])) : undefined,
+    color: DIARY_COLORS.some((c) => c.value === v.color) ? v.color : undefined,
     // 방금 쓴 기록은 서버 시각이 정해지기 전이라 추정 시각으로
     at: v.createdAt ? d.get("createdAt", { serverTimestamps: "estimate" }).toMillis() : Date.now(),
   };
@@ -123,6 +125,8 @@ function fields(e: DiaryInput, clear: boolean) {
     memo: text(e.memo, MEMO_MAX),
     price: e.price !== undefined && Number.isInteger(e.price) && e.price >= 0 && e.price <= PRICE_MAX ? e.price : none,
     rating: e.rating !== undefined && Number.isInteger(e.rating) && e.rating >= 1 && e.rating <= 10 ? e.rating : none,
+    tags: e.tags?.length ? [...new Set(e.tags.filter((t) => EMOTION_TAGS.includes(t as (typeof EMOTION_TAGS)[number])))].slice(0, TAGS_MAX) : none,
+    color: e.color && DIARY_COLORS.some((c) => c.value === e.color) ? e.color : none,
     updatedAt: serverTimestamp(),
   };
   for (const k of Object.keys(out)) if (out[k] === undefined) delete out[k];

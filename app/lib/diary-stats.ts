@@ -1,6 +1,8 @@
 // 관람 일지 계산 (순수 함수): 몇 번째 관람인지, 한 해·한 달 요약, 달력 칸.
 // 저장·불러오기는 diary.ts, 화면은 app/diary
 
+import { CATEGORY_COLOR } from "./data";
+
 export type DiaryCategory = "뮤지컬" | "연극" | "영화";
 
 export interface DiaryEntry {
@@ -17,7 +19,58 @@ export interface DiaryEntry {
   price?: number; // 티켓값 (원)
   rating?: number; // 별점 1~10 (화면에는 0.5~5개)
   memo?: string;
+  tags?: string[]; // 감정 태그 (EMOTION_TAGS 중 최대 3개)
+  color?: string; // 내가 고른 색 (DIARY_COLORS 중 하나). 없으면 분야 기본 색(CATEGORY_COLOR)
   at: number; // 기록한 시각 (같은 날 같은 시각 기록끼리 순서)
+}
+
+// 감정 태그 고르는 칩 (최대 3개, firestore.rules 도 같은 목록)
+export const EMOTION_TAGS = ["눈물", "소름", "웃참", "심쿵", "먹먹", "벅참", "졸림", "인생작"] as const;
+export const TAGS_MAX = 3;
+
+// 내 색 고르기 프리셋 (분야 기본 3색 + 비슷한 채도의 보조 색, firestore.rules 도 같은 목록)
+export const DIARY_COLORS = [
+  { value: "#9333ea", label: "보라" },
+  { value: "#0d9488", label: "청록" },
+  { value: "#d97706", label: "앰버" },
+  { value: "#db2777", label: "핑크" },
+  { value: "#2563eb", label: "파랑" },
+  { value: "#16a34a", label: "초록" },
+  { value: "#e11d48", label: "로즈" },
+  { value: "#64748b", label: "그레이" },
+] as const;
+
+// 그날 칸·목록에 쓸 색: 직접 고른 색이 있으면 그 색, 없으면 분야 기본 색
+export const entryColor = (e: Pick<DiaryEntry, "category" | "color">): string => e.color ?? CATEGORY_COLOR[e.category];
+
+// 좌석 등급 (자유 입력 글자에서 'VIP'·'R석'처럼 등급+석 꼴만 찾는다 — "C구역"처럼 구역 글자는 등급이 아니라 걸러진다)
+const SEAT_GRADE_COLOR: Record<string, string> = { VIP: "#eab308", R: "#9333ea", S: "#0ea5e9", A: "#10b981", B: "#64748b" };
+export function seatGrade(seat: string | undefined): { label: string; color: string } | undefined {
+  if (!seat) return undefined;
+  if (/\bVIP\b/i.test(seat)) return { label: "VIP", color: SEAT_GRADE_COLOR.VIP };
+  const m = seat.match(/([SABR])석/);
+  return m ? { label: `${m[1]}석`, color: SEAT_GRADE_COLOR[m[1]] } : undefined;
+}
+
+// 기념 뱃지: 전체 관람 중 몇 번째인지 기념비적인 수(10회 단위로 촘촘, 큰 수는 듬성듬성)거나, 그해 첫 관람이면
+const MILESTONES = [10, 25, 50, 100, 200, 300, 365, 500, 750, 1000, 1500, 2000, 3000];
+export function milestoneBadges(entries: DiaryEntry[]): Map<string, string> {
+  const badges = new Map<string, string>();
+  const sorted = [...entries].sort(byWatched);
+  const yearFirst = new Set<string>(); // 이미 '첫 관람' 배지를 준 해
+  sorted.forEach((e, i) => {
+    const n = i + 1;
+    if (MILESTONES.includes(n)) {
+      badges.set(e.id, `${n}번째 관람`);
+      return;
+    }
+    const year = e.date.slice(0, 4);
+    if (!yearFirst.has(year)) {
+      yearFirst.add(year);
+      badges.set(e.id, `${year}년 첫 관람`);
+    }
+  });
+  return badges;
 }
 
 // 같은 작품: 분야 + 띄어쓰기를 뺀 제목 (지역 순회·시즌이 달라 작품 코드가 달라도 한 작품으로 센다)

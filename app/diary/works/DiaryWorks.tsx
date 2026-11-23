@@ -19,7 +19,7 @@ const dot = (date: string) => date.replaceAll("-", ".");
 // 작품별: 작품마다 몇 번 봤는지, 처음·마지막 관람, 본 배우 (회전문 관객용).
 // 카드를 펼치면 캐스트 조합 · 아직 못 본 캐스트(공연만) · 이 작품 또 기록하기 · 관람 기록
 export function DiaryWorks() {
-  const { entries, rounds, open } = useDiaryPage();
+  const { entries, rounds, badges, open } = useDiaryPage();
   const [filter, setFilter] = useState<(typeof FILTERS)[number]>("전체");
   const works = useMemo(() => perWork(entries), [entries]);
   const shown = filter === "전체" ? works : works.filter((w) => w.category === filter);
@@ -54,7 +54,7 @@ export function DiaryWorks() {
         <ul className="mt-4 flex flex-col gap-2">
           {shown.map((w) => (
             <li key={w.key}>
-              <WorkCard w={w} rounds={rounds} onOpen={(entry) => open({ entry })} onAgain={(work) => open({ work })} />
+              <WorkCard w={w} rounds={rounds} badges={badges} onOpen={(entry) => open({ entry })} onAgain={(work) => open({ work })} />
             </li>
           ))}
         </ul>
@@ -66,11 +66,13 @@ export function DiaryWorks() {
 function WorkCard({
   w,
   rounds,
+  badges,
   onOpen,
   onAgain,
 }: {
   w: WorkGroup;
   rounds: Map<string, number>;
+  badges: Map<string, string>;
   onOpen: Parameters<typeof EntryRow>[0]["onOpen"];
   onAgain: (work: StartWork) => void;
 }) {
@@ -103,7 +105,7 @@ function WorkCard({
         </span>
         <ChevronDown className={`mt-1 h-4 w-4 shrink-0 text-muted transition-transform ${expanded ? "rotate-180" : ""}`} aria-hidden />
       </button>
-      {expanded && <WorkDetail w={w} rounds={rounds} onOpen={onOpen} onAgain={onAgain} />}
+      {expanded && <WorkDetail w={w} rounds={rounds} badges={badges} onOpen={onOpen} onAgain={onAgain} />}
     </div>
   );
 }
@@ -112,11 +114,13 @@ function WorkCard({
 function WorkDetail({
   w,
   rounds,
+  badges,
   onOpen,
   onAgain,
 }: {
   w: WorkGroup;
   rounds: Map<string, number>;
+  badges: Map<string, string>;
   onOpen: (e: DiaryEntry) => void;
   onAgain: (work: StartWork) => void;
 }) {
@@ -146,7 +150,7 @@ function WorkDetail({
         <ul className="mt-2 flex flex-col gap-2">
           {w.entries.map((e) => (
             <li key={e.id}>
-              <EntryRow e={e} round={rounds.get(e.id) ?? 1} onOpen={onOpen} />
+              <EntryRow e={e} round={rounds.get(e.id) ?? 1} badge={badges.get(e.id)} onOpen={onOpen} />
             </li>
           ))}
         </ul>

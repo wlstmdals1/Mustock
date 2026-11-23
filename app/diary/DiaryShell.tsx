@@ -7,7 +7,7 @@ import { NotebookPen, Plus } from "lucide-react";
 import { AuthGate } from "@/app/components/AuthGate";
 import { useAuth } from "@/app/lib/auth-context";
 import { useDiary } from "@/app/lib/diary";
-import { watchRounds, type DiaryEntry } from "@/app/lib/diary-stats";
+import { milestoneBadges, watchRounds, type DiaryEntry } from "@/app/lib/diary-stats";
 import { DIARY_NEW_EVENT } from "@/app/lib/section";
 import { useKstToday } from "@/app/lib/today";
 import { EntrySheet } from "./EntrySheet";
@@ -39,6 +39,7 @@ function RecordFromUrl({ onFound }: { onFound: (s: StartSearch) => void }) {
 interface DiaryPage {
   entries: DiaryEntry[];
   rounds: Map<string, number>; // 기록 id → 몇 번째 관람
+  badges: Map<string, string>; // 기록 id → 기념 뱃지(있으면)
   today: string;
   open: (e: Editing) => void;
 }
@@ -120,7 +121,11 @@ function Loaded({ editing, setEditing, children }: { editing: Editing | null; se
   const { entries, error, retry } = useDiary(user?.id);
   const today = useKstToday();
   const rounds = useMemo(() => watchRounds(entries ?? []), [entries]);
-  const value = useMemo(() => (entries ? { entries, rounds, today, open: setEditing } : null), [entries, rounds, today, setEditing]);
+  const badges = useMemo(() => milestoneBadges(entries ?? []), [entries]);
+  const value = useMemo(
+    () => (entries ? { entries, rounds, badges, today, open: setEditing } : null),
+    [entries, rounds, badges, today, setEditing]
+  );
 
   if (!user) return null;
   if (error) {

@@ -2,8 +2,7 @@
 
 import { useState } from "react";
 import { Star, StarHalf } from "lucide-react";
-import { stars, type DiaryEntry } from "@/app/lib/diary-stats";
-import { CATEGORY_COLOR } from "@/app/lib/data";
+import { entryColor, seatGrade, stars, type DiaryEntry } from "@/app/lib/diary-stats";
 import { Ticket } from "@/app/components/Ticket";
 
 // 관람 일지 화면 조각: 날짜 글자, 기록 한 줄, 별점 표시, 포스터 썸네일
@@ -26,7 +25,7 @@ export function Stars({ rating, className = "mt-1" }: { rating: number; classNam
 }
 
 // 포스터 (없거나 안 열리면 분야 색 바탕에 첫 글자)
-export function Poster({ e, size = "md" }: { e: Pick<DiaryEntry, "poster" | "title" | "category">; size?: "sm" | "md" }) {
+export function Poster({ e, size = "md" }: { e: Pick<DiaryEntry, "poster" | "title" | "category" | "color">; size?: "sm" | "md" }) {
   const [broken, setBroken] = useState<string>();
   const box = size === "sm" ? "h-full w-full text-xs" : "h-[72px] w-12 text-lg";
   if (e.poster && e.poster !== broken) {
@@ -39,7 +38,7 @@ export function Poster({ e, size = "md" }: { e: Pick<DiaryEntry, "poster" | "tit
     <span
       aria-hidden
       className={`flex shrink-0 items-center justify-center rounded-md font-bold ${box}`}
-      style={{ backgroundColor: `${CATEGORY_COLOR[e.category]}40` }}
+      style={{ backgroundColor: `${entryColor(e)}40` }}
     >
       {e.title.slice(0, 1)}
     </span>
@@ -54,9 +53,20 @@ export const dayLabel = (date: string) => {
 };
 
 // 기록 한 장 (티켓 모양, 누르면 고치기): 꼬리표에 회차·날짜·요일과 시각
-export function EntryRow({ e, round, onOpen }: { e: DiaryEntry; round: number; onOpen: (e: DiaryEntry) => void }) {
+export function EntryRow({
+  e,
+  round,
+  badge,
+  onOpen,
+}: {
+  e: DiaryEntry;
+  round: number;
+  badge?: string; // 기념 뱃지 (있으면 '100번째 관람' 처럼 도장으로)
+  onOpen: (e: DiaryEntry) => void;
+}) {
   const [y, m, d] = e.date.split("-").map(Number);
   const dow = "일월화수목금토"[new Date(Date.UTC(y, m - 1, d)).getUTCDay()];
+  const grade = seatGrade(e.seat);
   return (
     <button type="button" onClick={() => onOpen(e)} className="block w-full rounded-xl transition-[filter] hover:brightness-125">
       <Ticket
@@ -66,11 +76,22 @@ export function EntryRow({ e, round, onOpen }: { e: DiaryEntry; round: number; o
         details={
           <>
             {e.cast.length > 0 && <span className="truncate text-foreground/85">{e.cast.join(" · ")}</span>}
-            {e.seat && <span className="truncate">{e.seat}</span>}
+            {e.seat && (
+              <span className="flex min-w-0 items-center gap-1 truncate">
+                {grade && (
+                  <span aria-hidden className="shrink-0 rounded px-1 text-[10px] font-bold" style={{ backgroundColor: `${grade.color}30`, color: grade.color }}>
+                    {grade.label}
+                  </span>
+                )}
+                {e.seat}
+              </span>
+            )}
             {e.rating !== undefined && <Stars rating={e.rating} />}
           </>
         }
         memo={e.memo}
+        tags={e.tags}
+        badge={badge}
         round={round}
         date={`${String(m).padStart(2, "0")}.${String(d).padStart(2, "0")}`}
         when={[dow, e.time].filter(Boolean).join(" ")}

@@ -12,7 +12,7 @@ import { EntryRow, monthLabel } from "./parts";
 
 // 내 일지: 한 해 요약 + 그해 기록 (월별)
 export function DiaryHome() {
-  const { entries, rounds, today, open } = useDiaryPage();
+  const { entries, rounds, badges, today, open } = useDiaryPage();
   const thisYear = Number(today.slice(0, 4));
   const [year, setYear] = useState(thisYear);
   return (
@@ -24,6 +24,7 @@ export function DiaryHome() {
       <EntryList
         entries={entries.filter((e) => e.date.startsWith(String(year)))}
         rounds={rounds}
+        badges={badges}
         year={year}
         onOpen={(entry) => open({ entry })}
         onAdd={() => open({})}
@@ -140,12 +141,14 @@ function Summary({
 function EntryList({
   entries,
   rounds,
+  badges,
   year,
   onOpen,
   onAdd,
 }: {
   entries: DiaryEntry[];
   rounds: Map<string, number>;
+  badges: Map<string, string>;
   year: number;
   onOpen: (e: DiaryEntry) => void;
   onAdd: () => void;
@@ -179,7 +182,7 @@ function EntryList({
           <ul className="mt-2 flex flex-col gap-2">
             {list.map((e) => (
               <li key={e.id}>
-                <EntryRow e={e} round={rounds.get(e.id) ?? 1} onOpen={onOpen} />
+                <EntryRow e={e} round={rounds.get(e.id) ?? 1} badge={badges.get(e.id)} onOpen={onOpen} />
               </li>
             ))}
           </ul>

@@ -12,6 +12,8 @@ export function Ticket({
   poster,
   details,
   memo,
+  tags,
+  badge,
   round,
   date,
   when,
@@ -22,6 +24,8 @@ export function Ticket({
   poster?: ReactNode;
   details?: ReactNode; // 캐스트 · 좌석 · 별점 줄
   memo?: string;
+  tags?: string[]; // 감정 태그 (최대 3개)
+  badge?: string; // 기념 뱃지 ("100번째 관람" 등) — 도장처럼 오른쪽 위에 비스듬히
   round: number;
   date: string; // "11.08"
   when?: string; // "토 19:30"
@@ -33,7 +37,15 @@ export function Ticket({
   const style: CSSProperties = { mask: hole, WebkitMask: hole };
   return (
     <div className="flex overflow-hidden rounded-xl bg-[#17130d] text-left" style={style}>
-      <div className={`min-w-0 flex-1 ${size === "sm" ? "p-3" : "p-3.5"}`}>
+      <div className={`relative min-w-0 flex-1 ${size === "sm" ? "p-3" : "p-3.5"}`}>
+        {badge && (
+          <span
+            aria-hidden
+            className="absolute right-2 top-2 -rotate-6 whitespace-nowrap rounded border border-[#e0b75a]/50 px-1.5 py-0.5 text-[10px] font-bold text-[#e0b75a]/80"
+          >
+            {badge}
+          </span>
+        )}
         <div className="flex min-w-0 items-center gap-1.5 truncate text-[11px] font-semibold text-[#e0b75a]">{kicker}</div>
         <div className="mt-1 flex gap-3">
           {poster}
@@ -43,6 +55,15 @@ export function Ticket({
           </div>
         </div>
         {memo && <p className="mt-2 line-clamp-2 text-xs italic text-muted">“{memo}”</p>}
+        {tags && tags.length > 0 && (
+          <div className="mt-1.5 flex flex-wrap gap-1">
+            {tags.map((t) => (
+              <span key={t} className="rounded-full border border-[#e0b75a]/25 px-1.5 py-0.5 text-[10px] font-medium text-[#e0b75a]/70">
+                {t}
+              </span>
+            ))}
+          </div>
+        )}
       </div>
       <div aria-hidden className="my-3 border-l-[1.5px] border-dashed border-[#e0b75a]/30" />
       <div className="flex shrink-0 flex-col items-center justify-center px-1 text-center" style={{ width: stub - 2 }}>

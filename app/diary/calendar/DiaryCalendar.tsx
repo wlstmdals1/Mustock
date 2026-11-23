@@ -2,31 +2,33 @@
 
 import { useMemo, useState } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import { byDate, monthCells, type DiaryEntry } from "@/app/lib/diary-stats";
-import { CATEGORY_COLOR } from "@/app/lib/data";
+import { byDate, entryColor, monthCells, type DiaryEntry } from "@/app/lib/diary-stats";
 import { PageHead, useDiaryPage } from "../DiaryShell";
-import { dayLabel, EntryRow } from "../parts";
+import { dayLabel, EntryRow, Poster, Stars } from "../parts";
 
 export function DiaryCalendar() {
-  const { entries, rounds, today, open } = useDiaryPage();
+  const { entries, rounds, badges, today, open } = useDiaryPage();
   return (
     <>
-      <PageHead title="달력" desc="본 날은 분야 색 글자로 작품 제목이 적혀요. 빈 날을 누르면 그날로 기록해요." />
-      <Calendar entries={entries} rounds={rounds} today={today} onOpen={(entry) => open({ entry })} onAdd={(date) => open({ date })} />
+      <PageHead title="달력" desc="본 날은 분야 색 점과 글자로 작품 제목이 적혀요. 빈 날을 누르면 그날로 기록해요." />
+      <Calendar entries={entries} rounds={rounds} badges={badges} today={today} onOpen={(entry) => open({ entry })} onAdd={(date) => open({ date })} />
     </>
   );
 }
 
-// 달력: 본 날은 분야 색 바탕에 제목, 누르면 그날 기록 (기록이 없는 날은 그날로 새 기록)
+// 달력: 맨 위는 이달의 한 편(표지), 본 날은 분야 점·색 글자로 제목(별점 있으면 ★), 누르면 그날 기록
+// (기록이 없는 날은 그날로 새 기록, 기록 있는 날은 칸 위쪽에 옅은 절취선)
 function Calendar({
   entries,
   rounds,
+  badges,
   today,
   onOpen,
   onAdd,
 }: {
   entries: DiaryEntry[];
   rounds: Map<string, number>;
+  badges: Map<string, string>;
   today: string;
   onOpen: (e: DiaryEntry) => void;
   onAdd: (date: string) => void;
@@ -43,6 +45,11 @@ function Calendar({
   };
   const count = cells.reduce((n, c) => n + (c ? (days.get(c)?.length ?? 0) : 0), 0);
   const pickedList = picked ? (days.get(picked) ?? []) : [];
+  // 월별 표지: 이달 기록 중 별점 높은 것(같으면 최근 본 것)부터
+  const cover = useMemo(() => {
+    const monthly = entries.filter((e) => e.date.startsWith(ym));
+    return [...monthly].sort((a, b) => (b.rating ?? -1) - (a.rating ?? -1) || b.date.localeCompare(a.date))[0];
+  }, [entries, ym]);
 
   return (
     <div className="mt-6">
@@ -63,6 +70,22 @@ function Calendar({
           <ChevronRight className="h-5 w-5" />
         </button>
       </div>
+
+      {cover && (
+        <div className="mt-3 flex items-center gap-3 rounded-xl bg-foreground/[0.04] p-2.5">
+          <Poster e={cover} />
+          <div className="min-w-0 flex-1">
+            <p className="text-[11px] font-semibold text-muted">이달의 한 편</p>
+            <p className="truncate font-bold leading-tight">{cover.title}</p>
+            {cover.memo ? (
+              <p className="truncate text-xs text-muted">“{cover.memo}”</p>
+            ) : (
+              cover.rating !== undefined && <Stars rating={cover.rating} className="mt-0.5" />
+            )}
+          </div>
+        </div>
+      )}
+
       <div className="mt-2 grid grid-cols-7 gap-1 text-center text-xs text-muted" aria-hidden>
         {"일월화수목금토".split("").map((d) => (
           <span key={d}>{d}</span>
@@ -83,17 +106,15 @@ function Calendar({
               aria-label={`${dayLabel(date)}${list.length ? `, ${list.length}번 관람 · ${list.map((e) => e.title).join(", ")}` : ", 기록 없음 — 눌러서 기록"}`}
               aria-pressed={list.length ? picked === date : undefined}
               className={`relative flex aspect-square flex-col gap-0.5 overflow-hidden rounded-md p-1 text-left disabled:opacity-30 ${
-                list.length ? "" : "bg-foreground/[0.03] hover:bg-foreground/[0.07]"
+                list.length ? "border-t border-dashed border-foreground/15" : "bg-foreground/[0.03] hover:bg-foreground/[0.07]"
               } ${picked === date ? "ring-2 ring-accent" : ""} ${date === today ? "outline outline-1 outline-foreground/40" : ""}`}
             >
               <span className={`text-[11px] font-semibold ${list.length ? "" : "text-muted"}`}>{d}</span>
               {list.map((e) => (
-                <span
-                  key={e.id}
-                  className="truncate text-[11px] font-medium leading-tight"
-                  style={{ color: CATEGORY_COLOR[e.category] }}
-                >
-                  {e.title}
+                <span key={e.id} className="flex min-w-0 items-center gap-1 text-[11px] font-medium leading-tight" style={{ color: entryColor(e) }}>
+                  <span aria-hidden className="h-1 w-1 shrink-0 rounded-full" style={{ backgroundColor: entryColor(e) }} />
+                  <span className="truncate">{e.title}</span>
+                  {e.rating !== undefined && <span aria-hidden className="shrink-0">★</span>}
                 </span>
               ))}
             </button>
@@ -112,7 +133,7 @@ function Calendar({
           <ul className="mt-2 flex flex-col gap-2">
             {pickedList.map((e) => (
               <li key={e.id}>
-                <EntryRow e={e} round={rounds.get(e.id) ?? 1} onOpen={onOpen} />
+                <EntryRow e={e} round={rounds.get(e.id) ?? 1} badge={badges.get(e.id)} onOpen={onOpen} />
               </li>
             ))}
           </ul>
