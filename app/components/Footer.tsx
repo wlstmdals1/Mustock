@@ -91,16 +91,14 @@ export function Footer() {
         </div>
 
         <div className="mt-10 space-y-2 border-t border-foreground/10 pt-6 text-xs leading-relaxed text-muted">
+          {/* 꼭 필요한 것만 짧게: 모의투자 고지 · 일지 비공개 · 데이터 출처 (자세한 건 이용약관·개인정보처리방침) */}
           <p>
-            뮤즈닷컴은 비상업 학습용 프로젝트예요. 뮤즈증권은 가상 투자금으로 하는{" "}
-            <span className="font-semibold text-foreground">모의투자 서비스</span>로, 실제 돈이 오가거나 실제 지분이 거래되지 않아요.
-            화면의 가치·수익률·소식은 학습용 모의 데이터이며 실제 작품의 흥행·가치와 무관하고, 투자 권유가 아니에요.
-          </p>
-          <p>뮤즈다이어리의 관람 기록은 내 계정에만 저장되고 나만 볼 수 있어요. 계정을 지우면 기록도 함께 지워져요.</p>
-          <p>
-            영화진흥위원회 영화관입장권통합전산망(KOBIS)과 예술경영지원센터 공연예술통합전산망(KOPIS)의 박스오피스·예매 순위를 참고해
-            뮤즈증권의 작품 목록과 가치 방향을 정하고, 뮤즈다이어리의 출연진 목록도 같은 곳에서 가져와요.
-            영화 포스터는 TMDB, 공연 포스터는 KOPIS에서 가져와요.
+            뮤즈닷컴에는 두 서비스가 있어요.
+            <br />
+            뮤즈증권은 가상 투자금으로 영화·뮤지컬·연극에 투자해 보는 <span className="font-semibold text-foreground">모의투자</span>예요.
+            <br />
+            뮤즈다이어리는 본 작품을 티켓 한 장으로 남기고 몇 번째 관람인지 세어 주는 나만 보는{" "}
+            <span className="font-semibold text-foreground">관람 일지</span>예요.
           </p>
           {/* 제공처가 정한 출처 표기 (KOPIS 는 출처가 없으면 서비스를 끊을 수 있다고 정해 두었다) */}
           <p>
@@ -112,7 +110,7 @@ export function Footer() {
             <a href="https://www.kopis.or.kr" target="_blank" rel="noopener noreferrer" className="underline-offset-2 hover:underline">
               www.kopis.or.kr
             </a>
-            )
+            ) · 영화 포스터 TMDB
           </p>
           {/* TMDB 약관: 고지 문구 + 공식 로고 (사이트 로고보다 눈에 덜 띄게 작게) */}
           <p className="flex items-center gap-2">
