@@ -1,7 +1,7 @@
 // 관람 일지 계산 (순수 함수): 몇 번째 관람인지, 한 해·한 달 요약, 달력 칸.
 // 저장·불러오기는 diary.ts, 화면은 app/diary
 
-import { CATEGORY_COLOR } from "./data";
+import { CATEGORY_COLOR } from "./data.ts";
 
 export type DiaryCategory = "뮤지컬" | "연극" | "영화";
 
