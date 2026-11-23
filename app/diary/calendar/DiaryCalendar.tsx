@@ -11,7 +11,7 @@ export function DiaryCalendar() {
   const { entries, rounds, today, open } = useDiaryPage();
   return (
     <>
-      <PageHead title="달력" desc="본 날이 작품 분야 색으로 칠해지고 제목이 보여요. 빈 날을 누르면 그날로 기록해요." />
+      <PageHead title="달력" desc="본 날은 분야 색 글자로 작품 제목이 적혀요. 빈 날을 누르면 그날로 기록해요." />
       <Calendar entries={entries} rounds={rounds} today={today} onOpen={(entry) => open({ entry })} onAdd={(date) => open({ date })} />
     </>
   );
@@ -72,36 +72,30 @@ function Calendar({
         {cells.map((date, i) => {
           if (!date) return <span key={i} />;
           const list = days.get(date) ?? [];
-          const last = list[list.length - 1];
           const future = date > today;
           const d = Number(date.slice(8));
-          const color = last ? CATEGORY_COLOR[last.category] : undefined;
           return (
             <button
               key={date}
               type="button"
               disabled={future}
               onClick={() => (list.length ? setPicked(date === picked ? null : date) : onAdd(date))}
-              aria-label={`${dayLabel(date)}${last ? `, ${list.length}번 관람 · ${last.title}` : ", 기록 없음 — 눌러서 기록"}`}
+              aria-label={`${dayLabel(date)}${list.length ? `, ${list.length}번 관람 · ${list.map((e) => e.title).join(", ")}` : ", 기록 없음 — 눌러서 기록"}`}
               aria-pressed={list.length ? picked === date : undefined}
-              style={color ? { backgroundColor: `${color}30` } : undefined}
               className={`relative flex aspect-square flex-col gap-0.5 overflow-hidden rounded-md p-1 text-left disabled:opacity-30 ${
                 list.length ? "" : "bg-foreground/[0.03] hover:bg-foreground/[0.07]"
               } ${picked === date ? "ring-2 ring-accent" : ""} ${date === today ? "outline outline-1 outline-foreground/40" : ""}`}
             >
-              <span className={`text-[11px] font-semibold ${color ? "" : "text-muted"}`} style={color ? { color } : undefined}>
-                {d}
-              </span>
-              {last && (
-                <span className="line-clamp-2 break-words text-[11px] font-medium leading-tight" style={{ color }}>
-                  {last.title}
+              <span className={`text-[11px] font-semibold ${list.length ? "" : "text-muted"}`}>{d}</span>
+              {list.map((e) => (
+                <span
+                  key={e.id}
+                  className="truncate text-[11px] font-medium leading-tight"
+                  style={{ color: CATEGORY_COLOR[e.category] }}
+                >
+                  {e.title}
                 </span>
-              )}
-              {list.length > 1 && (
-                <span className="absolute bottom-0.5 right-1 text-[10px] font-bold" style={{ color }}>
-                  +{list.length - 1}
-                </span>
-              )}
+              ))}
             </button>
           );
         })}
