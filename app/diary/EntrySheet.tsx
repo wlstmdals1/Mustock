@@ -196,6 +196,7 @@ function WorkPicker({ onPick, initial }: { onPick: (w: Work, venue?: string) => 
         </button>
       </form>
       {kind === "show" && <p className="mt-2 text-xs text-muted">최근 1년 안에 공연한 작품을 먼저 찾아요. 예전 공연은 결과 아래 ‘더 예전 공연 찾기’로.</p>}
+      {busy && <p className="mt-2 text-xs text-muted">공공데이터를 바로 찾아보는 거라 조금 걸릴 수 있어요 (같은 검색어는 다음부턴 빨라요).</p>}
 
       {error && (
         <p role="alert" className="mt-3 text-sm text-danger">
