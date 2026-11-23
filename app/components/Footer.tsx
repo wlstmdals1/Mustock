@@ -92,26 +92,43 @@ export function Footer() {
 
         <div className="mt-10 space-y-2 border-t border-foreground/10 pt-6 text-xs leading-relaxed text-muted">
           {/* 꼭 필요한 것만 짧게: 모의투자 고지 · 일지 비공개 · 데이터 출처 (자세한 건 이용약관·개인정보처리방침) */}
-          <p>
-            뮤즈닷컴에는 두 서비스가 있어요.
-            <br />
-            뮤즈증권은 가상 투자금으로 영화·뮤지컬·연극에 투자해 보는 <span className="font-semibold text-foreground">모의투자</span>예요.
-            <br />
-            뮤즈다이어리는 본 작품을 티켓 한 장으로 남기고 몇 번째 관람인지 세어 주는 나만 보는{" "}
-            <span className="font-semibold text-foreground">관람 일지</span>예요.
-          </p>
-          {/* 제공처가 정한 출처 표기 (KOPIS 는 출처가 없으면 서비스를 끊을 수 있다고 정해 두었다) */}
-          <p>
-            출처: 영화진흥위원회 통합전산망 오픈 API(
-            <a href="https://www.kobis.or.kr" target="_blank" rel="noopener noreferrer" className="underline-offset-2 hover:underline">
-              www.kobis.or.kr
-            </a>
-            ) · (재)예술경영지원센터 공연예술통합전산망(
-            <a href="https://www.kopis.or.kr" target="_blank" rel="noopener noreferrer" className="underline-offset-2 hover:underline">
-              www.kopis.or.kr
-            </a>
-            ) · 영화 포스터 TMDB
-          </p>
+          <p>뮤즈닷컴에는 두 서비스가 있어요.</p>
+          {/* 이름 | 설명 두 칸: 폰에서도 설명이 이름 아래로 떨어지지 않고 제 칸 안에서만 줄을 바꾼다 (pretty: 마지막 줄에 한 낱말만 남지 않게) */}
+          <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 [text-wrap:pretty]">
+            <dt className="font-medium text-foreground/80">뮤즈증권</dt>
+            <dd>
+              가상 투자금으로 영화·뮤지컬·연극에 투자해 보는 <span className="whitespace-nowrap font-semibold text-foreground">모의투자</span>
+            </dd>
+            <dt className="font-medium text-foreground/80">뮤즈다이어리</dt>
+            <dd>
+              본 작품을 티켓 한 장으로 남기고 몇 번째 관람인지 세어 주는, 나만 보는{" "}
+              <span className="whitespace-nowrap font-semibold text-foreground">관람 일지</span>
+            </dd>
+          </dl>
+          {/* 제공처가 정한 출처 표기 (KOPIS 는 출처가 없으면 서비스를 끊을 수 있다고 정해 두었다). 기관 이름은 중간에서 끊지 않는다 */}
+          {/* 폰: 출처마다 한 줄 (줄 맨 앞에 '·'가 오지 않게) · 넓은 화면: 한 줄로 이어서 */}
+          <dl className="grid grid-cols-[auto_1fr] gap-x-3 sm:flex sm:gap-x-1">
+            <dt>출처</dt>
+            <dd>
+              <span className="block sm:inline">
+                <span className="whitespace-nowrap">영화진흥위원회 통합전산망 오픈 API</span>(
+                <a href="https://www.kobis.or.kr" target="_blank" rel="noopener noreferrer" className="underline-offset-2 hover:underline">
+                  www.kobis.or.kr
+                </a>
+                )
+              </span>
+              <span className="hidden sm:inline"> · </span>
+              <span className="block sm:inline">
+                <span className="whitespace-nowrap">(재)예술경영지원센터</span> <span className="whitespace-nowrap">공연예술통합전산망</span>(
+                <a href="https://www.kopis.or.kr" target="_blank" rel="noopener noreferrer" className="underline-offset-2 hover:underline">
+                  www.kopis.or.kr
+                </a>
+                )
+              </span>
+              <span className="hidden sm:inline"> · </span>
+              <span className="block sm:inline">영화 포스터 TMDB</span>
+            </dd>
+          </dl>
           {/* TMDB 약관: 고지 문구 + 공식 로고 (사이트 로고보다 눈에 덜 띄게 작게) */}
           <p className="flex items-center gap-2">
             <a href="https://www.themoviedb.org" target="_blank" rel="noopener noreferrer" className="hit-44 shrink-0">
