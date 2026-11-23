@@ -217,7 +217,10 @@ function EntryForm({
   const snapshot = JSON.stringify([title, category, date, time, venue, seat, cast, price, rating, memo, tags, color, photoChange === undefined]);
   const [initial] = useState(snapshot);
   const dirty = snapshot !== initial;
-  useEffect(() => onDirty(dirty), [dirty, onDirty]);
+  // 중괄호로 감싼다: 화살표가 값을 돌려주면 React 가 그 값을 정리 함수로 불러 화면이 통째로 오류가 난다
+  useEffect(() => {
+    onDirty(dirty);
+  }, [dirty, onDirty]);
   useEffect(() => {
     if (askDiscard) keepRef.current?.focus();
   }, [askDiscard]);
