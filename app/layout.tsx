@@ -50,6 +50,15 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       className="h-full antialiased"
     >
       <head>
+        {/* Google 태그 관리자(GTM) */}
+        <script async src="https://www.googletagmanager.com/gtm.js?id=GTM-TQCCJ9Z5" />
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `window.dataLayer = window.dataLayer || [];
+function gtag(){dataLayer.push(arguments);}
+gtag('js', new Date());`,
+          }}
+        />
         <script dangerouslySetInnerHTML={{ __html: memberHintScript }} />
         {/* 본문 글꼴: 화면에 나온 글자만 나눠 받는 판 (globals.css body) */}
         <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />
