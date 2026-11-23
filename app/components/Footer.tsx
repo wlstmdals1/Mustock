@@ -133,11 +133,11 @@ export function Footer() {
           </p>
         </div>
 
-        {/* 회사 홈페이지 식 맨 아래 줄: 만든 사람·수업 표기 + 패밀리 사이트 */}
+        {/* 회사 홈페이지 식 맨 아래 줄: 만든 사람 표기 + 패밀리 사이트 */}
         <div className="mt-6 flex flex-col items-start justify-between gap-4 border-t border-foreground/10 pt-5 text-xs leading-relaxed text-muted sm:flex-row sm:items-center">
           <div>
             <p className="font-semibold text-foreground">뮤즈닷컴</p>
-            <p className="mt-0.5">만든 사람 POKI · 2026 웹페이지 만들기 수업</p>
+            <p className="mt-0.5">만든 사람 POKI</p>
             <p className="mt-0.5">© 2026</p>
           </div>
           <FamilySiteMenu />
