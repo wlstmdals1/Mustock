@@ -50,6 +50,16 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       className="h-full antialiased"
     >
       <head>
+        {/* Google 애널리틱스 (GA4, gtag.js — 측정 ID로 직접 설치) */}
+        <script async src="https://www.googletagmanager.com/gtag/js?id=G-FX4VWTBTY4" />
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `window.dataLayer = window.dataLayer || [];
+function gtag(){dataLayer.push(arguments);}
+gtag('js', new Date());
+gtag('config', 'G-FX4VWTBTY4');`,
+          }}
+        />
         {/* Google 태그 관리자(GTM) */}
         <script
           dangerouslySetInnerHTML={{
