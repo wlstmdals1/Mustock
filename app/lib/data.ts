@@ -81,6 +81,7 @@ export interface Listing {
   // 라이브 모드(실데이터)에서만 채워짐
   rank?: number;
   source?: "KOBIS" | "KOPIS" | "TMDB";
+  code?: string; // 작품 코드: 공연 mt20id(KOPIS) · 영화 movieCd(KOBIS) — 뮤즈다이어리 '일지에 기록'이 출연진을 받아 올 때 쓴다
   status?: MovieStatus; // 영화만
   delistIn?: number; // 상장 폐지까지 남은 일수 (상영 종료·박스오피스 집계 전 새 개봉작)
   tradeActive?: TradeActivity; // 상영·공연 종료 작품이 실거래가 활발해 상장 폐지를 미룬 경우

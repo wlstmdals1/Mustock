@@ -381,6 +381,7 @@ export async function fetchShows(
       title: p.r.title,
       category: p.category,
       source: "KOPIS",
+      code: p.r.id,
       status: p.status,
       info,
       rank: p.rank,
@@ -424,6 +425,7 @@ export async function manualShow(m: ManualAdd, activity = new Map<string, TradeA
     title: m.title,
     category: m.category,
     source: "KOPIS",
+    code: m.code,
     status,
     manual: true,
     info:

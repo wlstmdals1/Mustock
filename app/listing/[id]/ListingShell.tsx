@@ -338,10 +338,11 @@ function ListingHeader({ listing, live, segment }: { listing: Listing; live: Liv
             </button>
             <WatchButton listing={listing} />
             {dday === undefined && <PriceAlertButton id={listing.id} />}
-            {/* 뮤즈다이어리로: 이 작품 이름·분야를 채운 기록하기 시트가 열린다 (개봉·개막 전 작품은 아직 볼 수 없어 숨긴다) */}
+            {/* 뮤즈다이어리로: 이 작품 이름·분야를 채운 기록하기 시트가 열린다 (개봉·개막 전 작품은 아직 볼 수 없어 숨긴다).
+                작품 코드(KOPIS·KOBIS)가 있으면 같이 넘겨 출연진 목록을 받아 온다 → 그날 캐스트를 누르기만, 아직 못 본 캐스트도 */}
             {dday === undefined && (
               <Link
-                href={`/diary?record=${encodeURIComponent(listing.title)}&kind=${kindOf(listing.category)}`}
+                href={`/diary?record=${encodeURIComponent(listing.title)}&kind=${kindOf(listing.category)}&category=${encodeURIComponent(listing.category)}${listing.code ? `&code=${encodeURIComponent(listing.code)}` : ""}`}
                 aria-label="뮤즈다이어리 관람 일지에 기록하기"
                 title="관람 일지에 기록하기"
                 className="hit-44 flex h-9 items-center justify-center gap-1.5 rounded-xl bg-foreground/[0.06] px-3 text-muted hover:bg-foreground/[0.1] hover:text-foreground"

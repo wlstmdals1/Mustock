@@ -65,7 +65,11 @@ export function EntrySheet({
       ? { code: entry.code, title: entry.title, category: entry.category, poster: entry.poster }
       : startWork
         ? { code: startWork.code, title: startWork.title, category: startWork.category, poster: startWork.poster }
-        : { code: "", title: startSearch?.q ?? "", category: startSearch?.kind === "movie" ? "영화" : "뮤지컬" }
+        : {
+            code: startSearch?.code ?? "",
+            title: startSearch?.q ?? "",
+            category: startSearch?.category ?? (startSearch?.kind === "movie" ? "영화" : "뮤지컬"),
+          }
   );
   // 쓰던 내용이 있으면 바깥 누르기·Esc·닫기에 바로 닫지 않고 버릴지 묻는다 (로비에서 잘못 한 번 눌러 다 날아가지 않게)
   const dirty = useRef(false);

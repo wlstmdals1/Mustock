@@ -37,6 +37,7 @@ export interface RealEntry {
   title: string;
   category: Category;
   source: "KOBIS" | "KOPIS" | "TMDB";
+  code?: string; // 작품 코드: 공연 mt20id(KOPIS) · 영화 movieCd(KOBIS). TMDB 에서만 온 영화는 없다
   status?: MovieStatus; // 공연도 같은 값 (화면에는 공연 중·공연 종료·개막 예정으로)
   info: string; // 한 줄 요약 (줄거리가 없을 때 시놉시스로도 쓴다)
   rank?: number; // 박스오피스 순위 (상영 중·공연 중)
@@ -446,6 +447,7 @@ export async function fetchMovies(
     title: f.title,
     category: "영화",
     source: "KOBIS",
+    code: f.movieCd,
     status: f.status,
     info: f.info,
     rank: f.rank,
@@ -494,6 +496,7 @@ export async function manualMovie(m: ManualAdd): Promise<RealEntry | null> {
     title: m.title,
     category: "영화",
     source: "KOBIS",
+    code: m.code,
     status,
     manual: true,
     info: status === "개봉 예정" ? `${mm}월 ${dd}일 개봉 예정 · 운영자 상장` : `${y}년 ${mm}월 개봉 · 운영자 상장`,

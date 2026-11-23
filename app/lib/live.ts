@@ -157,6 +157,7 @@ function toListing(e: RealEntry, seq: number): Listing {
     },
     rank: e.rank,
     source: e.source,
+    ...(e.code && { code: e.code }),
     status: e.status,
     delistIn: e.delistIn,
     tradeActive: e.tradeActive,
