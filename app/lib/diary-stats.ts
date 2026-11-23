@@ -10,7 +10,8 @@ export interface DiaryEntry {
   code: string; // 작품 코드: 공연 mt20id(KOPIS) · 영화 movieCd(KOBIS)
   title: string;
   category: DiaryCategory;
-  poster?: string;
+  poster?: string; // KOPIS·TMDB 공식 포스터
+  photo?: string; // 직접 올린 사진 (줄여 저장한 data URL) — 있으면 포스터보다 먼저 보여 준다
   date: string; // 본 날 "2026-11-16" (한국 날짜)
   time?: string; // 회차 시각 "19:30"
   venue?: string; // 공연장·극장

@@ -104,7 +104,7 @@ service cloud.firestore {
     // 관람 일지 한 건: 정해진 필드만, 말이 되는 값만 (화면 diary.ts 의 한도와 같은 값)
     // 포스터는 KOPIS·TMDB 그림 주소만 (아무 주소나 받으면 그 서버가 접속 기록을 받는다)
     function okDiary(d) {
-      return d.keys().hasOnly(['code', 'title', 'category', 'poster', 'date', 'time', 'venue', 'seat', 'cast', 'price', 'rating', 'memo', 'tags', 'color', 'createdAt', 'updatedAt'])
+      return d.keys().hasOnly(['code', 'title', 'category', 'poster', 'photo', 'date', 'time', 'venue', 'seat', 'cast', 'price', 'rating', 'memo', 'tags', 'color', 'createdAt', 'updatedAt'])
         && d.code is string && d.code.size() <= 20
         && d.title is string && d.title.size() > 0 && d.title.size() <= 100
         && d.category in ['뮤지컬', '연극', '영화']
@@ -112,6 +112,9 @@ service cloud.firestore {
         && d.cast is list && d.cast.size() <= 30
         && (!('poster' in d) || (d.poster is string && d.poster.size() <= 450
           && d.poster.matches('https://(kopis[.]or[.]kr|image[.]tmdb[.]org)/[^"<> ]+')))
+        // 직접 올린 사진: posts 의 사진과 같은 꼴(줄인 JPEG data URL)
+        && (!('photo' in d) || (d.photo is string && d.photo.size() <= 750000
+          && d.photo.matches('data:image/jpeg;base64,[A-Za-z0-9+/=]+')))
         && (!('time' in d) || (d.time is string && d.time.matches('[0-9]{2}:[0-9]{2}')))
         && (!('venue' in d) || (d.venue is string && d.venue.size() <= 60))
         && (!('seat' in d) || (d.seat is string && d.seat.size() <= 40))

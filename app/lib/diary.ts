@@ -1,7 +1,7 @@
 "use client";
 
 // 관람 일지 (Firestore) — 본인만 읽고 쓴다 (firestore.rules)
-//   users/{uid}/diary/{id}  { code, title, category, poster?, date, time?, venue?, seat?, cast, price?, rating?, memo?, tags?, color?, createdAt, updatedAt }
+//   users/{uid}/diary/{id}  { code, title, category, poster?, photo?, date, time?, venue?, seat?, cast, price?, rating?, memo?, tags?, color?, createdAt, updatedAt }
 // 계정을 지우면 같이 지운다 (delete-account.ts). 출연진·포스터는 이미 아는 작품 코드로 서버 API(app/api/diary)가 KOPIS·KOBIS 에서
 // 익명 통계(관리자 화면): 새 기록을 남길 때 같은 묶음으로 diaryStats/global·diaryWorks/{작품} 숫자만 +1 (누가 무엇을 봤는지는 남기지 않는다)
 
@@ -30,6 +30,10 @@ import {
 import { firebaseAuth, firebaseConfigured, firestore, USERS } from "./firebase";
 import { DIARY_COLORS, EMOTION_TAGS, TAGS_MAX, sortRecent, type DiaryCategory, type DiaryEntry } from "./diary-stats";
 import { POSTER_URL, type RecapCard } from "./diary-recap";
+import { IMAGE_MAX_CHARS } from "./social";
+
+// 직접 올린 사진: posts 의 사진과 같은 꼴(줄인 JPEG data URL, firestore.rules 도 같은 정규식)
+const PHOTO_RE = /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/;
 
 const DIARY = "diary";
 // 한 번에 불러오는 기록 수 (하루 한 편씩 몇 년을 봐도 넘지 않는다)
@@ -55,6 +59,7 @@ function toEntry(d: QueryDocumentSnapshot<DocumentData>): DiaryEntry {
     title: String(v.title ?? ""),
     category: CATEGORIES.includes(v.category) ? v.category : "뮤지컬",
     poster: typeof v.poster === "string" ? v.poster : undefined,
+    photo: typeof v.photo === "string" ? v.photo : undefined,
     date: String(v.date ?? ""),
     time: typeof v.time === "string" ? v.time : undefined,
     venue: typeof v.venue === "string" ? v.venue : undefined,
@@ -119,6 +124,7 @@ function fields(e: DiaryInput, clear: boolean) {
     cast: [...new Set(e.cast.map((c) => c.trim().slice(0, 30)).filter(Boolean))].slice(0, CAST_MAX),
     // 포스터는 KOPIS·TMDB 그림만 (diary-recap POSTER_URL, 규칙도 같은 주소만 받는다)
     poster: e.poster && POSTER_URL.test(e.poster) ? e.poster : none,
+    photo: e.photo && e.photo.length <= IMAGE_MAX_CHARS && PHOTO_RE.test(e.photo) ? e.photo : none,
     time: e.time && /^\d{2}:\d{2}$/.test(e.time) ? e.time : none,
     venue: text(e.venue, VENUE_MAX),
     seat: text(e.seat, SEAT_MAX),

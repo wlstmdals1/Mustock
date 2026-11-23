@@ -24,14 +24,21 @@ export function Stars({ rating, className = "mt-1" }: { rating: number; classNam
   );
 }
 
-// 포스터 (없거나 안 열리면 분야 색 바탕에 첫 글자)
-export function Poster({ e, size = "md" }: { e: Pick<DiaryEntry, "poster" | "title" | "category" | "color">; size?: "sm" | "md" }) {
+// 포스터: 직접 올린 사진이 있으면 그것부터, 없으면 포스터, 둘 다 없거나 안 열리면 분야 색 바탕에 첫 글자
+export function Poster({
+  e,
+  size = "md",
+}: {
+  e: Pick<DiaryEntry, "poster" | "photo" | "title" | "category" | "color">;
+  size?: "sm" | "md";
+}) {
   const [broken, setBroken] = useState<string>();
   const box = size === "sm" ? "h-full w-full text-xs" : "h-[72px] w-12 text-lg";
-  if (e.poster && e.poster !== broken) {
+  const src = e.photo ?? e.poster;
+  if (src && src !== broken) {
     return (
-      // eslint-disable-next-line @next/next/no-img-element -- 외부(KOPIS·TMDB) 포스터, 작은 썸네일
-      <img src={e.poster} alt="" loading="lazy" onError={() => setBroken(e.poster)} className={`shrink-0 rounded-md bg-foreground/[0.06] object-cover ${box}`} />
+      // eslint-disable-next-line @next/next/no-img-element -- 직접 올린 사진(data URL)이거나 외부(KOPIS·TMDB) 포스터, 작은 썸네일
+      <img src={src} alt="" loading="lazy" onError={() => setBroken(src)} className={`shrink-0 rounded-md bg-foreground/[0.06] object-cover ${box}`} />
     );
   }
   return (

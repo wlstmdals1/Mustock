@@ -1,11 +1,12 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { Check, Star, StarHalf, Trash2, X } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { Camera, Check, Star, StarHalf, Trash2, X } from "lucide-react";
 import { Sheet } from "@/app/components/Sheet";
 import { addEntry, CAST_MAX, deleteEntry, kindOf, loadWork, MEMO_MAX, PRICE_MAX, SEAT_MAX, updateEntry, VENUE_MAX } from "@/app/lib/diary";
 import { DIARY_COLORS, EMOTION_TAGS, TAGS_MAX, type DiaryCategory, type DiaryEntry } from "@/app/lib/diary-stats";
 import { CATEGORY_COLOR } from "@/app/lib/data";
+import { compressImage } from "@/app/lib/social";
 import { Poster } from "./parts";
 import type { StartSearch, StartWork } from "./DiaryShell";
 
@@ -115,9 +116,28 @@ function EntryForm({
   const [memo, setMemo] = useState(entry?.memo ?? "");
   const [tags, setTags] = useState<string[]>(entry?.tags ?? []);
   const [color, setColor] = useState<string | undefined>(entry?.color);
+  const [photo, setPhoto] = useState<string | undefined>(entry?.photo);
+  const [photoBusy, setPhotoBusy] = useState(false);
+  const [photoError, setPhotoError] = useState<string | null>(null);
+  const photoRef = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
+
+  const pickPhoto = async (file: File | undefined) => {
+    if (!file) return;
+    if (!file.type.startsWith("image/")) return setPhotoError("사진 파일만 올릴 수 있어요.");
+    setPhotoBusy(true);
+    setPhotoError(null);
+    try {
+      setPhoto(await compressImage(file));
+    } catch (e) {
+      setPhotoError(e instanceof Error ? e.message : "사진을 읽지 못했어요. 다른 사진을 골라 주세요.");
+    } finally {
+      setPhotoBusy(false);
+      if (photoRef.current) photoRef.current.value = "";
+    }
+  };
 
   // 출연진 전체·포스터·공연장 (못 받으면 직접 입력만)
   useEffect(() => {
@@ -172,6 +192,7 @@ function EntryForm({
       title: title.trim(),
       category,
       poster: work.poster,
+      photo,
       date,
       time: time || undefined,
       venue,
@@ -239,6 +260,35 @@ function EntryForm({
           </div>
         </div>
       )}
+
+      <Field label="내 사진" hint="선택 · 포스터 대신 보여요">
+        <input ref={photoRef} type="file" accept="image/*" hidden onChange={(e) => pickPhoto(e.target.files?.[0])} />
+        {photo ? (
+          <div className="relative">
+            {/* eslint-disable-next-line @next/next/no-img-element -- 브라우저에서 줄인 data URL 이라 next/image 최적화 대상이 아님 */}
+            <img src={photo} alt="직접 올린 사진 미리보기" className="h-28 w-full rounded-xl border border-foreground/10 object-cover" />
+            <button
+              type="button"
+              onClick={() => setPhoto(undefined)}
+              aria-label="사진 빼기"
+              className="absolute right-2 top-2 flex h-7 w-7 items-center justify-center rounded-full bg-black/60 text-white hover:bg-black/80"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          </div>
+        ) : (
+          <button
+            type="button"
+            onClick={() => photoRef.current?.click()}
+            disabled={photoBusy}
+            className="flex h-11 items-center gap-1.5 rounded-xl border border-foreground/15 px-3 text-sm font-medium text-muted hover:text-foreground disabled:opacity-40"
+          >
+            <Camera className="h-4 w-4" aria-hidden />
+            {photoBusy ? "줄이는 중…" : "사진 추가"}
+          </button>
+        )}
+        {photoError && <p className="mt-1 text-xs text-danger">{photoError}</p>}
+      </Field>
 
       <div className="grid grid-cols-2 gap-3">
         <Field label="본 날짜">
