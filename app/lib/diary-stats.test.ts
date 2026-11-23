@@ -1,7 +1,7 @@
 // 관람 일지 계산 테스트 — `npm test` (n회차, 한 해 요약, 달력 칸)
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { castCombos, daysUntil, defaultEntryDate, diaryColor, entrySuggestions, sortPlans, monthCells, perWork, recapYear, sortRecent, stars, summarize, unseenCast, watchRounds, yearRecap, type DiaryEntry } from "./diary-stats.ts";
+import { castCombos, daysUntil, defaultEntryDate, diaryColor, entrySuggestions, findPoster, sortPlans, monthCells, perWork, recapYear, sortRecent, stars, summarize, unseenCast, watchRounds, yearRecap, type DiaryEntry } from "./diary-stats.ts";
 
 let n = 0;
 const entry = (p: Partial<DiaryEntry> & Pick<DiaryEntry, "title" | "date">): DiaryEntry => ({
@@ -201,4 +201,19 @@ test("예매한 공연: 남은 날·순서 (지난 예매 먼저, 그다음 가�
   const plan = (id: string, date: string, time?: string) => ({ id, code: "", title: id, category: "뮤지컬" as const, date, time, cast: [], at: 0 });
   const order = sortPlans([plan("다음달", "2026-12-20"), plan("어제", "2026-11-23"), plan("오늘밤", "2026-11-24", "19:30"), plan("오늘낮", "2026-11-24", "14:00")], "2026-11-24").map((p) => p.id);
   assert.deepEqual(order, ["어제", "오늘낮", "오늘밤", "다음달"]);
+});
+
+test("포스터 찾기: 같은 작품 지난 기록(최근 것) 먼저, 없으면 뮤즈증권 목록, 분야가 다르면 남", () => {
+  const past = [
+    entry({ title: "레베카", date: "2026-10-01", poster: "https://kopis.or.kr/old.gif" }),
+    entry({ title: "레 베카", date: "2026-11-01", poster: "https://kopis.or.kr/new.gif" }),
+  ];
+  const listings = [
+    { title: "레베카", category: "뮤지컬" as const, poster: "https://kopis.or.kr/stock.gif" },
+    { title: "위키드", category: "영화" as const, poster: "https://image.tmdb.org/t/p/w185/w.jpg" },
+  ];
+  assert.deepEqual(findPoster(past, listings, { title: "레베카", category: "뮤지컬" }), { url: "https://kopis.or.kr/new.gif", from: "past" });
+  assert.deepEqual(findPoster([], listings, { title: "레베카 ", category: "뮤지컬" }), { url: "https://kopis.or.kr/stock.gif", from: "stock" });
+  assert.equal(findPoster([], listings, { title: "위키드", category: "뮤지컬" }), undefined);
+  assert.equal(findPoster(past, listings, { title: "", category: "뮤지컬" }), undefined);
 });

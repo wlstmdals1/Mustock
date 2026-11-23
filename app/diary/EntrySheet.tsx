@@ -21,9 +21,10 @@ import {
   VENUE_MAX,
   type PhotoChange,
 } from "@/app/lib/diary";
-import { daysUntil, DIARY_COLORS, EMOTION_TAGS, entrySuggestions, TAGS_MAX, type DiaryCategory, type DiaryEntry, type DiaryPlan } from "@/app/lib/diary-stats";
+import { daysUntil, DIARY_COLORS, EMOTION_TAGS, entrySuggestions, findPoster, TAGS_MAX, type DiaryCategory, type DiaryEntry, type DiaryPlan } from "@/app/lib/diary-stats";
 import { CATEGORY_COLOR } from "@/app/lib/data";
 import { groupDigits } from "@/app/lib/format";
+import { useMarket } from "@/app/lib/market";
 import { compressImage } from "@/app/lib/social";
 import { Poster } from "./parts";
 import type { StartSearch, StartWork } from "./DiaryShell";
@@ -262,9 +263,19 @@ function EntryForm({
   const castList = useId();
 
   // 자동완성: 지난 기록의 공연장·좌석·배우 (지금 고치는 기록은 빼고)
+  // 포스터 자동으로: 같은 작품 지난 기록의 포스터, 없으면 뮤즈증권 작품 목록(화면이 이미 받아 둔 것)의 포스터 — 외부 요청 없음
+  const { listings } = useMarket();
+  const others = useMemo(() => (entry ? entries.filter((e) => e.id !== entry.id) : entries), [entries, entry]);
+  const found = useMemo(
+    () => (work.poster ? undefined : findPoster(others, listings, { title, category })),
+    [work.poster, others, listings, title, category]
+  );
+  const [posterOff, setPosterOff] = useState(false); // 찾은 포스터를 뺐는지
+  const poster = work.poster ?? (posterOff ? undefined : found?.url);
+
   const suggest = useMemo(
-    () => entrySuggestions(entry ? entries.filter((e) => e.id !== entry.id) : entries, { title, category, venue }),
-    [entries, entry, title, category, venue]
+    () => entrySuggestions(others, { title, category, venue }),
+    [others, title, category, venue]
   );
 
   // '더 남기기': 고칠 기록에 이미 적은 게 있으면 펼친 채로, 새 기록은 지난번에 둔 대로
@@ -413,7 +424,7 @@ function EntryForm({
       code: work.code,
       title: title.trim(),
       category,
-      poster: work.poster,
+      poster,
       // 예전 기록 안의 사진은 사진을 그대로 둘 때만 남긴다 (바꾸거나 빼면 지운다)
       photo: photoChange === undefined ? entry?.photo : undefined,
       thumb: photoChange === undefined ? entry?.thumb : photoChange ? thumb : undefined,
@@ -505,6 +516,18 @@ function EntryForm({
               {...invalid("title")}
             />
           </Field>
+          {found && (
+            <div className="flex items-center gap-3 rounded-xl bg-foreground/[0.04] p-2">
+              {/* eslint-disable-next-line @next/next/no-img-element -- KOPIS·TMDB 포스터 작은 썸네일 (기록 줄과 같은 방식) */}
+              <img src={found.url} alt="" className={`h-[54px] w-9 shrink-0 rounded object-cover ${posterOff ? "opacity-30" : ""}`} />
+              <p className="min-w-0 flex-1 text-sm">
+                {posterOff ? "포스터 없이 남겨요" : found.from === "past" ? "지난 기록의 포스터를 붙여요" : "뮤즈증권에서 찾은 포스터를 붙여요"}
+              </p>
+              <button type="button" onClick={() => setPosterOff((o) => !o)} className="hit-44 shrink-0 text-sm font-semibold text-muted hover:text-foreground">
+                {posterOff ? "붙이기" : "빼기"}
+              </button>
+            </div>
+          )}
           <div role="group" aria-label="분야" className="flex h-11 gap-1.5">
             {(["뮤지컬", "연극", "영화"] as const).map((c) => (
               <button

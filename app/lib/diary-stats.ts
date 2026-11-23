@@ -157,6 +157,22 @@ export function entrySuggestions(
   };
 }
 
+// 기록 창 포스터 자동으로 찾기 (외부 요청 없이): 같은 작품의 지난 기록 포스터 먼저, 없으면 뮤즈증권 작품 목록(이미 받아 둔 것)의 포스터
+export function findPoster(
+  entries: Pick<DiaryEntry, "title" | "category" | "poster" | "date" | "time" | "at">[],
+  listings: { title: string; category: DiaryCategory; poster?: string }[],
+  now: { title: string; category: DiaryCategory }
+): { url: string; from: "past" | "stock" } | undefined {
+  if (!now.title.trim()) return undefined;
+  const key = workKey(now);
+  const past = entries
+    .filter((e) => e.poster && workKey(e) === key)
+    .sort((a, b) => b.date.localeCompare(a.date) || (b.time ?? "").localeCompare(a.time ?? "") || b.at - a.at)[0];
+  if (past?.poster) return { url: past.poster, from: "past" };
+  const listed = listings.find((l) => l.poster && workKey(l) === key);
+  return listed?.poster ? { url: listed.poster, from: "stock" } : undefined;
+}
+
 // 같은 작품: 분야 + 띄어쓰기를 뺀 제목 (지역 순회·시즌이 달라 작품 코드가 달라도 한 작품으로 센다)
 export const workKey = (e: Pick<DiaryEntry, "category" | "title">) => `${e.category}|${e.title.replace(/\s+/g, "")}`;
 

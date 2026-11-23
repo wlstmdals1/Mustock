@@ -24,30 +24,48 @@ export function Stars({ rating, className = "mt-1" }: { rating: number; classNam
   );
 }
 
-// 포스터: 직접 올린 사진이 있으면 그것부터, 없으면 포스터, 둘 다 없거나 안 열리면 분야 색 바탕에 첫 글자
+// 포스터: 직접 올린 사진이 있으면 그것부터, 없으면 포스터, 둘 다 없거나 안 열리면 제목을 넣은 타이포 포스터
+// (따뜻한 검정 종이 위에 분야·내 색이 위에서 번지고, 제목 굵게, 아래는 금빛 절취선 — 아무것도 받지 않고 화면에서 그린다)
 export function Poster({
   e,
   size = "md",
 }: {
   e: Pick<DiaryEntry, "poster" | "photo" | "thumb" | "title" | "category" | "color">;
-  size?: "sm" | "md" | "lg"; // sm·lg: 담는 상자를 꽉 채운다 (lg 는 첫 글자를 크게 — 달력 이달의 티켓)
+  size?: "sm" | "md" | "lg"; // sm·lg: 담는 상자를 꽉 채운다 (lg 는 타이포 포스터 글자를 크게 — 달력 이달의 티켓)
 }) {
   const [broken, setBroken] = useState<string>();
-  const box = size === "sm" ? "h-full w-full text-xs" : size === "lg" ? "h-full w-full text-2xl" : "h-[72px] w-12 text-lg";
+  const box = size === "md" ? "h-[72px] w-12" : "h-full w-full";
   const src = e.thumb ?? e.photo ?? e.poster;
   if (src && src !== broken) {
     return (
       // eslint-disable-next-line @next/next/no-img-element -- 직접 올린 사진(data URL)이거나 외부(KOPIS·TMDB) 포스터, 작은 썸네일
-      <img src={src} alt="" loading="lazy" onError={() => setBroken(src)} className={`shrink-0 rounded-md bg-foreground/[0.06] object-cover ${box}`} />
+      <img
+        src={src}
+        alt=""
+        loading="lazy"
+        onError={() => setBroken(src)}
+        // 화면이 연결되기 전에 이미 못 받은 그림(서버가 그린 화면)은 onError 를 놓친다 → 붙는 순간 한 번 더 본다
+        ref={(el) => {
+          if (el?.complete && el.naturalWidth === 0) setBroken(src);
+        }}
+        className={`shrink-0 rounded-md bg-foreground/[0.06] object-cover ${box}`}
+      />
     );
   }
+  const tone = entryColor(e);
+  const lg = size === "lg";
   return (
     <span
       aria-hidden
-      className={`flex shrink-0 items-center justify-center rounded-md font-bold ${box}`}
-      style={{ backgroundColor: `${entryColor(e)}40` }}
+      className={`flex shrink-0 flex-col overflow-hidden rounded-md border border-[#e0b75a]/25 bg-[#17130d] ${box}`}
+      style={{ backgroundImage: `linear-gradient(180deg, ${tone}66 0%, ${tone}26 45%, transparent 80%)` }}
     >
-      {e.title.slice(0, 1)}
+      <span
+        className={`line-clamp-3 font-extrabold leading-[1.15] text-foreground [overflow-wrap:anywhere] ${lg ? "px-2 pt-2 text-base" : "px-1 pt-1.5 text-[11px]"}`}
+      >
+        {e.title}
+      </span>
+      <span className={`mt-auto border-t border-dashed border-[#e0b75a]/45 ${lg ? "mx-2 mb-2 pt-1 text-[11px] text-muted" : "mx-1 mb-1.5"}`}>{lg && e.category}</span>
     </span>
   );
 }
