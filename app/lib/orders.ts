@@ -630,8 +630,9 @@ export function parseLedger(raw: unknown, fallbackCash: number): Ledger {
   const v = (raw && typeof raw === "object" ? raw : {}) as Partial<Ledger>;
   return {
     cash: typeof v.cash === "number" && Number.isFinite(v.cash) ? v.cash : fallbackCash,
-    holdings: v.holdings && typeof v.holdings === "object" ? v.holdings : {},
-    orders: Array.isArray(v.orders) ? v.orders : [],
+    // 빈 값(null) 하나가 화면 전체(관리자 회원 목록 포함)를 멈추지 않게 항목마다 거른다
+    holdings: v.holdings && typeof v.holdings === "object" ? Object.fromEntries(Object.entries(v.holdings).filter(([, h]) => h && typeof h === "object")) : {},
+    orders: Array.isArray(v.orders) ? v.orders.filter((o) => o && typeof o === "object") : [],
     ...(Array.isArray(v.subs) && { subs: v.subs }),
     ...(Array.isArray(v.dividends) && { dividends: v.dividends }),
     ...(Array.isArray(v.alerts) && { alerts: v.alerts }),

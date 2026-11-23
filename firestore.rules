@@ -312,6 +312,12 @@ service cloud.firestore {
     // 값은 회원 브라우저가 계산하므로 말이 안 되는 값(수익률 -100%~1,000%, 총자산 0~1,000억 원 밖)은 거부하고,
     // 관리자가 막은 회원(rankingBans)은 다시 쓸 수 없다
     match /rankings/{uid} {
+      // 주간·월간 기준 수익률도 같은 범위 (기준을 -10억으로 쓰면 주간 수익률이 +10억%가 된다)
+      function okPeriod(p) {
+        return p is map && p.keys().hasOnly(['key', 'base'])
+          && p.key is string && p.key.size() <= 10
+          && p.base is number && p.base >= -100 && p.base <= 1000;
+      }
       allow read: if true;
       allow create, update: if isOwner(uid)
         && !exists(/databases/$(database)/documents/rankingBans/$(uid))
@@ -328,8 +334,8 @@ service cloud.firestore {
         && request.resource.data.total is number
         && request.resource.data.total >= 0
         && request.resource.data.total <= 100000000000
-        && request.resource.data.week is map
-        && request.resource.data.month is map
+        && okPeriod(request.resource.data.week)
+        && okPeriod(request.resource.data.month)
         && request.resource.data.updatedAt == request.time;
       allow delete: if isOwner(uid) || isAdmin();
     }

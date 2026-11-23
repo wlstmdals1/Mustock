@@ -21,9 +21,10 @@ import { firebaseConfigured, firestore } from "./firebase";
 export const TRADES = "trades"; // { listingId, uid, side, qty, createdAt }
 
 // 체결 기록을 남기고, 그 기록(문서 id 포함)을 돌려준다 — 실시간으로 다시 받았을 때 두 번 반영하지 않게
-export function recordTrade(uid: string, t: { listingId: string; side: "buy" | "sell"; qty: number }): TradeFlow | null {
+// 문서 id 는 회원·주문마다 하나: 같은 계정의 탭 두 개가 같은 체결을 각자 쓰면 두 번째는 규칙(고칠 수 없음)이 거부한다
+export function recordTrade(uid: string, t: { id: string; listingId: string; side: "buy" | "sell"; qty: number }): TradeFlow | null {
   if (!firebaseConfigured) return null;
-  const ref = doc(collection(firestore(), TRADES));
+  const ref = doc(firestore(), TRADES, `${uid}_${t.id}`);
   setDoc(ref, { listingId: t.listingId, uid, side: t.side, qty: t.qty, createdAt: serverTimestamp() }).catch(() => {});
   return { id: ref.id, uid, at: Date.now(), side: t.side, qty: t.qty };
 }

@@ -456,9 +456,9 @@ export function MarketProvider({ children }: { children: ReactNode }) {
   }, [applyListings, commitLives, reprice]);
 
   // 회원 체결 (실시간): 다른 회원이 사거나 팔면 그 자리에서 가치가 움직인다.
-  // 서버 목록이 30분 저장이라 그만큼 지난 체결부터 받고, 서버에 이미 있던 체결은 건너뛴다
+  // 서버 목록은 최대 1시간 저장 + 그 안의 거래 기록은 30분 저장이라 2시간 전 체결부터 받고, 서버에 이미 있던 체결은 건너뛴다
   useEffect(() => {
-    return subscribeTrades(Date.now() - 30 * 60000, (listingId, t) => {
+    return subscribeTrades(Date.now() - 2 * 3600000, (listingId, t) => {
       if (!registerFlow(listingId, t)) return;
       if (!rawListingsRef.current) return; // 실데이터를 받을 때 같이 반영된다
       commitLives(reprice(withOtherFill(livesRef.current, listingId, t), listingId));
@@ -566,6 +566,8 @@ export function MarketProvider({ children }: { children: ReactNode }) {
       ref,
       async (snap) => {
         if (snap.metadata.hasPendingWrites) return; // 이 화면이 방금 쓴 내용
+        // 연결 전에 캐시가 주는 '문서 없음'은 믿지 않는다 (새 회원으로 착각해 빈 계좌를 저장하면 서버의 진짜 계좌를 덮어쓴다)
+        if (snap.metadata.fromCache && !snap.exists()) return;
         const data = snap.data();
         if (first) {
           first = false;

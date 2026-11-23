@@ -51,7 +51,9 @@ export function periodReturn(e: RankEntry, period: Period, now: number): number 
 function toEntry(uid: string, v: Record<string, unknown>, updatedAt: number): RankEntry | null {
   const week = v.week as RankEntry["week"] | undefined;
   const month = v.month as RankEntry["month"] | undefined;
-  if (typeof v.name !== "string" || typeof v.ret !== "number" || typeof v.total !== "number" || !week || !month) return null;
+  // 기준 수익률은 규칙과 같은 범위만 (규칙이 게시되기 전에 쓰인 엉뚱한 기준으로 주간·월간 1위가 되지 않게)
+  const okBase = (p: { base?: unknown } | undefined): p is RankEntry["week"] => typeof p?.base === "number" && p.base >= -100 && p.base <= 1000;
+  if (typeof v.name !== "string" || typeof v.ret !== "number" || typeof v.total !== "number" || !okBase(week) || !okBase(month)) return null;
   const badges = Array.isArray(v.badges) ? v.badges.filter((b): b is string => typeof b === "string") : [];
   const level = typeof v.level === "number" && v.level >= 1 ? Math.floor(v.level) : undefined;
   const title = typeof v.title === "string" && v.title.length <= 10 ? v.title : undefined;

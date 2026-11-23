@@ -10,7 +10,7 @@ import {
   runTransaction,
   serverTimestamp,
   setDoc,
-  type Timestamp,
+  Timestamp,
 } from "firebase/firestore";
 import { SEED_CASH } from "./data";
 import { firestore, PORTFOLIOS, USERS } from "./firebase";
@@ -49,7 +49,7 @@ export async function loadMembers(): Promise<Member[]> {
       email: u.email ?? undefined,
       avatar: u.avatar ?? undefined,
       createdAt: typeof u.createdAt === "number" ? u.createdAt : undefined,
-      lastSeenAt: (u.lastSeenAt as Timestamp | undefined)?.toMillis?.(),
+      lastSeenAt: u.lastSeenAt instanceof Timestamp ? u.lastSeenAt.toMillis() : undefined,
       ledger: null,
       granted: 0,
     });
