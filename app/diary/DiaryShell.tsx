@@ -155,6 +155,7 @@ function Loaded({ editing, setEditing, children }: { editing: Editing | null; se
       {editing && (
         <EntrySheet
           uid={user.id}
+          entries={entries ?? []}
           entry={editing.entry}
           startWork={editing.work}
           startSearch={editing.search}

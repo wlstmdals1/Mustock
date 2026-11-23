@@ -93,6 +93,39 @@ export function milestoneBadges(entries: DiaryEntry[]): Map<string, string> {
   return badges;
 }
 
+// 기록 창 자동완성: 지난 기록에서 쓴 공연장·좌석·배우 (같은 작품·같은 공연장에서 쓴 것 먼저, 그다음 많이 쓴 순)
+export interface EntrySuggestions {
+  venues: string[];
+  seats: string[];
+  cast: string[];
+  sameWork: boolean; // 같은 작품을 본 기록이 있어 그 작품 배우가 앞에 왔는지
+}
+export function entrySuggestions(
+  entries: DiaryEntry[],
+  now: { title: string; category: DiaryCategory; venue?: string },
+  max = { venues: 20, seats: 20, cast: 12 }
+): EntrySuggestions {
+  const byFreq = (values: (string | undefined)[]) => {
+    const n = new Map<string, number>();
+    for (const v of values) {
+      const t = v?.trim();
+      if (t) n.set(t, (n.get(t) ?? 0) + 1);
+    }
+    return [...n].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], "ko")).map(([v]) => v);
+  };
+  const first = (preferred: string[], rest: string[], limit: number) => [...new Set([...preferred, ...rest])].slice(0, limit);
+  const key = now.title.trim() ? workKey(now) : null;
+  const same = key ? entries.filter((e) => workKey(e) === key) : [];
+  const venue = now.venue?.trim();
+  const atVenue = venue ? entries.filter((e) => e.venue?.trim() === venue) : [];
+  return {
+    venues: first(byFreq(same.map((e) => e.venue)), byFreq(entries.map((e) => e.venue)), max.venues),
+    seats: first(byFreq(atVenue.map((e) => e.seat)), byFreq(entries.map((e) => e.seat)), max.seats),
+    cast: first(byFreq(same.flatMap((e) => e.cast)), byFreq(entries.flatMap((e) => e.cast)), max.cast),
+    sameWork: same.some((e) => e.cast.length > 0),
+  };
+}
+
 // 같은 작품: 분야 + 띄어쓰기를 뺀 제목 (지역 순회·시즌이 달라 작품 코드가 달라도 한 작품으로 센다)
 export const workKey = (e: Pick<DiaryEntry, "category" | "title">) => `${e.category}|${e.title.replace(/\s+/g, "")}`;
 

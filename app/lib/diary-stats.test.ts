@@ -1,7 +1,7 @@
 // 관람 일지 계산 테스트 — `npm test` (n회차, 한 해 요약, 달력 칸)
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { castCombos, defaultEntryDate, diaryColor, monthCells, perWork, recapYear, sortRecent, stars, summarize, unseenCast, watchRounds, yearRecap, type DiaryEntry } from "./diary-stats.ts";
+import { castCombos, defaultEntryDate, diaryColor, entrySuggestions, monthCells, perWork, recapYear, sortRecent, stars, summarize, unseenCast, watchRounds, yearRecap, type DiaryEntry } from "./diary-stats.ts";
 
 let n = 0;
 const entry = (p: Partial<DiaryEntry> & Pick<DiaryEntry, "title" | "date">): DiaryEntry => ({
@@ -174,4 +174,22 @@ test("내 색: 예전 색은 가장 가까운 새 색으로, 모르는 값은 �
   assert.equal(diaryColor("#e0b75a"), "#e0b75a");
   assert.equal(diaryColor("#123456"), undefined);
   assert.equal(diaryColor(undefined), undefined);
+});
+
+test("자동완성: 같은 작품 배우·같은 공연장 좌석이 먼저, 그다음 많이 쓴 순", () => {
+  const list = [
+    entry({ title: "레베카", date: "2026-10-01", venue: "블루스퀘어", seat: "R석 1층 3열", cast: ["옥주현", "이지혜"] }),
+    entry({ title: "레베카", date: "2026-10-08", venue: "블루스퀘어", seat: "1층 7열", cast: ["옥주현"] }),
+    entry({ title: "웃는 남자", date: "2026-10-05", venue: "세종문화회관", seat: "2층 1열", cast: ["박효신", "박효신 "] }),
+    entry({ title: "웃는 남자", date: "2026-10-06", venue: "세종문화회관", cast: ["박효신"] }),
+  ];
+  const s = entrySuggestions(list, { title: "레 베카", category: "뮤지컬", venue: "블루스퀘어" });
+  assert.deepEqual(s.cast, ["옥주현", "이지혜", "박효신"]);
+  assert.deepEqual(s.venues, ["블루스퀘어", "세종문화회관"]);
+  assert.deepEqual(s.seats.slice(0, 2).sort(), ["1층 7열", "R석 1층 3열"]);
+  assert.equal(s.sameWork, true);
+  // 처음 보는 작품: 많이 본 배우부터
+  const fresh = entrySuggestions(list, { title: "", category: "뮤지컬" });
+  assert.equal(fresh.cast[0], "박효신");
+  assert.equal(fresh.sameWork, false);
 });

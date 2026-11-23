@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useId, useRef, useState } from "react";
-import { Camera, Check, ChevronDown, Expand, Star, StarHalf, Trash2, X } from "lucide-react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { Camera, Check, ChevronDown, Expand, Plus, Star, StarHalf, Trash2, X } from "lucide-react";
 import { Sheet } from "@/app/components/Sheet";
 import {
   addEntry,
@@ -18,7 +18,7 @@ import {
   VENUE_MAX,
   type PhotoChange,
 } from "@/app/lib/diary";
-import { DIARY_COLORS, EMOTION_TAGS, TAGS_MAX, type DiaryCategory, type DiaryEntry } from "@/app/lib/diary-stats";
+import { DIARY_COLORS, EMOTION_TAGS, entrySuggestions, TAGS_MAX, type DiaryCategory, type DiaryEntry } from "@/app/lib/diary-stats";
 import { CATEGORY_COLOR } from "@/app/lib/data";
 import { groupDigits } from "@/app/lib/format";
 import { compressImage } from "@/app/lib/social";
@@ -40,9 +40,48 @@ const SAVE_WAIT_MS = 4000;
 // '더 남기기'를 펼쳐 두었는지 (이 브라우저에서 기억)
 const MORE_KEY = "diary-more-open";
 
+// 쓰던 새 기록 (이 브라우저에만, 계정마다). 창을 닫거나 브라우저가 꺼져도 다시 열면 이어 쓴다. 사진은 커서 넣지 않는다
+const DRAFT_KEY = "diary-draft";
+const DRAFT_DAYS = 7;
+interface Draft {
+  title: string;
+  category: DiaryCategory;
+  date: string;
+  time: string;
+  venue: string;
+  seat: string;
+  cast: string[];
+  price: string;
+  rating?: number;
+  memo: string;
+  tags: string[];
+  color?: string;
+  at: number;
+}
+function readDraft(key: string): Draft | null {
+  try {
+    const d = JSON.parse(localStorage.getItem(key) ?? "null") as Draft | null;
+    if (!d || typeof d.title !== "string" || !Array.isArray(d.cast) || Date.now() - d.at > DRAFT_DAYS * 86_400_000) return null;
+    return d;
+  } catch {
+    return null;
+  }
+}
+function writeDraft(key: string, d: Draft | null) {
+  try {
+    if (d) localStorage.setItem(key, JSON.stringify(d));
+    else localStorage.removeItem(key);
+  } catch {}
+}
+const ago = (at: number) => {
+  const m = Math.round((Date.now() - at) / 60_000);
+  return m < 1 ? "방금" : m < 60 ? `${m}분 전` : m < 1440 ? `${Math.round(m / 60)}시간 전` : `${Math.round(m / 1440)}일 전`;
+};
+
 // 기록하기·고치기 시트: 바로 자세히(작품 찾기 없이 직접 입력, 또는 뮤즈증권에서 넘어온 작품으로)
 export function EntrySheet({
   uid,
+  entries,
   entry,
   startWork,
   startSearch,
@@ -52,6 +91,7 @@ export function EntrySheet({
   onSaved,
 }: {
   uid: string;
+  entries: DiaryEntry[]; // 내 기록 전체 (공연장·좌석·배우 자동완성)
   entry?: DiaryEntry;
   startWork?: StartWork;
   startSearch?: StartSearch; // 뮤즈증권에서 넘어온 제목·분야를 미리 채워 둔다 (작품 찾기는 안 한다)
@@ -75,6 +115,7 @@ export function EntrySheet({
   const dirty = useRef(false);
   const [askDiscard, setAskDiscard] = useState(false);
   const requestClose = () => (dirty.current ? setAskDiscard(true) : onClose());
+  const [formKey, setFormKey] = useState(0); // '새로 쓰기': 불러온 초안을 버리고 빈 창으로
   return (
     <Sheet label={entry ? "관람 기록 고치기" : "관람 기록하기"} onClose={requestClose} center="sm">
       <div className="rounded-t-2xl bg-background px-4 pt-3 sm:rounded-2xl">
@@ -85,7 +126,9 @@ export function EntrySheet({
           </button>
         </div>
         <EntryForm
+          key={formKey}
           uid={uid}
+          entries={entries}
           work={work}
           entry={entry}
           venueHint={startWork?.venue}
@@ -96,6 +139,10 @@ export function EntrySheet({
           askDiscard={askDiscard}
           onKeep={() => setAskDiscard(false)}
           onDiscard={onClose}
+          onRestart={() => {
+            setAskDiscard(false);
+            setFormKey((k) => k + 1);
+          }}
           onSaved={(s) => {
             onSaved(s);
             onClose();
@@ -132,6 +179,7 @@ type ErrorField = "title" | "date" | "price" | null;
 
 function EntryForm({
   uid,
+  entries,
   work,
   entry,
   venueHint,
@@ -142,10 +190,12 @@ function EntryForm({
   askDiscard,
   onKeep,
   onDiscard,
+  onRestart,
   onSaved,
   onDeleted,
 }: {
   uid: string;
+  entries: DiaryEntry[];
   work: Work;
   entry?: DiaryEntry;
   venueHint?: string;
@@ -156,24 +206,29 @@ function EntryForm({
   askDiscard: boolean;
   onKeep: () => void;
   onDiscard: () => void;
+  onRestart: () => void;
   onSaved: (s: Saved) => void;
   onDeleted: () => void;
 }) {
   const manual = !work.code;
-  const [title, setTitle] = useState(work.title);
-  const [category, setCategory] = useState<DiaryCategory>(work.category);
-  const [date, setDate] = useState(entry?.date ?? defaultDate);
-  const [time, setTime] = useState(entry?.time ?? "");
-  const [venue, setVenue] = useState(entry?.venue ?? venueHint ?? "");
-  const [seat, setSeat] = useState(entry?.seat ?? "");
-  const [cast, setCast] = useState<string[]>(entry?.cast ?? []);
+  // 쓰던 기록: 새 기록을 빈 창으로 열었을 때만 불러오고 이어 저장한다
+  // (뮤즈증권 '일지에 기록'·'또 기록하기'로 작품을 정해 열었으면 그 작품이 먼저 — 쓰던 기록은 건드리지 않는다)
+  const draftKey = !entry && !work.code && !work.title ? `${DRAFT_KEY}:${uid}` : null;
+  const [draft] = useState(() => (draftKey ? readDraft(draftKey) : null));
+  const [title, setTitle] = useState(draft?.title ?? work.title);
+  const [category, setCategory] = useState<DiaryCategory>(draft?.category ?? work.category);
+  const [date, setDate] = useState(draft?.date ?? entry?.date ?? defaultDate);
+  const [time, setTime] = useState(draft?.time ?? entry?.time ?? "");
+  const [venue, setVenue] = useState(draft?.venue ?? entry?.venue ?? venueHint ?? "");
+  const [seat, setSeat] = useState(draft?.seat ?? entry?.seat ?? "");
+  const [cast, setCast] = useState<string[]>(draft?.cast ?? entry?.cast ?? []);
   const [castOptions, setCastOptions] = useState<string[] | null>(work.code ? null : []);
   const [extraCast, setExtraCast] = useState("");
-  const [price, setPrice] = useState(entry?.price !== undefined ? String(entry.price) : "");
-  const [rating, setRating] = useState<number | undefined>(entry?.rating);
-  const [memo, setMemo] = useState(entry?.memo ?? "");
-  const [tags, setTags] = useState<string[]>(entry?.tags ?? []);
-  const [color, setColor] = useState<string | undefined>(entry?.color);
+  const [price, setPrice] = useState(draft?.price ?? (entry?.price !== undefined ? String(entry.price) : ""));
+  const [rating, setRating] = useState<number | undefined>(draft ? draft.rating : entry?.rating);
+  const [memo, setMemo] = useState(draft?.memo ?? entry?.memo ?? "");
+  const [tags, setTags] = useState<string[]>(draft?.tags ?? entry?.tags ?? []);
+  const [color, setColor] = useState<string | undefined>(draft ? draft.color : entry?.color);
   // 사진: photoChange 는 바꾼 것만 (undefined 그대로 · null 뺌 · 새 큰 사진), thumb 은 기록에 넣을 작은 썸네일
   const [photoChange, setPhotoChange] = useState<PhotoChange>(undefined);
   const [thumb, setThumb] = useState<string | undefined>(entry?.thumb ?? entry?.photo);
@@ -191,9 +246,19 @@ function EntryForm({
   const keepRef = useRef<HTMLButtonElement>(null);
   const moreId = useId();
   const errorId = useId();
+  const venueList = useId();
+  const seatList = useId();
+  const castList = useId();
+
+  // 자동완성: 지난 기록의 공연장·좌석·배우 (지금 고치는 기록은 빼고)
+  const suggest = useMemo(
+    () => entrySuggestions(entry ? entries.filter((e) => e.id !== entry.id) : entries, { title, category, venue }),
+    [entries, entry, title, category, venue]
+  );
 
   // '더 남기기': 고칠 기록에 이미 적은 게 있으면 펼친 채로, 새 기록은 지난번에 둔 대로
   const hasExtras = Boolean(
+    (draft && (draft.time || draft.venue || draft.seat || draft.cast.length || draft.price || draft.memo || draft.tags.length || draft.color)) ||
     entry && (entry.time || entry.venue || entry.seat || entry.cast.length || entry.price !== undefined || entry.memo || entry.tags?.length || entry.color || entry.thumb || entry.photo)
   );
   const [more, setMore] = useState(hasExtras);
@@ -224,6 +289,24 @@ function EntryForm({
   useEffect(() => {
     if (askDiscard) keepRef.current?.focus();
   }, [askDiscard]);
+
+  // 쓰던 기록 이어 저장 (잠깐 멈췄을 때). 적은 게 하나도 없으면 지운다
+  const toDraft = (v: Omit<Draft, "at">): Draft | null => {
+    const filled = v.title.trim() || v.time || v.venue.trim() || v.seat.trim() || v.cast.length || v.price || v.rating !== undefined || v.memo.trim() || v.tags.length || v.color;
+    return filled ? { ...v, at: Date.now() } : null;
+  };
+  const draftNow = () => toDraft({ title, category, date, time, venue, seat, cast, price, rating, memo, tags, color });
+  useEffect(() => {
+    if (!draftKey) return;
+    // snapshot 이 지금 칸 값을 모두 담고 있어 그것으로 만든다 (값이 바뀔 때마다 0.4초 뒤 한 번)
+    const [t0, c0, d0, tm, v0, s0, ca, p0, r0, m0, tg, co] = JSON.parse(snapshot) as [string, DiaryCategory, string, string, string, string, string[], string, number | null, string, string[], string | null];
+    const timer = setTimeout(
+      () => writeDraft(draftKey, toDraft({ title: t0, category: c0, date: d0, time: tm, venue: v0, seat: s0, cast: ca, price: p0, rating: r0 ?? undefined, memo: m0, tags: tg, color: co ?? undefined })),
+      400
+    );
+    return () => clearTimeout(timer);
+  }, [draftKey, snapshot]);
+  const clearDraft = () => draftKey && writeDraft(draftKey, null);
 
   // 고치기: 사진이 있는 기록은 펼쳤을 때 큰 사진을 받아 미리보기로
   useEffect(() => {
@@ -281,6 +364,8 @@ function EntryForm({
 
   // 고를 수 있는 배우: 출연진 목록 + 이미 고른(직접 넣은) 배우
   const options = [...new Set([...(castOptions ?? []), ...cast])];
+  // 누르면 바로 넣는 배우: 같은 작품에서 본 배우 먼저, 아니면 자주 본 배우 (출연진 목록에 이미 있는 배우는 빼고)
+  const castSuggest = suggest.cast.filter((n) => !options.includes(n)).slice(0, 8);
   const toggle = (name: string) =>
     setCast((c) => (c.includes(name) ? c.filter((n) => n !== name) : c.length >= CAST_MAX ? c : [...c, name]));
   const addExtra = () => {
@@ -334,6 +419,7 @@ function EntryForm({
     const slow = new Promise<"slow">((r) => setTimeout(() => r("slow"), SAVE_WAIT_MS));
     try {
       const r = await Promise.race([saving.done.then(() => "ok" as const), slow]);
+      clearDraft();
       if (r === "slow") saving.done.catch((err) => console.warn("관람 기록을 보내지 못했어요", err));
       onSaved({ id: saving.id, slow: r === "slow" });
     } catch {
@@ -359,6 +445,24 @@ function EntryForm({
 
   return (
     <form onSubmit={save} className="mt-3 flex flex-col gap-4">
+      {draft && (
+        <div role="status" className="flex items-center justify-between gap-3 rounded-xl bg-[#e0b75a]/10 px-3 py-2 text-sm">
+          <span>
+            쓰던 기록을 불러왔어요 <span className="text-muted">· {ago(draft.at)}</span>
+          </span>
+          <button
+            type="button"
+            onClick={() => {
+              clearDraft();
+              onRestart();
+            }}
+            className="hit-44 shrink-0 font-semibold text-[#e0b75a] hover:underline"
+          >
+            새로 쓰기
+          </button>
+        </div>
+      )}
+
       {manual ? (
         <div className="flex flex-col gap-2">
           <Field label="작품 이름">
@@ -423,7 +527,12 @@ function EntryForm({
             <input type="time" value={time} onChange={(e) => setTime(e.target.value)} className={inputClass} />
           </Field>
           <Field label={isShow ? "공연장" : "극장"}>
-            <input value={venue} onChange={(e) => setVenue(e.target.value)} maxLength={VENUE_MAX} className={inputClass} />
+            <input value={venue} onChange={(e) => setVenue(e.target.value)} maxLength={VENUE_MAX} list={venueList} autoComplete="off" className={inputClass} />
+            <datalist id={venueList}>
+              {suggest.venues.map((v) => (
+                <option key={v} value={v} />
+              ))}
+            </datalist>
           </Field>
         </div>
 
@@ -462,18 +571,57 @@ function EntryForm({
               maxLength={30}
               placeholder={options.length ? "목록에 없는 배우" : "배우 이름을 쓰고 추가"}
               aria-label="배우 이름"
+              list={castList}
+              autoComplete="off"
               enterKeyHint="enter"
               className={inputClass}
             />
             <button type="button" onClick={addExtra} disabled={!extraCast.trim()} className="h-11 shrink-0 rounded-xl border border-foreground/15 px-4 text-sm font-medium disabled:opacity-40">
               추가
             </button>
+            <datalist id={castList}>
+              {suggest.cast.map((n) => (
+                <option key={n} value={n} />
+              ))}
+            </datalist>
           </div>
+          {castSuggest.length > 0 && cast.length < CAST_MAX && (
+            <div className="mt-2">
+              <p className="text-xs text-muted">{suggest.sameWork ? "이 작품에서 본 배우" : "자주 본 배우"} · 누르면 넣어요</p>
+              <div className="mt-1.5 flex flex-wrap gap-2">
+                {castSuggest.map((name) => (
+                  <button
+                    key={name}
+                    type="button"
+                    onClick={() => toggle(name)}
+                    className="flex h-10 items-center gap-1 rounded-full border border-dashed border-foreground/25 px-3.5 text-sm text-muted hover:text-foreground"
+                  >
+                    <Plus className="h-3.5 w-3.5" aria-hidden />
+                    <span className="sr-only">넣기: </span>
+                    {name}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
         </fieldset>
 
         <div className="grid grid-cols-2 gap-3">
           <Field label="좌석">
-            <input value={seat} onChange={(e) => setSeat(e.target.value)} maxLength={SEAT_MAX} placeholder={isShow ? "R석 1층 C열 12" : "H열 8번"} className={inputClass} />
+            <input
+              value={seat}
+              onChange={(e) => setSeat(e.target.value)}
+              maxLength={SEAT_MAX}
+              placeholder={isShow ? "R석 1층 C열 12" : "H열 8번"}
+              list={seatList}
+              autoComplete="off"
+              className={inputClass}
+            />
+            <datalist id={seatList}>
+              {suggest.seats.map((v) => (
+                <option key={v} value={v} />
+              ))}
+            </datalist>
           </Field>
           <Field label="티켓값" hint="원">
             <input
@@ -587,10 +735,30 @@ function EntryForm({
               <button ref={keepRef} type="button" onClick={onKeep} className="h-12 flex-1 rounded-xl bg-accent font-semibold text-background hover:opacity-90">
                 계속 쓰기
               </button>
-              <button type="button" onClick={onDiscard} className="h-12 flex-1 rounded-xl bg-danger/15 font-semibold text-danger">
+              {draftKey && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    writeDraft(draftKey, draftNow());
+                    onDiscard();
+                  }}
+                  className="h-12 flex-1 rounded-xl border border-foreground/15 font-semibold"
+                >
+                  나중에 쓰기
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => {
+                  clearDraft();
+                  onDiscard();
+                }}
+                className="h-12 flex-1 rounded-xl bg-danger/15 font-semibold text-danger"
+              >
                 버리기
               </button>
             </div>
+            {draftKey && <p className="mt-2 text-xs text-muted">나중에 쓰기를 누르면 이 기기에 두었다가 다음에 기록하기를 열 때 이어 써요. 사진은 빼고 남아요.</p>}
           </div>
         ) : (
           <>
