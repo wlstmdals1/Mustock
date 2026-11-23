@@ -24,23 +24,44 @@ export function allow(hits: Hits, key: string, limit: Limit, now = Date.now()): 
   return true;
 }
 
-// 관람 일지 API 제한: 계정마다 1분 20번·하루 300번, IP 마다 1분 40번
+const DAY = 86_400_000;
+type Limits = { ipMinute: Limit; ipDay: Limit; userMinute: Limit; userDay: Limit; allDay: Limit };
+
+// 관람 일지 API 제한: IP 마다 1분 40번·하루 300번, 계정마다 1분 20번·하루 300번, 이 서버 전체 하루 1,000번
+// (게스트 계정은 얼마든지 만들 수 있어 IP·전체 하루 한도가 KOBIS 하루 3,000번을 지킨다 — 작품 목록이 쓸 몫을 남기고)
 export const DIARY_LIMITS = {
-  userMinute: { max: 20, windowMs: 60_000 },
-  userDay: { max: 300, windowMs: 86_400_000 },
   ipMinute: { max: 40, windowMs: 60_000 },
-} satisfies Record<string, Limit>;
+  ipDay: { max: 300, windowMs: DAY },
+  userMinute: { max: 20, windowMs: 60_000 },
+  userDay: { max: 300, windowMs: DAY },
+  allDay: { max: 1_000, windowMs: DAY },
+} satisfies Limits;
 
-const diaryHits: Hits = new Map();
+// 공유 그림 API 제한 (그림 한 장에 포스터 받기·그리기가 들어 무겁다): IP 마다 1분 20번·하루 200번, 계정마다 1분 10번·하루 60번, 전체 하루 2,000번
+// (자랑 그림은 이름 넣기를 켜고 끌 때마다 새로 그려서 1분 한도를 넉넉히)
+export const IMAGE_LIMITS = {
+  ipMinute: { max: 20, windowMs: 60_000 },
+  ipDay: { max: 200, windowMs: DAY },
+  userMinute: { max: 10, windowMs: 60_000 },
+  userDay: { max: 60, windowMs: DAY },
+  allDay: { max: 2_000, windowMs: DAY },
+} satisfies Limits;
 
-// 계정(uid)·IP 모두 남아 있어야 통과 (먼저 막힌 쪽에서 멈춰서, 막힌 요청은 다른 쪽 횟수를 쓰지 않는다)
-export function allowDiaryCall(uid: string, ip: string, now = Date.now()): boolean {
+// IP·계정(uid)·전체 모두 남아 있어야 통과 (먼저 막힌 쪽에서 멈춰서, 막힌 요청은 다른 쪽 횟수를 쓰지 않는다)
+function allowCall(hits: Hits, limits: Limits, uid: string, ip: string, now: number): boolean {
   return (
-    allow(diaryHits, `ip:${ip}`, DIARY_LIMITS.ipMinute, now) &&
-    allow(diaryHits, `u1:${uid}`, DIARY_LIMITS.userMinute, now) &&
-    allow(diaryHits, `ud:${uid}`, DIARY_LIMITS.userDay, now)
+    allow(hits, `i1:${ip}`, limits.ipMinute, now) &&
+    allow(hits, `id:${ip}`, limits.ipDay, now) &&
+    allow(hits, `u1:${uid}`, limits.userMinute, now) &&
+    allow(hits, `ud:${uid}`, limits.userDay, now) &&
+    allow(hits, "all", limits.allDay, now)
   );
 }
+
+const diaryHits: Hits = new Map();
+const imageHits: Hits = new Map();
+export const allowDiaryCall = (uid: string, ip: string, now = Date.now()) => allowCall(diaryHits, DIARY_LIMITS, uid, ip, now);
+export const allowImageCall = (uid: string, ip: string, now = Date.now()) => allowCall(imageHits, IMAGE_LIMITS, uid, ip, now);
 
 // 요청한 곳의 IP (프록시를 거치면 x-forwarded-for 맨 앞)
 export function clientIp(req: Request): string {

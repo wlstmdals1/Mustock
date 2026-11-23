@@ -46,6 +46,43 @@ test("가격 지정 매수: 지정가만큼 묶고, 더 싸게 체결되면 차�
   assert.equal(m.ledger.holdings.a.avg, 8_500);
 });
 
+test("조건 주문: 기준 가격에 닿으면 체결, 그 순간 돈이 모자라면 취소", () => {
+  const stop = ok(placeOrder(fresh(), { listingId: "a", side: "buy", type: "stop", qty: 10, trigger: 11_000, when: "above" }, 10_000));
+  assert.equal(stop.ledger.cash, 1_000_000); // 조건 주문은 돈을 묶지 않는다
+  assert.equal(matchOrders(stop.ledger, () => 10_500).fills.length, 0); // 아직 안 닿음
+  const filled = matchOrders(stop.ledger, () => 11_000);
+  assert.deepEqual([filled.fills.length, filled.ledger.holdings.a.qty, filled.ledger.cash], [1, 10, 890_000]);
+  // 기다리는 동안 돈을 다른 데 썼다 → 닿은 순간 모자라서 취소
+  const spent = ok(placeOrder(stop.ledger, { listingId: "b", side: "buy", type: "market", qty: 95 }, 10_000)).ledger;
+  const m = matchOrders(spent, () => 11_000);
+  assert.equal(m.fills.length, 0);
+  assert.equal(m.ledger.orders.find((o) => o.id === stop.order.id)?.status, "cancelled");
+  assert.equal(m.ledger.cash, spent.cash);
+});
+
+test("조건 매도: 지정가 매도로 묶인 지분은 팔 수 없어 취소", () => {
+  let l = ok(placeOrder(fresh(), { listingId: "a", side: "buy", type: "market", qty: 10 }, 10_000)).ledger;
+  const stop = ok(placeOrder(l, { listingId: "a", side: "sell", type: "stop", qty: 10, trigger: 9_000, when: "below" }, 10_000));
+  l = ok(placeOrder(stop.ledger, { listingId: "a", side: "sell", type: "limit", qty: 10, limit: 12_000 }, 10_000)).ledger;
+  const m = matchOrders(l, () => 9_000);
+  assert.equal(m.fills.length, 0);
+  assert.equal(m.ledger.orders.find((o) => o.id === stop.order.id)?.status, "cancelled");
+  assert.equal(m.ledger.holdings.a.qty, 10);
+});
+
+test("지정가 매도: 닿으면 그 가격에 팔고, 지분이 사라졌으면 취소", () => {
+  const bought = ok(placeOrder(fresh(), { listingId: "a", side: "buy", type: "market", qty: 10 }, 10_000)).ledger;
+  const sell = ok(placeOrder(bought, { listingId: "a", side: "sell", type: "limit", qty: 10, limit: 11_000 }, 10_000));
+  const filled = matchOrders(sell.ledger, () => 11_500);
+  assert.equal(filled.fills.length, 1);
+  assert.equal(filled.ledger.cash, 900_000 + 115_000);
+  // 상장 폐지·관리자 정리로 지분이 없어졌다 → 취소, 돈은 그대로
+  const gone = matchOrders({ ...sell.ledger, holdings: {} }, () => 11_500);
+  assert.equal(gone.fills.length, 0);
+  assert.equal(gone.ledger.orders.find((o) => o.id === sell.order.id)?.status, "cancelled");
+  assert.equal(gone.ledger.cash, sell.ledger.cash);
+});
+
 test("상장 폐지 정산: 6시간 유예 뒤 마지막 가치로 전량 회수, 그 전에 돌아오면 그대로", () => {
   const l = ok(placeOrder(fresh(), { listingId: "a", side: "buy", type: "market", qty: 10 }, 10_000, 500)).ledger;
   const seen = reconcileHoldings(l, () => ({ price: 12_000, title: "작품", poster: "p.jpg" }), 0).ledger;

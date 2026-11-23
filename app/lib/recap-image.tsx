@@ -28,12 +28,11 @@ const ACCENT = "#a855f7";
 const MUTED = "#a1a1aa";
 
 // 포스터는 서버가 받아 그림 안에 넣는다 (못 받은 포스터는 빼고 그린다). TMDB 는 작은 그림 대신 한 단계 큰 그림
+// 받은 포스터는 하루 저장한다. 물음표 뒤(검색어)는 떼고 받는다: 포스터 주소엔 필요 없고, 값만 바꿔 저장분을 끝없이 늘리지 못하게
 export async function posterData(url: string): Promise<string | null> {
   try {
-    const res = await fetch(url.replace("image.tmdb.org/t/p/w185/", "image.tmdb.org/t/p/w342/"), {
-      signal: AbortSignal.timeout(4000),
-      cache: "force-cache",
-    });
+    const clean = url.split(/[?#]/)[0].replace("image.tmdb.org/t/p/w185/", "image.tmdb.org/t/p/w342/");
+    const res = await fetch(clean, { signal: AbortSignal.timeout(4000), next: { revalidate: 86_400 } });
     const type = res.headers.get("content-type")?.split(";")[0] ?? "";
     if (!res.ok || !/^image\/(jpeg|png|gif)$/.test(type)) return null;
     const buf = Buffer.from(await res.arrayBuffer());

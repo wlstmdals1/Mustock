@@ -5,8 +5,8 @@
 //   - x: 평균(0)으로 되돌아오는 흔들림. 틱마다 뽑는 값이 "작품 + 틱 번호"로 정해져서 누가 언제 계산해도 같다
 // 오늘 0시(한국 시간)에 x = 0 에서 시작해 지금까지의 틱을 다시 계산하므로, 늦게 들어온 화면도 같은 가격·체결·분봉을 본다.
 
-import { daysToListing, type Listing, type Notice, type TradeFlow } from "./data";
-import { flowFactor, kstDayStart, mergeFlows, newsFactor } from "./impact";
+import { daysToListing, type Listing, type Notice, type TradeFlow } from "./data.ts";
+import { flowFactor, kstDayStart, mergeFlows, newsFactor } from "./impact.ts";
 import type { Live, MinuteBar, Trade } from "./market";
 
 export const TICK_MS = 4000;
