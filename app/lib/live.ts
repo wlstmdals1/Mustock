@@ -5,7 +5,7 @@
 
 import { daysToListing, genHistory, kstYmd, LISTINGS, realListingId, SIGMA, type Category, type Disclosure, type Listing } from "./data";
 import { impactOf } from "./feed";
-import { SHOCK_FADE_HOURS } from "./impact";
+import { kstDayStart, SHOCK_FADE_HOURS } from "./impact";
 import { newsFor } from "./naver-news";
 import { fetchMovies, manualMovie, type RealEntry } from "./live-movies";
 import { fetchShows, manualShow, showKeepDays } from "./live-shows";
@@ -284,9 +284,9 @@ const cachedPartialListings = sharedCache(
   async () => {
     const { listings } = await getLiveListings();
     if (listings.length === 0) throw new IncompleteListings(listings);
-    return listings;
+    return { listings, at: Date.now() };
   },
-  ["live-listings-partial"],
+  ["live-listings-partial-v2"], // 저장 모양이 { listings, at } 로 바뀌어 예전 저장분과 섞이지 않게
   { revalidate: 3600, tags: [MANUAL_TAG] }
 );
 
@@ -298,6 +298,14 @@ export const liveConfigured = Boolean(process.env.KOBIS_API_KEY || process.env.K
 //   - 실패했으면 RETRY_AFTER_MS 동안은 그 결과를 그대로 쓴다
 const RETRY_AFTER_MS = 60_000;
 type Current = { live: boolean; listings: Listing[] };
+
+// 저장된 목록의 개봉·개막일(openDay)은 만든 날 기준이라, 한국 시간 자정이 지났으면 지난 날수만큼 당긴다
+// (오늘 개봉하는 작품이 저장된 목록 때문에 'D-1' 로 잠겨 거래가 막히지 않게)
+function shiftOpenDay(listings: Listing[], at: number): Listing[] {
+  const days = Math.round((kstDayStart(Date.now()) - kstDayStart(at)) / 86_400_000);
+  if (days <= 0) return listings;
+  return listings.map((l) => (typeof l.info.openDay === "number" ? { ...l, info: { ...l.info, openDay: l.info.openDay - days } } : l));
+}
 let building: Promise<Current> | null = null;
 let lastFailure: { at: number; result: Current } | null = null;
 
@@ -312,12 +320,13 @@ export async function currentListings(): Promise<Current> {
       const { listings, at } = await cachedLiveListings();
       if (Date.now() - at < STALE_AFTER_MS) {
         lastFailure = null;
-        return { live: true, listings };
+        return { live: true, listings: shiftOpenDay(listings, at) };
       }
-      stale = listings;
+      stale = shiftOpenDay(listings, at);
       // 일부만 받은 목록에 분야(영화·뮤지컬·연극)가 통째로 없으면 그 분야는 마지막 정상 목록 것을 그대로 쓴다
       // (한 분야의 순위를 계속 못 받아서 연극이 사이트에서 통째로 사라진 적이 있다)
-      const partial = await cachedPartialListings();
+      const saved = await cachedPartialListings();
+      const partial = shiftOpenDay(saved.listings, saved.at);
       const have = new Set(partial.map((l) => l.category));
       lastFailure = null;
       return { live: true, listings: [...partial, ...stale.filter((l) => !have.has(l.category))] };

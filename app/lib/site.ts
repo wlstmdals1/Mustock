@@ -1,5 +1,5 @@
 // 서버 전용: 사이트 대표 주소 (사이트맵·RSS·robots 의 절대 URL 에 쓴다)
-// SITE_URL 환경변수가 있으면 그 값을, 없으면 지금 요청이 들어온 주소를 쓴다.
+// SITE_URL 환경변수가 있으면 그 값을, 운영 배포면 SITE_HOME 을, 그 밖(미리보기·로컬)에는 지금 요청이 들어온 주소를 쓴다.
 
 import { headers } from "next/headers";
 
@@ -28,6 +28,8 @@ function firstValue(v: string | null): string | null {
 export async function siteUrl(): Promise<string> {
   const fixed = (process.env.SITE_URL || process.env.AUTH_URL)?.replace(/\/$/, "");
   if (fixed) return fixed;
+  // 운영에서는 요청 헤더(X-Forwarded-Host)를 믿지 않는다: 남이 바꾼 주소가 캐시된 RSS·사이트맵에 실릴 수 있다
+  if (process.env.VERCEL_ENV === "production") return SITE_HOME.replace(/\/$/, "");
   const h = await headers();
   const host = firstValue(h.get("x-forwarded-host")) ?? firstValue(h.get("host")) ?? "localhost:3000";
   const proto =

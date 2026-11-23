@@ -147,13 +147,13 @@ function SendWreath({ listing, onClose, onSent }: { listing: Listing; onClose: (
   useEffect(() => {
     if (!user) return;
     let alive = true;
-    countWatched(user.id, listing.title)
+    countWatched(user.id, listing.title, listing.category)
       .then((n) => alive && setRound(n))
       .catch(() => {});
     return () => {
       alive = false;
     };
-  }, [user, listing.title]);
+  }, [user, listing.title, listing.category]);
   const presets = RIBBON_PRESETS.map((p) => (round ? p.replace("N", String(round)) : p));
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);

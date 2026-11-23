@@ -41,6 +41,8 @@ export const isCooling = (host: string, now = Date.now()) => now < (coolUntil.ge
 
 // 실패하면(연결 끊김·거절·서버 오류) 최대 TRIES 번까지. 끝내 거절되면 마지막 응답(로그에 진짜 상태가 남게),
 // 끝내 접속이 끊겼거나 쉬는 중이면 null
+const FETCH_TIMEOUT_MS = 15_000;
+
 export async function politeFetch(url: string, init?: RequestInit): Promise<Response | null> {
   const host = new URL(url).host;
   const max = LIMITS[host];
@@ -51,7 +53,8 @@ export async function politeFetch(url: string, init?: RequestInit): Promise<Resp
     try {
       // 차례를 기다리는 동안 쉬기가 시작됐으면 보내지 않는다 (줄 선 요청 수십 건이 그대로 나가지 않게)
       if (isCooling(host)) return null;
-      const res = await fetch(url, init);
+      // 응답이 멈추면 끊는다 (그동안 같은 서버로 가는 다른 요청이 줄을 서서 함께 막힌다)
+      const res = await fetch(url, { ...init, signal: init?.signal ?? AbortSignal.timeout(FETCH_TIMEOUT_MS) });
       // 400(동시 요청 거절)·429·5xx 는 다시, 그 밖의 실패는 다시 보내도 같다
       if (res.ok || (res.status !== 400 && res.status !== 429 && res.status < 500)) {
         failRuns.delete(host);

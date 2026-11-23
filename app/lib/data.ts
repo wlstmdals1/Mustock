@@ -294,10 +294,6 @@ export const LISTINGS: Listing[] = RAW.map((r, i) => {
   };
 });
 
-export function getListing(id: string): Listing | undefined {
-  return LISTINGS.find((l) => l.id === id);
-}
-
 // 화면에 보이는 상태 이름: 공연은 같은 상태를 "공연 중 / 공연 종료 / 개막 예정"으로
 export function statusText(l: Listing): string | undefined {
   if (!l.status || l.category === "영화") return l.status;

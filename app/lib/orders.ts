@@ -559,10 +559,6 @@ export function kstDate(now = Date.now()): string {
   return new Date(now + 9 * 3600000).toISOString().slice(0, 10);
 }
 
-export function checkedInToday(l: Ledger, now = Date.now()): boolean {
-  return l.checkin?.last === kstDate(now);
-}
-
 export function checkIn(
   l: Ledger,
   now = Date.now()

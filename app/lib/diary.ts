@@ -105,8 +105,9 @@ export async function loadDiaryPeek(uid: string, year: string): Promise<{ count:
 }
 
 // 응원 화환 리본 'N회차 관람 중': 내 일지에서 제목이 같은 기록 수 (문서를 읽지 않고 세기만)
-export async function countWatched(uid: string, title: string): Promise<number> {
-  const snap = await getCountFromServer(query(collection(firestore(), USERS, uid, DIARY), where("title", "==", title.trim().slice(0, 100))));
+// 같은 제목이라도 분야가 다르면 따로 센다 (뮤지컬·영화 '위키드'가 섞이지 않게)
+export async function countWatched(uid: string, title: string, category: DiaryCategory): Promise<number> {
+  const snap = await getCountFromServer(query(collection(firestore(), USERS, uid, DIARY), where("title", "==", title.trim().slice(0, 100)), where("category", "==", category)));
   return snap.data().count;
 }
 
