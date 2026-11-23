@@ -1,16 +1,17 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useState, type CSSProperties } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import { byDate, entryColor, monthCells, type DiaryEntry, type DiaryPlan } from "@/app/lib/diary-stats";
+import { byDate, monthCells, sortRecent, workKey, type DiaryEntry, type DiaryPlan } from "@/app/lib/diary-stats";
+import { CATEGORY_COLOR } from "@/app/lib/data";
 import { PageHead, useDiaryPage } from "../DiaryShell";
-import { dayLabel, EntryRow, PlanRow, Poster, Stars } from "../parts";
+import { dayLabel, EntryRow, PlanRow, Poster } from "../parts";
 
 export function DiaryCalendar() {
   const { entries, rounds, badges, fresh, plans, today, open } = useDiaryPage();
   return (
     <>
-      <PageHead title="달력" desc="본 날엔 작품 제목이, 예매한 날엔 점선으로 예매가 적혀요. 빈 날을 누르면 그날로 기록하거나 예매를 남겨요." />
+      <PageHead title="달력" desc="본 날마다 금빛 펀치 자국이, 예매한 날엔 점선 동그라미가 찍혀요. 빈 날을 누르면 그날로 기록하거나 예매를 남겨요." />
       <Calendar
         entries={entries}
         plans={plans}
@@ -26,13 +27,23 @@ export function DiaryCalendar() {
   );
 }
 
-// 달력: 맨 위는 이달의 한 편(표지), 본 날은 색 점과 제목(별점 있으면 ★, 글자는 늘 읽히는 밝은 색), 누르면 그날 기록.
-// 칸이 작은 폰에서는 두 편까지 적고 나머지는 '+n'
-// (기록이 없는 날은 그날로 새 기록, 기록 있는 날은 칸 위쪽에 옅은 절취선)
+// 펀치 달력: 맨 위는 이달 요약 티켓(관람 수·작품·배우·예매, 분야 막대), 본 날은 금빛 티켓 펀치 자국
+// (여러 편 본 날은 펀치가 커지고 편수, 별 5개 준 날은 ★), 예매한 날은 점선 동그라미. 누르면 그날 기록, 빈 날은 그날로 새 기록.
+// 아래 '이달의 티켓'은 그달 기록을 날짜순으로 옆으로 넘겨 보고, 별점이 가장 높은 한 장에 '이달의 한 편'
 // 앞으로는 6달 뒤까지 넘길 수 있다 (예매한 공연)
 const AHEAD_MONTHS = 6;
 
-function Calendar({
+// 티켓 펀치 구멍 (Ticket.tsx 와 같은 반원): 요약 티켓은 꼬리표 절취선 위아래, 작은 티켓은 아래 절취선 양옆
+const stubHoles = (stub: number): CSSProperties => {
+  const mask = `radial-gradient(circle 8px at calc(100% - ${stub}px) 0, #0000 98%, #000) top/100% 51% no-repeat, radial-gradient(circle 8px at calc(100% - ${stub}px) 100%, #0000 98%, #000) bottom/100% 51% no-repeat`;
+  return { mask, WebkitMask: mask };
+};
+const sideHoles = (fromBottom: number): CSSProperties => {
+  const mask = `radial-gradient(circle 6px at 0 calc(100% - ${fromBottom}px), #0000 98%, #000) left/51% 100% no-repeat, radial-gradient(circle 6px at 100% calc(100% - ${fromBottom}px), #0000 98%, #000) right/51% 100% no-repeat`;
+  return { mask, WebkitMask: mask };
+};
+
+export function Calendar({
   entries,
   plans,
   rounds,
@@ -72,14 +83,24 @@ function Calendar({
     setYm(d.toISOString().slice(0, 7));
     setPicked(null);
   };
-  const count = cells.reduce((n, c) => n + (c ? (days.get(c)?.length ?? 0) : 0), 0);
   const pickedList = picked ? (days.get(picked) ?? []) : [];
   const pickedPlans = picked ? (planDays.get(picked) ?? []) : [];
-  // 월별 표지: 이달 기록 중 별점 높은 것(같으면 최근 본 것)부터
-  const cover = useMemo(() => {
-    const monthly = entries.filter((e) => e.date.startsWith(ym));
-    return [...monthly].sort((a, b) => (b.rating ?? -1) - (a.rating ?? -1) || b.date.localeCompare(a.date))[0];
-  }, [entries, ym]);
+  // 이달 기록 (본 순서대로) · 요약 · 이달의 한 편(별점 높은 것, 같으면 최근 본 것)
+  const month = useMemo(() => {
+    const list = sortRecent(entries.filter((e) => e.date.startsWith(ym))).reverse();
+    const cover = [...list].sort((a, b) => (b.rating ?? -1) - (a.rating ?? -1) || b.date.localeCompare(a.date))[0];
+    const byCat = { 뮤지컬: 0, 연극: 0, 영화: 0 };
+    for (const e of list) byCat[e.category]++;
+    return {
+      list,
+      cover,
+      byCat,
+      works: new Set(list.map(workKey)).size,
+      actors: new Set(list.flatMap((e) => e.cast)).size,
+      plans: plans.filter((p) => p.date.startsWith(ym)).length,
+    };
+  }, [entries, plans, ym]);
+  const count = month.list.length;
 
   return (
     <div className="mt-6">
@@ -88,7 +109,7 @@ function Calendar({
           <ChevronLeft className="h-5 w-5" />
         </button>
         <h3 className="font-bold">
-          {y}년 {m}월 <span className="font-medium text-muted">· {count}번</span>
+          {y}년 {m}월
         </h3>
         <button
           type="button"
@@ -101,33 +122,47 @@ function Calendar({
         </button>
       </div>
 
-      {cover && (
-        <div className="mt-3 flex items-center gap-3 rounded-xl bg-foreground/[0.04] p-2.5">
-          <Poster e={cover} />
-          <div className="min-w-0 flex-1">
-            <p className="text-[11px] font-semibold text-muted">이달의 한 편</p>
-            <p className="truncate font-bold leading-tight">{cover.title}</p>
-            {cover.memo ? (
-              <p className="truncate text-xs text-muted">“{cover.memo}”</p>
-            ) : (
-              cover.rating !== undefined && <Stars rating={cover.rating} className="mt-0.5" />
-            )}
-          </div>
+      {/* 이달 요약 티켓 */}
+      <section aria-label={`${m}월 요약`} className="mt-3 flex rounded-2xl bg-[#17130d]" style={stubHoles(90)}>
+        <div className="min-w-0 flex-1 px-4 py-3.5">
+          <p className="text-lg font-extrabold">{count ? `이달 ${count}번 객석에` : month.plans ? "이달은 예매만 있어요" : "이달은 아직 기록이 없어요"}</p>
+          <p className="mt-0.5 text-xs text-muted">
+            {count ? `작품 ${month.works}편 · 배우 ${month.actors}명` : "빈 날을 눌러 기록해 보세요"}
+            {month.plans > 0 && ` · 예매 ${month.plans}편`}
+          </p>
+          {count > 0 && (
+            <div aria-hidden className="mt-2.5 flex gap-[3px]">
+              {(["뮤지컬", "연극", "영화"] as const)
+                .filter((c) => month.byCat[c] > 0)
+                .map((c) => (
+                  <i key={c} className="block h-1 rounded-full" style={{ flex: month.byCat[c], backgroundColor: CATEGORY_COLOR[c] }} />
+                ))}
+            </div>
+          )}
         </div>
-      )}
+        <div aria-hidden className="my-3 border-l-[1.5px] border-dashed border-[#e0b75a]/35" />
+        <div className="flex w-[88px] shrink-0 flex-col items-center justify-center">
+          <span className="font-[family-name:var(--font-ticket)] text-[44px] leading-none tabular-nums text-[#e0b75a]">{count}</span>
+          <span className="mt-0.5 text-[11px] font-semibold text-muted">번 관람</span>
+        </div>
+      </section>
 
-      <div className="mt-2 grid grid-cols-7 gap-1 text-center text-xs text-muted" aria-hidden>
-        {"일월화수목금토".split("").map((d) => (
-          <span key={d}>{d}</span>
+      <div className="mt-4 grid grid-cols-7 gap-1 text-center text-xs text-muted" aria-hidden>
+        {"일월화수목금토".split("").map((d, i) => (
+          <span key={d} className={i === 0 ? "text-red-400/80" : ""}>
+            {d}
+          </span>
         ))}
       </div>
-      <div className="mt-1 grid grid-cols-7 gap-1">
+      <div className="mt-1.5 grid grid-cols-7 gap-x-1 gap-y-1.5">
         {cells.map((date, i) => {
           if (!date) return <span key={i} />;
           const list = days.get(date) ?? [];
           const dayPlans = planDays.get(date) ?? [];
           const any = list.length + dayPlans.length;
           const d = Number(date.slice(8));
+          const top = list.some((e) => e.rating === 10); // 별 5개 준 날
+          const punch = list.length >= 3 ? "h-[30px] w-[30px]" : list.length === 2 ? "h-[26px] w-[26px]" : "h-[22px] w-[22px]";
           return (
             <button
               key={date}
@@ -135,40 +170,36 @@ function Calendar({
               onClick={() => (any ? setPicked(date === picked ? null : date) : onAdd(date))}
               aria-label={`${dayLabel(date)}${list.length ? `, ${list.length}번 관람 · ${list.map((e) => e.title).join(", ")}` : ""}${dayPlans.length ? `, 예매 ${dayPlans.map((p) => p.title).join(", ")}` : ""}${any ? "" : date > today ? ", 눌러서 예매 남기기" : ", 기록 없음 — 눌러서 기록"}`}
               aria-pressed={any ? picked === date : undefined}
-              className={`relative flex aspect-square flex-col gap-0.5 overflow-hidden rounded-md p-1 text-left disabled:opacity-30 ${
-                any ? "border-t border-dashed border-foreground/15" : "bg-foreground/[0.03] hover:bg-foreground/[0.07]"
-              } ${picked === date ? "ring-2 ring-accent" : ""} ${date === today ? "outline outline-1 outline-foreground/40" : ""}`}
+              className={`flex h-14 flex-col items-center gap-1 rounded-[10px] pt-1 sm:h-16 ${
+                picked === date ? "bg-[#e0b75a]/12" : date === today ? "bg-foreground/[0.07]" : "hover:bg-foreground/[0.05]"
+              }`}
             >
-              <span className={`text-[11px] font-semibold ${any ? "" : "text-muted"}`}>{d}</span>
-              {list.map((e, n) => (
-                <span
-                  key={e.id}
-                  className={`min-w-0 items-center gap-1 text-[11px] font-medium leading-tight text-foreground/90 ${n >= 2 ? "hidden sm:flex" : "flex"}`}
-                >
-                  <span aria-hidden className="h-1.5 w-1.5 shrink-0 rounded-full" style={{ backgroundColor: entryColor(e) }} />
-                  <span className="truncate">{e.title}</span>
-                  {e.rating !== undefined && <span aria-hidden className="shrink-0 text-warn">★</span>}
+              <span className={`text-xs tabular-nums ${date === today ? "font-extrabold text-[#e0b75a]" : any ? "font-semibold" : "font-medium text-muted"}`}>{d}</span>
+              {list.length > 0 ? (
+                <span aria-hidden className={`relative flex items-center justify-center rounded-full bg-[#e0b75a] text-[11px] font-extrabold text-[#17130d] ${punch}`}>
+                  {list.length > 1 && list.length}
+                  {top && <span className="absolute -right-1.5 -top-1.5 text-[10px] text-warn">★</span>}
+                  {dayPlans.length > 0 && <span className="absolute -bottom-1 -right-1.5 h-2.5 w-2.5 rounded-full border-[1.5px] border-dashed border-[#e0b75a] bg-background" />}
                 </span>
-              ))}
-              {/* 예매: 금빛 점선 동그라미 + 흐린 제목 (본 기록과 구별) */}
-              {dayPlans.map((p, n) => (
-                <span
-                  key={p.id}
-                  className={`min-w-0 items-center gap-1 text-[11px] font-medium leading-tight text-[#e0b75a] ${list.length + n >= 2 ? "hidden sm:flex" : "flex"}`}
-                >
-                  <span aria-hidden className="h-1.5 w-1.5 shrink-0 rounded-full border border-dashed border-[#e0b75a]" />
-                  <span className="truncate">{p.title}</span>
-                </span>
-              ))}
-              {any > 2 && (
-                <span aria-hidden className="text-[11px] font-semibold leading-tight text-muted sm:hidden">
-                  +{any - 2}
-                </span>
+              ) : (
+                dayPlans.length > 0 && <span aria-hidden className="h-[22px] w-[22px] rounded-full border-[1.5px] border-dashed border-[#e0b75a]" />
               )}
             </button>
           );
         })}
       </div>
+
+      <p aria-hidden className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-muted">
+        <span className="flex items-center gap-1.5">
+          <span className="h-2.5 w-2.5 rounded-full bg-[#e0b75a]" />본 날 (숫자는 편수)
+        </span>
+        <span className="flex items-center gap-1.5">
+          <span className="h-2.5 w-2.5 rounded-full border-[1.5px] border-dashed border-[#e0b75a]" />예매한 날
+        </span>
+        <span className="flex items-center gap-1.5">
+          <span className="text-warn">★</span>별 5개 준 날
+        </span>
+      </p>
 
       {picked && (
         <section aria-label={`${dayLabel(picked)} 기록`} className="mt-4">
@@ -189,6 +220,44 @@ function Calendar({
                 <EntryRow e={e} round={rounds.get(e.id) ?? 1} badge={badges.get(e.id)} fresh={fresh === e.id} onOpen={onOpen} />
               </li>
             ))}
+          </ul>
+        </section>
+      )}
+
+      {/* 이달의 티켓: 그달 기록을 날짜순으로 옆으로 넘긴다 */}
+      {count > 0 && (
+        <section aria-labelledby="month-tickets" className="mt-6">
+          <div className="flex items-baseline justify-between">
+            <h4 id="month-tickets" className="text-sm font-bold">
+              이달의 티켓
+            </h4>
+            <span className="text-xs text-muted">날짜순 · 옆으로 넘겨요</span>
+          </div>
+          <ul className="-mx-4 mt-2 flex snap-x gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none]">
+            {month.list.map((e) => {
+              const [, mm, dd] = e.date.split("-");
+              return (
+                <li key={e.id} className="w-28 shrink-0 snap-start">
+                  <button type="button" onClick={() => onOpen(e)} className="block w-full rounded-xl text-left transition-[filter] hover:brightness-125">
+                    <div className="relative rounded-xl bg-[#17130d] p-2" style={sideHoles(34)}>
+                      <div className="h-24 overflow-hidden rounded-md">
+                        <Poster e={e} size="lg" />
+                      </div>
+                      {month.cover?.id === e.id && (
+                        <span className="absolute left-3 top-3 rounded bg-[#17130d]/85 px-1.5 py-0.5 text-[11px] font-bold text-[#e0b75a]">이달의 한 편</span>
+                      )}
+                      <p className="mt-1.5 truncate text-[13px] font-bold">{e.title}</p>
+                      <div className="mt-1.5 flex items-baseline justify-between border-t-[1.5px] border-dashed border-[#e0b75a]/30 pt-1">
+                        <span className="font-[family-name:var(--font-ticket)] text-lg leading-none tabular-nums">{Number(dd)}</span>
+                        <span className="text-[11px] tabular-nums text-muted">
+                          {mm}.{dd} · {rounds.get(e.id) ?? 1}회차
+                        </span>
+                      </div>
+                    </div>
+                  </button>
+                </li>
+              );
+            })}
           </ul>
         </section>
       )}

@@ -30,10 +30,10 @@ export function Poster({
   size = "md",
 }: {
   e: Pick<DiaryEntry, "poster" | "photo" | "thumb" | "title" | "category" | "color">;
-  size?: "sm" | "md";
+  size?: "sm" | "md" | "lg"; // sm·lg: 담는 상자를 꽉 채운다 (lg 는 첫 글자를 크게 — 달력 이달의 티켓)
 }) {
   const [broken, setBroken] = useState<string>();
-  const box = size === "sm" ? "h-full w-full text-xs" : "h-[72px] w-12 text-lg";
+  const box = size === "sm" ? "h-full w-full text-xs" : size === "lg" ? "h-full w-full text-2xl" : "h-[72px] w-12 text-lg";
   const src = e.thumb ?? e.photo ?? e.poster;
   if (src && src !== broken) {
     return (
