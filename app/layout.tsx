@@ -51,12 +51,13 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     >
       <head>
         {/* Google 태그 관리자(GTM) */}
-        <script async src="https://www.googletagmanager.com/gtm.js?id=GTM-TQCCJ9Z5" />
         <script
           dangerouslySetInnerHTML={{
-            __html: `window.dataLayer = window.dataLayer || [];
-function gtag(){dataLayer.push(arguments);}
-gtag('js', new Date());`,
+            __html: `(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
+new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
+j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
+'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
+})(window,document,'script','dataLayer','GTM-TQCCJ9Z5');`,
           }}
         />
         <script dangerouslySetInnerHTML={{ __html: memberHintScript }} />
@@ -74,6 +75,15 @@ gtag('js', new Date());`,
       {/* 넓은 화면: 오른쪽 사이드 탭만큼 비워 둔다 (아이콘 줄 3.5rem, 펼치면 + 창 20rem — SideDock 이 data-dock 을 바꾼다.
           다이어리 구역은 사이드 탭이 없어 비우지 않는다: data-dock="none") */}
       <body className={`${ticketFont.variable} min-h-full flex flex-col lg:pr-14 lg:data-[dock=open]:pr-[23.5rem] lg:data-[dock=none]:pr-0`}>
+        {/* Google 태그 관리자(GTM) noscript */}
+        <noscript>
+          <iframe
+            src="https://www.googletagmanager.com/ns.html?id=GTM-TQCCJ9Z5"
+            height="0"
+            width="0"
+            style={{ display: "none", visibility: "hidden" }}
+          />
+        </noscript>
         <AuthProvider>
           <MarketProvider>
             {/* 키보드로 들어오면 첫 Tab 에 보이는 링크: 머리글 메뉴를 건너뛰고 본문으로 */}
