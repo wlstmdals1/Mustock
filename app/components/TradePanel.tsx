@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { X } from "lucide-react";
 import { useMarket, type Order } from "@/app/lib/market";
@@ -32,6 +32,7 @@ export function TradePanel({
   simple = false,
   onMore,
   onLess,
+  controls,
 }: {
   id: string;
   initialSide?: Side;
@@ -40,6 +41,7 @@ export function TradePanel({
   simple?: boolean; // 처음 보는 사람: 수량만 (금액으로는 '다른 주문 방식'에서)
   onMore?: () => void; // simple 일 때 '다른 주문 방식 보기' (폰 주문 창)
   onLess?: () => void; // 처음 보는 사람이 펼친 뒤 '간단히 보기'로 되돌리기
+  controls?: ReactNode; // 제목 줄 오른쪽 버튼 (차트·호가 화면에서 창 닫기·추가)
 }) {
   const router = useRouter();
   const pathname = usePathname();
@@ -126,31 +128,33 @@ export function TradePanel({
 
   return (
     <div className={`relative flex flex-col bg-background ${embedded ? "" : "rounded-2xl border border-foreground/10"}`}>
-      {/* 제목 한 줄 (투자·회수는 아래 두 버튼으로 고른다) */}
-      <div className={`flex border-b border-foreground/10 ${onClose ? "sticky top-0 z-10 rounded-t-2xl bg-background" : ""}`}>
-        <span className={`flex-1 px-4 font-bold ${embedded ? "py-2.5" : "py-3.5"}`}>주문하기</span>
+      {/* 제목 한 줄 (투자·회수는 아래 두 버튼으로 고른다). 넓은 화면 주문 열에서는 현재 가치까지 이 줄에 (왜 이 가치?와 함께 스크롤 없이 보이게) */}
+      <div className={`flex items-center gap-2 border-b border-foreground/10 ${onClose ? "sticky top-0 z-10 rounded-t-2xl bg-background" : ""}`}>
+        <span className={`px-4 font-bold ${embedded ? "py-2.5" : "py-3.5"}`}>주문하기</span>
+        {embedded && (
+          <span className="ml-auto mr-1 text-xs text-muted">
+            <Term k="price" align="right" /> <span className="text-sm font-semibold tabular-nums text-foreground">{won(price)}</span>
+          </span>
+        )}
+        {controls && <span className={`flex items-center pr-2 ${embedded ? "" : "ml-auto"}`}>{controls}</span>}
         {onClose && (
-          <button type="button" onClick={onClose} aria-label="주문 닫기" className="px-4 text-muted hover:text-foreground focus-visible:-outline-offset-2">
+          <button type="button" onClick={onClose} aria-label="주문 닫기" className="ml-auto px-4 text-muted hover:text-foreground focus-visible:-outline-offset-2">
             <X className="h-5 w-5" />
           </button>
         )}
       </div>
 
-      <div className={`flex flex-col p-4 ${embedded ? "gap-3" : "gap-4"}`}>
-        {/* 얼마에 */}
-        <div>
-          <div className="mb-1.5 flex items-center justify-between text-sm">
-            <span className="font-semibold">얼마에</span>
-            <span className="text-xs text-muted">
-              <Term k="price" align="right" /> <span className="tabular-nums text-foreground">{won(price)}</span>
-            </span>
-          </div>
-          <p className="text-xs text-muted">지금 가치로 바로 거래돼요.</p>
-        </div>
+      <div className={`flex flex-col p-4 ${embedded ? "gap-2.5" : "gap-4"}`}>
+        {/* 얼마에: 한 줄 (지금 가치로만 거래한다). 넓은 화면은 제목 줄에 */}
+        {!embedded && (
+          <p className="text-sm text-muted">
+            <Term k="price" align="left" /> <span className="font-semibold tabular-nums text-foreground">{won(price)}</span>으로 바로 거래돼요
+          </p>
+        )}
 
         {/* 몇 주 */}
         <div>
-          <div className="mb-1.5 flex items-center justify-between text-sm">
+          <div className="mb-1 flex items-center justify-between text-sm">
             <span className="font-semibold">몇 주</span>
             <div className={`flex rounded-lg bg-foreground/[0.05] p-0.5 text-xs ${simple ? "hidden" : ""}`}>
               {(["qty", "amount"] as Unit[]).map((u) => (
@@ -217,19 +221,20 @@ export function TradePanel({
               onChange={(e) => changeQty(Number(e.target.value))}
               aria-label="수량 슬라이더"
               aria-valuetext={`${qty}주`}
-              className="mt-3 h-6 w-full accent-foreground"
+              className="mt-2 h-6 w-full accent-foreground"
             />
           )}
           {user && (
-            <p className="mt-1.5 text-xs text-muted">
-              투자 최대 <span className="tabular-nums text-foreground">{groupDigits(buyMax)}주</span> · 회수 가능{" "}
+            <p className="mt-1 text-xs text-muted">
+              투자 가능 <span className="tabular-nums text-foreground">{won(cash)}</span> · 최대{" "}
+              <span className="tabular-nums text-foreground">{groupDigits(buyMax)}주</span> · 회수 가능{" "}
               <span className="tabular-nums text-foreground">{groupDigits(sellMax)}주</span>
             </p>
           )}
         </div>
 
-        {/* 요약 */}
-        <dl className="flex flex-col gap-1.5 border-t border-foreground/10 pt-3 text-sm">
+        {/* 요약 (수수료는 모의투자라 0원 — 폰 주문 창에서만 알린다) */}
+        <dl className={`flex flex-col gap-1.5 text-sm ${embedded ? "" : "border-t border-foreground/10 pt-3"}`}>
           <Row label="예상 금액">
             <span className="font-bold">{won(total)}</span>
           </Row>
@@ -240,15 +245,14 @@ export function TradePanel({
               </span>
             </Row>
           )}
-          <Row label="수수료">0원 · 모의투자</Row>
-          {user && <Row label={<Term k="cash" align="left" />}>{won(cash)}</Row>}
+          {!embedded && <Row label="수수료">0원 · 모의투자</Row>}
         </dl>
 
         {/* 탭 안(창 높이가 모자라 스크롤될 때)에서는 주문 버튼이 늘 아래에 보이게 붙여 둔다 */}
         <div
           className={
             embedded
-              ? "sticky bottom-0 z-[1] -mx-4 flex flex-col bg-background px-4 py-2 before:pointer-events-none before:absolute before:inset-x-0 before:-top-6 before:h-6 before:bg-gradient-to-t before:from-background before:to-transparent"
+              ? "sticky bottom-0 z-[1] -mx-4 flex flex-col bg-background px-4 pb-1 before:pointer-events-none before:absolute before:inset-x-0 before:-top-6 before:h-6 before:bg-gradient-to-t before:from-background before:to-transparent"
               : "contents"
           }
         >
@@ -263,7 +267,7 @@ export function TradePanel({
                     onClick={() => review(s)}
                     disabled={Boolean(reason)}
                     aria-describedby={reason ? `why-${s}-${id}` : undefined}
-                    className={`rounded-xl py-3.5 font-bold text-white transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40 ${SIDE_STYLE[s].bg}`}
+                    className={`rounded-xl font-bold text-white transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40 ${embedded ? "py-3" : "py-3.5"} ${SIDE_STYLE[s].bg}`}
                   >
                     {s === "buy" ? "투자하기" : "회수하기"}
                   </button>
@@ -276,7 +280,7 @@ export function TradePanel({
               );
             })}
           </div>
-          {!user && <p className="mt-1.5 text-center text-xs text-muted">누르면 로그인 화면으로 가요</p>}
+          {!user && !embedded && <p className="mt-1.5 text-center text-xs text-muted">누르면 로그인 화면으로 가요</p>}
         </div>
 
         {msg?.fill ? (

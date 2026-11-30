@@ -9,7 +9,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Line, LineChart, YAxis } from "recharts";
 import { ChevronRight, Flame, Heart } from "lucide-react";
-import { type Listing } from "@/app/lib/data";
+import { daysToListing, type Listing } from "@/app/lib/data";
 import { useMarket, type Live } from "@/app/lib/market";
 import { useWatchlist } from "@/app/lib/lists";
 import { useAuth } from "@/app/lib/auth-context";
@@ -19,7 +19,6 @@ import { DOWN, UP } from "./ValueChart";
 import { PosterThumb } from "./PosterThumb";
 import { Sparkline } from "./Sparkline";
 import { ChangeBadge } from "./ChangeBadge";
-import { HomeStories } from "./HomeStories";
 import { useWreathRanking, WreathIcon, WreathRanking } from "./Wreath";
 
 // 홈 순위표는 앞부분만 (전체는 작품 둘러보기에서 필터와 함께)
@@ -39,7 +38,8 @@ const INDICES: IndexDef[] = [
   { name: "뮤지컬 지수", match: (l) => l.category === "뮤지컬" },
 ];
 
-const TABS = ["전체", "국내 영화", "해외 영화", "뮤지컬", "연극"] as const;
+// '개봉·개막 예정': 아직 거래 전(사전 예매) 작품 — 첫 화면 포스터 줄 대신 여기서 본다 (개봉·개막일 가까운 순)
+const TABS = ["전체", "국내 영화", "해외 영화", "뮤지컬", "연극", "개봉·개막 예정"] as const;
 type Tab = (typeof TABS)[number];
 
 const TAB_MATCH: Record<Tab, (l: Listing) => boolean> = {
@@ -48,7 +48,9 @@ const TAB_MATCH: Record<Tab, (l: Listing) => boolean> = {
   "해외 영화": (l) => l.category === "영화" && l.info.origin === "해외",
   뮤지컬: (l) => l.category === "뮤지컬",
   연극: (l) => l.category === "연극",
+  "개봉·개막 예정": (l) => daysToListing(l) !== undefined,
 };
+const UPCOMING: Tab = "개봉·개막 예정";
 
 const SORTS = [
   { key: "volume", label: "거래 활발순" },
@@ -122,6 +124,8 @@ export default function MovieDashboard() {
       const wb = wreathOf.get(b.id);
       if ((wa?.count ?? 0) !== (wb?.count ?? 0)) return (wb?.count ?? 0) - (wa?.count ?? 0);
       if (wa && wb && wa.amount !== wb.amount) return wb.amount - wa.amount;
+      // 개봉·개막 예정은 거래·등락이 없어 정렬 대신 개봉·개막일 가까운 순
+      if (tab === UPCOMING) return (daysToListing(a) ?? 0) - (daysToListing(b) ?? 0);
       if (sort === "rise") return changeRate(lives[b.id]) - changeRate(lives[a.id]);
       if (sort === "fall") return changeRate(lives[a.id]) - changeRate(lives[b.id]);
       if (sort === "booking") return (b.info.booking ?? 0) - (a.info.booking ?? 0);
@@ -140,8 +144,6 @@ export default function MovieDashboard() {
     // 폭은 본문 기준 (사이드 탭을 펼쳐 좁아지면 지수 카드는 2줄, 표는 가로 스크롤)
     <div className="mx-auto w-full max-w-[1600px] px-4 py-6 sm:px-8">
       <StartStrip />
-      {/* 개봉·개막 예정 작품 (막 오른·곧 막 내리는 작품 줄은 뺐다) */}
-      <HomeStories tradable={tradable} lives={lives} wreaths={wreaths} />
       {/* 이번 주 응원 화환 순위 (화환이 없으면 숨김) */}
       <WreathRanking ranking={wreaths} listings={tradable} lives={lives} />
 
@@ -190,6 +192,10 @@ export default function MovieDashboard() {
                 </button>
               ))}
             </div>
+            {/* 개봉·개막 예정은 거래가 없어 정렬 대신 안내 한 줄 */}
+            {tab === UPCOMING ? (
+              <p className="text-sm text-muted">개봉·개막일 가까운 순 · 지금은 사전 예매</p>
+            ) : (
             <div className="flex gap-1 text-sm">
               {SORTS.map((s) => (
                 <button
@@ -206,6 +212,7 @@ export default function MovieDashboard() {
                 </button>
               ))}
             </div>
+            )}
           </div>
 
           <div className="mt-2 overflow-x-auto [scrollbar-width:thin] @3xl:mt-4">

@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useMarket } from "@/app/lib/market";
 import { AuthGate } from "@/app/components/AuthGate";
 import { FillTicket } from "@/app/components/FillTicket";
-import { Rail } from "@/app/components/HomeStories";
+import { Rail } from "@/app/components/Rail";
 import { LevelCard } from "@/app/components/LevelBadge";
 import { CardAlbum, EmptySlot, hint } from "@/app/components/CardAlbum";
 import { SentWreaths } from "@/app/components/Wreath";

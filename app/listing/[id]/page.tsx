@@ -175,8 +175,8 @@ export default function ListingPage() {
       {/* C: 왜 이 가치? + 주문 — 왜 이 가치?는 높이를 묶어 안에서 스크롤(주문 창이 밀려 안 보이지 않게), 주문은 남는 높이 (넘치면 안에서 스크롤, 주문 버튼은 아래에 붙어 있음) */}
       {right && (
         <div className="hidden min-w-0 [scrollbar-width:thin] @page-lg:sticky @page-lg:top-20 @page-lg:col-start-2 @page-lg:row-span-2 @page-lg:row-start-1 @page-lg:flex @page-lg:max-h-[calc(100dvh-6rem)] @page-lg:flex-col @page-lg:gap-4 @page-lg:self-start @page-lg:overflow-y-auto @page-xl:static @page-xl:col-auto @page-xl:row-auto @page-xl:max-h-none @page-xl:min-h-0 @page-xl:gap-3 @page-xl:self-stretch @page-xl:overflow-visible">
-          {/* 왜 이 가치?: 주문하기 위에 펼친 채로 (주문 전에 무엇을 보고 사는지 먼저). 화면 높이의 35%까지만 — 넘치면 이 칸 안에서 스크롤 */}
-          <div className="max-h-[35dvh] shrink-0 overflow-y-auto overscroll-contain rounded-2xl [scrollbar-width:thin]">
+          {/* 왜 이 가치?: 주문하기 위에 펼친 채로 (주문 전에 무엇을 보고 사는지 먼저). 옆 열에서는 짧게 그려 둘 다 스크롤 없이 보이게 */}
+          <div className="shrink-0">
             <WhyCard listing={listing} side />
           </div>
           {show.order && (
@@ -217,8 +217,9 @@ function WhyCard({ listing, side = false }: { listing: Listing; side?: boolean }
           높을수록 높게 정해요.
         </p>
       )}
-      {trading && <TodayMove listing={listing} live={live} notices={notices} flows={liveFlows[listing.id]} rankText={fund ? `${fund.source === "KOBIS" ? "박스오피스" : "예매"} ${fund.rank}위` : undefined} />}
-      <dl className={`mt-3 grid grid-cols-2 gap-x-4 gap-y-3 text-sm ${side ? "" : "@page-lg:grid-cols-3"}`}>
+      {trading && <TodayMove listing={listing} live={live} notices={notices} flows={liveFlows[listing.id]} rankText={fund ? `${fund.source === "KOBIS" ? "박스오피스" : "예매"} ${fund.rank}위` : undefined} short={side} />}
+      {/* 옆 열 + 아주 낮은 화면(700px 이하, 1366×768 노트북 브라우저): 순위·예매율·객석 칸은 접고 오늘 등락 이유만 */}
+      <dl className={`grid grid-cols-2 gap-x-4 text-sm ${side ? "mt-2 gap-y-2 [@media(max-height:700px)]:hidden" : "mt-3 gap-y-3 @page-lg:grid-cols-3"}`}>
         {fund && (
           <div>
             <dt className="text-xs text-muted">실제 순위 · {fund.source === "KOBIS" ? "어제" : "최근 7일"} ({fund.source})</dt>
@@ -234,12 +235,14 @@ function WhyCard({ listing, side = false }: { listing: Listing; side?: boolean }
           </div>
         )}
         {trading && (
-          <div className={`col-span-2 ${side ? "" : "@page-lg:col-span-1"}`}>
+          <div className={side ? "" : "col-span-2 @page-lg:col-span-1"}>
             <dt className="text-xs text-muted">
               <Term k="pressure" align="left" />
             </dt>
             <dd className="mt-0.5">
-              <span className="font-semibold">{pressure >= 100 ? "최근 몇 분은 사려는 사람이 더 많아요" : "최근 몇 분은 팔려는 사람이 더 많아요"}</span>
+              <span className="font-semibold">
+                {side ? (pressure >= 100 ? "사려는 쪽이 많아요" : "팔려는 쪽이 많아요") : pressure >= 100 ? "최근 몇 분은 사려는 사람이 더 많아요" : "최근 몇 분은 팔려는 사람이 더 많아요"}
+              </span>
               <span className="tabular-nums text-muted"> · {pressure.toFixed(0)}%</span>
             </dd>
           </div>
@@ -259,17 +262,19 @@ function WhyCard({ listing, side = false }: { listing: Listing; side?: boolean }
         </Link>
       )}
       {/* 실데이터 배지 옆에서 가격이 4초마다 움직여 헷갈리지 않게: 무엇이 실제이고 무엇이 모의인지 */}
-      <p className="mt-3 text-xs leading-relaxed text-muted">
-        순위는 하루 한 번 실제 데이터(KOBIS·KOPIS)로 바뀌고, 예매율은 그 순위로 어림한 값이에요.{" "}
-        {trading
-          ? "4초마다 움직이는 가치는 그 흐름과 회원 거래를 따라가는 모의 가치예요."
-          : `${listing.category === "영화" ? "개봉" : "개막"}일부터 가치가 그 흐름을 따라 움직여요.`}
+      <p className={`text-xs leading-relaxed text-muted ${side ? "mt-2 [@media(max-height:820px)]:hidden" : "mt-3"}`}>
+        {side ? "순위는 실제 데이터(KOBIS·KOPIS), 가치는 그 흐름을 따라가는 모의 가치예요." : "순위는 하루 한 번 실제 데이터(KOBIS·KOPIS)로 바뀌고, 예매율은 그 순위로 어림한 값이에요. "}
+        {side
+          ? ""
+          : trading
+            ? "4초마다 움직이는 가치는 그 흐름과 회원 거래를 따라가는 모의 가치예요."
+            : `${listing.category === "영화" ? "개봉" : "개막"}일부터 가치가 그 흐름을 따라 움직여요.`}
       </p>
     </>
   );
   return (
-    <section aria-labelledby={`why-title${side ? "-side" : ""}`} className="rounded-2xl border border-foreground/10 p-4">
-      <h2 id={`why-title${side ? "-side" : ""}`} className="text-lg font-bold">
+    <section aria-labelledby={`why-title${side ? "-side" : ""}`} className={`rounded-2xl border border-foreground/10 ${side ? "px-4 py-3" : "p-4"}`}>
+      <h2 id={`why-title${side ? "-side" : ""}`} className={`font-bold ${side ? "" : "text-lg"}`}>
         왜 이 가치?
       </h2>
       {body}
@@ -287,12 +292,14 @@ function TodayMove({
   notices,
   flows,
   rankText,
+  short = false,
 }: {
   listing: Listing;
   live: Live;
   notices: Parameters<typeof newsFactor>[1];
   flows?: Parameters<typeof mergeFlows>[1];
   rankText?: string;
+  short?: boolean; // 주문 열(옆 열)에서: 높이가 낮은 화면이면 몫 줄을 접는다 (주문하기까지 스크롤 없이 보이게)
 }) {
   // 지금 = 마지막 체결 시각 (그리는 중에 시계를 읽지 않게 — 체결은 4초마다 온다)
   const now = live.trades[live.trades.length - 1]?.at ?? live.since;
@@ -327,7 +334,7 @@ function TodayMove({
       <p className="text-sm font-semibold">
         오늘 <span className={`tabular-nums ${signClass(m.total)}`}>{pct(m.total)}</span>, 이렇게 움직였어요
       </p>
-      <dl className="mt-2 flex flex-col gap-1.5 text-sm">
+      <dl className={`mt-2 flex flex-col gap-1.5 text-sm ${short ? "[@media(max-height:820px)]:hidden" : ""}`}>
         {rows.map((r) => (
           <div key={r.label} className="flex items-baseline justify-between gap-3">
             <dt className="min-w-0">
@@ -338,7 +345,7 @@ function TodayMove({
           </div>
         ))}
       </dl>
-      {verdict && <p className="mt-2 text-xs leading-relaxed text-foreground/85">{verdict}</p>}
+      {verdict && <p className={`mt-2 text-xs leading-relaxed text-foreground/85 ${short ? "[@media(max-height:700px)]:hidden" : ""}`}>{verdict}</p>}
     </div>
   );
 }

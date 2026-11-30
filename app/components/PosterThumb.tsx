@@ -12,8 +12,8 @@ const colorOf = (l: Listing) =>
 const SIZE = {
   md: "h-12 w-8 text-sm",
   lg: "h-[60px] w-10 text-lg",
-  hero: "h-[120px] w-20 text-2xl @3xl:h-36 @3xl:w-24", // 작품 화면 머리글
-  xl: "h-[168px] w-28 text-3xl @3xl:h-[216px] @3xl:w-36", // 홈 이야기 줄 (넓은 본문에서는 포스터를 키워 줄이 화면을 채우게)
+  // 작품 화면 머리글. 높이가 낮은 화면(720px 이하)에서는 작게 — 오른쪽 열의 왜 이 가치?·주문하기가 스크롤 없이 보이게
+  hero: "h-[120px] w-20 text-2xl @3xl:h-36 @3xl:w-24 [@media(max-height:720px)]:h-[84px] [@media(max-height:720px)]:w-14",
 };
 
 // 작품 썸네일: 포스터가 있으면 포스터, 없거나 이미지가 안 열리면 제목(작은 칸은 첫 글자, 분야 색).
@@ -22,7 +22,7 @@ export function PosterThumb({ l, size = "md" }: { l: Listing; size?: keyof typeo
   // 안 열린 주소를 기억 → 다른 작품으로 바뀌면 다시 시도
   const [broken, setBroken] = useState<string>();
   const color = colorOf(l);
-  const big = size === "hero" || size === "xl";
+  const big = size === "hero";
   const face = (
     <span
       className={`absolute inset-0 flex text-foreground ${big ? "flex-col justify-between p-2 text-left" : "items-center justify-center font-bold"}`}
