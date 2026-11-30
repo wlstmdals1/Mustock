@@ -154,7 +154,7 @@ export default function GuidePage() {
           <h3 className="font-semibold">응원 화환</h3>
           <p className="mt-1 text-sm text-muted">
             투자로 번 돈으로 좋아하는 작품에 화환을 보낼 수 있어요({WREATH_TIERS.map((t) => `${WREATH[t].name} ${compactWon(WREATH[t].price)} 원`).join(" · ")}).
-            리본 문구는 직접 써요. 화환은 작품 화면 관객 토론 탭에 {WREATH_DAYS}일 동안 놓이고, 많이 받은 작품은 증권 홈의 ‘응원 화환 순위’에 올라요.
+            리본 문구는 직접 써요. 화환은 작품 화면 응원 화환 탭에 {WREATH_DAYS}일 동안 놓이고, 많이 받은 작품은 증권 홈의 ‘응원 화환 순위’에 올라요.
             쓴 돈은 번 돈으로 쳐서 수익률 랭킹은 깎이지 않아요. 화환은 Google 계정으로 로그인한 회원만 보낼 수 있어요(게스트는 Google로 로그인하면 기록이
             그대로 이어져요).
           </p>
@@ -189,7 +189,7 @@ export default function GuidePage() {
             </div>
           </div>
           <p className="mt-3 text-sm text-muted">
-            받은 칭호 중 하나를 골라 대표 칭호로 두면 랭킹·피드·관객 토론에서 이름 옆에 보여요.{" "}
+            받은 칭호 중 하나를 골라 대표 칭호로 두면 랭킹에서 이름 옆에 보여요.{" "}
             <Link href="/portfolio/collection" className="underline underline-offset-2 hover:text-foreground">
               {TERMS.portfolio.label} › 수집
             </Link>

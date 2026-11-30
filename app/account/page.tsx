@@ -444,7 +444,7 @@ function NicknameField({ name }: { name: string }) {
         </button>
       </div>
       <p className={`mt-1 text-xs ${error ? "text-danger" : "text-muted"}`} role={error ? "alert" : undefined}>
-        {error ?? `${text.trim().length}/${NICKNAME_MAX}자 · 피드와 관객 토론에 이 별명으로 표시돼요`}
+        {error ?? `${text.trim().length}/${NICKNAME_MAX}자 · 랭킹과 응원 화환에 이 별명으로 표시돼요`}
       </p>
     </div>
   );

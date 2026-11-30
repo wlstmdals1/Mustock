@@ -1,6 +1,5 @@
-// 뉴스·공시와 관객 토론 피드 (모의 데이터).
-// 뉴스는 작품 정보의 소식을 키워드로 분류하고, 공시는 시세·일정에서 자동 생성한다.
-// 토론은 회원 글을 Firestore 에 저장해 함께 본다(community.ts).
+// 뉴스·공시 (모의 데이터) — 뉴스는 작품 정보의 소식을 키워드로 분류하고, 공시는 시세·일정에서 자동 생성한다.
+// 아래 '관객 토론' 글의 꼴은 화면을 뺀 뒤(11월 30일) 관리자가 남은 글을 볼 때만 쓴다 (community.ts)
 
 import type { Listing } from "./data";
 import type { Live } from "./market";
@@ -163,7 +162,7 @@ export function agoText(hours: number): string {
   return `${Math.floor(hours / 24)}일 전`;
 }
 
-// ── 관객 토론 ──────────────────────────────────────────
+// ── 관객 토론 (예전 글의 꼴) ──────────────────────────────
 
 export type Stance = "up" | "down" | null;
 

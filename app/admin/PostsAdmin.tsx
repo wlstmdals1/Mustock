@@ -150,7 +150,6 @@ export function PostsAdmin() {
                   author={p.author}
                   at={timeAgo(p.at, now)}
                   text={p.text}
-                  href={`/feed#${p.id}`}
                   meta={
                     <>
                       {p.image && (
@@ -231,7 +230,7 @@ function Item({
   author: string;
   at: string;
   text: string;
-  href: string;
+  href?: string; // 새 탭에서 볼 화면 (피드를 빼서 피드 글은 없다)
   meta: React.ReactNode;
   onDelete: () => void;
 }) {
@@ -246,6 +245,7 @@ function Item({
         <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-muted">{meta}</div>
       </div>
       <div className="flex shrink-0 items-start gap-1">
+        {href && (
         <Link
           href={href}
           target="_blank"
@@ -255,6 +255,7 @@ function Item({
         >
           <ExternalLink className="h-4 w-4" />
         </Link>
+        )}
         <button
           type="button"
           onClick={onDelete}

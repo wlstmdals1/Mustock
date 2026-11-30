@@ -3,7 +3,7 @@ export const SECTIONS = [
   { key: "info", label: "기본 정보" },
   { key: "metrics", label: "투자 지표" },
   { key: "news", label: "뉴스·공시" },
-  { key: "talk", label: "관객 토론" },
+  { key: "wreath", label: "응원 화환" },
 ] as const;
 
 export type SectionKey = (typeof SECTIONS)[number]["key"];

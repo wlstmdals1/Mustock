@@ -16,11 +16,11 @@ import type { NewsLink } from "@/app/lib/naver-news";
 import { audienceScore, bookingTrend, dailySeries, outlook } from "@/app/lib/series";
 import { compactWon, groupDigits, people, won } from "@/app/lib/format";
 import { Term } from "@/app/components/Term";
-import { TalkTab } from "./TalkTab";
+import { WreathBox } from "@/app/components/Wreath";
 import { SECTIONS, type SectionKey } from "./sections";
 import { signClass } from "@/app/components/ChangeBadge";
 
-// 작품 정보 페이지(/listing/[id]/info·metrics·news·talk) 본문.
+// 작품 정보 페이지(/listing/[id]/info·metrics·news·wreath) 본문.
 // 작품을 못 찾으면 레이아웃 머리글이 안내하므로 여기서는 비워 둔다.
 export function WorkSection({ kind }: { kind: SectionKey }) {
   const { id } = useParams<{ id: string }>();
@@ -35,7 +35,8 @@ export function WorkSection({ kind }: { kind: SectionKey }) {
       {kind === "info" && <InfoTab l={listing} live={live} />}
       {kind === "metrics" && <MetricsTab l={listing} live={live} />}
       {kind === "news" && <NewsTab l={listing} live={live} />}
-      {kind === "talk" && <TalkTab listing={listing} />}
+      {/* 응원 화환: 이 작품에 놓인 화환 · 이번 주 순위 · 화환 보내기 (관객 토론 탭이 있던 자리) */}
+      {kind === "wreath" && <WreathBox listing={listing} />}
     </section>
   );
 }

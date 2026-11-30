@@ -1,26 +1,13 @@
 "use client";
 
-// 피드: 트위터처럼 내 투자 이야기·사진·보유 주식 카드를 올리는 곳.
-// 회원 글·댓글은 Firestore 에 저장해 모두가 함께 본다 (community.ts).
-
-export const FEED_MAX = 280; // 글 최대 길이
-export const REPLY_MAX = 200; // 댓글 최대 길이
-export const TAG_MAX = 3; // 글 하나에 붙일 수 있는 작품 수
+// 예전 피드 글의 꼴(관리자 화면이 남은 글을 읽는다, community.ts)과 사진 줄이기(관람 일지 사진이 쓴다).
+// 피드 화면은 뺐다(11월 30일)
 
 // 보유 주식 카드: 올린 순간의 수량·평균 투자가 (수익률은 볼 때의 실시간 가치로 계산)
 export interface HoldingCard {
   listingId: string;
   qty: number;
   avg: number;
-}
-
-export interface Reply {
-  id: string;
-  uid?: string; // 회원 댓글 (없으면 이 브라우저에만 있는 모의 글 댓글)
-  author: string;
-  avatar?: string;
-  text: string;
-  at: number;
 }
 
 export interface FeedPost {
@@ -36,48 +23,6 @@ export interface FeedPost {
   likes: number; // 회원 글: 전체 좋아요 수 / 모의 글: 다른 사람 좋아요 수 (내 좋아요는 따로 기억)
   replyCount: number; // 회원 글: 전체 댓글 수 / 모의 글: 모의 댓글 수
   at: number;
-}
-
-const LIKES_KEY = "mustock.feed.likes";
-const REPLIES_KEY = "mustock.feed.replies";
-
-function load<T>(key: string, fallback: T): T {
-  try {
-    const raw = localStorage.getItem(key);
-    return raw ? (JSON.parse(raw) as T) : fallback;
-  } catch {
-    return fallback;
-  }
-}
-
-// 저장 공간이 모자라면(사진이 큰 경우) false
-function save(key: string, value: unknown): boolean {
-  try {
-    localStorage.setItem(key, JSON.stringify(value));
-    return true;
-  } catch {
-    return false;
-  }
-}
-
-export const loadLikes = () => new Set(load<string[]>(LIKES_KEY, []));
-export const saveLikes = (liked: Set<string>) => save(LIKES_KEY, [...liked].slice(-500));
-
-// 좋아요 표시 하나를 바꾼 새 집합 (이 브라우저에도 저장)
-export function setLike(liked: Set<string>, id: string, on: boolean): Set<string> {
-  const next = new Set(liked);
-  if (on) next.add(id);
-  else next.delete(id);
-  saveLikes(next);
-  return next;
-}
-export const loadReplies = () => load<Record<string, Reply[]>>(REPLIES_KEY, {});
-export const saveReplies = (replies: Record<string, Reply[]>) => save(REPLIES_KEY, replies);
-
-// 모의 글에 다는 내 댓글 하나 (지금 시각으로)
-export function makeReply(author: string, avatar: string | undefined, text: string): Reply {
-  const at = Date.now();
-  return { id: `r${at}`, author, avatar, text, at };
 }
 
 // 사진은 JPEG 로 줄여 글과 함께 저장한다. Firestore 문서 하나가 1MB 까지라 700KB 안쪽이 될 때까지 줄인다

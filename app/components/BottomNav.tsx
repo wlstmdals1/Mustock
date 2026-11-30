@@ -3,7 +3,7 @@
 import { Fragment, useEffect, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { BookOpen, CalendarDays, ChartNoAxesColumn, Compass, Gift, Headset, Home, Library, Megaphone, MessageCircle, MoreHorizontal, Newspaper, NotebookPen, Plus, TrendingUp, Trophy, Wallet, X } from "lucide-react";
+import { BookOpen, CalendarDays, ChartNoAxesColumn, Compass, Gift, Headset, Home, Library, Megaphone, MoreHorizontal, Newspaper, NotebookPen, Plus, TrendingUp, Trophy, Wallet, X } from "lucide-react";
 import { Sheet } from "./Sheet";
 import { useCheckinDue } from "./Header";
 import { LevelChip } from "./LevelBadge";
@@ -12,7 +12,7 @@ import { DIARY_NEW_EVENT, isNavOn, sectionOf } from "@/app/lib/section";
 const TABS = [
   { href: "/stock", label: "증권 홈", Icon: TrendingUp }, // 위 구역 탭의 '뮤즈닷컴(집)'과 헷갈리지 않게
   { href: "/explore", label: "둘러보기", Icon: Compass },
-  { href: "/feed", label: "피드", Icon: MessageCircle },
+  { href: "/news", label: "작품 소식", Icon: Newspaper }, // 피드가 있던 자리 (피드·관객 토론은 뺐다)
   { href: "/portfolio", label: "내 계좌", Icon: Wallet },
 ];
 
@@ -24,7 +24,6 @@ const SHARED_MORE = [
 ];
 
 const MORE = [
-  { href: "/news", label: "작품 소식", Icon: Newspaper },
   { href: "/ranking", label: "랭킹", Icon: Trophy },
   { href: "/events", label: "이벤트", Icon: Gift },
   ...SHARED_MORE,

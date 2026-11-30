@@ -20,6 +20,9 @@ const nextConfig: NextConfig = {
   // 검색엔진이 같은 사이트를 두 개로 봤다 → 대표 주소로 영구 이동 (미리보기 배포 주소는 그대로)
   async redirects() {
     return [
+      // 피드·관객 토론을 뺐다(11월 30일): 옛 링크·북마크는 증권 홈·작품의 응원 화환 탭으로
+      { source: "/feed", destination: "/stock", permanent: true },
+      { source: "/listing/:id/talk", destination: "/listing/:id/wreath", permanent: true },
       {
         source: "/:path*",
         has: [{ type: "host", value: "my-dmu.vercel.app" }],

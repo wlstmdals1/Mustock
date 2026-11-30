@@ -21,7 +21,6 @@ const NAV = [
   { href: "/stock", label: "홈" },
   { href: "/explore", label: "작품 둘러보기" },
   { href: "/portfolio", label: "내 계좌" },
-  { href: "/feed", label: "피드" },
   { href: "/news", label: "작품 소식" },
 ];
 // 넓은 머리글에서는 '더보기' 아래로, 좁은 머리글(작품 화면의 옆으로 넘기는 메뉴 줄)에서는 그대로 이어서

@@ -8,7 +8,7 @@ import { useAuth } from "@/app/lib/auth-context";
 import { hasBannedWord } from "@/app/lib/feed-filter";
 import { timeAgo } from "@/app/lib/feed";
 import { compactWon, won } from "@/app/lib/format";
-import { createWreath, loadRecentWreaths, loadWreathRanking, loadWreaths, type Wreath } from "@/app/lib/wreaths";
+import { createWreath, loadWreathRanking, loadWreaths, type Wreath } from "@/app/lib/wreaths";
 import { countWatched } from "@/app/lib/diary";
 import { RIBBON_MAX, RIBBON_PRESETS, WREATH, WREATH_DAYS, WREATH_TIERS, type WreathRank, type WreathTier } from "@/app/lib/wreath-core";
 import { PosterThumb } from "./PosterThumb";
@@ -36,8 +36,7 @@ export function WreathIcon({ tier, size = 48 }: { tier: WreathTier; size?: numbe
 const SIZE: Record<WreathTier, number> = { small: 44, flower: 56, gold: 70 };
 const SHOWN_ON_STAGE = 6;
 
-// 작품 화면(관객 토론 탭 위): 이 작품에 놓인 화환 · 이번 주 화환 순위 · 화환 보내기.
-// 토론 카드 안에서 한 칸으로 (카드 안에 또 카드를 두지 않는다). 화환이 없으면 한 줄만
+// 작품 화면 '응원 화환' 탭: 이 작품에 놓인 화환 · 이번 주 화환 순위 · 화환 보내기. 화환이 없으면 한 줄만
 export function WreathBox({ listing }: { listing: Listing }) {
   const { user, ready } = useAuth();
   const { spendable } = usePortfolioTotals();
@@ -65,14 +64,12 @@ export function WreathBox({ listing }: { listing: Listing }) {
   // 게스트(익명 계정)는 보낼 수 없다 — 버튼 한 번으로 계정을 여러 개 만들어 순위를 채울 수 있어서 (firestore.rules wreaths: member()).
   // Google 로 로그인하면 지금 게스트 기록이 그대로 이어진다 (로그인 화면이 게스트 계정에 Google 을 붙인다)
   const guest = user?.provider === "guest";
-  const login = `/login?next=${encodeURIComponent(`/listing/${listing.id}/talk`)}`;
+  const login = `/login?next=${encodeURIComponent(`/listing/${listing.id}/wreath`)}`;
   const action =
     ready && !user ? (
-      list?.length === 0 ? null : (
       <Link href={login} className="hit-44 shrink-0 rounded-lg bg-foreground/[0.06] px-3 py-1.5 text-sm font-semibold hover:bg-foreground/[0.1]">
         로그인하고 보내기
       </Link>
-      )
     ) : !user ? null : guest ? (
       <Link href={login} className="hit-44 shrink-0 rounded-lg bg-foreground/[0.06] px-3 py-1.5 text-sm font-semibold hover:bg-foreground/[0.1]">
         Google로 로그인
@@ -86,17 +83,23 @@ export function WreathBox({ listing }: { listing: Listing }) {
     );
 
   return (
-    <section aria-labelledby="wreath-title" className="border-b border-foreground/10 pb-4">
+    <section aria-labelledby="wreath-title">
       <div className="flex items-center justify-between gap-3">
-        <h2 id="wreath-title" className="font-semibold">
-          응원 화환{" "}
+        {/* 탭 제목(응원 화환)은 바깥(WorkSections)에 — 여기는 이 작품에 놓인 화환 */}
+        <h3 id="wreath-title" className="font-semibold">
+          놓인 화환{" "}
           <span className="ml-1 text-xs font-normal tabular-nums text-muted">
             {list ? (list.length ? `${list.length}개` : "아직 없어요") : ""}
             {rank && ` · 이번 주 ${rank}위`}
           </span>
-        </h2>
+        </h3>
         {action}
       </div>
+      {list?.length === 0 && (
+        <p className="mt-1.5 text-sm text-muted">
+          투자로 번 돈으로 이 작품에 첫 화환을 보내 보세요. 화환은 리본 문구와 함께 {WREATH_DAYS}일 동안 놓이고, 많이 받은 작품은 증권 홈의 ‘응원 화환 순위’에 올라요.
+        </p>
+      )}
       {guest && (
         <p className="mt-1.5 text-sm text-muted">
           응원 화환은 Google 계정으로 로그인한 회원만 보낼 수 있어요. 화환을 보내고 싶다면 Google로 로그인해 주세요. 지금까지의 게스트 투자 기록은 그대로 이어져요.
@@ -292,8 +295,8 @@ function SendWreath({ listing, onClose, onSent }: { listing: Listing; onClose: (
   );
 }
 
-// 작품 머리글 배지: 놓인 화환이 있으면 '화환 n개' → 관객 토론 탭 (없거나 불러오는 중이면 숨긴다)
-// shortcut: 토론 탭에서는 WreathBox 와 한 번씩 따로 읽는다 — 읽기가 많아지면 둘이 같은 값을 쓰게
+// 작품 머리글 배지: 놓인 화환이 있으면 '화환 n개' → 응원 화환 탭 (없거나 불러오는 중이면 숨긴다)
+// shortcut: 응원 화환 탭에서는 WreathBox 와 한 번씩 따로 읽는다 — 읽기가 많아지면 둘이 같은 값을 쓰게
 const WREATH_SENT = "mustock:wreath-sent"; // 이 화면에서 화환을 보냈다 → 배지 다시 읽기
 export function WreathChip({ listingId }: { listingId: string }) {
   const [list, setList] = useState<Wreath[]>([]);
@@ -314,7 +317,7 @@ export function WreathChip({ listingId }: { listingId: string }) {
   const top = WREATH_TIERS.findLast((t) => list.some((w) => w.tier === t))!;
   return (
     <Link
-      href={`/listing/${listingId}/talk`}
+      href={`/listing/${listingId}/wreath`}
       className="hit-44 flex items-center gap-1 rounded-full border border-foreground/15 py-0.5 pl-1.5 pr-2 text-xs font-medium hover:bg-foreground/[0.06]"
     >
       <WreathIcon tier={top} size={14} />
@@ -383,7 +386,7 @@ export function WreathRanking({ ranking, listings, lives }: { ranking: WreathRan
               const l = byId.get(r.listingId)!;
               return (
                 <li key={r.listingId}>
-                  <Link href={`/listing/${l.id}/talk`} className="flex items-center gap-3 py-2.5 hover:underline">
+                  <Link href={`/listing/${l.id}/wreath`} className="flex items-center gap-3 py-2.5 hover:underline">
                     <PosterThumb l={l} />
                     <span className="min-w-0 flex-1">
                       <span className="block text-xs text-muted">{total === 1 ? "이번 주 첫 화환" : `화환 ${r.count}개`}</span>
@@ -401,7 +404,7 @@ export function WreathRanking({ ranking, listings, lives }: { ranking: WreathRan
             })}
           </ul>
         ) : (
-        <Link href={`/listing/${topL.id}/talk`} className="group block rounded-2xl border border-foreground/10 p-4 hover:bg-foreground/[0.03]">
+        <Link href={`/listing/${topL.id}/wreath`} className="group block rounded-2xl border border-foreground/10 p-4 hover:bg-foreground/[0.03]">
           <div aria-hidden className="flex items-end justify-center gap-1 rounded-xl bg-[linear-gradient(transparent_62%,rgb(120_80_50/0.28)_62%)] px-2 pb-3 pt-2">
             {left.map((t, i) => (
               <WreathIcon key={`l${i}`} tier={t} size={LOBBY[t]} />
@@ -428,7 +431,7 @@ export function WreathRanking({ ranking, listings, lives }: { ranking: WreathRan
               const l = byId.get(r.listingId)!;
               return (
                 <li key={r.listingId}>
-                  <Link href={`/listing/${l.id}/talk`} className="flex items-center gap-3 py-2.5 hover:underline">
+                  <Link href={`/listing/${l.id}/wreath`} className="flex items-center gap-3 py-2.5 hover:underline">
                     <span aria-hidden className="w-4 text-center font-bold tabular-nums text-muted">{i + 2}</span>
                     <PosterThumb l={l} />
                     <span className="min-w-0 flex-1">
@@ -453,49 +456,6 @@ export function WreathRanking({ ranking, listings, lives }: { ranking: WreathRan
   );
 }
 
-// 피드가 비었을 때: 이번 주 작품에 실제로 놓인 화환 리본 (모의 글 없이 진짜 활동만)
-export function RecentRibbons() {
-  const { listings } = useMarket();
-  const [list, setList] = useState<Wreath[]>([]);
-  const [now] = useState(() => Date.now());
-  useEffect(() => {
-    let alive = true;
-    loadRecentWreaths(20)
-      .then((w) => alive && setList(w.filter((x) => x.at >= now - WREATH_DAYS * 86_400_000)))
-      .catch(() => {});
-    return () => {
-      alive = false;
-    };
-  }, [now]);
-  const byId = new Map(listings.map((l) => [l.id, l]));
-  const rows = list.filter((w) => byId.has(w.listingId)).slice(0, 5);
-  if (!rows.length) return null;
-  return (
-    <section aria-labelledby="recent-ribbons" className="w-full max-w-md text-left">
-      <h3 id="recent-ribbons" className="text-sm font-semibold">
-        이번 주 작품에 놓인 응원 화환
-      </h3>
-      <ul className="mt-2 divide-y divide-foreground/5 rounded-2xl border border-foreground/10 px-3">
-        {rows.map((w) => (
-          <li key={w.id}>
-            <Link href={`/listing/${w.listingId}/talk`} className="flex items-center gap-2.5 py-2.5 text-sm hover:underline">
-              <WreathIcon tier={w.tier} size={26} />
-              <span className="min-w-0 flex-1 truncate">
-                <b className="font-semibold">{byId.get(w.listingId)!.title}</b>
-                <span className="text-muted">
-                  {" "}
-                  · {w.author} “{w.text}”
-                </span>
-              </span>
-              <span className="shrink-0 text-xs text-muted">{timeAgo(w.at, now)}</span>
-            </Link>
-          </li>
-        ))}
-      </ul>
-    </section>
-  );
-}
-
 // 내 계좌 · 수집 탭: 보낸 화환
 export function SentWreaths() {
   const { sentWreaths, spent, listings } = useMarket();
@@ -511,7 +471,7 @@ export function SentWreaths() {
         <span className="text-sm font-normal tabular-nums text-muted">{sentWreaths.length}개</span>
       </h2>
       {sentWreaths.length === 0 ? (
-        <p className="text-sm text-muted">투자로 번 돈으로 좋아하는 작품에 화환을 보내 보세요. 작품 화면의 관객 토론 탭에서 보낼 수 있어요.</p>
+        <p className="text-sm text-muted">투자로 번 돈으로 좋아하는 작품에 화환을 보내 보세요. 작품 화면의 응원 화환 탭에서 보낼 수 있어요.</p>
       ) : (
         <div className="rounded-2xl border border-foreground/10 p-4">
           <div className="grid grid-cols-2 gap-2 text-xs text-muted">
@@ -531,7 +491,7 @@ export function SentWreaths() {
                 <li key={`${w.listingId}:${w.at}`} className="flex items-center gap-3 border-t border-foreground/5 py-2 text-sm">
                   <WreathIcon tier={w.tier} size={22} />
                   {l ? (
-                    <Link href={`/listing/${l.id}/talk`} className="min-w-0 truncate font-semibold hover:underline">
+                    <Link href={`/listing/${l.id}/wreath`} className="min-w-0 truncate font-semibold hover:underline">
                       {title}
                     </Link>
                   ) : (

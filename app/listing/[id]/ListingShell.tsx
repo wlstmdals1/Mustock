@@ -54,7 +54,7 @@ export function ListingShell({ children, preview }: { children: React.ReactNode;
 
   // 브라우저 탭 제목을 작품 이름으로. 보통은 서버 metadata(layout.tsx)가 정하지만, 서버가 작품 목록을 제때 못 받았을 때를 위해 화면에서도
   // (서버와 같은 모양으로). 떠나면 되돌린다
-  // 탭 페이지는 '관객 토론 · 작품 제목' (서버 제목과 같게 — sections.ts sectionTitle)
+  // 탭 페이지는 '응원 화환 · 작품 제목' (서버 제목과 같게 — sections.ts sectionTitle)
   const tab = SECTIONS.find((s) => s.key === segment)?.label;
   const title = listing && `${tab ? `${tab} · ` : ""}${listingTitle(listing.title, listing.category)}`;
   useEffect(() => {
@@ -154,7 +154,7 @@ export function ListingShell({ children, preview }: { children: React.ReactNode;
 // 머리글 (토스증권 배치)
 //  1행: [← ● 제목 · 상태]                              [1일·52주 범위 | 거래 규모·체결강도] [비교] [$|원]
 //       [가격 · 어제보다 ±차이 (등락률)]
-//  2행: [차트·호가 기본 정보 투자 지표 뉴스·공시 관객 토론]                                        [패널 편집]
+//  2행: [차트·호가 기본 정보 투자 지표 뉴스·공시 응원 화환]                                        [패널 편집]
 // 내가 이 작품을 다이어리에 기록했으면 '내 일지 · n회차 관람' (다이어리 → 증권 연결). 내 화면에만 보이고 공개하지 않는다.
 // 기록 수만 센다(문서를 읽지 않는다). 다이어리 잠금(간편 인증)이 풀려 있을 때만 — 잠근 일지의 내용이 다른 화면에 새지 않게
 function MyDiaryChip({ listing }: { listing: Listing }) {
@@ -190,7 +190,7 @@ function ListingHeader({ listing, live, segment }: { listing: Listing; live: Liv
   const { fundamentals } = useMarket();
   const m = useMoney();
   const beginner = useBeginner(); // 처음 온 사람에게는 비교·알림·창 편집을 첫 주문 뒤에
-  // 좁은 폭에서 메뉴가 옆으로 넘칠 때 지금 탭이 오른쪽에 잘리지 않게 (예: 관객 토론으로 바로 들어오면 '관객'만 보였다)
+  // 좁은 폭에서 메뉴가 옆으로 넘칠 때 지금 탭이 오른쪽에 잘리지 않게 (예: 응원 화환으로 바로 들어오면 '관객'만 보였다)
   const navRef = useRef<HTMLElement>(null);
   useEffect(() => {
     const nav = navRef.current;

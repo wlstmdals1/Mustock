@@ -3,9 +3,9 @@ import { WorkSection } from "../WorkSections";
 import { sectionTitle } from "../sections";
 
 export function generateMetadata(_: unknown, parent: ResolvingMetadata): Promise<Metadata> {
-  return sectionTitle("talk", parent);
+  return sectionTitle("wreath", parent);
 }
 
-export default function TalkPage() {
-  return <WorkSection kind="talk" />;
+export default function WreathPage() {
+  return <WorkSection kind="wreath" />;
 }
