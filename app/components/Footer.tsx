@@ -21,11 +21,10 @@ const COLUMNS: { title: string; links: { href: string; label: string; external?:
     title: "뮤즈증권",
     links: [
       { href: "/stock", label: "증권 홈" },
-      { href: "/explore", label: "작품 둘러보기" },
       { href: "/compare", label: "멀티 차트" },
       { href: "/news", label: "작품 소식" },
       { href: "/portfolio", label: "내 계좌" },
-      { href: "/ranking", label: "랭킹" },
+      { href: "/wreaths", label: "화환 순위" },
       { href: "/events", label: "이벤트·출석 체크" },
     ],
   },

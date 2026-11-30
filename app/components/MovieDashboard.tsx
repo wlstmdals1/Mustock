@@ -105,6 +105,7 @@ export default function MovieDashboard() {
   const wreaths = useWreathRanking(); // 포스터 줄의 화환과 화환 순위가 같이 쓴다
   const [tab, setTab] = useState<Tab>("전체");
   const [sort, setSort] = useState<SortKey>("volume");
+  const [all, setAll] = useState(false); // 순위표 전체 펼치기 (둘러보기 대신)
 
   const tradable = useMemo(() => listings.filter((l) => lives[l.id]), [listings, lives]);
 
@@ -166,13 +167,6 @@ export default function MovieDashboard() {
               <Flame className="h-5 w-5 text-red-500" />
               실시간 작품 순위
             </h2>
-            <Link
-              href="/explore"
-              className="flex min-h-10 items-center gap-0.5 text-sm text-muted hover:text-foreground pointer-coarse:min-h-11"
-            >
-              <span className="hidden @3xl:inline">테마·필터로&nbsp;</span>더 찾아보기
-              <ChevronRight className="h-4 w-4" />
-            </Link>
           </div>
 
           <div className="mt-4 flex flex-wrap items-center justify-between gap-x-3 gap-y-2 @3xl:mt-5">
@@ -234,7 +228,7 @@ export default function MovieDashboard() {
                 </tr>
               </thead>
               <tbody>
-                {rows.slice(0, HOME_ROWS).map((l, i) => {
+                {(all ? rows : rows.slice(0, HOME_ROWS)).map((l, i) => {
                   const live = lives[l.id];
                   const watched = watch.includes(l.id);
                   return (
@@ -317,14 +311,17 @@ export default function MovieDashboard() {
               </tbody>
             </table>
           </div>
+          {/* 둘러보기 화면을 숨겨서 이 표 안에서 펼쳐 본다 */}
           {rows.length > HOME_ROWS && (
-            <Link
-              href="/explore"
-              className="mt-3 flex min-h-11 items-center justify-center gap-1 rounded-xl bg-foreground/[0.04] text-sm font-medium hover:bg-foreground/[0.07]"
+            <button
+              type="button"
+              onClick={() => setAll((v) => !v)}
+              aria-expanded={all}
+              className="mt-3 flex min-h-11 w-full items-center justify-center gap-1 rounded-xl bg-foreground/[0.04] text-sm font-medium hover:bg-foreground/[0.07]"
             >
-              전체 {tradable.length.toLocaleString("ko-KR")}편 보기
-              <ChevronRight className="h-4 w-4" />
-            </Link>
+              {all ? "10편만 보기" : `전체 ${rows.length.toLocaleString("ko-KR")}편 보기`}
+              <ChevronRight className={`h-4 w-4 transition-transform ${all ? "-rotate-90" : "rotate-90"}`} />
+            </button>
           )}
         </section>
 

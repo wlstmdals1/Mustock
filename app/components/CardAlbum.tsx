@@ -196,7 +196,7 @@ export function CardAlbum() {
 
         <section aria-label="수집 칭호와 대표 칭호" className="rounded-2xl border border-foreground/10 p-4">
           <h3 className="font-semibold">대표 칭호</h3>
-          <p className="mt-0.5 text-xs text-muted">랭킹에서 이름 옆에 하나만 보여요. 받은 칭호 중에서 골라요.</p>
+          <p className="mt-0.5 text-xs text-muted">대표 칭호는 하나만 둘 수 있어요. 받은 칭호 중에서 골라요.</p>
           <ul role="radiogroup" aria-label="대표 칭호" className="mt-3 flex flex-col gap-1.5">
             {options.map((o) => {
               const on = current === o.title;

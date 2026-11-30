@@ -72,13 +72,13 @@ export default async function NewsArticlePage({ params }: PageProps<"/news/[id]"
         </time>
         <p className="mt-6 text-[17px] leading-relaxed">{a.body}</p>
 
-        {/* 작품 공시면 작품 정보와 투자하러 가기, 모든 작품 공시(사이트 공지)면 작품 둘러보기 */}
+        {/* 작품 공시면 작품 정보와 투자하러 가기, 모든 작품 공시(사이트 공지)면 증권 홈 */}
         {!l ? (
           <Link
-            href="/explore"
+            href="/stock"
             className="mt-8 flex items-center justify-center gap-1 rounded-xl bg-red-600 py-3 font-semibold text-white hover:opacity-90"
           >
-            작품 둘러보고 투자하기
+            작품 고르고 투자하기
             <ArrowRight className="h-4 w-4" />
           </Link>
         ) : (

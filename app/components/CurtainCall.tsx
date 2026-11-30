@@ -113,8 +113,8 @@ export function CurtainCall({ orders, onClose }: { orders: Order[]; onClose: () 
             <Link href="/portfolio" onClick={onClose} className="rounded-xl bg-foreground/[0.06] py-3 text-sm font-semibold hover:bg-foreground/[0.1]">
               내 계좌에서 보기
             </Link>
-            <Link href="/explore" onClick={onClose} className="rounded-xl bg-accent py-3 text-sm font-semibold text-background hover:opacity-90">
-              다른 작품 둘러보기
+            <Link href="/stock" onClick={onClose} className="rounded-xl bg-accent py-3 text-sm font-semibold text-background hover:opacity-90">
+              다른 작품 보기
             </Link>
           </div>
         </div>

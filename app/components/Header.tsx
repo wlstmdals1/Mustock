@@ -17,11 +17,12 @@ import { useKstToday } from "@/app/lib/today";
 import { signClass } from "./ChangeBadge";
 import { DIARY_NAV, isNavOn, SECTIONS, sectionOf } from "@/app/lib/section";
 
+// '작품 둘러보기'(/explore)는 메뉴·링크에서 숨겼다 — 화면은 남아 검색창 결과로만 쓴다
 const NAV = [
   { href: "/stock", label: "홈" },
-  { href: "/explore", label: "작품 둘러보기" },
   { href: "/portfolio", label: "내 계좌" },
   { href: "/news", label: "작품 소식" },
+  { href: "/wreaths", label: "화환 순위" }, // 수익률 랭킹이 있던 자리 — 더보기 밖으로
 ];
 // 넓은 머리글에서는 '더보기' 아래로, 좁은 머리글(작품 화면의 옆으로 넘기는 메뉴 줄)에서는 그대로 이어서
 // 두 구역이 같이 쓰는 화면
@@ -30,7 +31,7 @@ const SHARED_MORE = [
   { href: "/guide", label: "이용 안내" },
   { href: "/support", label: "고객센터" },
 ];
-const MORE = [{ href: "/ranking", label: "랭킹" }, { href: "/events", label: "이벤트" }, ...SHARED_MORE];
+const MORE = [{ href: "/events", label: "이벤트" }, ...SHARED_MORE];
 const isOn = isNavOn;
 
 // 로그인했는데 오늘 아직 출석 안 했으면 '이벤트'에 빨간 점 (머리글 메뉴·폰 하단 탭 바)
@@ -196,7 +197,7 @@ export function Header() {
   );
 }
 
-// 넓은 머리글의 '더보기': 증권은 랭킹·이벤트·공지·이용 안내·고객센터, 다이어리는 공지·이용 안내·고객센터. 바깥을 누르거나 Esc·다른 화면으로 가면 닫힌다
+// 넓은 머리글의 '더보기': 증권은 이벤트·공지·이용 안내·고객센터, 다이어리는 공지·이용 안내·고객센터. 바깥을 누르거나 Esc·다른 화면으로 가면 닫힌다
 function MoreMenu({
   items,
   pathname,

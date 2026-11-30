@@ -129,7 +129,7 @@ export function missionsOf(l: Ledger, now = Date.now(), predictOpen = true) {
     {
       key: "invest",
       label: "작품 1편에 투자하기",
-      href: "/explore",
+      href: "/stock",
       done: l.orders.some((o) => o.side === "buy" && o.status === "filled" && !o.ipo && !o.delisted && kstDate(o.filledAt ?? o.createdAt) === today),
     },
     swapped

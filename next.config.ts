@@ -23,6 +23,8 @@ const nextConfig: NextConfig = {
       // 피드·관객 토론을 뺐다(11월 30일): 옛 링크·북마크는 증권 홈·작품의 응원 화환 탭으로
       { source: "/feed", destination: "/stock", permanent: true },
       { source: "/listing/:id/talk", destination: "/listing/:id/wreath", permanent: true },
+      // 수익률 랭킹 대신 화환 순위 (11월 30일)
+      { source: "/ranking", destination: "/wreaths", permanent: true },
       {
         source: "/:path*",
         has: [{ type: "host", value: "my-dmu.vercel.app" }],

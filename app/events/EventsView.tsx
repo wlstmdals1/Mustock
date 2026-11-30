@@ -54,7 +54,7 @@ export function EventsView() {
       <Badges signedIn={ready && !!user} loginHref={loginHref} />
 
       <p className="mt-8 text-xs leading-relaxed text-muted">
-        출석·흥행 예측 보상은 투자 가능 금액으로 바로 들어와요. 수익률·랭킹을 계산할 때는 수익이 아니라 원금으로 봐요.
+        출석·흥행 예측 보상은 투자 가능 금액으로 바로 들어와요. 수익률을 계산할 때는 수익이 아니라 원금으로 봐요.
       </p>
     </>
   );
@@ -380,7 +380,7 @@ function Badges({ signedIn, loginHref }: { signedIn: boolean; loginHref: string 
           {signedIn ? `${count} / ${list.length}` : `${list.length}개`}
         </span>
       </div>
-      <p className="mt-1 text-sm text-muted">업적마다 경험치 +100, 수익률 랭킹에서 이름 옆에 배지로 보여요. 대표 칭호(단골 이상이나 수집 칭호)를 두면 배지 대신 칭호가 보여요.</p>
+      <p className="mt-1 text-sm text-muted">업적마다 경험치 +100을 받아요.</p>
       <ul className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3">
         {/* 로그인 전에는 견본 3개만 (0점 업적 13개가 할 수 있는 일들보다 길게 늘어섰다) */}
         {(signedIn ? list : list.slice(0, 3)).map((b) => {

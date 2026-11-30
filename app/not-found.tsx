@@ -16,9 +16,6 @@ export default function NotFound() {
         <Link href="/" className="rounded-full bg-accent px-5 py-2.5 text-sm font-semibold text-background hover:opacity-90">
           홈으로 가기
         </Link>
-        <Link href="/explore" className="rounded-full border border-foreground/15 px-5 py-2.5 text-sm font-medium hover:bg-foreground/[0.06]">
-          작품 둘러보기
-        </Link>
       </div>
     </main>
   );

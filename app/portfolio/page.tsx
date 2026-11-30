@@ -74,9 +74,6 @@ function PortfolioPreview() {
         <Link href="/login?next=/portfolio" className="rounded-full bg-accent px-6 py-3 text-center font-semibold text-background hover:opacity-90">
           1,000만 원으로 시작하기
         </Link>
-        <Link href="/explore" className="rounded-full border border-foreground/15 px-6 py-3 text-center font-medium hover:bg-foreground/[0.06]">
-          작품 둘러보기
-        </Link>
       </div>
       </div>
     </>
@@ -233,10 +230,10 @@ function Portfolio() {
           아직 투자한 작품이 없어요.
           <div className="mt-3">
             <Link
-              href="/explore"
+              href="/stock"
               className="rounded-lg bg-accent px-4 py-2 text-background hover:opacity-90"
             >
-              {TERMS.market.label} 둘러보기
+              투자할 작품 고르기
             </Link>
           </div>
         </div>

@@ -77,14 +77,11 @@ export function ListingShell({ children, preview }: { children: React.ReactNode;
           <div className="mx-auto mt-10 max-w-md text-center">
             <h1 className="text-xl font-bold">작품을 찾을 수 없어요</h1>
             <p className="mt-2 text-[15px] leading-relaxed text-muted">
-              최종 막이 내려 거래가 끝났거나 주소가 바뀌었을 수 있어요. 작품 둘러보기에서 제목·배우·감독으로 찾아보세요.
+              최종 막이 내려 거래가 끝났거나 주소가 바뀌었을 수 있어요. 위 검색창에서 제목·배우·감독으로 찾아보세요.
             </p>
             <div className="mt-6 flex flex-wrap justify-center gap-2">
-              <Link href="/explore" className="rounded-full bg-accent px-5 py-2.5 text-sm font-semibold text-background hover:opacity-90">
-                작품 둘러보기
-              </Link>
-              <Link href="/stock" className="rounded-full border border-foreground/15 px-5 py-2.5 text-sm font-medium hover:bg-foreground/[0.06]">
-                홈으로 가기
+              <Link href="/stock" className="rounded-full bg-accent px-5 py-2.5 text-sm font-semibold text-background hover:opacity-90">
+                증권 홈으로 가기
               </Link>
             </div>
             <div className="mt-10 text-left">
@@ -223,9 +220,9 @@ function ListingHeader({ listing, live, segment }: { listing: Listing; live: Liv
         {/* 본문 1000px 부터는 오른쪽 지표·버튼을 첫 줄에 두고, 제목·가격 줄이 남는 폭 안에서 줄바꿈한다 (머리글 전체가 두 줄로 밀리지 않게) */}
         <div className="flex min-w-0 items-start gap-0.5 @min-[1000px]:flex-[1_1_0%]">
           <Link
-            href="/explore"
-            aria-label="작품 둘러보기"
-            title="작품 둘러보기"
+            href="/stock"
+            aria-label="증권 홈으로"
+            title="증권 홈으로"
             className="hit-44 -mb-1.5 -ml-3 -mr-1.5 -mt-[7px] shrink-0 rounded-lg p-2 text-muted hover:bg-foreground/[0.06] hover:text-foreground"
           >
             <ChevronLeft className="h-5 w-5" />
@@ -547,9 +544,9 @@ function ShareButton({ listing }: { listing: Listing }) {
 
 function BackLink() {
   return (
-    <Link href="/explore" className="inline-flex items-center self-start text-sm text-muted hover:text-foreground">
+    <Link href="/stock" className="inline-flex items-center self-start text-sm text-muted hover:text-foreground">
       <ChevronLeft className="h-4 w-4" />
-      작품 둘러보기
+      증권 홈
     </Link>
   );
 }
