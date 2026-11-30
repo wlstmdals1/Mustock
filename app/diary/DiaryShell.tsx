@@ -347,6 +347,9 @@ function Intro() {
             </li>
           ))}
         </ul>
+        <Link href="/diary-guide" className="mt-5 inline-flex min-h-11 items-center text-sm font-semibold text-[#e0b75a] hover:underline">
+          관극 일지 쓰는 법·회전문 회차 세는 법 보기 →
+        </Link>
       </div>
     </>
   );

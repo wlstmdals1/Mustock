@@ -1,4 +1,5 @@
 import type { MetadataRoute } from "next";
+import { ARTICLES } from "./diary-guide/articles";
 import { currentListings } from "./lib/live";
 import { loadNotices } from "./lib/notices-server";
 import { THEMES } from "./lib/explore";
@@ -33,6 +34,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${base}/ranking`, lastModified: now, changeFrequency: "hourly", priority: 0.5 },
     { url: `${base}/events`, lastModified: now, changeFrequency: "daily", priority: 0.5 },
     { url: `${base}/diary`, changeFrequency: "weekly", priority: 0.8 },
+    { url: `${base}/diary-guide`, changeFrequency: "monthly", priority: 0.6 },
+    ...ARTICLES.map((a) => ({ url: `${base}/diary-guide/${a.slug}`, changeFrequency: "monthly" as const, priority: 0.6 })),
     { url: `${base}/support`, changeFrequency: "monthly", priority: 0.3 },
     { url: `${base}/terms`, changeFrequency: "yearly", priority: 0.2 },
     { url: `${base}/privacy`, changeFrequency: "yearly", priority: 0.2 },

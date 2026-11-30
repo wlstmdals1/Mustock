@@ -235,3 +235,15 @@ export function readRecordParams(p: URLSearchParams): RecordParams | null {
       : undefined;
   return { q, kind: p.get("kind") === "movie" ? "movie" : "show", ...(cat && { category: cat }), ...(code && { code }), ...(shared && { shared }) };
 }
+
+// 친구 링크 미리보기 (카카오톡·메시지 앱이 읽는 제목·설명): 받은 사람이 무엇이 왔는지 열기 전에 알게
+export function friendLinkMeta(s: RecordParams): { title: string; description: string } | null {
+  if (!s.shared) return null;
+  const [, m, d] = s.shared.date.split("-");
+  const when = [`${Number(m)}월 ${Number(d)}일`, s.shared.time].filter(Boolean).join(" ");
+  const cast = s.shared.cast.length > 3 ? `${s.shared.cast.slice(0, 3).join("·")} 외` : s.shared.cast.join("·");
+  return {
+    title: `같이 본 ${s.q} 기록이 왔어요 | 뮤즈다이어리`,
+    description: `${[when, s.shared.venue, cast].filter(Boolean).join(" · ")}. 열면 이 공연이 채워진 기록 창이 열려요. 내 좌석과 별점만 더해 내 관람 일지에 남겨요.`,
+  };
+}

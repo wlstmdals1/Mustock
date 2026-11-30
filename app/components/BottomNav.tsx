@@ -79,6 +79,12 @@ export function BottomNav() {
 
   const section = here === "home" && pathname !== "/" && (last === "market" || last === "diary") ? last : here;
   const diary = section === "diary";
+  const inDiary = pathname === "/diary" || pathname.startsWith("/diary/");
+  const recordIcon = (
+    <span className="flex h-7 w-7 items-center justify-center rounded-full bg-accent text-background">
+      <Plus className="h-4 w-4" strokeWidth={2.5} aria-hidden />
+    </span>
+  );
   const tabs = diary ? DIARY_TABS : section === "home" ? HOME_TABS : TABS;
   // 다이어리 더보기: 연말 결산(하단 탭에 자리가 없어서) + 같이 쓰는 화면
   const moreItems = section === "market" ? MORE : diary ? [{ href: "/diary/recap", label: "연말 결산", Icon: ChartNoAxesColumn }, ...SHARED_MORE] : SHARED_MORE;
@@ -100,14 +106,19 @@ export function BottomNav() {
           const on = isOn(href);
           return (
             <Fragment key={href}>
-              {diary && i === 2 && (
-                <button type="button" onClick={() => window.dispatchEvent(new Event(DIARY_NEW_EVENT))} className={tabClass(false)}>
-                  <span className="flex h-7 w-7 items-center justify-center rounded-full bg-accent text-background">
-                    <Plus className="h-4 w-4" strokeWidth={2.5} aria-hidden />
-                  </span>
-                  기록
-                </button>
-              )}
+              {diary && i === 2 &&
+                (inDiary ? (
+                  <button type="button" onClick={() => window.dispatchEvent(new Event(DIARY_NEW_EVENT))} className={tabClass(false)}>
+                    {recordIcon}
+                    기록
+                  </button>
+                ) : (
+                  // 기록 창은 /diary 화면들에만 있다 (다이어리 안내 글·공용 화면에서는 내 일지로 가서 시작)
+                  <Link href="/diary" className={tabClass(false)}>
+                    {recordIcon}
+                    기록
+                  </Link>
+                ))}
               <Link href={href} aria-current={on ? "page" : undefined} className={tabClass(on)}>
                 <Icon className="h-5 w-5" strokeWidth={on ? 2.5 : 2} />
                 {label}

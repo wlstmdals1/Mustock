@@ -1,7 +1,7 @@
 // 티켓 그림 · 회전문 도장판 값 테스트 — `npm test`
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { cleanStampCard, cleanTicketCard, readRecordParams, shareRecordPath, stampBoard, toStampCard, toTicketCard, STAMP_MAX } from "./diary-share.ts";
+import { cleanStampCard, cleanTicketCard, friendLinkMeta, readRecordParams, shareRecordPath, stampBoard, toStampCard, toTicketCard, STAMP_MAX } from "./diary-share.ts";
 import { castCombos, perWork, type DiaryEntry } from "./diary-stats.ts";
 
 let n = 0;
@@ -89,4 +89,13 @@ test("주소 읽기: 뮤즈증권 '일지에 기록'(with 없음)은 예전 그�
   assert.deepEqual(readRecordParams(new URLSearchParams("record=듄&kind=movie&category=영화&code=bad code")), { q: "듄", kind: "movie", category: "영화" });
   assert.equal(readRecordParams(new URLSearchParams("record=레베카&with=1&date=11/30"))?.shared, undefined);
   assert.equal(readRecordParams(new URLSearchParams("kind=show")), null);
+});
+
+test("친구 링크 미리보기: 날짜·시각·공연장·캐스트(3명 넘으면 '외'), 친구 링크가 아니면 null", () => {
+  const s = readRecordParams(new URL(shareRecordPath(entry(["가", "나", "다", "라"], "2026-03-05", { time: "19:30", venue: "샤롯데씨어터" })), "https://x.kr").searchParams)!;
+  assert.deepEqual(friendLinkMeta(s), {
+    title: "같이 본 레베카 기록이 왔어요 | 뮤즈다이어리",
+    description: "3월 5일 19:30 · 샤롯데씨어터 · 가·나·다 외. 열면 이 공연이 채워진 기록 창이 열려요. 내 좌석과 별점만 더해 내 관람 일지에 남겨요.",
+  });
+  assert.equal(friendLinkMeta({ q: "레베카", kind: "show" }), null);
 });

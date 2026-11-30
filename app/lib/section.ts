@@ -9,7 +9,11 @@ const SHARED = ["/account", "/login", "/notices", "/support", "/guide", "/terms"
 const under = (pathname: string, base: string) => pathname === base || pathname.startsWith(`${base}/`);
 
 export const sectionOf = (pathname: string): Section =>
-  pathname === "/" || SHARED.some((b) => under(pathname, b)) ? "home" : under(pathname, "/diary") ? "diary" : "market";
+  pathname === "/" || SHARED.some((b) => under(pathname, b))
+    ? "home"
+    : under(pathname, "/diary") || under(pathname, "/diary-guide") // 다이어리 안내 글은 로그인 확인이 없는 따로 주소지만 다이어리 구역
+      ? "diary"
+      : "market";
 
 export const SECTIONS: { key: Section; href: string; label: string; brand: string }[] = [
   { key: "home", href: "/", label: "뮤즈닷컴", brand: "뮤즈닷컴" },
