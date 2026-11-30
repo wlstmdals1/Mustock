@@ -28,6 +28,9 @@ export default function DiaryGuidePage() {
         {ARTICLES.map((a) => (
           <li key={a.slug}>
             <Link href={`/diary-guide/${a.slug}`} className="flex items-center gap-3 rounded-2xl border border-foreground/10 p-4 hover:bg-foreground/[0.04]">
+              {/* 글마다 작은 크레용 손그림 (public/diary/guide-<글>.webp, 원본 assets/diary-doodle/extras.html) */}
+              {/* eslint-disable-next-line @next/next/no-img-element -- 작은 정적 손그림 */}
+              <img src={`/diary/guide-${a.slug}.webp`} width={64} height={64} alt="" className="h-16 w-16 shrink-0" />
               <span className="min-w-0 flex-1">
                 <span className="block font-semibold">{a.title}</span>
                 <span className="mt-0.5 block text-sm text-muted">{a.description}</span>

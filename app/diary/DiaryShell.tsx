@@ -134,6 +134,10 @@ function Loaded({ editing, setEditing, children }: { editing: Editing | null; se
   const badges = useMemo(() => milestoneBadges(entries ?? []), [entries]);
   const [saved, setSaved] = useState<Saved | null>(null);
   const [sharing, setSharing] = useState<DiaryEntry | null>(null); // 방금 남긴 기록을 티켓 그림으로
+  // 기념 도장 순간의 손그림은 저장 직후 바로 떠야 해서 미리 받아 둔다 (15KB)
+  useEffect(() => {
+    new Image().src = CHEER;
+  }, []);
   const value = useMemo(
     () => (entries ? { entries, rounds, badges, fresh: saved?.id ?? null, plans, today, open: setEditing } : null),
     [entries, rounds, badges, saved, plans, today, setEditing]
@@ -176,6 +180,8 @@ function Loaded({ editing, setEditing, children }: { editing: Editing | null; se
     </Ctx.Provider>
   );
 }
+
+const CHEER = "/diary/cheer.webp"; // 티켓을 흔들며 폴짝 뛰는 아이 (첫 화면 그림일기의 '나', 원본 assets/diary-doodle/extras.html)
 
 // 방금 남긴 기록: 티켓이 올라오고 절취선이 그어진 뒤 회차 숫자가 도장처럼 찍힌다 (globals.css ticket-stamp).
 // 화면 읽기 프로그램에는 늘 붙어 있는 알림 칸으로 '3회차 기록을 남겼어요'. 연결이 느리면 '연결되면 저장돼요'
@@ -230,6 +236,11 @@ function SavedStamp({ saved, value, onDone, onShare }: { saved: Saved | null; va
       )}
       {saved && e && (
         <div className="fixed inset-x-4 bottom-24 z-40 mx-auto max-w-sm md:bottom-8">
+          {/* 기념 도장(통산 n번째·회전문 기념·첫 연극…)이 찍힐 때만 티켓 위에서 아이가 함께 기뻐한다 */}
+          {!saved.slow && value?.badges.get(e.id) && (
+            // eslint-disable-next-line @next/next/no-img-element -- 작은 정적 손그림, 꾸밈이라 화면 읽기에서 뺀다
+            <img src={CHEER} width={300} height={258} alt="" aria-hidden className="ticket-stamp pointer-events-none absolute -top-[92px] right-20 h-[86px] w-auto" />
+          )}
         <button type="button" onClick={onDone} aria-hidden tabIndex={-1} className="block w-full text-left">
           <div className="ticket-stamp">
             <Ticket

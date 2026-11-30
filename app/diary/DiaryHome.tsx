@@ -29,6 +29,7 @@ export function DiaryHome() {
         badges={badges}
         fresh={fresh}
         year={year}
+        first={entries.length === 0}
         onOpen={(entry) => open({ entry })}
         onAdd={() => open({})}
       />
@@ -216,6 +217,7 @@ function EntryList({
   badges,
   fresh,
   year,
+  first,
   onOpen,
   onAdd,
 }: {
@@ -224,6 +226,7 @@ function EntryList({
   badges: Map<string, string>;
   fresh: string | null;
   year: number;
+  first: boolean; // 기록이 하나도 없는 사람 (가입하고 처음)
   onOpen: (e: DiaryEntry) => void;
   onAdd: () => void;
 }) {
@@ -236,6 +239,20 @@ function EntryList({
     return [...map];
   }, [entries]);
 
+  // 처음 온 사람: 빈 스케치북 손그림(첫 화면 그림일기의 아이가 빼꼼 — assets/diary-doodle/extras.html)과 첫 기록 버튼
+  if (first) {
+    return (
+      <div className="mt-6 rounded-2xl bg-foreground/[0.04] px-4 py-6 text-center">
+        {/* eslint-disable-next-line @next/next/no-img-element -- 한 장짜리 정적 손그림 (글자는 화면 글로) */}
+        <img src="/diary/empty.webp" width={480} height={356} alt="" className="mx-auto h-auto w-[240px]" />
+        <p className="mt-3 font-bold">아직 기록이 없어요</p>
+        <p className="mt-1 text-sm text-muted">첫 공연을 그려 볼까요? 작품 이름과 날짜만 있으면 돼요. 같은 작품을 또 보면 회차가 올라가요.</p>
+        <button type="button" onClick={onAdd} className="mt-4 inline-flex h-11 items-center justify-center rounded-xl bg-accent px-6 font-semibold text-background hover:opacity-90">
+          첫 관람 기록하기
+        </button>
+      </div>
+    );
+  }
   // 빈 해: 어떤 티켓이 남는지 예시로 보여 주고 바로 기록하게 (제목만 적어도 된다)
   if (!entries.length) {
     return (
