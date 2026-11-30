@@ -120,7 +120,7 @@ export function ShareImageSheet({
         <div className="mt-3 flex flex-col gap-2">
           {member && (
             <label className="flex items-center gap-2 text-sm pointer-coarse:min-h-11">
-              <input type="checkbox" checked={showName} onChange={(e) => setShowName(e.target.checked)} className="h-4 w-4 pointer-coarse:h-5 pointer-coarse:w-5" />
+              <input type="checkbox" checked={showName} onChange={(e) => setShowName(e.target.checked)} className="h-4 w-4 accent-[#e0b75a] pointer-coarse:h-5 pointer-coarse:w-5" />
               그림에 내 이름({user.name}) 넣기
             </label>
           )}
@@ -156,7 +156,7 @@ export function ShareImageSheet({
 export function ShareOption({ checked, onChange, children }: { checked: boolean; onChange: (v: boolean) => void; children: ReactNode }) {
   return (
     <label className="flex items-center gap-2 text-sm pointer-coarse:min-h-11">
-      <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} className="h-4 w-4 pointer-coarse:h-5 pointer-coarse:w-5" />
+      <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} className="h-4 w-4 accent-[#e0b75a] pointer-coarse:h-5 pointer-coarse:w-5" />
       {children}
     </label>
   );

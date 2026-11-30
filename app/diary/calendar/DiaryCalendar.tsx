@@ -197,7 +197,7 @@ export function Calendar({
                         {list.length > 1 && list.length}
                         {/* 스티커는 살짝 비뚤게 붙인 듯 */}
                         {top && <StarSticker className="pointer-events-none absolute -right-3 -top-2.5 h-[18px] w-[18px] rotate-12" />}
-                        {badge && <HeartSticker className="pointer-events-none absolute -left-3 -top-2.5 h-[17px] w-[17px] -rotate-12" />}
+                        {badge && <HeartSticker className="pointer-events-none absolute -bottom-1.5 -left-3.5 h-[17px] w-[17px] -rotate-12" />}
                         {dayPlans.length > 0 && <span className="absolute -bottom-1 -right-1.5 h-2.5 w-2.5 rounded-full border-[1.5px] border-dashed border-[#e0b75a] bg-background" />}
                       </span>
                     ) : (
@@ -228,9 +228,6 @@ export function Calendar({
           <span className="flex items-center gap-1.5">
             <HeartSticker className="h-4 w-4" />기념 도장 날
           </span>
-          <span className="flex items-center gap-1.5">
-            <TodayCircle className="h-3.5 w-5" />오늘
-          </span>
         </p>
       </SketchPaper>
 
@@ -243,6 +240,13 @@ export function Calendar({
             <span className="block text-sm font-semibold">객석이 비어 있어요</span>
             <span className="mt-0.5 block text-sm text-muted">이달 본 공연을 남기면 여기에 티켓이 쌓여요.</span>
           </figcaption>
+          <button
+            type="button"
+            onClick={() => onAdd(ym === today.slice(0, 7) ? today : `${ym}-01`)}
+            className="mt-2 inline-flex min-h-11 items-center text-sm font-semibold text-[#e0b75a] hover:underline"
+          >
+            {ym > today.slice(0, 7) ? "이 달 예매 남기기" : "이 달 기록하기"}
+          </button>
         </figure>
       )}
 
@@ -289,7 +293,8 @@ export function Calendar({
                         <Poster e={e} size="lg" />
                       </div>
                       {month.cover?.id === e.id && (
-                        <span className="absolute left-3 top-3 rounded bg-[#17130d]/85 px-1.5 py-0.5 text-[11px] font-bold text-[#e0b75a]">이달의 한 편</span>
+                        // 포스터 아래 가장자리를 가로지르는 띠: 제목을 덮지 않게 (타이포 포스터 아래쪽 분야 글자는 가려져도 된다 — 카드에 분야가 따로 없어도 포스터 색으로 보인다)
+                        <span className="absolute inset-x-2 top-[76px] flex h-7 items-center justify-center rounded-b-md bg-[#17130d] text-[11px] font-bold text-[#e0b75a]">이달의 한 편</span>
                       )}
                       <p className="mt-1.5 truncate text-[13px] font-bold">{e.title}</p>
                       <div className="mt-1.5 flex items-baseline justify-between border-t-[1.5px] border-dashed border-[#e0b75a]/30 pt-1">

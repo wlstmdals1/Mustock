@@ -678,7 +678,7 @@ function EntryForm({
                     key={name}
                     type="button"
                     onClick={() => toggle(name)}
-                    className="flex h-10 items-center gap-1 rounded-full border border-dashed border-foreground/25 px-3.5 text-sm text-muted hover:text-foreground"
+                    className="flex h-10 items-center gap-1 rounded-full border border-dashed border-foreground/25 px-3.5 text-sm text-muted hover:text-foreground pointer-coarse:h-11"
                   >
                     <Plus className="h-3.5 w-3.5" aria-hidden />
                     <span className="sr-only">넣기: </span>
