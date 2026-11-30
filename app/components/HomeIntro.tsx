@@ -29,10 +29,10 @@ export function HomeIntro() {
       />
       <div className="relative z-[4] flex max-w-3xl flex-col items-center">
         <h2 className="text-balance text-3xl font-bold leading-tight tracking-tight @3xl:text-5xl">
-          영화·뮤지컬·연극의 흥행에 투자하는 모의 주식시장
+          좋아하는 작품의 흥행을 응원하는 모의 주식시장
         </h2>
         <p className="mt-4 max-w-[44ch] text-pretty text-base leading-relaxed text-white/85 @3xl:text-lg">
-          박스오피스와 예매율이 오르면 작품 가치도 올라요. 가상 투자금 {MAN}만 원으로, 진짜 돈 없이 시작해 보세요.
+          박스오피스와 예매율이 오르면 작품 가치도 올라요. 가상 투자금 {MAN}만 원으로 좋아하는 작품부터 응원해 보세요. 진짜 돈은 들지 않아요.
         </p>
         <Link
           href="/login?next=/stock"

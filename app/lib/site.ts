@@ -5,7 +5,7 @@ import { headers } from "next/headers";
 
 export const SITE_NAME = "뮤즈증권";
 // 예전 이름 (검색엔진이 같은 사이트로 알아보도록 구조화 데이터에 다른 이름으로 싣는다)
-export const SITE_ALT_NAMES = ["MUSTOCK"];
+export const SITE_ALT_NAMES = ["MUSTOCK", "mustock.kr"];
 // 검색엔진에 알려 주는 대표 주소 (mustock.kr 은 www 로 넘어간다)
 export const SITE_HOME = (process.env.SITE_URL || "https://www.mustock.kr").replace(/\/$/, "") + "/";
 // 검색 결과·링크 미리보기에 나오는 제목과 설명
@@ -17,8 +17,9 @@ export const SITE_DESCRIPTION =
 export const PORTAL_NAME = "뮤즈닷컴";
 // 검색 결과 제목은 30자 안쪽으로 (길면 구글이 잘라 '…' 로 끝난다)
 export const PORTAL_TITLE = "뮤즈닷컴 – 영화·뮤지컬·연극 모의투자와 관람 일지";
+// 중심 메시지 한 문장으로 시작 (첫 화면 부제와 같은 말)
 export const PORTAL_DESCRIPTION =
-  "박스오피스·예매 순위로 흥행을 예측하는 무료 모의투자 뮤즈증권, 뮤지컬·연극 관극 일지와 영화 관람 기록을 회차·캐스트·좌석까지 남기는 뮤즈다이어리.";
+  "본 작품은 기록하고, 좋아하는 작품은 응원하세요. 회차·캐스트·좌석까지 남기는 관극·영화 관람 일지 뮤즈다이어리와, 박스오피스·예매 순위로 흥행을 응원하는 무료 모의투자 뮤즈증권.";
 
 // 프록시를 여러 번 거치면 "a.com, b.com" 처럼 값이 쌓이므로 맨 앞(원래 요청)만 쓴다
 function firstValue(v: string | null): string | null {

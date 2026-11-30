@@ -16,7 +16,7 @@ import { pct } from "@/app/lib/format";
 import { useKstToday } from "@/app/lib/today";
 import { markIntroSeen } from "@/app/lib/member-hint";
 
-// 뮤즈닷컴 첫 화면: 두 서비스(뮤즈증권·뮤즈다이어리)로 들어가는 카드 + 서비스마다 지금 상황 한 줄
+// 뮤즈닷컴 첫 화면: 중심 메시지 한 문장 + 두 서비스로 들어가는 카드 (메시지 순서대로 기록 → 응원: 다이어리가 앞) + 서비스마다 지금 상황 한 줄
 export function PortalHome() {
   // 여기서 두 서비스를 이미 소개했으니, 증권으로 가면 같은 소개(막)를 다시 보여 주지 않는다 (주소로 /stock 에 바로 온 사람은 그대로 소개)
   useEffect(() => markIntroSeen(false), []);
@@ -27,27 +27,27 @@ export function PortalHome() {
           <Logo className="h-[0.96em] w-[1.3em]" />
           뮤즈닷컴
         </h1>
-        <p className="mt-3 text-[15px] text-muted @3xl:text-lg">영화·뮤지컬·연극을 즐기는 두 가지 방법</p>
+        <p className="mt-3 text-balance text-[15px] text-muted @3xl:text-lg">본 작품은 기록하고, 좋아하는 작품은 응원하세요</p>
       </div>
 
       <div className="mt-10 grid gap-4 @3xl:grid-cols-2">
         <ServiceCard
-          href="/stock"
-          name="뮤즈증권"
-          tagline="흥행에 투자하는 모의투자"
-          Icon={TrendingUp}
-          tint="#f04452"
-          features={["가상 1,000만 원으로 무료로 시작", "박스오피스·예매 순위로 움직이는 시세", "수익률 랭킹 · 포스터 카드 수집"]}
-          peek={<MarketPeek />}
-        />
-        <ServiceCard
           href="/diary"
           name="뮤즈다이어리"
-          tagline="뮤지컬 관극 일지 · 영화 관람 기록"
+          tagline="본 작품을 티켓으로 남기는 관람 일지"
           Icon={NotebookPen}
           tint="#e0b75a"
           features={["회전문 관객을 위한 n회차 자동 계산", "그날 본 캐스트·좌석·감정·내 사진 기록", "캐스트 조합 · 달력 · 연말 결산"]}
           peek={<DiaryPeek />}
+        />
+        <ServiceCard
+          href="/stock"
+          name="뮤즈증권"
+          tagline="좋아하는 작품의 흥행을 응원하는 모의투자"
+          Icon={TrendingUp}
+          tint="#f04452"
+          features={["가상 1,000만 원으로 무료로 시작", "흥행할수록 오르는 가치 · 응원 화환", "수익률 랭킹 · 포스터 카드 수집"]}
+          peek={<MarketPeek />}
         />
       </div>
 

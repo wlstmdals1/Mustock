@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { ChevronDown, ChevronRight, CircleHelp, Maximize2, Minimize2 } from "lucide-react";
 import { useParams } from "next/navigation";
-import { useMarket } from "@/app/lib/market";
+import { useBeginner, useMarket } from "@/app/lib/market";
 import { useAuth } from "@/app/lib/auth-context";
 import { daysToListing, type Listing } from "@/app/lib/data";
 import { intervalLabel, MA_COLORS, minutesOf, SUPERTREND, type Interval } from "@/app/lib/chart";
@@ -41,6 +41,7 @@ export default function ListingPage() {
   const { user } = useAuth();
   // 좁은 본문(폰): 시세·대기 주문은 '자세한 거래 보기'를 눌러야 펼친다 (처음 온 사람에게는 차트와 '왜 이 가치?'가 먼저)
   const [trades, setTrades] = useState(false);
+  const beginner = useBeginner();
   const listing = listings.find((l) => l.id === id);
   if (!listing) return null;
   const upcoming = daysToListing(listing) !== undefined;
@@ -106,7 +107,7 @@ export default function ListingPage() {
           <div className={right ? "@page-xl:hidden" : ""}>
             <WhyCard listing={listing} />
           </div>
-          {upcoming ? null : !show.quotes && !show.book && !show.orders ? (
+          {upcoming || beginner ? null : !show.quotes && !show.book && !show.orders ? (
             // 자세한 창을 모두 끈 상태(처음 기본값): 폰에서 한 번에 켠다 (넓은 본문은 메뉴 줄의 ShowDetails)
             <button
               type="button"
@@ -402,6 +403,7 @@ const josaIeyo = (w: string) => ((w.charCodeAt(w.length - 1) - 0xac00) % 28 ? "�
 
 function ChartCard({ listing, tools }: { listing: Listing; tools: boolean }) {
   const { lives } = useMarket();
+  const beginner = useBeginner();
   const live = lives[listing.id];
   // 처음에는 일봉: 1분봉은 모의 시세의 잔 흔들림이 커 보여 처음 온 사람이 놀라기 쉽다
   const [interval, setChartInterval] = useState<Interval>("day");
@@ -445,6 +447,7 @@ function ChartCard({ listing, tools }: { listing: Listing; tools: boolean }) {
               indicators={indicators}
               onIndicators={(patch) => setPrefs({ indicators: { ...indicators, ...patch } })}
               simple={!expanded}
+              basic={beginner && !expanded}
             />
           </div>
           {/* 창 추가는 넓은 본문에서만 (폰은 '자세한 거래 보기'), 간단 모드에서는 빼 둔다 */}

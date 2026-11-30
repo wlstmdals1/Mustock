@@ -255,8 +255,8 @@ function MarketLink({ w }: { w: WorkGroup }) {
     >
       <TrendingUp className="h-4 w-4 shrink-0 text-muted" aria-hidden />
       <span className="min-w-0 flex-1 text-sm">
-        <span className="block font-semibold">뮤즈증권에서 거래 중</span>
-        <span className="block text-muted">이 작품의 흥행에 투자해 볼 수 있어요</span>
+        <span className="block font-semibold">뮤즈증권에서 응원하기</span>
+        <span className="block text-muted">좋아하는 이 작품의 흥행을 투자와 응원 화환으로 응원해요</span>
       </span>
       <span className="shrink-0 text-right text-sm tabular-nums">
         <span className="block font-semibold">{won(live.price)}</span>

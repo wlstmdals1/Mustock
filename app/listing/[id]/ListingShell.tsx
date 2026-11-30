@@ -4,9 +4,10 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter, useSelectedLayoutSegment } from "next/navigation";
 import { Activity, CalendarClock, Check, ChevronLeft, Columns2, Heart, NotebookPen, Share2, TriangleAlert } from "lucide-react";
-import { useMarket, type Live } from "@/app/lib/market";
+import { useBeginner, useMarket, type Live } from "@/app/lib/market";
 import { ACTIVE_TRADING, closingIn, daysToListing, listingTitle, runProgress, statusText, type Listing } from "@/app/lib/data";
-import { kindOf } from "@/app/lib/diary";
+import { countWatched, kindOf } from "@/app/lib/diary";
+import { useAuth } from "@/app/lib/auth-context";
 import { openLabel } from "@/app/lib/explore";
 import { people } from "@/app/lib/format";
 import { daySummary } from "@/app/lib/day-summary";
@@ -159,10 +160,41 @@ export function ListingShell({ children, preview }: { children: React.ReactNode;
 //  1행: [← ● 제목 · 상태]                              [1일·52주 범위 | 거래 규모·체결강도] [비교] [$|원]
 //       [가격 · 어제보다 ±차이 (등락률)]
 //  2행: [차트·호가 기본 정보 투자 지표 뉴스·공시 관객 토론]                                        [패널 편집]
+// 내가 이 작품을 다이어리에 기록했으면 '내 일지 · n회차 관람' (다이어리 → 증권 연결). 내 화면에만 보이고 공개하지 않는다.
+// 기록 수만 센다(문서를 읽지 않는다). 다이어리 잠금(간편 인증)이 풀려 있을 때만 — 잠근 일지의 내용이 다른 화면에 새지 않게
+function MyDiaryChip({ listing }: { listing: Listing }) {
+  const { user, unlocked } = useAuth();
+  const uid = user && unlocked ? user.id : undefined;
+  const [seen, setSeen] = useState<{ key: string; n: number } | null>(null);
+  const key = `${uid}|${listing.title}|${listing.category}`;
+  useEffect(() => {
+    if (!uid) return;
+    let alive = true;
+    countWatched(uid, listing.title, listing.category)
+      .then((n) => alive && setSeen({ key, n }))
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, [uid, listing.title, listing.category, key]);
+  const n = seen?.key === key ? seen.n : 0;
+  if (!n) return null;
+  return (
+    <Link
+      href="/diary/works"
+      title="뮤즈다이어리에 남긴 내 관람 기록 (나만 보여요)"
+      className="hit-44 flex items-center gap-1 rounded-full border border-[#e0b75a]/40 py-0.5 pl-1.5 pr-2 text-xs font-medium text-[#e0b75a] hover:bg-[#e0b75a]/10"
+    >
+      <NotebookPen className="h-3.5 w-3.5" aria-hidden />내 일지 · {n}회차 관람
+    </Link>
+  );
+}
+
 function ListingHeader({ listing, live, segment }: { listing: Listing; live: Live; segment: string | null }) {
   const router = useRouter();
   const { fundamentals } = useMarket();
   const m = useMoney();
+  const beginner = useBeginner(); // 처음 온 사람에게는 비교·알림·창 편집을 첫 주문 뒤에
   // 좁은 폭에서 메뉴가 옆으로 넘칠 때 지금 탭이 오른쪽에 잘리지 않게 (예: 관객 토론으로 바로 들어오면 '관객'만 보였다)
   const navRef = useRef<HTMLElement>(null);
   useEffect(() => {
@@ -225,6 +257,7 @@ function ListingHeader({ listing, live, segment }: { listing: Listing; live: Liv
                 </span>
               )}
               <WreathChip listingId={listing.id} />
+              <MyDiaryChip listing={listing} />
               {dday !== undefined ? (
                 <span
                   title={`${listing.category === "영화" ? "개봉일" : "개막일"}부터 거래할 수 있어요. 그 전날까지 예매가로 사전 예매할 수 있어요.`}
@@ -326,6 +359,7 @@ function ListingHeader({ listing, live, segment }: { listing: Listing; live: Liv
         <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
           <HeaderStats listing={listing} live={live} m={m} />
           <div className="flex items-center gap-2">
+            {!beginner && (
             <button
               type="button"
               onClick={addToCompare}
@@ -336,8 +370,9 @@ function ListingHeader({ listing, live, segment }: { listing: Listing; live: Liv
               <Columns2 className="h-4 w-4" />
               <span className="text-xs font-medium @min-[1000px]:hidden">비교</span>
             </button>
+            )}
             <WatchButton listing={listing} />
-            {dday === undefined && <PriceAlertButton id={listing.id} />}
+            {dday === undefined && !beginner && <PriceAlertButton id={listing.id} />}
             {/* 뮤즈다이어리로: 이 작품 이름·분야를 채운 기록하기 시트가 열린다 (개봉·개막 전 작품은 아직 볼 수 없어 숨긴다).
                 작품 코드(KOPIS·KOBIS)가 있으면 같이 넘겨 출연진 목록을 받아 온다 → 그날 캐스트를 누르기만, 아직 못 본 캐스트도 */}
             {dday === undefined && (
@@ -378,7 +413,7 @@ function ListingHeader({ listing, live, segment }: { listing: Listing; live: Liv
           ))}
         </nav>
         {/* 창 켜고 끄기는 차트·호가 화면에서만 */}
-        {segment === null && (
+        {segment === null && !beginner && (
           <div className="flex shrink-0 items-center gap-2">
             {dday === undefined && <ShowDetails />}
             {/* 폰에서는 아래 창을 '자세한 거래 보기'로 한 번에 켠다 → 패널 편집은 넓은 본문에서만 (차트 위 버튼을 줄이려고) */}

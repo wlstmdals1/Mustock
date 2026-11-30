@@ -54,6 +54,8 @@ export function Footer() {
             <Link href="/" className="hit-44 flex items-center gap-1.5 text-lg font-extrabold tracking-tight">
               <Logo className="h-[0.95em] w-[1.28em] translate-y-[0.04em]" />
               뮤즈닷컴
+              {/* 대표 이름은 뮤즈닷컴, 주소는 mustock.kr — 둘을 늘 함께 보여 기억·검색이 이어지게 */}
+              <span className="text-sm font-medium text-muted">mustock.kr</span>
             </Link>
             <p className="mt-2 max-w-xs text-sm leading-relaxed text-muted">
               뮤지컬·연극·영화에 가상 투자금으로 투자해 보는 모의투자 뮤즈증권, 본 작품을 기록하는 관람 일지 뮤즈다이어리

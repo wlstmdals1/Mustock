@@ -32,6 +32,7 @@ export function ChartToolbar({
   indicators,
   onIndicators,
   simple = false,
+  basic = false,
 }: {
   range?: Range;
   onRange?: (r: Range) => void;
@@ -44,6 +45,7 @@ export function ChartToolbar({
   indicators?: Indicators;
   onIndicators?: (patch: Partial<Indicators>) => void;
   simple?: boolean; // 좁은 본문(폰)에서는 기간만 — 차트 모양·지표는 크게 보기에서
+  basic?: boolean; // 처음 온 사람: 어느 폭에서든 기간만 (차트 모양·지표는 첫 주문 뒤에)
 }) {
   const units = range ? unitsFor(range) : [];
   return (
@@ -80,7 +82,7 @@ export function ChartToolbar({
         )}
       </div>
 
-      <div className={`items-center gap-1.5 ${simple ? "hidden @min-[34rem]:flex" : "flex"}`}>
+      <div className={`items-center gap-1.5 ${basic ? "hidden" : simple ? "hidden @min-[34rem]:flex" : "flex"}`}>
         {kind && onKind && (
           <Menu
             label={

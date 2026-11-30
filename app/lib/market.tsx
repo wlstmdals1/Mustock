@@ -1007,6 +1007,14 @@ export function useMarket(): MarketState {
   return ctx;
 }
 
+// 처음 온 사람: 로그인 전이거나 아직 한 번도 주문하지 않았다. 작품 화면에서 투자하기·회수하기만 보이고
+// 비교·알림·차트 모양과 지표·창 편집·자세한 거래는 첫 주문 뒤에 드러난다 (배울 것을 천천히)
+export function useBeginner(): boolean {
+  const { holdings, orders } = useMarket();
+  const { user } = useAuth();
+  return !user || (orders.length === 0 && Object.keys(holdings).length === 0);
+}
+
 // 총자산 계산 헬퍼 (지정가 매수로 묶인 돈도 내 자산)
 export function usePortfolioTotals() {
   const { lives, cash, reserved, holdings, granted, bonus, spent } = useMarket();
