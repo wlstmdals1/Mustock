@@ -15,7 +15,7 @@ import { readRecordParams, type RecordParams } from "@/app/lib/diary-share";
 import { EntrySheet, type Saved } from "./EntrySheet";
 import { TicketShareSheet } from "./ShareImage";
 import { Poster } from "./parts";
-import { DiarySample, RecapSample } from "@/app/components/DiarySample";
+import { RecapSample } from "@/app/components/DiarySample";
 
 // 다이어리 구역의 모든 화면(내 일지·달력·작품별)이 같이 쓰는 틀:
 // 로그인 확인 → 내 기록을 한 번만 불러와 나눠 주고, 기록하기·고치기 시트를 연다 (폰 하단 탭 바의 '기록' 버튼도 여기로)
@@ -308,6 +308,17 @@ function Intro() {
   const lead: Record<string, string> = { "/diary/calendar": "달력과 작품별 모아 보기", "/diary/works": "달력과 작품별 모아 보기", "/diary/recap": "연말 결산" };
   const shown = [...points].sort((x, y) => Number(y.title === lead[pathname]) - Number(x.title === lead[pathname]));
   const recap = pathname === "/diary/recap";
+  const cta = (
+    <div className={`flex flex-wrap items-center gap-x-4 gap-y-2 ${fromFriend?.shared || recap ? "mt-4" : "mt-5"}`}>
+      <Link
+        href={`/login?next=${encodeURIComponent(next)}`}
+        className="inline-block rounded-xl bg-accent px-5 py-2.5 font-semibold text-background hover:opacity-90"
+      >
+        {fromFriend?.shared ? "로그인하고 이 기록 받기" : "기록 시작하기"}
+      </Link>
+      <p className="text-sm text-muted">무료 · 일지는 나만 봐요 · Google 계정이나 게스트로 바로 시작</p>
+    </div>
+  );
   return (
     <>
       <div className="flex items-center gap-3">
@@ -337,19 +348,30 @@ function Intro() {
           </div>
           <p className="mt-2 text-sm text-muted">로그인하면 이 공연이 채워진 기록 창이 열려요. 내 좌석과 별점만 더하면 몇 번째 관람인지 세어 드려요.</p>
         </section>
-      ) : (
-        /* 이렇게 남아요: 기록 한 장(또는 결산 그림) 예시 */
-        <div className="mt-6">{recap ? <RecapSample /> : <DiarySample />}</div>
+      ) : recap ? (
+        /* 연말 결산 화면: 결산 그림 예시 */
+        <div className="mt-6">
+          <RecapSample />
+        </div>
+      ) : null}
+      {cta}
+      {!fromFriend?.shared && !recap && (
+        // 첫 화면 그림: 어린이가 스케치북에 크레용으로 그린 그림일기 (관람 일지 = 그림일기). 버튼 아래에 둬 폰에서도 버튼이 첫 화면에 보이게.
+        // 원본은 Rough.js·개구 글꼴로 그린 뒤 그림 한 장(public/diary/doodle.webp)으로 구웠다 — 사이트는 라이브러리·글꼴을 받지 않는다.
+        // lazy: 이미 로그인한 회원에게는 이 소개가 숨겨져 그려지므로(globals.css diary-intro) 그림을 받지 않게
+        <figure className="mt-7 flex justify-center">
+          {/* eslint-disable-next-line @next/next/no-img-element -- 한 장짜리 정적 그림, 크기를 정해 두어 자리가 밀리지 않는다 */}
+          <img
+            src="/diary/doodle.webp"
+            width={960}
+            height={1266}
+            loading="lazy"
+            decoding="async"
+            alt="크레용으로 그린 그림일기: 붉은 막이 열린 무대에서 노래하는 배우와 티켓을 든 관객, 아래에 '벌써 세 번째 봤다! 또 보고 싶다.' 손글씨"
+            className="h-auto w-full max-w-[420px]"
+          />
+        </figure>
       )}
-      <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2">
-        <Link
-          href={`/login?next=${encodeURIComponent(next)}`}
-          className="inline-block rounded-xl bg-accent px-5 py-2.5 font-semibold text-background hover:opacity-90"
-        >
-          {fromFriend?.shared ? "로그인하고 이 기록 받기" : "기록 시작하기"}
-        </Link>
-        <p className="text-sm text-muted">무료 · 일지는 나만 봐요 · Google 계정이나 게스트로 바로 시작</p>
-      </div>
       <div className="mt-6 rounded-2xl border border-foreground/10 p-6">
         <ul className="flex flex-col gap-4">
           {shown.map((p) => (

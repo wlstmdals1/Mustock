@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>뮤즈다이어리 그림일기 예시</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=Gaegu:wght@400;700&display=block" rel="stylesheet" />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />
+<script src="https://cdn.jsdelivr.net/npm/roughjs@4.6.6/bundled/rough.js"></script>
+<style>
+  :root { --bg: #0a0a0a; --fg: #ededed; --muted: #a1a1aa; --gold: #e0b75a; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--fg); font-family: "Pretendard Variable", Pretendard, system-ui, sans-serif; word-break: keep-all; }
+  header { display: flex; align-items: center; justify-content: space-between; padding: 14px 16px; border-bottom: 1px solid rgba(237,237,237,.1); }
+  .brand { font-weight: 800; font-size: 20px; letter-spacing: -0.02em; display: flex; gap: 8px; align-items: center; }
+  .brand i { width: 22px; height: 18px; border-radius: 4px; background: #991b1b; display: inline-block; }
+  .login { background: #fafafa; color: #0a0a0a; border-radius: 999px; padding: 9px 18px; font-weight: 600; font-size: 14px; }
+  main { max-width: 768px; margin: 0 auto; padding: 32px 16px 48px; }
+  h1 { font-size: 26px; margin: 0; letter-spacing: -0.025em; }
+  .sub { color: var(--muted); margin: 6px 0 0; font-size: 15px; line-height: 1.5; }
+  .stage { margin-top: 28px; display: flex; justify-content: center; }
+  svg { width: 100%; max-width: 560px; height: auto; display: block; overflow: visible; }
+  .cta { margin-top: 26px; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; }
+  .btn { background: #fafafa; color: #0a0a0a; border-radius: 12px; padding: 11px 20px; font-weight: 700; }
+  .note { color: var(--muted); font-size: 14px; }
+  @media (min-width: 900px) {
+    main { display: grid; grid-template-columns: 1fr 1.05fr; gap: 48px; align-items: center; max-width: 1080px; padding-top: 56px; }
+    .stage { margin-top: 0; }
+    h1 { font-size: 34px; }
+  }
+  body.only { background: transparent; } body.only header, body.only main > div:first-child { display: none; } body.only main { display: block; padding: 24px; max-width: none; } body.only .stage { margin: 0; } body.only svg { max-width: none; width: 600px; }
+</style>
+</head>
+<body>
+<header><span class="brand"><i></i>뮤즈다이어리</span><span class="login">로그인</span></header>
+<main>
+  <div>
+    <h1>본 날을 그림일기처럼</h1>
+    <p class="sub">뮤지컬·연극·영화를 본 날, 티켓 한 장 남기듯 적어 두면<br />몇 번째 관람인지 세어 드려요.</p>
+    <div class="cta"><span class="btn">기록 시작하기</span><span class="note">무료 · 일지는 나만 봐요</span></div>
+  </div>
+  <div class="stage"><svg id="art" viewBox="0 0 600 800" role="img" aria-label="어린이가 크레용으로 그린 그림일기: 붉은 막이 열린 무대 위에서 노래하는 배우, 객석에서 티켓을 든 나, 아래에 손글씨 일기"></svg></div>
+</main>
+<script>
+const svg = document.getElementById("art");
+const NS = "http://www.w3.org/2000/svg";
+const el = (tag, attrs, parent = svg) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); parent.appendChild(e); return e; };
+
+// 크레용 질감: 선 가장자리를 살짝 흔들고, 종이 결을 얹는다
+const defs = el("defs", {});
+defs.innerHTML = `
+  <filter id="crayon" x="-5%" y="-5%" width="110%" height="110%">
+    <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" seed="3" result="n"/>
+    <feDisplacementMap in="SourceGraphic" in2="n" scale="2.6" xChannelSelector="R" yChannelSelector="G" result="d"/>
+    <feComposite in="d" in2="n" operator="arithmetic" k1="0" k2="1" k3="-0.18" k4="0.06"/>
+  </filter>
+  <filter id="grain">
+    <feTurbulence type="fractalNoise" baseFrequency="0.75" numOctaves="3" seed="8"/>
+    <feColorMatrix values="0 0 0 0 0.45  0 0 0 0 0.38  0 0 0 0 0.28  0 0 0 0.11 0"/>
+    <feComposite in2="SourceGraphic" operator="in"/>
+  </filter>`;
+
+// 종이: 살짝 비뚤게 놓인 스케치북 한 장 + 마스킹 테이프
+const page = el("g", { transform: "rotate(-1.4 300 400)" });
+el("rect", { x: 14, y: 14, width: 572, height: 772, rx: 6, fill: "#fbf5e6" }, page);
+el("rect", { x: 14, y: 14, width: 572, height: 772, rx: 6, fill: "#fbf5e6", filter: "url(#grain)" }, page);
+
+const rc = rough.svg(svg);
+let seed = 11;
+const R = (node) => { node.setAttribute("filter", "url(#crayon)"); return node; };
+const opt = (o) => ({ roughness: 1.6, bowing: 1.4, strokeWidth: 2.4, seed: seed++, ...o });
+const add = (node, parent = page) => parent.appendChild(R(node));
+
+// 테이프
+const tape = (x, y, rot) => { const g = el("g", { transform: `rotate(${rot} ${x} ${y})` }); add(rc.rectangle(x - 46, y - 14, 92, 28, opt({ fill: "rgba(240,214,120,0.55)", fillStyle: "solid", stroke: "rgba(200,170,80,0.5)", strokeWidth: 1, roughness: 0.6 })), g); return g; };
+svg.appendChild(tape(70, 20, -12));
+svg.appendChild(tape(530, 24, 9));
+
+const ink = "#3b3027";
+const text = (x, y, s, size, extra = {}) => { const t = el("text", { x, y, "font-family": "Gaegu", "font-size": size, "font-weight": 700, fill: ink, ...extra }, page); t.textContent = s; return t; };
+
+// 날짜 줄 (그림일기 머리)
+text(44, 66, "2026년 11월 30일 월요일", 30);
+text(392, 66, "날씨:", 30);
+// 해 (손으로 그린 동그라미와 빛살)
+add(rc.circle(478, 56, 30, opt({ fill: "#ffb347", fillStyle: "hachure", hachureGap: 4, stroke: "#e8862a" })));
+for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2; add(rc.line(478 + Math.cos(a) * 22, 56 + Math.sin(a) * 22, 478 + Math.cos(a) * 32, 56 + Math.sin(a) * 32, opt({ stroke: "#e8862a", strokeWidth: 2.2 }))); }
+
+// 그림 칸
+add(rc.rectangle(36, 92, 528, 380, opt({ stroke: ink, strokeWidth: 2, roughness: 1.2 })));
+// 밤하늘 무대 뒤 (보라 크레용 빗금)
+add(rc.rectangle(48, 104, 504, 300, opt({ fill: "#5a4a8a", fillStyle: "hachure", hachureGap: 7, hachureAngle: -50, stroke: "none", fillWeight: 2.6 })));
+// 별
+const star = (cx, cy, r, color) => { const pts = []; for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + (i * Math.PI) / 5; const rr = i % 2 ? r * 0.45 : r; pts.push([cx + Math.cos(a) * rr, cy + Math.sin(a) * rr]); } add(rc.polygon(pts, opt({ fill: color, fillStyle: "solid", stroke: "#d49a1c", strokeWidth: 1.6 }))); };
+star(120, 160, 13, "#ffe066"); star(470, 150, 15, "#ffe066"); star(410, 210, 9, "#fff2a8"); star(170, 230, 8, "#fff2a8");
+
+// 조명 (노란 빛)
+add(rc.polygon([[300, 112], [215, 392], [385, 392]], opt({ fill: "rgba(255,226,122,0.7)", fillStyle: "zigzag", hachureGap: 9, stroke: "none", fillWeight: 2 })));
+
+// 무대 바닥
+add(rc.polygon([[60, 392], [540, 392], [556, 460], [44, 460]], opt({ fill: "#b9804f", fillStyle: "hachure", hachureGap: 6, hachureAngle: 20, stroke: "#7a4f2c" })));
+
+// 붉은 막 (양쪽 + 위)
+add(rc.polygon([[48, 104], [150, 104], [118, 250], [142, 404], [48, 404]], opt({ fill: "#d8383d", fillStyle: "hachure", hachureGap: 5, hachureAngle: 75, stroke: "#9e1e23", fillWeight: 2.4 })));
+add(rc.polygon([[552, 104], [450, 104], [482, 250], [458, 404], [552, 404]], opt({ fill: "#d8383d", fillStyle: "hachure", hachureGap: 5, hachureAngle: 105, stroke: "#9e1e23", fillWeight: 2.4 })));
+add(rc.path("M48 104 Q100 150 150 112 Q200 150 250 112 Q300 150 350 112 Q400 150 450 112 Q500 150 552 104 L552 104 L48 104 Z", opt({ fill: "#c42a30", fillStyle: "cross-hatch", hachureGap: 6, stroke: "#9e1e23" })));
+
+// 노래하는 배우 (금빛 드레스)
+add(rc.circle(300, 248, 46, opt({ fill: "#ffd9b3", fillStyle: "solid", stroke: ink })));
+add(rc.path("M281 232 Q300 210 320 232", opt({ stroke: "#5b3a1f", strokeWidth: 5 }))); // 머리
+add(rc.circle(292, 247, 3, opt({ fill: ink, fillStyle: "solid", stroke: ink })));
+add(rc.circle(309, 247, 3, opt({ fill: ink, fillStyle: "solid", stroke: ink })));
+add(rc.ellipse(301, 261, 12, 9, opt({ fill: "#e35d5d", fillStyle: "solid", stroke: "#b33" }))); // 노래하는 입
+add(rc.polygon([[300, 272], [252, 378], [348, 378]], opt({ fill: "#e0b75a", fillStyle: "hachure", hachureGap: 4, stroke: "#b58a2c", fillWeight: 2.2 })));
+add(rc.line(284, 296, 246, 262, opt({ stroke: ink }))); add(rc.line(316, 296, 356, 258, opt({ stroke: ink }))); // 두 팔 번쩍
+add(rc.line(285, 378, 280, 392, opt({ stroke: ink }))); add(rc.line(315, 378, 320, 392, opt({ stroke: ink })));
+// 음표
+const note = (x, y, c) => { add(rc.ellipse(x, y, 13, 10, opt({ fill: c, fillStyle: "solid", stroke: c }))); add(rc.line(x + 6, y, x + 6, y - 28, opt({ stroke: c, strokeWidth: 2.6 }))); add(rc.line(x + 6, y - 28, x + 16, y - 20, opt({ stroke: c, strokeWidth: 2.6 }))); };
+note(372, 214, "#ffe066"); note(226, 206, "#ffe066"); note(394, 262, "#fff2a8");
+
+// 객석: 앞줄 머리들 (뒷모습)
+const head = (x, y, r, c) => add(rc.circle(x, y, r, opt({ fill: c, fillStyle: "hachure", hachureGap: 3.5, stroke: "#2a2018", fillWeight: 2.4 })));
+head(392, 452, 58, "#4a3426"); head(462, 458, 52, "#2f2a26"); head(526, 452, 48, "#5a3d2a");
+// 나 (티켓을 번쩍 든 아이)
+add(rc.circle(118, 430, 54, opt({ fill: "#ffd9b3", fillStyle: "solid", stroke: ink })));
+add(rc.path("M92 418 Q118 388 146 418", opt({ stroke: "#3a2615", strokeWidth: 7 })));
+add(rc.arc(118, 440, 26, 18, 0.2, Math.PI - 0.2, false, opt({ stroke: ink, strokeWidth: 2.6 }))); // 웃는 입
+add(rc.circle(108, 428, 3, opt({ fill: ink, fillStyle: "solid", stroke: ink }))); add(rc.circle(128, 428, 3, opt({ fill: ink, fillStyle: "solid", stroke: ink })));
+add(rc.line(150, 444, 186, 404, opt({ stroke: ink, strokeWidth: 2.8 }))); // 든 팔
+// 티켓
+const tg = el("g", { transform: "rotate(-14 214 382)" }, page);
+add(rc.rectangle(166, 356, 104, 52, opt({ fill: "#f2c94c", fillStyle: "solid", stroke: "#b58a2c", strokeWidth: 2.2 })), tg);
+add(rc.line(236, 360, 236, 404, opt({ stroke: "#9a6f1e", strokeWidth: 1.8, strokeLineDash: [5, 5] })), tg);
+const tt = el("text", { x: 176, y: 390, "font-family": "Gaegu", "font-size": 20, "font-weight": 700, fill: "#5a3d10" }, tg); tt.textContent = "TICKET";
+const tr = el("text", { x: 241, y: 391, "font-family": "Gaegu", "font-size": 22, "font-weight": 700, fill: "#9e1e23" }, tg); tr.textContent = "3";
+// 하트
+add(rc.path("M196 330 C186 316 168 326 180 340 L196 354 L212 340 C224 326 206 316 196 330 Z", opt({ fill: "#ff7a8a", fillStyle: "solid", stroke: "#d14a5c", strokeWidth: 1.8 })));
+
+// 일기 칸: 줄 노트 + 손글씨
+for (let i = 0; i < 6; i++) add(rc.line(44, 538 + i * 44, 556, 538 + i * 44, opt({ stroke: "#c9b48e", strokeWidth: 1.2, roughness: 0.8 })));
+const lines = ["엄마랑 뮤지컬을 보러 갔다.", "배우 언니 노래가 너무 멋져서", "눈물이 찔끔 났다.", "벌써 세 번째 봤다! 또 보고 싶다.", "티켓은 일기장에 붙여 놨다."];
+lines.forEach((s, i) => text(52, 530 + i * 44, s, 31, { "font-weight": i === 3 ? 700 : 400 }));
+// 선생님 도장 같은 동그라미
+const stamp = el("g", { transform: "rotate(-12 500 728)" }, page);
+add(rc.circle(500, 728, 80, opt({ stroke: "#d8383d", strokeWidth: 3, roughness: 1.1 })), stamp);
+const st = el("text", { x: 500, y: 735, "text-anchor": "middle", "font-family": "Gaegu", "font-size": 15, "font-weight": 700, fill: "#d8383d" }, stamp); st.textContent = "참 잘했어요";
+</script>
+</body>
+</html>
