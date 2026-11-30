@@ -11,17 +11,6 @@ import { tickRows, timeText } from "@/app/lib/quotes";
 import { Term } from "./Term";
 
 const LEVELS = 10; // 매도·매수 각 10호가
-export const PICK_PRICE_EVENT = "mustock:pick-price";
-
-export interface PickPriceDetail {
-  id: string;
-  price: number;
-}
-
-// 호가를 누르면 주문 패널이 그 가격을 지정가로 받는다
-export function pickPrice(detail: PickPriceDetail) {
-  window.dispatchEvent(new CustomEvent<PickPriceDetail>(PICK_PRICE_EVENT, { detail }));
-}
 
 // 문자열 → 0~1 결정적 난수 (서버 렌더와 브라우저가 같은 값을 내도록)
 function noise(key: string): number {
@@ -163,7 +152,7 @@ export function OrderBook({ listing, controls }: { listing: Listing; controls?: 
           </div>
           <ul ref={scrollRef} className="relative max-h-[392px] overflow-y-auto px-2 py-1 text-sm [scrollbar-width:thin] @page-xl:max-h-none @page-xl:min-h-0 @page-xl:flex-1" aria-label="대기 주문">
             {asks.map((a) => (
-              <BookRow key={`a${a.price}`} level={a} side="ask" maxQty={maxQty} rate={rateOf(a.price)} tone={tone(a.price)} current={false} onPick={() => pickPrice({ id: listing.id, price: a.price })} />
+              <BookRow key={`a${a.price}`} level={a} side="ask" maxQty={maxQty} rate={rateOf(a.price)} tone={tone(a.price)} current={false} />
             ))}
             {/* 매도·매수 호가 사이: 지금 체결되고 있는 가치 */}
             <li ref={currentRef} className="my-1 flex items-center justify-center gap-2 rounded-md border border-foreground/30 py-1 text-xs">
@@ -175,7 +164,7 @@ export function OrderBook({ listing, controls }: { listing: Listing; controls?: 
               </span>
             </li>
             {bids.map((b) => (
-              <BookRow key={`b${b.price}`} level={b} side="bid" maxQty={maxQty} rate={rateOf(b.price)} tone={tone(b.price)} current={b.price === live.price} onPick={() => pickPrice({ id: listing.id, price: b.price })} />
+              <BookRow key={`b${b.price}`} level={b} side="bid" maxQty={maxQty} rate={rateOf(b.price)} tone={tone(b.price)} current={b.price === live.price} />
             ))}
           </ul>
           <div className="grid grid-cols-[1fr_auto_1fr] items-center border-t border-foreground/10 px-3 py-2 text-xs tabular-nums">
@@ -184,7 +173,7 @@ export function OrderBook({ listing, controls }: { listing: Listing; controls?: 
             <span className="text-right text-up">{groupDigits(totalBid)}</span>
           </div>
           <p className="px-3 pb-3 text-xs text-muted">
-            가격을 누르면 주문의 ‘가격 지정’에 그 가격이 들어가요. 모의 대기 주문이에요.
+            모의 대기 주문이에요. 주문은 지금 가치로 바로 거래돼요.
           </p>
         </>
       ) : (
@@ -201,7 +190,6 @@ function BookRow({
   rate,
   tone,
   current,
-  onPick,
 }: {
   level: Level;
   side: "ask" | "bid";
@@ -209,18 +197,15 @@ function BookRow({
   rate: number;
   tone: string;
   current: boolean;
-  onPick: () => void;
 }) {
   const m = useMoney();
   const width = `${Math.max(4, (level.qty / maxQty) * 100)}%`;
   const ask = side === "ask";
   return (
     <li>
-      <button
-        type="button"
-        onClick={onPick}
-        title={`${groupDigits(level.price)}원으로 가격 지정`}
-        className={`grid w-full grid-cols-[1fr_auto_1fr] items-center gap-2 rounded-md text-left transition-colors hover:bg-accent/[0.06] ${
+      {/* 호가는 보기만 (가격 지정 주문을 뺐다) */}
+      <div
+        className={`grid w-full grid-cols-[1fr_auto_1fr] items-center gap-2 rounded-md text-left ${
           ask ? "bg-blue-600/[0.04]" : "bg-red-600/[0.04]"
         } ${current ? "outline outline-1 outline-foreground/60" : ""} my-px`}
       >
@@ -256,7 +241,7 @@ function BookRow({
             </>
           )}
         </span>
-      </button>
+      </div>
     </li>
   );
 }

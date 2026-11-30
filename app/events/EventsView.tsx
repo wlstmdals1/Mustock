@@ -9,7 +9,7 @@ import { useMarket, usePortfolioTotals } from "@/app/lib/market";
 import { PosterThumb } from "@/app/components/PosterThumb";
 import { CHECKIN_REWARD, kstDate, STREAK_BONUS, STREAK_DAYS, type Prediction } from "@/app/lib/orders";
 import { useKstToday } from "@/app/lib/today";
-import { BADGES, badgeStats } from "@/app/lib/badges";
+import { badgeStats, shownBadges } from "@/app/lib/badges";
 import { OTHER, putPick, useCrowd, useQuestions, type Question } from "@/app/lib/predict";
 import { compactWon, KST, won } from "@/app/lib/format";
 import { MissionCard } from "@/app/components/MissionCard";
@@ -366,7 +366,8 @@ function Badges({ signedIn, loginHref }: { signedIn: boolean; loginHref: string 
     const category = new Map(listings.map((l) => [l.id, l.category]));
     return badgeStats({ cash, holdings, orders, subs, dividends, checkin, predictions, badges }, (id) => category.get(id), totalReturn);
   }, [listings, cash, holdings, orders, subs, dividends, checkin, predictions, badges, totalReturn]);
-  const count = BADGES.filter((b) => badges[b.id]).length;
+  const list = shownBadges(badges);
+  const count = list.filter((b) => badges[b.id]).length;
 
   return (
     <section className="mt-8">
@@ -376,13 +377,13 @@ function Badges({ signedIn, loginHref }: { signedIn: boolean; loginHref: string 
           업적
         </h2>
         <span className="text-sm text-muted">
-          {signedIn ? `${count} / ${BADGES.length}` : `${BADGES.length}개`}
+          {signedIn ? `${count} / ${list.length}` : `${list.length}개`}
         </span>
       </div>
       <p className="mt-1 text-sm text-muted">업적마다 경험치 +100, 수익률 랭킹에서 이름 옆에 배지로 보여요. 대표 칭호(단골 이상이나 수집 칭호)를 두면 배지 대신 칭호가 보여요.</p>
       <ul className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3">
         {/* 로그인 전에는 견본 3개만 (0점 업적 13개가 할 수 있는 일들보다 길게 늘어섰다) */}
-        {(signedIn ? BADGES : BADGES.slice(0, 3)).map((b) => {
+        {(signedIn ? list : list.slice(0, 3)).map((b) => {
           const at = badges[b.id];
           const v = Math.max(0, Math.min(b.goal, Math.floor(b.value(stats))));
           return (
@@ -409,7 +410,7 @@ function Badges({ signedIn, loginHref }: { signedIn: boolean; loginHref: string 
       </ul>
       {!signedIn && (
         <p className="mt-3 text-sm text-muted">
-          업적은 모두 {BADGES.length}개예요.{" "}
+          업적은 모두 {list.length}개예요.{" "}
           <Link href={loginHref} className="font-medium text-foreground underline-offset-4 hover:underline">
             로그인
           </Link>

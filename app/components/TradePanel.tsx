@@ -1,13 +1,12 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { X } from "lucide-react";
-import { PICK_PRICE_EVENT, type PickPriceDetail } from "./OrderBook";
 import { useMarket, type Order } from "@/app/lib/market";
 import { useAuth } from "@/app/lib/auth-context";
 import { groupDigits, signed, won } from "@/app/lib/format";
-import { LIMIT_BAND, priceStep, roundToStep, type OrderType, type Side } from "@/app/lib/orders";
+import type { Side } from "@/app/lib/orders";
 import { TERMS } from "@/app/lib/terms";
 import { Term } from "./Term";
 import { signClass } from "./ChangeBadge";
@@ -16,18 +15,18 @@ import { Sheet } from "./Sheet";
 
 type Unit = "qty" | "amount";
 
-export const SIDE_STYLE: Record<Side, { text: string; bg: string; accent: string; label: string; verb: string }> = {
+const SIDE_STYLE: Record<Side, { text: string; bg: string; accent: string; label: string; verb: string }> = {
   buy: { text: "text-up", bg: "bg-red-600", accent: "accent-red-600", label: TERMS.buy.label, verb: "투자" },
   sell: { text: "text-down", bg: "bg-blue-600", accent: "accent-blue-600", label: TERMS.sell.label, verb: "회수" },
 };
 
-export const parseNum = (s: string) => Number(s.replace(/[^\d]/g, "")) || 0;
+const parseNum = (s: string) => Number(s.replace(/[^\d]/g, "")) || 0;
 
-// 토스식 간편 주문: '얼마에'와 '몇 주'만 정하면 된다. 호가창에서 가격을 누르면 지정가로 받는다.
+// 토스식 간편 주문: 지금 가치로 '몇 주'만 정하면 바로 거래된다.
+// 가격 지정(지정가)·예약·빠른 주문은 뺐다 — 처음 온 사람에게 고를 것이 많았다. 이미 걸어 둔 가격 지정 주문은 아래 '대기 중인 주문'·주문 내역에서 취소할 수 있다
 export function TradePanel({
   id,
   initialSide = "buy",
-  initialLimit,
   onClose,
   embedded = false,
   simple = false,
@@ -36,10 +35,9 @@ export function TradePanel({
 }: {
   id: string;
   initialSide?: Side;
-  initialLimit?: number; // 호가창에서 고른 가격으로 열 때
   onClose?: () => void; // 하단 시트로 열렸을 때 닫기
   embedded?: boolean; // 주문 방식 탭 안에 들어갈 때는 테두리 없이
-  simple?: boolean; // 처음 보는 사람: 바로 체결 + 수량만 (가격 지정·금액·슬라이더·비율은 '다른 주문 방식'에서)
+  simple?: boolean; // 처음 보는 사람: 수량만 (금액·슬라이더·비율은 '다른 주문 방식'에서)
   onMore?: () => void; // simple 일 때 '다른 주문 방식 보기' (폰 주문 창)
   onLess?: () => void; // 처음 보는 사람이 펼친 뒤 '간단히 보기'로 되돌리기
 }) {
@@ -49,27 +47,11 @@ export function TradePanel({
   const { user, requestUnlock } = useAuth();
 
   const [side, setSide] = useState<Side>(initialSide);
-  const [type, setType] = useState<OrderType>(initialLimit ? "limit" : "market");
-  const [limitText, setLimitText] = useState(initialLimit ? groupDigits(initialLimit) : "");
   const [unit, setUnit] = useState<Unit>("qty");
   const [qty, setQty] = useState(1);
   const [amountText, setAmountText] = useState("");
   const [confirming, setConfirming] = useState(false);
   const [msg, setMsg] = useState<{ ok: boolean; text: string; fill?: Order } | null>(null);
-
-  // 호가창에서 가격을 누르면 '가격 지정'으로 바꾸고 그 가격을 넣는다
-  useEffect(() => {
-    function onPick(e: Event) {
-      const d = (e as CustomEvent<PickPriceDetail>).detail;
-      if (d.id !== id) return;
-      setType("limit");
-      setLimitText(groupDigits(d.price));
-      setConfirming(false);
-      setMsg(null);
-    }
-    window.addEventListener(PICK_PRICE_EVENT, onPick);
-    return () => window.removeEventListener(PICK_PRICE_EVENT, onPick);
-  }, [id]);
 
   const listing = listings.find((l) => l.id === id);
   const live = lives[id];
@@ -78,8 +60,7 @@ export function TradePanel({
   const price = live.price;
   const holding = holdings[id];
   const st = SIDE_STYLE[side];
-  const limit = parseNum(limitText);
-  const execPrice = type === "market" ? price : limit;
+  const execPrice = price;
   const maxQty = !user
     ? 0
     : side === "buy"
@@ -88,12 +69,9 @@ export function TradePanel({
       : 0
     : sellable(id);
   const total = execPrice * qty;
-  const band = [Math.ceil(price * (1 - LIMIT_BAND)), Math.floor(price * (1 + LIMIT_BAND))];
 
   const problem = !user
     ? null
-    : type === "limit" && (limit < band[0] || limit > band[1])
-    ? `지정 가격은 ${won(band[0])} ~ ${won(band[1])} 사이로 정해 주세요`
     : qty < 1
     ? "수량을 정해 주세요"
     : qty > maxQty
@@ -121,21 +99,6 @@ export function TradePanel({
     setAmountText("");
   }
 
-  function changeType(t: OrderType) {
-    setType(t);
-    if (t === "limit" && !limitText) setLimitText(groupDigits(roundToStep(price)));
-    setConfirming(false);
-  }
-
-  function nudgeLimit(dir: 1 | -1) {
-    const base = limit || roundToStep(price);
-    setLimitText(groupDigits(Math.max(priceStep(base), base + dir * priceStep(base))));
-  }
-
-  function presetLimit(pctOff: number) {
-    setLimitText(groupDigits(roundToStep(price * (1 + pctOff / 100))));
-  }
-
   // 1단계: 로그인 확인 → 확인 시트
   function review() {
     if (!user) {
@@ -149,7 +112,7 @@ export function TradePanel({
   // 2단계: 간편 인증 → 주문
   async function submit() {
     if (!(await requestUnlock())) return;
-    const r = placeOrder({ listingId: id, side, type, qty, limit: type === "limit" ? limit : undefined });
+    const r = placeOrder({ listingId: id, side, type: "market", qty });
     setConfirming(false);
     if (!r.ok || !r.order) {
       setMsg({ ok: false, text: r.error ?? "주문하지 못했어요. 잠시 후 다시 시도해 주세요." });
@@ -158,10 +121,7 @@ export function TradePanel({
     const o = r.order;
     setMsg({
       ok: true,
-      text:
-        o.status === "filled"
-          ? `${o.qty}주 ${st.verb} 완료 · 1주 ${won(o.fillPrice!)}`
-          : `가격 지정 주문 접수 · ${won(o.limit!)}에 닿으면 ${st.verb}돼요`,
+      text: o.status === "filled" ? `${o.qty}주 ${st.verb} 완료 · 1주 ${won(o.fillPrice!)}` : `주문 접수 · ${st.verb}되면 알려 드려요`,
       fill: o.status === "filled" ? o : undefined,
     });
     // 다음 주문을 위해 수량만 되돌린다 (방금 띄운 결과 메시지는 유지)
@@ -173,10 +133,8 @@ export function TradePanel({
     <div className={`relative flex flex-col bg-background ${embedded ? "" : "rounded-2xl border border-foreground/10"}`}>
       {/* 투자하기 / 투자금 회수 */}
       <div className={`flex border-b border-foreground/10 ${onClose ? "sticky top-0 z-10 rounded-t-2xl bg-background" : ""}`}>
-        {/* 가진 게 없으면 회수 탭은 숨긴다 (처음 보는 사람에게 '투자금 회수'가 투자하기와 같은 무게로 보이지 않게) */}
-        {!(holding || sellable(id) > 0) ? (
-          <span className={`flex-1 px-4 font-bold ${embedded ? "py-2.5" : "py-3.5"}`}>{SIDE_STYLE.buy.label}</span>
-        ) : (["buy", "sell"] as Side[]).map((s) => (
+        {/* 투자하기 · 투자금 회수는 늘 함께 (가진 지분이 없으면 회수 쪽은 '회수할 수 있는 지분이 부족해요'로 버튼이 꺼진다) */}
+        {(["buy", "sell"] as Side[]).map((s) => (
           <button
             key={s}
             type="button"
@@ -206,60 +164,7 @@ export function TradePanel({
               <Term k="price" align="right" /> <span className="tabular-nums text-foreground">{won(price)}</span>
             </span>
           </div>
-          <div className={`grid grid-cols-2 gap-1 rounded-xl bg-foreground/[0.05] p-1 text-sm ${simple ? "hidden" : ""}`}>
-            {(["market", "limit"] as OrderType[]).map((t) => (
-              <button
-                key={t}
-                type="button"
-                onClick={() => changeType(t)}
-                aria-pressed={type === t}
-                className={`rounded-lg py-1.5 font-medium transition-colors ${
-                  type === t ? "bg-background font-semibold shadow-sm ring-1 ring-foreground/25" : "text-muted hover:text-foreground"
-                }`}
-              >
-                {t === "market" ? "지금 가치로" : "가격 지정"}
-              </button>
-            ))}
-          </div>
-          {type === "market" ? (
-            <p className="mt-2 text-xs text-muted">지금 가치로 바로 {st.verb}돼요.</p>
-          ) : (
-            <>
-              <div className="mt-2 flex items-center rounded-xl border border-foreground/15 has-[input:focus]:outline-2 has-[input:focus]:outline-offset-2 has-[input:focus]:outline-accent">
-                <button type="button" onClick={() => nudgeLimit(-1)} aria-label="지정 가격 내리기" className="px-3 py-2 text-muted hover:text-foreground">
-                  −
-                </button>
-                <input
-                  inputMode="numeric"
-                  value={limitText}
-                  onChange={(e) => setLimitText(e.target.value ? groupDigits(parseNum(e.target.value)) : "")}
-                  onBlur={() => limit && setLimitText(groupDigits(roundToStep(limit)))}
-                  aria-label="지정 가격"
-                  className="w-full bg-transparent py-2 text-center font-semibold tabular-nums outline-none"
-                />
-                <span className="pr-1 text-sm text-muted">원</span>
-                <button type="button" onClick={() => nudgeLimit(1)} aria-label="지정 가격 올리기" className="px-3 py-2 text-muted hover:text-foreground">
-                  +
-                </button>
-              </div>
-              <div className="mt-1.5 grid grid-cols-4 gap-1 text-xs">
-                {/* 하루 폭이 2~4% 라(sim.ts) 그 안에서 닿을 만한 가격으로 */}
-                {(side === "buy" ? [0, -1, -2, -3] : [0, 1, 2, 3]).map((p) => (
-                  <button
-                    key={p}
-                    type="button"
-                    onClick={() => presetLimit(p)}
-                    className="rounded-lg bg-foreground/[0.05] py-2 text-muted hover:text-foreground"
-                  >
-                    {p === 0 ? "현재 가치" : `${p > 0 ? "+" : ""}${p}%`}
-                  </button>
-                ))}
-              </div>
-              <p className="mt-1.5 text-xs text-muted">
-                {side === "buy" ? "가치가 이 가격 이하로 내려오면" : "가치가 이 가격 이상으로 오르면"} 자동으로 {st.verb}돼요.
-              </p>
-            </>
-          )}
+          <p className="text-xs text-muted">지금 가치로 바로 {st.verb}돼요.</p>
         </div>
 
         {/* 몇 주 */}
@@ -412,7 +317,7 @@ export function TradePanel({
 
         {simple && onMore && (
           <button type="button" onClick={onMore} className="-mt-1 text-left text-sm text-muted hover:text-foreground">
-            다른 주문 방식 보기 <span className="text-xs">(가격 지정 · 금액으로)</span>
+            다른 주문 방식 보기 <span className="text-xs">(금액으로 · 비율로)</span>
           </button>
         )}
         {!simple && onLess && (
@@ -466,25 +371,17 @@ export function TradePanel({
             {/* 체결 티켓과 같은 모양의 '발권 전' 표 — 투자하면 같은 모양의 체결 티켓이 뜬다 */}
             <h3 className="text-xl font-bold">이 표로 {st.verb}할까요?</h3>
             <div className="mt-4">
-              <PendingTicket listing={listing} buy={side === "buy"} qty={qty} unit={type === "market" ? price : limit} approx={type === "market"} />
+              <PendingTicket listing={listing} buy={side === "buy"} qty={qty} unit={price} approx />
             </div>
             <dl className="mt-4 flex flex-col gap-2 text-sm">
-              <Row label="주문 방식">{type === "market" ? "지금 가치로" : "가격 지정"}</Row>
               {side === "sell" && holding && (
                 <Row label={TERMS.pl.label}>
                   <span className={signClass((execPrice - holding.avg) * qty)}>{signed((execPrice - holding.avg) * qty)}원</span>
                 </Row>
               )}
-              {/* 가격 지정 매수는 지금 투자금이 묶인다 → 어느 쪽이든 주문 직후 남는 돈 */}
-              <Row label={`${st.verb} 후 투자 가능 금액`}>{won(side === "buy" ? cash - total : cash + (type === "market" ? total : 0))}</Row>
+              <Row label={`${st.verb} 후 투자 가능 금액`}>{won(side === "buy" ? cash - total : cash + total)}</Row>
             </dl>
-            {type === "market" ? (
-              <p className="mt-2 text-xs text-muted">가치가 계속 움직여서 실제 거래 가격은 조금 다를 수 있어요.</p>
-            ) : (
-              <p className="mt-2 text-xs text-muted">
-                {side === "buy" ? "투자금은 거래되거나 주문을 취소할 때까지 묶여 있어요." : "거래되면 회수금이 투자 가능 금액에 들어와요."}
-              </p>
-            )}
+            <p className="mt-2 text-xs text-muted">가치가 계속 움직여서 실제 거래 가격은 조금 다를 수 있어요.</p>
             <div className="mt-5 grid grid-cols-2 gap-2">
               <button type="button" onClick={() => setConfirming(false)} className="rounded-xl bg-foreground/[0.06] py-3 font-semibold">
                 취소

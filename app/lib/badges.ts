@@ -25,12 +25,14 @@ export interface Badge {
   desc: string;
   goal: number;
   value: (s: BadgeStats) => number;
+  retired?: boolean; // 더는 얻을 수 없는 업적: 이미 얻은 사람에게만 보이고 새로 주지 않는다
 }
 
 export const BADGES: Badge[] = [
   { id: "first-buy", icon: Sprout, name: "첫 투자", desc: "작품에 처음 투자하기", goal: 1, value: (s) => s.buys },
   { id: "diversified", icon: Drama, name: "분산 투자", desc: "영화·뮤지컬·연극을 한꺼번에 갖고 있기", goal: 3, value: (s) => s.categoriesHeld },
-  { id: "sniper", icon: Crosshair, name: "가격 지정 장인", desc: "가격 지정·예약 주문 10번 완료", goal: 10, value: (s) => s.limitFills },
+  // 가격 지정 주문을 뺐다(11월 30일) — 이미 얻은 사람만
+  { id: "sniper", icon: Crosshair, name: "가격 지정 장인", desc: "가격 지정 주문 10번 완료", goal: 10, value: (s) => s.limitFills, retired: true },
   { id: "trader", icon: Zap, name: "거래왕", desc: "주문 50번 완료", goal: 50, value: (s) => s.fills },
   { id: "ipo", icon: Ticket, name: "사전 예매 당첨", desc: "사전 예매 배정받기", goal: 1, value: (s) => s.ipo },
   { id: "dividend", icon: Coins, name: "첫 보너스", desc: "흥행 보너스 받기", goal: 1, value: (s) => s.dividends },
@@ -44,6 +46,9 @@ export const BADGES: Badge[] = [
 ];
 
 export const badgeOf = (id: string) => BADGES.find((b) => b.id === id);
+
+// 업적 목록에 보일 것: 더는 얻을 수 없는 업적은 이미 얻은 사람에게만
+export const shownBadges = (badges: Record<string, number>) => BADGES.filter((b) => !b.retired || badges[b.id]);
 
 // 달성한 배지 id (목록 순서대로) — 랭킹 공개 요약에 싣는다
 export const earnedIds = (badges: Record<string, number>) => BADGES.filter((b) => badges[b.id]).map((b) => b.id);
@@ -72,5 +77,5 @@ export function badgeStats(l: Ledger, categoryOf: (listingId: string) => Categor
 
 // 이번에 새로 달성한 배지
 export function newlyEarned(l: Ledger, s: BadgeStats): string[] {
-  return BADGES.filter((b) => !l.badges?.[b.id] && b.value(s) >= b.goal).map((b) => b.id);
+  return BADGES.filter((b) => !b.retired && !l.badges?.[b.id] && b.value(s) >= b.goal).map((b) => b.id);
 }

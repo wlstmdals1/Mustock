@@ -178,20 +178,23 @@ function OrderHistory({ id }: { id: string }) {
     done: scoped.filter((o) => o.status !== "open"),
     stop: scoped.filter((o) => o.status === "open" && o.type === "stop"),
   };
-  const rows = groups[tab];
+  // 새 주문은 모두 지금 가치로 바로 체결된다 (가격 지정·예약 주문을 뺐다) → 걸어 둔 대기·예약 주문이 있을 때만 그 칸을 보이고, 없으면 '완료'
+  const tabs = ORDER_TABS.filter((t) => t.key === "done" || groups[t.key].length > 0);
+  const shown: OrderTab = tabs.some((t) => t.key === tab) ? tab : "done";
+  const rows = groups[shown];
   const titleOf = (o: Order) => listings.find((l) => l.id === o.listingId)?.title ?? o.title ?? o.listingId;
 
   return (
     <div className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex rounded-lg bg-foreground/[0.05] p-0.5 text-xs">
-          {ORDER_TABS.map((t) => (
+          {tabs.map((t) => (
             <button
               key={t.key}
               type="button"
               onClick={() => setTab(t.key)}
-              aria-pressed={tab === t.key}
-              className={`rounded-md px-2.5 py-1 font-medium ${tab === t.key ? "bg-background shadow-sm" : "text-muted hover:text-foreground"}`}
+              aria-pressed={shown === t.key}
+              className={`rounded-md px-2.5 py-1 font-medium ${shown === t.key ? "bg-background shadow-sm" : "text-muted hover:text-foreground"}`}
             >
               {t.label}
               {t.key !== "done" && groups[t.key].length > 0 && <span className="ml-1 tabular-nums">{groups[t.key].length}</span>}
@@ -206,7 +209,7 @@ function OrderHistory({ id }: { id: string }) {
 
       {rows.length === 0 ? (
         <p className="py-6 text-center text-sm text-muted">
-          {tab === "open" ? "대기 중인 주문이 없어요." : tab === "done" ? "완료된 주문이 없어요." : "대기 중인 예약 주문이 없어요."}
+          {shown === "open" ? "대기 중인 주문이 없어요." : shown === "done" ? "완료된 주문이 없어요." : "대기 중인 예약 주문이 없어요."}
         </p>
       ) : (
         <ul className="flex flex-col divide-y divide-foreground/5">

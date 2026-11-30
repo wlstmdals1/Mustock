@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { X } from "lucide-react";
 import { useMarket } from "@/app/lib/market";
 import { useAuth } from "@/app/lib/auth-context";
@@ -11,40 +11,23 @@ import type { Side } from "@/app/lib/orders";
 import { ChangeBadge } from "./ChangeBadge";
 import { TradePanel } from "./TradePanel";
 import { IpoPanel } from "./IpoPanel";
-import { PICK_PRICE_EVENT, type PickPriceDetail } from "./OrderBook";
 import { Sheet } from "./Sheet";
 
 // 좁은 화면용: 화면 하단에 항상 떠 있는 투자하기/투자금 회수 버튼 → 주문 시트
 // (넓은 화면에서는 오른쪽에 주문 패널이 고정되어 있으므로 숨긴다)
 export function OrderBar({ id }: { id: string }) {
-  const { lives, listings, holdings, orders, sellable } = useMarket();
+  const { lives, listings, orders } = useMarket();
   const { user } = useAuth();
   const [open, setOpen] = useState<Side | null>(null);
-  const [pickedLimit, setPickedLimit] = useState<number | undefined>(undefined);
   const [ipoOpen, setIpoOpen] = useState(false);
-  // 처음 보는 사람(로그인 전·아직 거래 안 함)에게는 PC 주문 패널처럼 '바로 체결 + 수량'만. 호가로 가격을 골랐으면 전부 보인다
+  // 처음 보는 사람(로그인 전·아직 거래 안 함)에게는 PC 주문 패널처럼 수량만
   const [advanced, setAdvanced] = useState(false);
-  const simple = !advanced && pickedLimit === undefined && (!user || orders.length === 0);
+  const simple = !advanced && (!user || orders.length === 0);
   const live = lives[id];
   const listing = listings.find((l) => l.id === id);
   const dday = listing && daysToListing(listing);
 
-  // 좁은 화면에서 호가를 누르면 주문 시트를 그 가격(가격 지정)으로 연다
-  useEffect(() => {
-    function onPick(e: Event) {
-      const d = (e as CustomEvent<PickPriceDetail>).detail;
-      if (d.id !== id || window.matchMedia("(min-width: 1024px)").matches) return;
-      setPickedLimit(d.price);
-      setOpen((cur) => cur ?? "buy");
-    }
-    window.addEventListener(PICK_PRICE_EVENT, onPick);
-    return () => window.removeEventListener(PICK_PRICE_EVENT, onPick);
-  }, [id]);
-
-  function close() {
-    setOpen(null);
-    setPickedLimit(undefined);
-  }
+  const close = () => setOpen(null);
 
   if (!live) return null;
 
@@ -79,8 +62,7 @@ export function OrderBar({ id }: { id: string }) {
             </button>
           ) : (
             <>
-              {/* 가진 게 없으면 회수 버튼은 숨긴다 (투자하기와 같은 크기로 보이지 않게) */}
-              {(holdings[id] || sellable(id) > 0) && (
+              {/* 투자금 회수 · 투자하기는 늘 함께 */}
               <button
                 type="button"
                 onClick={() => setOpen("sell")}
@@ -88,11 +70,10 @@ export function OrderBar({ id }: { id: string }) {
               >
                 {TERMS.sell.label}
               </button>
-              )}
               <button
                 type="button"
                 onClick={() => setOpen("buy")}
-                className={`whitespace-nowrap rounded-xl bg-red-600 px-5 py-3 font-bold text-white hover:opacity-90 ${holdings[id] || sellable(id) > 0 ? "" : "ml-auto"}`}
+                className="whitespace-nowrap rounded-xl bg-red-600 px-5 py-3 font-bold text-white hover:opacity-90"
               >
                 {TERMS.buy.label}
               </button>
@@ -119,12 +100,11 @@ export function OrderBar({ id }: { id: string }) {
           <TradePanel
             id={id}
             initialSide={open}
-            initialLimit={pickedLimit}
             onClose={close}
             simple={simple}
             onMore={() => setAdvanced(true)}
             // 펼쳐 본 처음 보는 사람은 다시 접을 수 있게 (예전엔 펼치면 되돌릴 길이 없었다)
-            onLess={advanced && pickedLimit === undefined && (!user || orders.length === 0) ? () => setAdvanced(false) : undefined}
+            onLess={advanced && (!user || orders.length === 0) ? () => setAdvanced(false) : undefined}
           />
         </Sheet>
       )}

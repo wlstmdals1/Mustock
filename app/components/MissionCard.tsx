@@ -12,7 +12,7 @@ import type { Ledger } from "@/app/lib/orders";
 
 const FOLD_KEY = "mustock.mission.folded"; // 접어 둔 채로 기억 (이 브라우저)
 
-// 오늘의 미션: 출석·투자·예측 셋을 하면 하루 한 번 보상 (game.ts). 로그인한 회원에게만 (홈 맨 위 · 이벤트)
+// 오늘의 미션: 출석·투자·예측 셋을 하면 하루 한 번 보상 (game.ts). 로그인한 회원에게만 (이벤트·출석 화면 — 증권 첫 화면에서는 뺐다)
 // 접으면 제목과 진행 막대만 (셋 다 했으면 보상 받기 버튼은 접어도 보인다)
 export function MissionCard({ className = "" }: { className?: string }) {
   const { user } = useAuth();
