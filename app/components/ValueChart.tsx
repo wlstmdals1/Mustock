@@ -292,6 +292,16 @@ export function ValueChart({
   useEffect(() => {
     const el = plotBox.current;
     if (!el) return;
+    const measure = () => {
+      const r = el.getBoundingClientRect();
+      setSize({ w: Math.round(r.width), h: Math.round(r.height) });
+    };
+    // 첫 크기는 바로 잰다: ResizeObserver 알림이 늦거나 오지 않는 브라우저에서 데이터는 있는데 차트만 빈 칸으로 남았다
+    measure();
+    if (typeof ResizeObserver === "undefined") {
+      window.addEventListener("resize", measure);
+      return () => window.removeEventListener("resize", measure);
+    }
     const ro = new ResizeObserver(([e]) => setSize({ w: Math.round(e.contentRect.width), h: Math.round(e.contentRect.height) }));
     ro.observe(el);
     return () => ro.disconnect();

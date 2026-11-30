@@ -116,3 +116,32 @@ export function withNews(l: Listing, notices: Notice[], now = Date.now(), liveFl
     history: l.history.map((p) => Math.round(p * fPrev)).concat(basePrice),
   };
 }
+
+// 오늘 등락을 원인별로 나눈다 ('왜 이 가치?' — "1위인데 왜 떨어지지?"에 답하려고).
+// sim.ts 가 가치를 만드는 방식 그대로라 네 몫을 곱하면 정확히 지금 가치 ÷ 어제 마감가가 된다:
+//   base  어젯밤 실제 순위로 바뀐 오늘의 기준 (오늘 첫 가치 ÷ 어제 마감가)
+//   trend 오늘 순위 방향 (상위권은 하루 동안 오르고, 순위가 낮으면 내린다)
+//   news  오늘 나온 공시·뉴스와 회원 거래
+//   noise 모의 시장 흔들림 (몇십 분이면 평균으로 돌아온다)
+export interface MoveParts {
+  total: number; // %
+  base: number;
+  trend: number;
+  news: number;
+  noise: number;
+}
+export function explainMove(p: {
+  price: number;
+  prevClose: number;
+  open: number; // 오늘 첫 가치 (분봉 첫 칸의 시가)
+  trendFactor: number; // exp(방향성 × 지난 하루 비율)
+  newsNow: number; // 지금 공시·뉴스·회원 거래 배수
+  newsDayStart: number; // 오늘 0시의 그 배수
+}): MoveParts {
+  const total = p.price / p.prevClose;
+  const base = p.open / p.prevClose;
+  const news = p.newsNow / p.newsDayStart;
+  const noise = total / (base * p.trendFactor * news);
+  const pc = (f: number) => (f - 1) * 100;
+  return { total: pc(total), base: pc(base), trend: pc(p.trendFactor), news: pc(news), noise: pc(noise) };
+}

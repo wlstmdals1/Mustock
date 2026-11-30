@@ -23,7 +23,11 @@ import { IMPACT_LABEL } from "@/app/lib/feed";
 import { PresaleStage } from "./PresaleStage";
 import { RangeBar } from "@/app/components/RangeBar";
 import { daySummary } from "@/app/lib/day-summary";
-import { won } from "@/app/lib/format";
+import { pct, won } from "@/app/lib/format";
+import { explainMove, flowFactor, kstDayStart, mergeFlows, newsFactor } from "@/app/lib/impact";
+import { DRIFT_PER_BIAS } from "@/app/lib/sim";
+import { signClass } from "@/app/components/ChangeBadge";
+import type { Live } from "@/app/lib/market";
 import { useMoney } from "@/app/lib/currency";
 
 // 차트·호가: 머리글·메뉴·하단 주문 바는 layout(ListingShell)이 그린다.
@@ -206,7 +210,7 @@ export default function ListingPage() {
 // 차트 바로 아래: 가치가 왜 이렇게 움직이는지 (실제 순위·예매율 · 객석 반응 · 최근 공시·소식). 거래 규모·오늘 범위는 넓은 본문에선 머리글에 있어서 폰에서만
 // side: 한 화면 배치에서 주문 창 아래 좁은 열에 (두 칸으로)
 function WhyCard({ listing, side = false }: { listing: Listing; side?: boolean }) {
-  const { lives, fundamentals } = useMarket();
+  const { lives, fundamentals, notices, liveFlows } = useMarket();
   const m = useMoney();
   const live = lives[listing.id];
   if (!live) return null;
@@ -226,6 +230,7 @@ function WhyCard({ listing, side = false }: { listing: Listing; side?: boolean }
           높을수록 높게 정해요.
         </p>
       )}
+      {trading && <TodayMove listing={listing} live={live} notices={notices} flows={liveFlows[listing.id]} rankText={fund ? `${fund.source === "KOBIS" ? "박스오피스" : "예매"} ${fund.rank}위` : undefined} />}
       <dl className={`mt-3 grid grid-cols-2 gap-x-4 gap-y-3 text-sm ${side ? "" : "@page-lg:grid-cols-3"}`}>
         {fund && (
           <div>
@@ -247,6 +252,7 @@ function WhyCard({ listing, side = false }: { listing: Listing; side?: boolean }
               <Term k="volume" align="left" />
             </dt>
             <dd className="mt-0.5 font-semibold tabular-nums">{m.compact(live.volume)}</dd>
+            <dd className="text-xs text-muted">자동 거래 포함</dd>
           </div>
         )}
         {/* 폰에는 머리글의 오늘 범위 막대가 없어서 여기에 (오늘 흐름 문장은 머리글에) */}
@@ -289,7 +295,7 @@ function WhyCard({ listing, side = false }: { listing: Listing; side?: boolean }
       <p className="mt-3 text-xs leading-relaxed text-muted">
         순위는 하루 한 번 실제 데이터(KOBIS·KOPIS)로 바뀌고, 예매율은 그 순위로 어림한 값이에요.{" "}
         {trading
-          ? "4초마다 움직이는 가치는 그 흐름과 회원 거래를 따라가는 모의 가치예요."
+          ? "4초마다 움직이는 가치는 그 흐름과 회원 거래를 따라가는 모의 가치이고, 거래 규모에는 시세를 만드는 자동 거래가 들어 있어요."
           : `${listing.category === "영화" ? "개봉" : "개막"}일부터 가치가 그 흐름을 따라 움직여요.`}
       </p>
     </>
@@ -323,6 +329,70 @@ function WhyCard({ listing, side = false }: { listing: Listing; side?: boolean }
 }
 
 const MD = new Intl.DateTimeFormat("ko-KR", { timeZone: "Asia/Seoul", month: "numeric", day: "numeric" });
+
+// 오늘 등락이 어디서 왔는지 네 몫으로 (impact.ts explainMove): 실제 순위 · 오늘 순위 흐름 · 공시·뉴스·회원 거래 · 모의 흔들림.
+// "예매 1위인데 왜 내리지?"에 답한다 — 실제 흥행 몫과 모의 흔들림 몫을 따로 보여 주고, 둘의 방향이 다르면 한 문장으로 짚는다
+function TodayMove({
+  listing,
+  live,
+  notices,
+  flows,
+  rankText,
+}: {
+  listing: Listing;
+  live: Live;
+  notices: Parameters<typeof newsFactor>[1];
+  flows?: Parameters<typeof mergeFlows>[1];
+  rankText?: string;
+}) {
+  // 지금 = 마지막 체결 시각 (그리는 중에 시계를 읽지 않게 — 체결은 4초마다 온다)
+  const now = live.trades[live.trades.length - 1]?.at ?? live.since;
+  if (!now) return null;
+  const day0 = kstDayStart(now);
+  const all = mergeFlows(listing.orderFlow, flows);
+  const factor = (t: number) => newsFactor(listing, notices, t) * flowFactor(listing, all, t);
+  const m = explainMove({
+    price: live.price,
+    prevClose: live.prevClose,
+    open: live.minutes?.[0]?.open ?? live.prevClose,
+    trendFactor: Math.exp((listing.bias ?? 0) * DRIFT_PER_BIAS * ((now - day0) / 86_400_000)),
+    newsNow: factor(now),
+    newsDayStart: factor(day0),
+  });
+  const members = all.filter((t) => t.at >= day0).length;
+  const real = m.base + m.trend + m.news; // 실제 흥행·소식이 만든 몫 (대략 더해서)
+  const rows = [
+    { label: "실제 순위 반영", note: "어젯밤 바뀐 오늘 기준", v: m.base },
+    { label: "오늘 순위 흐름", note: rankText ? `${rankText} · 상위권일수록 하루 동안 올라요` : "상위권일수록 하루 동안 올라요", v: m.trend, hide: !listing.bias },
+    { label: "공시·뉴스·회원 거래", note: members ? `오늘 회원 거래 ${members}건` : "오늘 회원 거래 없음", v: m.news, hide: Math.abs(m.news) < 0.005 && !members },
+    { label: "모의 시장 흔들림", note: "몇십 분이면 평균으로 돌아와요", v: m.noise },
+  ].filter((r) => !r.hide);
+  const verdict =
+    real > 0.05 && m.total < 0
+      ? "실제 흥행은 가치를 올리는 쪽인데, 지금은 모의 흔들림이 더 커서 내려 있어요."
+      : real < -0.05 && m.total > 0
+        ? "실제 흥행은 가치를 내리는 쪽인데, 지금은 모의 흔들림 덕에 올라 있어요."
+        : undefined;
+  return (
+    <div className="mt-3 rounded-xl bg-foreground/[0.04] p-3">
+      <p className="text-sm font-semibold">
+        오늘 <span className={`tabular-nums ${signClass(m.total)}`}>{pct(m.total)}</span>, 이렇게 움직였어요
+      </p>
+      <dl className="mt-2 flex flex-col gap-1.5 text-sm">
+        {rows.map((r) => (
+          <div key={r.label} className="flex items-baseline justify-between gap-3">
+            <dt className="min-w-0">
+              {r.label}
+              <span className="block text-xs text-muted sm:ml-1.5 sm:inline">{r.note}</span>
+            </dt>
+            <dd className={`shrink-0 font-semibold tabular-nums ${signClass(r.v)}`}>{pct(r.v)}</dd>
+          </div>
+        ))}
+      </dl>
+      {verdict && <p className="mt-2 text-xs leading-relaxed text-foreground/85">{verdict}</p>}
+    </div>
+  );
+}
 
 // 차트 한 칸의 길이를 말로: 툴바 이름(일·주·월·년)을 그대로 쓰면 "한 칸이 일이에요"처럼 어색했다
 const CELL_WORD: Record<string, string> = { 일: "하루", 주: "일주일", 월: "한 달", 년: "1년" };

@@ -3,7 +3,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import type { Listing, TradeFlow } from "./data.ts";
-import { FLOW_CAP, FLOW_FADE_HOURS, FLOW_MEMBER_CAP, flowFactor } from "./impact.ts";
+import { explainMove, FLOW_CAP, FLOW_FADE_HOURS, FLOW_MEMBER_CAP, flowFactor } from "./impact.ts";
 
 const listing = { sharesTotal: 100_000 } as Listing;
 const NOW = Date.UTC(2026, 9, 31, 3);
@@ -34,4 +34,14 @@ test("효과는 시간이 지나며 줄고, 미래·만료된 체결은 세지 �
   close(flowFactor(listing, [trade("a", 500, "buy", FLOW_FADE_HOURS / 2)], NOW), 1.005);
   close(flowFactor(listing, [trade("a", 500, "buy", FLOW_FADE_HOURS)], NOW), 1);
   close(flowFactor(listing, [trade("a", 500, "buy", -1)], NOW), 1);
+});
+
+test("오늘 등락 나누기: 네 몫을 곱하면 전체, '1위인데 내림'은 흔들림 몫이 보인다", () => {
+  const m = explainMove({ price: 97_300, prevClose: 100_000, open: 100_500, trendFactor: 1.012, newsNow: 1.02, newsDayStart: 1.02 });
+  close(m.total, -2.7);
+  close(m.base, 0.5);
+  close(m.trend, 1.2);
+  close(m.news, 0);
+  close((1 + m.base / 100) * (1 + m.trend / 100) * (1 + m.news / 100) * (1 + m.noise / 100), 1 + m.total / 100);
+  assert.ok(m.noise < -4); // 실제 흥행 몫은 오름(+1.7%)인데 흔들림이 더 커서 내림
 });

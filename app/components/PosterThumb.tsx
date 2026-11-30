@@ -16,42 +16,47 @@ const SIZE = {
   xl: "h-[168px] w-28 text-3xl @3xl:h-[216px] @3xl:w-36", // 홈 이야기 줄 (넓은 본문에서는 포스터를 키워 줄이 화면을 채우게)
 };
 
-// 작품 썸네일: 포스터가 있으면 포스터, 없거나 이미지가 안 열리면 제목 첫 글자 (분야 색)
+// 작품 썸네일: 포스터가 있으면 포스터, 없거나 이미지가 안 열리면 제목(작은 칸은 첫 글자, 분야 색).
+// 포스터 아래에도 같은 대체 그림을 깔아 둔다 → 포스터를 받는 동안(KOPIS 가 느릴 때)이나 브라우저가 못 받을 때도 빈칸이 되지 않는다
 export function PosterThumb({ l, size = "md" }: { l: Listing; size?: keyof typeof SIZE }) {
   // 안 열린 주소를 기억 → 다른 작품으로 바뀌면 다시 시도
   const [broken, setBroken] = useState<string>();
-  if (l.poster && l.poster !== broken) {
-    return (
-      // eslint-disable-next-line @next/next/no-img-element -- 외부(TMDB·KOPIS) 포스터, 작은 썸네일이라 최적화 불필요
-      <img
-        src={l.poster}
-        alt=""
-        loading="lazy"
-        onError={() => setBroken(l.poster)}
-        className={`shrink-0 rounded-lg bg-foreground/[0.06] object-cover ${SIZE[size]}`}
-      />
-    );
-  }
   const color = colorOf(l);
-  if (size === "hero" || size === "xl") {
-    return (
-      <span
-        className={`flex shrink-0 flex-col justify-between overflow-hidden rounded-lg p-2 text-left text-foreground ${SIZE[size]}`}
-        style={{ backgroundColor: `${color}40` }}
-        aria-hidden
-      >
-        <span className="text-[11px] font-semibold text-foreground/70">{l.category}</span>
-        <span className="line-clamp-4 break-keep text-sm font-bold leading-snug">{l.title}</span>
-      </span>
-    );
-  }
-  return (
+  const big = size === "hero" || size === "xl";
+  const face = (
     <span
-      className={`flex shrink-0 items-center justify-center rounded-lg font-bold text-foreground ${SIZE[size]}`}
+      className={`absolute inset-0 flex text-foreground ${big ? "flex-col justify-between p-2 text-left" : "items-center justify-center font-bold"}`}
       style={{ backgroundColor: `${color}40` }}
       aria-hidden
     >
-      {l.title.slice(0, 1)}
+      {big ? (
+        <>
+          <span className="text-[11px] font-semibold text-foreground/70">{l.category}</span>
+          <span className="line-clamp-4 break-keep text-sm font-bold leading-snug">{l.title}</span>
+        </>
+      ) : (
+        l.title.slice(0, 1)
+      )}
+    </span>
+  );
+  const poster = l.poster && l.poster !== broken ? l.poster : undefined;
+  return (
+    <span className={`relative block shrink-0 overflow-hidden rounded-lg bg-background ${SIZE[size]}`}>
+      {face}
+      {poster && (
+        // eslint-disable-next-line @next/next/no-img-element -- 외부(TMDB·KOPIS) 포스터, 작은 썸네일이라 최적화 불필요
+        <img
+          src={poster}
+          alt=""
+          loading="lazy"
+          onError={() => setBroken(poster)}
+          // 화면이 연결되기 전에 이미 못 받은 그림(서버가 그린 화면)은 onError 를 놓친다 → 붙는 순간 한 번 더 본다
+          ref={(el) => {
+            if (el?.complete && el.naturalWidth === 0) setBroken(poster);
+          }}
+          className="absolute inset-0 h-full w-full object-cover"
+        />
+      )}
     </span>
   );
 }

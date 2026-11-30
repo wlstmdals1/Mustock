@@ -24,7 +24,7 @@ const EVENT_P = 0.02; // 가끔 캐스팅·관람평 이슈로 ±0.2% 안팎 점
 const EVENT_SIZE = 0.004;
 const QTY_MOVE = 900; // 크게 움직인 틱일수록 거래가 많다 (흔들림을 줄인 만큼 키워서 거래량은 예전 수준 그대로)
 // 흥행 순위가 정한 방향성(bias) → 하루 동안 움직이는 방향 (1위 ≈ +3%, 10위 ≈ -3%)
-const DRIFT_PER_BIAS = 0.03 / 0.0018;
+export const DRIFT_PER_BIAS = 0.03 / 0.0018;
 const QTY_SCALE = 0.25; // 틱당 체결 수량 규모
 
 export function seedOf(id: string): number {
