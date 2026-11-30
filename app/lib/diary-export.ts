@@ -4,7 +4,7 @@
 
 import { sortRecent, watchRounds, type DiaryEntry } from "./diary-stats.ts";
 
-export const CSV_HEADER = ["본 날짜", "회차 시각", "분야", "작품", "몇 번째 관람", "공연장·극장", "좌석", "캐스트", "티켓값(원)", "별점(5점 만점)", "메모"];
+export const CSV_HEADER = ["본 날짜", "공연 시각", "분야", "작품", "몇 번째 관람", "공연장·극장", "좌석", "캐스트", "티켓값(원)", "별점(5점 만점)", "메모"];
 
 const FORMULA = /^[=+\-@\t\r]/;
 

@@ -25,7 +25,7 @@ export interface TicketCard {
   date: string; // "2026-11-30"
   time?: string; // "19:30"
   round: number; // 같은 작품 몇 번째 관람
-  badge?: string; // "100번째 관람" 같은 기념 도장
+  badge?: string; // "통산 100번째" 같은 기념 도장
   cast: string[];
   seat?: string;
   rating?: number; // 1~10 (별 0.5~5개)

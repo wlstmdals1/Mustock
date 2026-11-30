@@ -301,7 +301,7 @@ function Intro() {
   const points = [
     { title: "n회차 자동 계산", desc: "같은 작품을 다시 보면 몇 번째 관람인지 세어 드려요. 회전문 관객이라면 시즌·지역 공연이 달라도 한 작품으로 이어져요." },
     { title: "그날의 캐스트·좌석·감정", desc: "그날 본 배우와 좌석, 별점, 감정 태그, 한 줄 메모, 내 사진까지 티켓 한 장에 남겨요. 뮤즈증권에서 넘어온 작품은 출연진 목록에서 골라, 캐스트 조합별 관람 횟수와 아직 못 본 캐스트까지 알려 드려요." },
-    { title: "달력과 작품별 모아 보기", desc: "달력에 본 작품 제목이 적히고 이달의 한 편이 표지가 돼요. 작품마다 몇 번 봤는지·어떤 배우를 봤는지 확인해요." },
+    { title: "달력과 작품별 모아 보기", desc: "본 날마다 달력에 금빛 펀치가 찍히고, 이달 본 작품은 티켓으로 넘겨 봐요. 작품별에서는 몇 번 봤는지·어떤 배우를 봤는지 회전문 도장판으로 모아 봐요." },
     { title: "연말 결산", desc: "올해 몇 번 봤는지, 티켓값은 얼마였는지, 가장 많이 본 작품·배우는 누구인지 정리해 스토리용 결산 그림으로 만들어 드려요." },
   ];
   // 지금 화면(달력·작품별·연말 결산)에 맞는 설명을 맨 위로 — 탭마다 같은 소개만 나와 고장 난 것처럼 보였다
@@ -319,22 +319,34 @@ function Intro() {
           <p className="mt-0.5 text-[15px] text-muted">뮤지컬·연극 관극 일지와 영화 관람 기록을 한곳에 남기는 나만의 일지예요.</p>
         </div>
       </div>
-      {fromFriend?.shared && (
-        <div role="status" className="mt-6 rounded-2xl border border-[#e0b75a]/40 bg-[#e0b75a]/10 p-4">
-          <p className="font-semibold">
-            같이 본 친구가 <span className="text-[#e0b75a]">{fromFriend.q}</span> ({fromFriend.shared.date.slice(5).replace("-", ".")}) 관람 기록을 보냈어요
+      {fromFriend?.shared ? (
+        // 친구가 보낸 링크로 왔으면: 예시 대신 그 공연이 내 티켓이 된 모습 (회차는 로그인하면 내 일지로 세어 준다)
+        <section aria-label="친구가 보낸 관람 기록" className="mt-6 max-w-md">
+          <p role="status" className="font-semibold">
+            같이 본 친구가 이 공연을 보냈어요
           </p>
-          <p className="mt-1 text-sm text-muted">로그인하면 날짜·공연장·캐스트가 채워진 기록 창이 바로 열려요. 내 좌석과 별점만 더하면 돼요.</p>
-        </div>
+          <div className="mt-3">
+            <Ticket
+              kicker={<span className="truncate">{[fromFriend.category ?? (fromFriend.kind === "movie" ? "영화" : "공연"), fromFriend.shared.venue].filter(Boolean).join(" · ")}</span>}
+              title={fromFriend.q}
+              details={fromFriend.shared.cast.length > 0 ? <span>{fromFriend.shared.cast.join(" · ")}</span> : undefined}
+              stubText={{ big: "?", label: "내 회차" }}
+              date={`${fromFriend.shared.date.slice(5, 7)}.${fromFriend.shared.date.slice(8, 10)}`}
+              when={fromFriend.shared.time}
+            />
+          </div>
+          <p className="mt-2 text-sm text-muted">로그인하면 이 공연이 채워진 기록 창이 열려요. 내 좌석과 별점만 더하면 몇 번째 관람인지 세어 드려요.</p>
+        </section>
+      ) : (
+        /* 이렇게 남아요: 기록 한 장(또는 결산 그림) 예시 */
+        <div className="mt-6">{recap ? <RecapSample /> : <DiarySample />}</div>
       )}
-      {/* 이렇게 남아요: 기록 한 장(또는 결산 그림) 예시 */}
-      <div className="mt-6">{recap ? <RecapSample /> : <DiarySample />}</div>
       <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2">
         <Link
           href={`/login?next=${encodeURIComponent(next)}`}
           className="inline-block rounded-xl bg-accent px-5 py-2.5 font-semibold text-background hover:opacity-90"
         >
-          기록 시작하기
+          {fromFriend?.shared ? "로그인하고 이 기록 받기" : "기록 시작하기"}
         </Link>
         <p className="text-sm text-muted">무료 · 일지는 나만 봐요 · Google 계정이나 게스트로 바로 시작</p>
       </div>

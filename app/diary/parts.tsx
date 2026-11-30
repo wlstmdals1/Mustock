@@ -115,7 +115,7 @@ export function EntryRow({
 }: {
   e: DiaryEntry;
   round: number;
-  badge?: string; // 기념 뱃지 (있으면 '100번째 관람' 처럼 도장으로)
+  badge?: string; // 기념 뱃지 (있으면 '통산 100번째' 처럼 도장으로)
   fresh?: boolean; // 방금 남긴 기록: 보이는 곳으로 옮기고 잠깐 금빛 테두리
   onOpen: (e: DiaryEntry) => void;
 }) {

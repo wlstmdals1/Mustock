@@ -1,7 +1,6 @@
 // 관람 일지 계산 (순수 함수): 몇 번째 관람인지, 한 해·한 달 요약, 달력 칸.
 // 저장·불러오기는 diary.ts, 화면은 app/diary
 
-import { CATEGORY_COLOR } from "./data.ts";
 
 export type DiaryCategory = "뮤지컬" | "연극" | "영화";
 
@@ -14,7 +13,7 @@ export interface DiaryEntry {
   photo?: string; // 예전에 기록 안에 바로 넣은 사진 (data URL). 지금은 큰 사진을 따로(diaryPhotos) 두고 기록에는 thumb 만
   thumb?: string; // 직접 올린 사진의 작은 썸네일 (data URL) — 있으면 포스터보다 먼저 보여 준다
   date: string; // 본 날 "2026-11-16" (한국 날짜)
-  time?: string; // 회차 시각 "19:30"
+  time?: string; // 공연·상영 시각 "19:30"
   venue?: string; // 공연장·극장
   seat?: string; // "1층 C구역 12열 5번"
   cast: string[]; // 그날 본 배우
@@ -22,7 +21,7 @@ export interface DiaryEntry {
   rating?: number; // 별점 1~10 (화면에는 0.5~5개)
   memo?: string;
   tags?: string[]; // 감정 태그 (EMOTION_TAGS 중 최대 3개)
-  color?: string; // 내가 고른 색 (DIARY_COLORS 중 하나). 없으면 분야 기본 색(CATEGORY_COLOR)
+  color?: string; // 내가 고른 색 (DIARY_COLORS 중 하나). 없으면 다이어리 분야 색(DIARY_CATEGORY_COLOR)
   at: number; // 기록한 시각 (같은 날 같은 시각 기록끼리 순서)
 }
 
@@ -90,8 +89,15 @@ export function diaryColor(v: unknown): string | undefined {
   return DIARY_COLORS.some((x) => x.value === c) ? c : undefined;
 }
 
-// 그날 칸·목록에 쓸 색: 직접 고른 색이 있으면 그 색, 없으면 분야 기본 색
-export const entryColor = (e: Pick<DiaryEntry, "category" | "color">): string => e.color ?? CATEGORY_COLOR[e.category];
+// 다이어리의 분야 색: 증권의 분야 색(보라·청록·앰버) 대신 티켓 금빛과 어울리는 같은 계열 (DIARY_COLORS 안에서, 금빛은 강조색이라 뺀다).
+// 포스터 대신 그리는 칸·분야 점·요약·공유 그림이 모두 이 색
+export const DIARY_CATEGORY_COLOR: Record<DiaryCategory, string> = { 뮤지컬: "#d4949a", 연극: "#8fb39a", 영화: "#e8a87c" };
+
+// 그날 칸·목록에 쓸 색: 직접 고른 색이 있으면 그 색, 없으면 다이어리 분야 색
+export const entryColor = (e: Pick<DiaryEntry, "category" | "color">): string => e.color ?? DIARY_CATEGORY_COLOR[e.category];
+
+// 회전문 도장판 한 칸의 단계: 0 못 봄 · 1 한두 번(금빛 고리) · 2 세네 번(꽉 찬 금빛) · 3 다섯 번 이상(꽉 찬 금빛 + 바깥 고리 + 별)
+export const stampTier = (count: number): 0 | 1 | 2 | 3 => (count >= 5 ? 3 : count >= 3 ? 2 : count >= 1 ? 1 : 0);
 
 // 좌석 등급 (자유 입력 글자에서 'VIP'·'R석'처럼 등급+석 꼴만 찾는다 — "C구역"처럼 구역 글자는 등급이 아니라 걸러진다)
 // 색은 포스터 카드 등급과 같은 말: A석 회색 · S석 은색 · R석 붉은 막 · VIP석 금빛
@@ -104,8 +110,8 @@ export function seatGrade(seat: string | undefined): { label: string; color: str
 }
 
 // 기념 도장 (기록 하나에 하나, 본 순서대로 센다). 겹치면 위에 있는 것:
-//   전체 관람 중 기념비적인 수(10회 단위로 촘촘, 큰 수는 듬성듬성) '100번째 관람'
-//   같은 작품 회차 '10회차 기념' · 같은 배우를 본 횟수 '옥주현 5번째' (회전문 관객)
+//   전체 관람 중 기념비적인 수(10회 단위로 촘촘, 큰 수는 듬성듬성) '통산 100번째' (꼬리표의 작품 회차와 헷갈리지 않게 '통산')
+//   같은 작품 5·10·20…회차 '회전문 기념' (숫자는 꼬리표가 이미 크게 보여 줘서 되풀이하지 않는다) · 같은 배우를 본 횟수 '옥주현 5번째'
 //   처음 보는 분야 '첫 연극' (맨 처음 기록은 빼고 — 그건 '그해 첫 관람') · 그해 첫 관람
 const MILESTONES = [10, 25, 50, 100, 200, 300, 365, 500, 750, 1000, 1500, 2000, 3000];
 const STEP_MILESTONES = [5, 10, 20, 30, 50, 100, 150, 200];
@@ -134,9 +140,9 @@ export function milestoneBadges(entries: DiaryEntry[]): Map<string, string> {
     const newYear = !years.has(year);
     years.add(year);
     const badge = MILESTONES.includes(n)
-      ? `${n}번째 관람`
+      ? `통산 ${n}번째`
       : STEP_MILESTONES.includes(round)
-        ? `${round}회차 기념`
+        ? "회전문 기념"
         : actor
           ? `${short(actor.name)} ${actor.count}번째`
           : newCategory

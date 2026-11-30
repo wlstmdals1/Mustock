@@ -2,9 +2,8 @@
 
 import { useMemo, useState } from "react";
 import { ChevronLeft, ChevronRight, ImageIcon } from "lucide-react";
-import { recapYear, yearRecap, type DiaryEntry, type YearRecap } from "@/app/lib/diary-stats";
+import { DIARY_CATEGORY_COLOR, recapYear, yearRecap, type DiaryEntry, type YearRecap } from "@/app/lib/diary-stats";
 import { toCard } from "@/app/lib/diary-recap";
-import { CATEGORY_COLOR } from "@/app/lib/data";
 import { won } from "@/app/lib/format";
 import { PageHead, useDiaryPage } from "../DiaryShell";
 import { dayLabel, Poster, Stars } from "../parts";
@@ -77,7 +76,7 @@ function Recap({ r }: { r: YearRecap }) {
             .filter((c) => r.byCategory[c] > 0)
             .map((c) => (
               <li key={c} className="flex items-center gap-1.5 rounded-full bg-foreground/[0.07] px-3 py-1">
-                <span className="h-2 w-2 rounded-full" style={{ backgroundColor: CATEGORY_COLOR[c] }} aria-hidden />
+                <span className="h-2 w-2 rounded-full" style={{ backgroundColor: DIARY_CATEGORY_COLOR[c] }} aria-hidden />
                 {c} <span className="font-semibold tabular-nums">{r.byCategory[c]}</span>
               </li>
             ))}

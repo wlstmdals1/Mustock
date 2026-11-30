@@ -3,8 +3,7 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { ChevronLeft, ChevronRight, Download } from "lucide-react";
-import { onThisDay, sortPlans, sortRecent, summarize, type DiaryEntry, type DiaryPlan } from "@/app/lib/diary-stats";
-import { CATEGORY_COLOR } from "@/app/lib/data";
+import { DIARY_CATEGORY_COLOR, onThisDay, sortPlans, sortRecent, summarize, type DiaryEntry, type DiaryPlan } from "@/app/lib/diary-stats";
 import { won } from "@/app/lib/format";
 import { csvFileName, diaryCsv } from "@/app/lib/diary-export";
 import { PageHead, useDiaryPage } from "./DiaryShell";
@@ -180,7 +179,7 @@ function Summary({
       <ul className="mt-3 flex justify-center gap-2 text-sm">
         {(["뮤지컬", "연극", "영화"] as const).map((c) => (
           <li key={c} className="flex items-center gap-1.5 rounded-full bg-foreground/[0.05] px-3 py-1">
-            <span className="h-2 w-2 rounded-full" style={{ backgroundColor: CATEGORY_COLOR[c] }} aria-hidden />
+            <span className="h-2 w-2 rounded-full" style={{ backgroundColor: DIARY_CATEGORY_COLOR[c] }} aria-hidden />
             {c} <span className="font-semibold tabular-nums">{s.byCategory[c]}</span>
           </li>
         ))}

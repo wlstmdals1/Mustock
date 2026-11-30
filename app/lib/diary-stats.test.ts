@@ -224,7 +224,7 @@ test("기념 도장: 같은 작품 5회차, 같은 배우 5번째, 처음 보는
   const b = milestoneBadges(list);
   assert.deepEqual(
     list.map((e) => b.get(e.id)),
-    ["2026년 첫 관람", undefined, undefined, undefined, "5회차 기념", undefined, "첫 연극", "첫 영화", undefined]
+    ["2026년 첫 관람", undefined, undefined, undefined, "회전문 기념", undefined, "첫 연극", "첫 영화", undefined]
   );
   // 5회차와 배우 5번째가 겹치면 회차가 먼저, 배우 5번째는 따로 기록이 있을 때
   const actor = [...Array.from({ length: 4 }, (_, i) => entry({ title: `작품${i}`, date: `2026-05-0${i + 1}`, cast: ["김배우", "긴이름배우님"] })), entry({ title: "작품9", date: "2026-05-09", cast: ["긴이름배우님"] })];
@@ -234,8 +234,8 @@ test("기념 도장: 같은 작품 5회차, 같은 배우 5번째, 처음 보는
 test("기념 도장: 전체 10번째 관람이 가장 먼저", () => {
   const list = Array.from({ length: 10 }, (_, i) => entry({ title: "레베카", date: `2026-04-${String(i + 1).padStart(2, "0")}`, cast: ["가"] }));
   const b = milestoneBadges(list);
-  assert.equal(b.get(list[9].id), "10번째 관람");
-  assert.equal(b.get(list[4].id), "5회차 기념");
+  assert.equal(b.get(list[9].id), "통산 10번째");
+  assert.equal(b.get(list[4].id), "회전문 기념");
 });
 
 test("1년 전 오늘: 지난해들의 같은 날, 최근 해부터 / 윤년 아닌 해 2월 28일엔 2월 29일도", () => {

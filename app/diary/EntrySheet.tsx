@@ -21,8 +21,7 @@ import {
   VENUE_MAX,
   type PhotoChange,
 } from "@/app/lib/diary";
-import { daysUntil, DIARY_COLORS, EMOTION_TAGS, entrySuggestions, findPoster, TAGS_MAX, type DiaryCategory, type DiaryEntry, type DiaryPlan } from "@/app/lib/diary-stats";
-import { CATEGORY_COLOR } from "@/app/lib/data";
+import { daysUntil, DIARY_CATEGORY_COLOR, DIARY_COLORS, EMOTION_TAGS, entrySuggestions, findPoster, TAGS_MAX, type DiaryCategory, type DiaryEntry, type DiaryPlan } from "@/app/lib/diary-stats";
 import { groupDigits } from "@/app/lib/format";
 import { useMarket } from "@/app/lib/market";
 import { compressImage } from "@/app/lib/social";
@@ -601,14 +600,14 @@ function EntryForm({
         className="flex h-11 items-center justify-between rounded-xl bg-foreground/[0.04] px-3 text-sm font-semibold hover:bg-foreground/[0.07]"
       >
         <span>
-          더 남기기 <span className="font-normal text-muted">{future ? "회차 시각 · 캐스트 · 좌석 · 티켓값 · 메모" : "사진 · 캐스트 · 좌석 · 메모 · 감정"}</span>
+          더 남기기 <span className="font-normal text-muted">{future ? "공연 시각 · 캐스트 · 좌석 · 티켓값 · 메모" : "사진 · 캐스트 · 좌석 · 메모 · 감정"}</span>
         </span>
         <ChevronDown className={`h-4 w-4 text-muted transition-transform ${more ? "rotate-180" : ""}`} aria-hidden />
       </button>
 
       <div id={moreId} hidden={!more} className="flex flex-col gap-4">
         <div className="grid grid-cols-2 gap-3">
-          <Field label={isShow ? "회차 시각" : "상영 시각"}>
+          <Field label={isShow ? "공연 시각" : "상영 시각"}>
             <input type="time" value={time} onChange={(e) => setTime(e.target.value)} className={inputClass} />
           </Field>
           <Field label={isShow ? "공연장" : "극장"}>
@@ -790,7 +789,7 @@ function EntryForm({
           </legend>
           <div className="mt-2 flex flex-wrap items-center gap-2">
             <button type="button" onClick={() => setColor(undefined)} aria-pressed={!color} className={`${chipClass(!color)} gap-1.5 px-3`}>
-              <span aria-hidden className="h-3.5 w-3.5 rounded-full" style={{ backgroundColor: CATEGORY_COLOR[category] }} />
+              <span aria-hidden className="h-3.5 w-3.5 rounded-full" style={{ backgroundColor: DIARY_CATEGORY_COLOR[category] }} />
               분야 색
             </button>
             {DIARY_COLORS.map((c) => (

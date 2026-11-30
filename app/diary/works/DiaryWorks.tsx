@@ -2,13 +2,13 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { ChevronDown, ChevronRight, ImageIcon, Plus, TrendingUp } from "lucide-react";
+import { ChevronDown, ChevronRight, ImageIcon, Plus, Star, TrendingUp } from "lucide-react";
 import { useMarket } from "@/app/lib/market";
 import { changeRate } from "@/app/lib/explore";
 import { pct, won } from "@/app/lib/format";
 import { signClass } from "@/app/components/ChangeBadge";
 import { loadWork } from "@/app/lib/diary";
-import { castCombos, perWork, workKey, type CastCombo, type DiaryCategory, type DiaryEntry, type WorkGroup } from "@/app/lib/diary-stats";
+import { castCombos, perWork, stampTier, workKey, type CastCombo, type DiaryCategory, type DiaryEntry, type WorkGroup } from "@/app/lib/diary-stats";
 import { stampBoard, toStampCard } from "@/app/lib/diary-share";
 import { daysToListing } from "@/app/lib/data";
 import { PageHead, useDiaryPage, type StartWork } from "../DiaryShell";
@@ -148,7 +148,7 @@ function WorkDetail({
       </button>
 
       <section aria-label={`${w.title} 관람 기록`}>
-        <h4 className="text-sm font-semibold text-muted">관람 기록</h4>
+        <h2 className="text-sm font-semibold text-muted">관람 기록</h2>
         <ul className="mt-2 flex flex-col gap-2">
           {w.entries.map((e) => (
             <li key={e.id}>
@@ -167,7 +167,7 @@ function Combos({ combos }: { combos: ReturnType<typeof castCombos> }) {
   const shown = all ? combos : combos.slice(0, 5);
   return (
     <section aria-label="캐스트 조합">
-      <h4 className="text-sm font-semibold text-muted">캐스트 조합</h4>
+      <h2 className="text-sm font-semibold text-muted">캐스트 조합</h2>
       <ul className="mt-2 flex flex-col divide-y divide-foreground/10 rounded-xl bg-foreground/[0.03]">
         {shown.map((c) => (
           <li key={c.names.join("|")} className="flex items-center gap-3 px-3 py-2.5">
@@ -187,6 +187,18 @@ function Combos({ combos }: { combos: ReturnType<typeof castCombos> }) {
     </section>
   );
 }
+
+const STAMP_CLASS = {
+  0: "",
+  1: "border-2 border-[#e0b75a] text-[#e0b75a]",
+  2: "bg-[#e0b75a] text-[#17130d]",
+  3: "bg-[#e0b75a] text-[#17130d] ring-2 ring-[#e0b75a] ring-offset-2 ring-offset-background",
+} as const;
+const LEGEND_CLASS = [
+  "border-[1.5px] border-[#e0b75a]",
+  "bg-[#e0b75a]",
+  "bg-[#e0b75a] ring-[1.5px] ring-[#e0b75a] ring-offset-[1.5px] ring-offset-background",
+];
 
 // 회전문 도장판: 출연진(공연은 KOPIS 출연진 전체, 영화·직접 입력은 내가 본 배우만)을 칸으로, 본 배우는 금빛 도장(×본 횟수),
 // 아직 못 본 배우는 점선 빈 칸. 그대로 스토리 그림으로 저장·공유 (회전문 관객이 손으로 만들어 쓰던 도장판)
@@ -209,38 +221,48 @@ function StampSection({ w, code, combos }: { w: WorkGroup; code?: string; combos
 
   return (
     <section aria-label="회전문 도장판" aria-busy={!loaded}>
-      <h4 className="flex items-baseline justify-between text-sm font-semibold text-muted">
+      <h2 className="flex items-baseline justify-between text-sm font-semibold text-muted">
         회전문 도장판
         {total > 0 && (
           <span className="text-xs font-medium">
             출연진 {total}명 중 <span className="font-bold text-foreground tabular-nums">{seen}명</span> 만났어요
           </span>
         )}
-      </h4>
+      </h2>
       {!loaded ? (
         <p className="mt-2 text-sm text-muted">출연진을 불러오는 중…</p>
       ) : (
         <>
-          <ul className="mt-3 grid grid-cols-[repeat(auto-fill,minmax(68px,1fr))] gap-2.5">
+          {/* 본 횟수가 모양으로 보이게 (그림 share-image.tsx Stamp 와 같은 단계): 한두 번 금빛 고리 · 세네 번 꽉 찬 금빛 · 다섯 번 이상 바깥 고리와 별 */}
+          <ul className="mt-3 grid grid-cols-[repeat(auto-fill,minmax(68px,1fr))] gap-3 p-1">
             {board.map((s, i) =>
               s.count > 0 ? (
                 <li
                   key={s.name}
-                  className="flex aspect-square flex-col items-center justify-center rounded-full bg-[#e0b75a] text-[#17130d]"
+                  className={`flex aspect-square flex-col items-center justify-center rounded-full px-1 text-center ${STAMP_CLASS[stampTier(s.count)]}`}
                   // 찍은 도장은 조금씩 비뚤게 (그림과 같은 각도)
                   style={{ rotate: `${((i * 37) % 17) - 8}deg` }}
                 >
-                  <span className="max-w-[90%] truncate text-[13px] font-extrabold leading-tight">{s.name}</span>
+                  {stampTier(s.count) === 3 && <Star className="h-3 w-3 fill-current" aria-hidden />}
+                  <span className="line-clamp-2 break-keep text-[13px] font-extrabold leading-tight">{s.name}</span>
                   <span className="text-[11px] font-bold tabular-nums">×{s.count}</span>
                 </li>
               ) : (
                 <li key={s.name} className="flex aspect-square items-center justify-center rounded-full border-2 border-dashed border-foreground/20 text-muted">
-                  <span className="max-w-[90%] truncate text-[13px] leading-tight">{s.name}</span>
+                  <span className="line-clamp-2 break-keep px-1 text-center text-[13px] leading-tight">{s.name}</span>
                   <span className="sr-only"> (아직 못 봄)</span>
                 </li>
               )
             )}
           </ul>
+          <p aria-hidden className="mt-2.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted">
+            {(["1~2번", "3~4번", "5번 이상"] as const).map((label, t) => (
+              <span key={label} className="flex items-center gap-1.5">
+                <span className={`h-3 w-3 rounded-full ${LEGEND_CLASS[t]}`} />
+                {label}
+              </span>
+            ))}
+          </p>
           {code && cast?.list === null && <p className="mt-2 text-xs text-muted">출연진을 불러오지 못해 내가 본 배우만 보여요.</p>}
           {total > 0 && (
             <p className="mt-2 text-xs text-muted">

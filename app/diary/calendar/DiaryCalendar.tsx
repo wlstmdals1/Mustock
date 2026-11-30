@@ -1,9 +1,8 @@
 "use client";
 
 import { useMemo, useState, type CSSProperties } from "react";
-import { ChevronLeft, ChevronRight } from "lucide-react";
-import { byDate, monthCells, sortRecent, workKey, type DiaryEntry, type DiaryPlan } from "@/app/lib/diary-stats";
-import { CATEGORY_COLOR } from "@/app/lib/data";
+import { ChevronLeft, ChevronRight, Star } from "lucide-react";
+import { byDate, DIARY_CATEGORY_COLOR, monthCells, sortRecent, workKey, type DiaryEntry, type DiaryPlan } from "@/app/lib/diary-stats";
 import { PageHead, useDiaryPage } from "../DiaryShell";
 import { dayLabel, EntryRow, PlanRow, Poster } from "../parts";
 
@@ -108,9 +107,9 @@ export function Calendar({
         <button type="button" onClick={() => move(-1)} aria-label="지난달" className="hit-44 rounded-lg p-1.5 text-muted hover:text-foreground">
           <ChevronLeft className="h-5 w-5" />
         </button>
-        <h3 className="font-bold">
+        <h2 className="font-bold">
           {y}년 {m}월
-        </h3>
+        </h2>
         <button
           type="button"
           onClick={() => move(1)}
@@ -131,13 +130,16 @@ export function Calendar({
             {month.plans > 0 && ` · 예매 ${month.plans}편`}
           </p>
           {count > 0 && (
-            <div aria-hidden className="mt-2.5 flex gap-[3px]">
+            <p className="mt-2 flex flex-wrap gap-x-3 text-xs text-muted">
               {(["뮤지컬", "연극", "영화"] as const)
                 .filter((c) => month.byCat[c] > 0)
                 .map((c) => (
-                  <i key={c} className="block h-1 rounded-full" style={{ flex: month.byCat[c], backgroundColor: CATEGORY_COLOR[c] }} />
+                  <span key={c} className="flex items-center gap-1">
+                    <i aria-hidden className="block h-2 w-2 rounded-full" style={{ backgroundColor: DIARY_CATEGORY_COLOR[c] }} />
+                    {c} <span className="font-semibold tabular-nums text-foreground">{month.byCat[c]}</span>
+                  </span>
                 ))}
-            </div>
+            </p>
           )}
         </div>
         <div aria-hidden className="my-3 border-l-[1.5px] border-dashed border-[#e0b75a]/35" />
@@ -170,7 +172,7 @@ export function Calendar({
               onClick={() => (any ? setPicked(date === picked ? null : date) : onAdd(date))}
               aria-label={`${dayLabel(date)}${list.length ? `, ${list.length}번 관람 · ${list.map((e) => e.title).join(", ")}` : ""}${dayPlans.length ? `, 예매 ${dayPlans.map((p) => p.title).join(", ")}` : ""}${any ? "" : date > today ? ", 눌러서 예매 남기기" : ", 기록 없음 — 눌러서 기록"}`}
               aria-pressed={any ? picked === date : undefined}
-              className={`flex h-14 flex-col items-center gap-1 rounded-[10px] pt-1 sm:h-16 ${
+              className={`flex h-14 min-w-0 flex-col items-center gap-1 rounded-[10px] pt-1 sm:h-16 @min-[560px]:h-[4.75rem] ${
                 picked === date ? "bg-[#e0b75a]/12" : date === today ? "bg-foreground/[0.07]" : "hover:bg-foreground/[0.05]"
               }`}
             >
@@ -178,11 +180,16 @@ export function Calendar({
               {list.length > 0 ? (
                 <span aria-hidden className={`relative flex items-center justify-center rounded-full bg-[#e0b75a] text-[11px] font-extrabold text-[#17130d] ${punch}`}>
                   {list.length > 1 && list.length}
-                  {top && <span className="absolute -right-1.5 -top-1.5 text-[10px] text-warn">★</span>}
+                  {top && <Star className="absolute -right-1.5 -top-1.5 h-3 w-3 fill-current text-warn" aria-hidden />}
                   {dayPlans.length > 0 && <span className="absolute -bottom-1 -right-1.5 h-2.5 w-2.5 rounded-full border-[1.5px] border-dashed border-[#e0b75a] bg-background" />}
                 </span>
               ) : (
                 dayPlans.length > 0 && <span aria-hidden className="h-[22px] w-[22px] rounded-full border-[1.5px] border-dashed border-[#e0b75a]" />
+              )}
+              {any > 0 && (
+                <span aria-hidden className={`hidden w-full truncate px-1 text-[11px] leading-tight @min-[560px]:block ${list.length ? "font-semibold" : "text-muted"}`}>
+                  {(list[0] ?? dayPlans[0]).title}
+                </span>
               )}
             </button>
           );
@@ -197,14 +204,14 @@ export function Calendar({
           <span className="h-2.5 w-2.5 rounded-full border-[1.5px] border-dashed border-[#e0b75a]" />예매한 날
         </span>
         <span className="flex items-center gap-1.5">
-          <span className="text-warn">★</span>별 5개 준 날
+          <Star className="h-3 w-3 fill-current text-warn" />별 5개 준 날
         </span>
       </p>
 
       {picked && (
         <section aria-label={`${dayLabel(picked)} 기록`} className="mt-4">
           <div className="flex items-center justify-between">
-            <h4 className="text-sm font-semibold text-muted">{dayLabel(picked)}</h4>
+            <h3 className="text-sm font-semibold text-muted">{dayLabel(picked)}</h3>
             <button type="button" onClick={() => onAdd(picked)} className="hit-44 text-sm font-semibold hover:underline">
               {picked > today ? "이 날 예매 하나 더" : "이 날 하나 더 기록"}
             </button>
@@ -228,9 +235,9 @@ export function Calendar({
       {count > 0 && (
         <section aria-labelledby="month-tickets" className="mt-6">
           <div className="flex items-baseline justify-between">
-            <h4 id="month-tickets" className="text-sm font-bold">
+            <h3 id="month-tickets" className="text-sm font-bold">
               이달의 티켓
-            </h4>
+            </h3>
             <span className="text-xs text-muted">날짜순 · 옆으로 넘겨요</span>
           </div>
           <ul className="-mx-4 mt-2 flex snap-x gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none]">

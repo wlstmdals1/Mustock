@@ -34,7 +34,7 @@ export function DiarySample({ compact = false }: { compact?: boolean }) {
         }
         memo={compact ? undefined : "2막 넘버에서 울었다"}
         tags={compact ? undefined : ["소름", "벅참"]}
-        badge={compact ? undefined : "50번째 관람"}
+        badge={compact ? undefined : "통산 50번째"}
         round={3}
         date="11.08"
         when="토 19:30"

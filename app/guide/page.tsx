@@ -47,7 +47,7 @@ const DIARY_SCREENS = [
     Icon: NotebookPen,
     desc: "한 해 요약(관람 횟수·분야별·작품 수·티켓값·가장 많이 본 작품)과 그해 기록을 달마다 모아 봐요. 맨 아래 ‘기록 내보내기’로 모든 기록을 엑셀용 CSV 파일로 내려받을 수 있어요.",
   },
-  { href: "/diary/calendar", name: "달력", Icon: CalendarDays, desc: "본 날에 포스터가 붙어요. 빈 날을 누르면 그 날짜로 바로 기록해요." },
+  { href: "/diary/calendar", name: "달력", Icon: CalendarDays, desc: "본 날마다 금빛 펀치가 찍히고(넓은 화면에서는 작품 제목도), 이달 본 작품을 티켓으로 넘겨 봐요. 빈 날을 누르면 그 날짜로 바로 기록해요." },
   {
     href: "/diary/works",
     name: "작품별",
@@ -272,7 +272,7 @@ export default function GuidePage() {
               <span className="font-medium">나머지는 선택</span>
               <span className="text-muted">
                 {" "}
-                — 별점(같은 별을 다시 누르면 반 개)은 바로, ‘더 남기기’를 펼치면 회차 시각, 그날 본 캐스트(배우 이름을 적어 추가), 공연장·좌석, 티켓값, 한 줄 메모, 감정 태그(3개까지), 내 사진, 점 색.
+                — 별점(같은 별을 다시 누르면 반 개)은 바로, ‘더 남기기’를 펼치면 공연 시각, 그날 본 캐스트(배우 이름을 적어 추가), 공연장·좌석, 티켓값, 한 줄 메모, 감정 태그(3개까지), 내 사진, 점 색.
               </span>
             </li>
           </ol>
@@ -288,7 +288,7 @@ export default function GuidePage() {
           </h3>
           <p className="mt-1.5 text-sm text-muted">
             같은 작품을 다시 보면 본 날짜 순서대로 ‘2회차’, ‘3회차’를 붙여요. 분야와 제목이 같으면(띄어쓰기는 무시) 시즌·지역 공연이 달라도 한
-            작품으로 세요. 같은 날 두 번 보면 회차 시각 순서예요.
+            작품으로 세요. 같은 날 두 번 보면 공연 시각 순서예요.
           </p>
         </section>
 

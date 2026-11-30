@@ -26,7 +26,7 @@ export function Ticket({
   details?: ReactNode; // 캐스트 · 좌석 · 별점 줄
   memo?: string;
   tags?: string[]; // 감정 태그 (최대 3개)
-  badge?: string; // 기념 뱃지 ("100번째 관람" 등) — 도장처럼 오른쪽 위에 비스듬히
+  badge?: string; // 기념 뱃지 ("통산 100번째"·"회전문 기념" 등) — 도장처럼 오른쪽 위에 비스듬히
   round?: number;
   stubText?: { big: string; label: string }; // 회차 대신 꼬리표에 (예매한 공연: "D-12" · "예매")
   date: string; // "11.08" (올해가 아니면 "25.11.08")

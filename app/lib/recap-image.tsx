@@ -3,16 +3,18 @@ import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import sharp from "sharp";
 import type { RecapCard } from "./diary-recap";
-import { CATEGORY_COLOR } from "./data";
+import { DIARY_CATEGORY_COLOR } from "./diary-stats";
 import { groupDigits } from "./format";
 
 // 서버 전용: 관람 일지 연말 결산 공유 그림 (인스타그램 스토리 비율 1080×1920 PNG). API 는 app/api/diary/recap-image
 // 제목·배우 이름은 어떤 글자든 나올 수 있어 한글 전체가 든 Pretendard 를 쓴다 (assets/recap, SIL OFL — OFL.txt)
 // 경로는 글자 그대로 둔다 (배포 때 Vercel 이 이 파일들을 함수에 같이 담도록 — 변수로 만들면 빠질 수 있다)
-const [medium, bold, black] = await Promise.all([
+// 티켓 숫자(회차·날짜)는 앱의 티켓과 같은 DM Serif Display (assets/recap, SIL OFL — DMSerifDisplay-OFL.txt)
+const [medium, bold, black, serif] = await Promise.all([
   readFile(join(process.cwd(), "assets/recap/Pretendard-Medium.otf")),
   readFile(join(process.cwd(), "assets/recap/Pretendard-Bold.otf")),
   readFile(join(process.cwd(), "assets/recap/Pretendard-Black.otf")),
+  readFile(join(process.cwd(), "assets/recap/DMSerifDisplay-Regular.ttf")),
 ]);
 
 // 자랑 그림(brag-image.tsx)도 같은 글꼴을 쓴다
@@ -20,6 +22,7 @@ export const FONTS = [
   { name: "Pretendard", data: medium, weight: 500 as const, style: "normal" as const },
   { name: "Pretendard", data: bold, weight: 700 as const, style: "normal" as const },
   { name: "Pretendard", data: black, weight: 900 as const, style: "normal" as const },
+  { name: "DM Serif Display", data: serif, weight: 400 as const, style: "normal" as const },
 ];
 
 const W = 1080;
@@ -108,7 +111,7 @@ function Card({ card, posters }: { card: RecapCard; posters: string[] }) {
                 key={c}
                 style={{ display: "flex", alignItems: "center", gap: 12, padding: "10px 24px", borderRadius: 999, background: "rgba(255,255,255,0.07)", fontSize: 32, fontWeight: 700 }}
               >
-                <div style={{ width: 16, height: 16, borderRadius: 999, background: CATEGORY_COLOR[c] }} />
+                <div style={{ width: 16, height: 16, borderRadius: 999, background: DIARY_CATEGORY_COLOR[c] }} />
                 {`${c} ${card.byCategory[c]}`}
               </div>
             ))}

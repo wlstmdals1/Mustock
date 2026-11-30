@@ -36,7 +36,7 @@ test("BOM + 머리줄, 본 날짜 순서, 몇 번째 관람, 별점은 5점 만�
     entry({ title: "레베카", date: "2026-01-01", time: "19:30", seat: "1층 C구역" }),
   ];
   const lines = diaryCsv(list).split("\r\n");
-  assert.ok(lines[0].startsWith("﻿본 날짜,회차 시각,분야,작품,몇 번째 관람"));
+  assert.ok(lines[0].startsWith("﻿본 날짜,공연 시각,분야,작품,몇 번째 관람"));
   assert.equal(lines[1], "2026-01-01,19:30,뮤지컬,레베카,1,,1층 C구역,,,,");
   assert.equal(lines[2], '2026-03-01,,뮤지컬,레베카,2,,,"옥주현, 민영기",150000,3.5,');
   assert.equal(lines[3], "");
