@@ -5,6 +5,7 @@
 //                 guide-<글>.webp        안내 글 목록의 작은 그림 6장
 //                 cheer.webp             기념 도장 순간 (저장 직후 티켓 위)
 //                 empty-month.webp       달력 빈 달
+//   posters.html → poster-<분야>-<a|b>.webp 포스터·사진이 없는 작품의 포스터 칸 (분야마다 2장, 제목은 화면 글자로)
 //   paths.html  → 달력의 작은 손그림 선(오늘 동그라미·스티커·밑줄): 브라우저로 열어 나온 JSON 을 app/diary/doodles.tsx 에 붙인다
 // 쓰는 법 (프로젝트 폴더에서):
 //   1) 헤드리스 Chrome 을 9344 포트로 띄운다
@@ -32,6 +33,7 @@ const JOBS = [
   { page: "extras.html", sel: "#g6", pad: 2, width: 192, out: "guide-year-recap.webp" },
   { page: "extras.html", sel: "#s3", pad: 4, width: 300, out: "cheer.webp" },
   { page: "extras.html", sel: "#s4", pad: 4, width: 440, out: "empty-month.webp" },
+  ...["musical", "play", "movie"].flatMap((c) => ["a", "b"].map((v) => ({ page: "posters.html", sel: `#p-${c}-${v}`, pad: 0, width: 240, out: `poster-${c}-${v}.webp` }))),
 ];
 
 const list = await (await fetch("http://127.0.0.1:9344/json/list")).json();

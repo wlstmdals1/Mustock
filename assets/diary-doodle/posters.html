@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<title>뮤즈다이어리 손그림 포스터 (원본)</title>
+<!-- 포스터·사진이 없는 작품의 포스터 칸 그림: 분야마다 2장. bake.mjs 가 public/diary/poster-<분야>-<a|b>.webp 로 굽는다.
+     제목은 그림에 넣지 않는다 (화면 글자로 위에 얹는다 — app/diary/parts.tsx Poster). 아래쪽은 제목이 읽히게 어둡게 -->
+<link href="https://fonts.googleapis.com/css2?family=Gaegu:wght@700&display=block" rel="stylesheet" />
+<script src="https://cdn.jsdelivr.net/npm/roughjs@4.6.6/bundled/rough.js"></script>
+<style>
+  body { margin: 0; background: #0a0a0a; color: #ededed; font-family: system-ui, sans-serif; }
+  .grid { display: grid; grid-template-columns: repeat(3, 200px); gap: 16px; padding: 16px; }
+  .grid svg { width: 200px; height: 300px; display: block; }
+  /* bake.mjs 가 붙인다: 그림만 */
+  body.only p { display: none; }
+</style>
+</head>
+<body>
+<p style="padding:16px 16px 0;font-family:Gaegu;font-weight:700">공연 포스터: 뮤지컬 A·B · 연극 A·B · 영화 A·B</p>
+<div class="grid">
+  <svg id="p-musical-a" data-draw="musical-a" viewBox="0 0 200 300" aria-hidden="true"></svg>
+  <svg id="p-musical-b" data-draw="musical-b" viewBox="0 0 200 300" aria-hidden="true"></svg>
+  <svg id="p-play-a" data-draw="play-a" viewBox="0 0 200 300" aria-hidden="true"></svg>
+  <svg id="p-play-b" data-draw="play-b" viewBox="0 0 200 300" aria-hidden="true"></svg>
+  <svg id="p-movie-a" data-draw="movie-a" viewBox="0 0 200 300" aria-hidden="true"></svg>
+  <svg id="p-movie-b" data-draw="movie-b" viewBox="0 0 200 300" aria-hidden="true"></svg>
+</div>
+<script>
+const NS = "http://www.w3.org/2000/svg";
+const FILTER = `<filter id="cr" x="-5%" y="-5%" width="110%" height="110%">
+  <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" seed="4" result="n"/>
+  <feDisplacementMap in="SourceGraphic" in2="n" scale="2" xChannelSelector="R" yChannelSelector="G" result="d"/>
+  <feComposite in="d" in2="n" operator="arithmetic" k1="0" k2="1" k3="-0.16" k4="0.05"/></filter>`;
+const CREAM = "#f3e9d2", GOLD = "#e0b75a", RED = "#d8383d";
+
+const DRAW = {
+  // 뮤지컬 A: 붉은 막 + 조명 + 음표
+  "musical-a": (D) => {
+    D.r(D.rc.rectangle(0, 0, 200, 300, D.o({ fill: "#3a2f55", fillStyle: "hachure", hachureGap: 6, hachureAngle: -50, stroke: "none", fillWeight: 2 })));
+    D.r(D.rc.polygon([[100, 20], [55, 220], [145, 220]], D.o({ fill: "rgba(255,226,122,0.55)", fillStyle: "zigzag", hachureGap: 8, stroke: "none" })));
+    D.r(D.rc.polygon([[0, 0], [60, 0], [42, 120], [56, 300], [0, 300]], D.o({ fill: RED, fillStyle: "hachure", hachureGap: 4, hachureAngle: 75, stroke: "#9e1e23" })));
+    D.r(D.rc.polygon([[200, 0], [140, 0], [158, 120], [144, 300], [200, 300]], D.o({ fill: RED, fillStyle: "hachure", hachureGap: 4, hachureAngle: 105, stroke: "#9e1e23" })));
+    D.r(D.rc.path("M0 0 Q50 40 100 10 Q150 40 200 0 Z", D.o({ fill: "#c42a30", fillStyle: "cross-hatch", hachureGap: 5, stroke: "#9e1e23" })));
+    D.note(84, 120); D.note(122, 96); D.star(108, 60, 7);
+  },
+  // 뮤지컬 B: 밤하늘 별 + 마이크
+  "musical-b": (D) => {
+    D.r(D.rc.rectangle(0, 0, 200, 300, D.o({ fill: "#2c2a4a", fillStyle: "hachure", hachureGap: 6, hachureAngle: 40, stroke: "none", fillWeight: 2 })));
+    [[40, 40, 10], [150, 60, 8], [110, 30, 6], [60, 110, 6], [165, 140, 9]].forEach(([x, y, r]) => D.star(x, y, r));
+    D.r(D.rc.circle(100, 130, 34, D.o({ fill: "#d4949a", fillStyle: "cross-hatch", hachureGap: 3.5, stroke: "#a96a71" })));
+    D.r(D.rc.line(100, 147, 100, 200, D.o({ stroke: CREAM, strokeWidth: 3 })));
+    D.r(D.rc.line(82, 200, 118, 200, D.o({ stroke: CREAM, strokeWidth: 3 })));
+  },
+  // 연극 A: 웃는 가면 · 우는 가면
+  "play-a": (D) => {
+    D.r(D.rc.rectangle(0, 0, 200, 300, D.o({ fill: "#26302a", fillStyle: "hachure", hachureGap: 6, hachureAngle: -40, stroke: "none", fillWeight: 2 })));
+    const mask = (cx, cy, rot, happy, c) => {
+      const g = D.g(`rotate(${rot} ${cx} ${cy})`);
+      D.r(D.rc.ellipse(cx, cy, 64, 78, D.o({ fill: c, fillStyle: "solid", stroke: "#3b3027" })), g);
+      D.r(D.rc.ellipse(cx - 13, cy - 8, 12, 8, D.o({ fill: "#1d1810", fillStyle: "solid", stroke: "#1d1810" })), g);
+      D.r(D.rc.ellipse(cx + 13, cy - 8, 12, 8, D.o({ fill: "#1d1810", fillStyle: "solid", stroke: "#1d1810" })), g);
+      D.r(D.rc.arc(cx, cy + (happy ? 10 : 24), 30, 18, happy ? 0.2 : Math.PI + 0.2, happy ? Math.PI - 0.2 : Math.PI * 2 - 0.2, false, D.o({ stroke: "#3b3027", strokeWidth: 3 })), g);
+    };
+    mask(78, 110, -14, true, CREAM); mask(126, 130, 14, false, "#8fb39a");
+    D.star(40, 40, 6); D.star(165, 50, 7);
+  },
+  // 연극 B: 의자 하나와 조명 (빈 무대)
+  "play-b": (D) => {
+    D.r(D.rc.rectangle(0, 0, 200, 300, D.o({ fill: "#232820", fillStyle: "hachure", hachureGap: 6, hachureAngle: 30, stroke: "none", fillWeight: 2 })));
+    D.r(D.rc.ellipse(100, 200, 150, 40, D.o({ fill: "rgba(255,226,122,0.45)", fillStyle: "zigzag", hachureGap: 7, stroke: "none" })));
+    D.r(D.rc.polygon([[100, 0], [40, 196], [160, 196]], D.o({ fill: "rgba(255,226,122,0.25)", fillStyle: "zigzag", hachureGap: 10, stroke: "none" })));
+    D.r(D.rc.rectangle(82, 150, 36, 6, D.o({ fill: "#b08463", fillStyle: "solid", stroke: "#7a4f2c" })));
+    D.r(D.rc.rectangle(82, 110, 6, 44, D.o({ fill: "#b08463", fillStyle: "solid", stroke: "#7a4f2c" })));
+    [[84, 156, 84, 196], [116, 156, 116, 196]].forEach((l) => D.r(D.rc.line(...l, D.o({ stroke: "#b08463", strokeWidth: 3 }))));
+  },
+  // 영화 A: 필름 띠 + 팝콘
+  "movie-a": (D) => {
+    D.r(D.rc.rectangle(0, 0, 200, 300, D.o({ fill: "#33261c", fillStyle: "hachure", hachureGap: 6, hachureAngle: -45, stroke: "none", fillWeight: 2 })));
+    const strip = D.g("rotate(-18 100 90)");
+    D.r(D.rc.rectangle(-20, 60, 240, 60, D.o({ fill: "#2a2a2a", fillStyle: "solid", stroke: CREAM, strokeWidth: 1.6 })), strip);
+    for (let i = 0; i < 10; i++) { D.r(D.rc.rectangle(-14 + i * 24, 64, 10, 8, D.o({ fill: CREAM, fillStyle: "solid", stroke: "none" })), strip); D.r(D.rc.rectangle(-14 + i * 24, 108, 10, 8, D.o({ fill: CREAM, fillStyle: "solid", stroke: "none" })), strip); }
+    for (let i = 0; i < 4; i++) D.r(D.rc.rectangle(4 + i * 56, 76, 44, 28, D.o({ fill: "#e8a87c", fillStyle: "hachure", hachureGap: 3, stroke: "#b8784c", strokeWidth: 1.2 })), strip);
+    D.r(D.rc.polygon([[118, 150], [168, 150], [160, 214], [126, 214]], D.o({ fill: RED, fillStyle: "hachure", hachureGap: 3.5, stroke: "#9e1e23" })));
+    [[124, 146], [136, 138], [150, 140], [162, 146], [143, 130]].forEach(([x, y]) => D.r(D.rc.circle(x, y, 16, D.o({ fill: CREAM, fillStyle: "solid", stroke: "#c9b48e", strokeWidth: 1.2 }))));
+  },
+  // 영화 B: 스크린 + 객석 머리
+  "movie-b": (D) => {
+    D.r(D.rc.rectangle(0, 0, 200, 300, D.o({ fill: "#1f1a24", fillStyle: "hachure", hachureGap: 6, hachureAngle: 45, stroke: "none", fillWeight: 2 })));
+    D.r(D.rc.rectangle(24, 34, 152, 92, D.o({ fill: "#e8a87c", fillStyle: "hachure", hachureGap: 4, hachureAngle: 20, stroke: CREAM, strokeWidth: 2 })));
+    D.r(D.rc.polygon([[100, 300], [30, 126], [170, 126]], D.o({ fill: "rgba(232,168,124,0.18)", fillStyle: "zigzag", hachureGap: 10, stroke: "none" })));
+    [[40, 196], [80, 200], [120, 198], [160, 196]].forEach(([x, y]) => D.r(D.rc.circle(x, y, 34, D.o({ fill: "#3a2c22", fillStyle: "hachure", hachureGap: 3, stroke: "#22180f" }))));
+  },
+};
+
+document.querySelectorAll("[data-draw]").forEach((svg, idx) => {
+  const defs = document.createElementNS(NS, "defs"); defs.innerHTML = FILTER.replace('id="cr"', `id="cr${idx}"`); svg.appendChild(defs);
+  // 종이 바탕 (구운 그림이 투명하지 않게)
+  const paper = document.createElementNS(NS, "rect");
+  Object.entries({ x: 0, y: 0, width: 200, height: 300, fill: "#1d1810" }).forEach(([k, v]) => paper.setAttribute(k, v));
+  svg.appendChild(paper);
+  const rc = rough.svg(svg);
+  let seed = 21 + idx * 7;
+  const D = {
+    rc,
+    o: (x) => ({ roughness: 1.5, bowing: 1.3, strokeWidth: 2, seed: seed++, ...x }),
+    r: (node, parent = svg) => { node.setAttribute("filter", `url(#cr${idx})`); parent.appendChild(node); return node; },
+    g: (t) => { const e = document.createElementNS(NS, "g"); e.setAttribute("transform", t); svg.appendChild(e); return e; },
+  };
+  D.star = (cx, cy, r) => { const pts = []; for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + (i * Math.PI) / 5; const rr = i % 2 ? r * 0.45 : r; pts.push([cx + Math.cos(a) * rr, cy + Math.sin(a) * rr]); } D.r(rc.polygon(pts, D.o({ fill: "#ffe066", fillStyle: "solid", stroke: "#d49a1c", strokeWidth: 1.2 }))); };
+  D.note = (x, y) => { D.r(rc.ellipse(x, y, 12, 9, D.o({ fill: "#ffe066", fillStyle: "solid", stroke: "#ffe066" }))); D.r(rc.line(x + 5, y, x + 5, y - 26, D.o({ stroke: "#ffe066", strokeWidth: 2.4 }))); D.r(rc.line(x + 5, y - 26, x + 14, y - 19, D.o({ stroke: "#ffe066", strokeWidth: 2.4 }))); };
+  DRAW[svg.dataset.draw](D);
+  // 아래쪽은 제목이 읽히게 어둡게
+  defs.insertAdjacentHTML("beforeend", `<linearGradient id="sh${idx}" x1="0" x2="0" y1="0" y2="1"><stop offset="0.45" stop-color="#120f0a" stop-opacity="0"/><stop offset="1" stop-color="#120f0a" stop-opacity="0.92"/></linearGradient>`);
+  const shade = document.createElementNS(NS, "rect");
+  Object.entries({ x: 0, y: 0, width: 200, height: 300, fill: `url(#sh${idx})` }).forEach(([k, v]) => shade.setAttribute(k, v));
+  svg.appendChild(shade);
+});
+</script>
+</body>
+</html>

@@ -293,7 +293,7 @@ export function Calendar({
                         <Poster e={e} size="lg" />
                       </div>
                       {month.cover?.id === e.id && (
-                        // 포스터 아래 가장자리를 가로지르는 띠: 제목을 덮지 않게 (타이포 포스터 아래쪽 분야 글자는 가려져도 된다 — 카드에 분야가 따로 없어도 포스터 색으로 보인다)
+                        // 포스터 아래 가장자리를 가로지르는 띠: 제목을 덮지 않게 (손그림 포스터는 큰 크기에서 제목이 위에 있고, 아래는 절취선만 가려진다)
                         <span className="absolute inset-x-2 top-[76px] flex h-7 items-center justify-center rounded-b-md bg-[#17130d] text-[11px] font-bold text-[#e0b75a]">이달의 한 편</span>
                       )}
                       <p className="mt-1.5 truncate text-[13px] font-bold">{e.title}</p>

@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import Script from "next/script";
 import { MarketProvider } from "./lib/market";
 import { AuthProvider } from "./lib/auth-context";
 import { memberHintScript } from "./lib/member-hint";
@@ -50,37 +51,11 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       className="h-full antialiased"
     >
       <head>
-        {/* Google 애널리틱스 (GA4, gtag.js — 측정 ID로 직접 설치) */}
-        <script async src="https://www.googletagmanager.com/gtag/js?id=G-FX4VWTBTY4" />
-        <script
-          dangerouslySetInnerHTML={{
-            __html: `window.dataLayer = window.dataLayer || [];
-function gtag(){dataLayer.push(arguments);}
-gtag('js', new Date());
-gtag('config', 'G-FX4VWTBTY4');`,
-          }}
-        />
-        {/* Google 태그 관리자(GTM) */}
-        <script
-          dangerouslySetInnerHTML={{
-            __html: `(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
-new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
-j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
-'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
-})(window,document,'script','dataLayer','GTM-TQCCJ9Z5');`,
-          }}
-        />
         <script dangerouslySetInnerHTML={{ __html: memberHintScript }} />
         {/* 본문 글꼴: 화면에 나온 글자만 나눠 받는 판 (globals.css body) */}
         <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />
         {/* RSS 리더·브라우저가 피드를 자동으로 찾도록 */}
         <link rel="alternate" type="application/rss+xml" title="뮤즈증권 공지사항" href="/rss.xml" />
-        {/* Google 애드센스 (사이트 확인·광고) */}
-        <script
-          async
-          src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-7504445554276073"
-          crossOrigin="anonymous"
-        />
       </head>
       {/* 넓은 화면: 오른쪽 사이드 탭만큼 비워 둔다 (아이콘 줄 3.5rem, 펼치면 + 창 20rem — SideDock 이 data-dock 을 바꾼다.
           다이어리 구역은 사이드 탭이 없어 비우지 않는다: data-dock="none") */}
@@ -94,6 +69,27 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
             style={{ display: "none", visibility: "hidden" }}
           />
         </noscript>
+        {/* Google 애널리틱스(GA4)·태그 관리자(GTM)·애드센스: 화면이 연결(hydration)된 뒤에 받는다 (next/script afterInteractive).
+            <head> 에 바로 두면 애드센스·GTM 이 React 보다 먼저 <head> 에 스크립트를 끼워 넣어 모든 화면에서 'hydration 불일치' 경고가 났다 */}
+        <Script src="https://www.googletagmanager.com/gtag/js?id=G-FX4VWTBTY4" strategy="afterInteractive" />
+        <Script id="ga4" strategy="afterInteractive">
+          {`window.dataLayer = window.dataLayer || [];
+function gtag(){dataLayer.push(arguments);}
+gtag('js', new Date());
+gtag('config', 'G-FX4VWTBTY4');`}
+        </Script>
+        <Script id="gtm" strategy="afterInteractive">
+          {`(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
+new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
+j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
+'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
+})(window,document,'script','dataLayer','GTM-TQCCJ9Z5');`}
+        </Script>
+        <Script
+          src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-7504445554276073"
+          strategy="afterInteractive"
+          crossOrigin="anonymous"
+        />
         <AuthProvider>
           <MarketProvider>
             {/* 키보드로 들어오면 첫 Tab 에 보이는 링크: 머리글 메뉴를 건너뛰고 본문으로 */}
