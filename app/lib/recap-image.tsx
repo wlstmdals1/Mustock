@@ -2,7 +2,7 @@ import { ImageResponse } from "next/og";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import sharp from "sharp";
-import type { RecapCard } from "./diary-recap";
+import { monthsLabel, type RecapCard } from "./diary-recap";
 import { DIARY_CATEGORY_COLOR } from "./diary-stats";
 import { groupDigits } from "./format";
 
@@ -67,7 +67,7 @@ function Card({ card, posters }: { card: RecapCard; posters: string[] }) {
     card.topWork && { label: "가장 많이 본 작품", value: cut(card.topWork.title, 16), count: card.topWork.count },
     card.topActor && { label: "가장 많이 만난 배우", value: cut(card.topActor.name, 12), count: card.topActor.count },
     card.topVenue && { label: "가장 자주 간 곳", value: cut(card.topVenue.name, 14), count: card.topVenue.count },
-    card.busiestMonth && { label: "가장 바빴던 달", value: `${card.busiestMonth.month}월`, count: card.busiestMonth.count },
+    card.busiestMonth && { label: "가장 바빴던 달", value: monthsLabel(card.busiestMonth.months), count: card.busiestMonth.count },
     card.spent > 0 && { label: "티켓에 쓴 돈", value: `${groupDigits(card.spent)}원` },
   ].filter((r): r is { label: string; value: string; count?: number } => Boolean(r));
   const posterW = posters.length >= 5 ? 168 : posters.length === 4 ? 210 : 240;

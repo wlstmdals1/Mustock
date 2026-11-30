@@ -36,7 +36,7 @@ export function DiaryWorks() {
             type="button"
             aria-pressed={filter === f}
             onClick={() => setFilter(f)}
-            className={`h-9 shrink-0 rounded-full border px-4 text-sm ${
+            className={`h-9 shrink-0 rounded-full border px-4 text-sm pointer-coarse:h-11 ${
               filter === f ? "border-foreground bg-foreground font-semibold text-background" : "border-foreground/15 text-muted hover:text-foreground"
             }`}
           >

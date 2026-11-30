@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 import { ChevronLeft, ChevronRight, ImageIcon } from "lucide-react";
 import { DIARY_CATEGORY_COLOR, recapYear, yearRecap, type DiaryEntry, type YearRecap } from "@/app/lib/diary-stats";
-import { toCard } from "@/app/lib/diary-recap";
+import { monthsLabel, toCard } from "@/app/lib/diary-recap";
 import { won } from "@/app/lib/format";
 import { PageHead, useDiaryPage } from "../DiaryShell";
 import { dayLabel, Poster, Stars } from "../parts";
@@ -48,13 +48,15 @@ export function DiaryRecap() {
       {r.count === 0 ? (
         <p className="mt-6 rounded-2xl bg-foreground/[0.04] py-12 text-center text-sm text-muted">{year}년에 남긴 기록이 없어요.</p>
       ) : (
-        <Recap r={r} />
+        <Recap r={r} today={today} />
       )}
     </>
   );
 }
 
-function Recap({ r }: { r: YearRecap }) {
+function Recap({ r, today }: { r: YearRecap; today: string }) {
+  // 올해 결산을 연중에 보면 아직 끝나지 않은 해라고 알려 준다 (숫자가 다 찬 결산처럼 읽히지 않게)
+  const ongoing = today.startsWith(`${r.year}-`) && today.slice(5) !== "12-31";
   const [sharing, setSharing] = useState(false);
   return (
     <>
@@ -63,6 +65,11 @@ function Recap({ r }: { r: YearRecap }) {
         className="mt-4 rounded-3xl border border-foreground/10 bg-[linear-gradient(160deg,rgb(224_183_90/0.16),rgb(224_183_90/0.04)_45%,transparent_70%)] p-6"
       >
         <p className="text-sm font-semibold text-[#e0b75a]">{r.year}년, 나는</p>
+        {ongoing && (
+          <p className="mt-0.5 text-xs text-muted">
+            {Number(today.slice(5, 7))}월 {Number(today.slice(8, 10))}일까지의 기록이에요 · 12월 31일까지 이어져요
+          </p>
+        )}
         <p className="mt-1">
           <span className="text-6xl font-extrabold tabular-nums tracking-tight">{r.count}</span>
           <span className="ml-1.5 text-2xl font-bold">번</span>
@@ -182,11 +189,11 @@ function MonthBars({ r }: { r: YearRecap }) {
     <section aria-labelledby="month-bars" className="mt-4 rounded-2xl border border-foreground/10 p-4">
       <h3 id="month-bars" className="text-sm font-medium text-muted">
         달마다 관람 횟수
-        {r.busiestMonth && <span className="ml-1.5 text-foreground">· 가장 바빴던 달 {r.busiestMonth.month}월</span>}
+        {r.busiestMonth && <span className="ml-1.5 text-foreground">· 가장 바빴던 달 {monthsLabel(r.busiestMonth.months)}</span>}
       </h3>
       <div className="mt-6 flex h-36 items-end gap-0.5" aria-hidden onPointerLeave={() => setOn(null)}>
         {r.months.map((n, i) => {
-          const peak = r.busiestMonth?.month === i + 1;
+          const peak = r.busiestMonth?.months.includes(i + 1) ?? false;
           const show = on === i || (on === null && peak);
           return (
             <div

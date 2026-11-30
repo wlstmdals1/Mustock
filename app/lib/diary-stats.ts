@@ -347,7 +347,7 @@ export interface YearRecap {
   repeatWorks: number; // 2번 이상 본 작품 수
   byCategory: Record<DiaryCategory, number>;
   months: number[]; // 1~12월 관람 횟수
-  busiestMonth?: { month: number; count: number };
+  busiestMonth?: { months: number[]; count: number }; // 가장 많이 본 달 (같은 편수면 모두, 1~12)
   topWork?: { title: string; category: DiaryCategory; poster?: string; count: number };
   topActor?: { name: string; count: number; works: string[] }; // 가장 많이 만난 배우 (본 작품들)
   actors: number; // 만난 배우 수
@@ -396,7 +396,7 @@ export function yearRecap(all: DiaryEntry[], year: number): YearRecap {
     repeatWorks: works.filter((w) => w.count >= 2).length,
     byCategory: s.byCategory,
     months,
-    busiestMonth: peak > 0 ? { month: months.indexOf(peak) + 1, count: peak } : undefined,
+    busiestMonth: peak > 0 ? { months: months.flatMap((n, i) => (n === peak ? [i + 1] : [])), count: peak } : undefined,
     topWork: top && { title: top.title, category: top.category, poster: top.poster, count: top.count },
     topActor: actor && { name: actor.v.name, count: actor.count, works: [...actor.v.works] },
     actors: actors.size,

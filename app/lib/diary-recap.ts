@@ -14,13 +14,18 @@ export interface RecapCard {
   topWork?: { title: string; count: number };
   topActor?: { name: string; count: number };
   topVenue?: { name: string; count: number };
-  busiestMonth?: { month: number; count: number };
+  busiestMonth?: { months: number[]; count: number };
   spent: number;
   posters: string[]; // 5장까지
 }
 
 export const CARD_POSTERS = 5;
 const TEXT_MAX = 40;
+
+// '가장 바빴던 달' 글자: 같은 편수인 달이 세 달까지면 모두 '3월·11월', 더 많으면 '3월 외 3달' (화면과 공유 그림이 같이 쓴다)
+export function monthsLabel(months: number[]): string {
+  return months.length <= 3 ? months.map((m) => `${m}월`).join("·") : `${months[0]}월 외 ${months.length - 1}달`;
+}
 // 포스터는 KOPIS·TMDB 그림만 (서버가 그 주소로 그림을 받으러 간다)
 export const POSTER_URL = /^https:\/\/(kopis\.or\.kr|image\.tmdb\.org)\/[^"<> ]{1,400}$/;
 
@@ -60,7 +65,8 @@ export function cleanCard(raw: unknown): RecapCard | null {
   if (year < 1900) return null;
   const cats = (o.byCategory ?? {}) as Record<string, unknown>;
   const month = (o.busiestMonth ?? null) as Record<string, unknown> | null;
-  const m = cleanInt(month?.month, 12);
+  const months = [...new Set((Array.isArray(month?.months) ? month.months : []).map((v) => cleanInt(v, 12)).filter((v) => v >= 1))].sort((a, b) => a - b);
+  const monthCount = cleanInt(month?.count, 100000);
   const name = cleanText(o.name).slice(0, 12);
   return {
     year,
@@ -72,7 +78,7 @@ export function cleanCard(raw: unknown): RecapCard | null {
     topWork: named(o.topWork, "title"),
     topActor: named(o.topActor, "name"),
     topVenue: named(o.topVenue, "name"),
-    busiestMonth: m >= 1 && cleanInt(month?.count, 100000) ? { month: m, count: cleanInt(month?.count, 100000) } : undefined,
+    busiestMonth: months.length && monthCount ? { months, count: monthCount } : undefined,
     spent: cleanInt(o.spent, 10_000_000_000),
     posters: (Array.isArray(o.posters) ? o.posters : []).filter((p): p is string => typeof p === "string" && POSTER_URL.test(p)).slice(0, CARD_POSTERS),
   };

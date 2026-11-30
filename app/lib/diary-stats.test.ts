@@ -119,7 +119,7 @@ test("연말 결산: 많이 본 작품·많이 만난 배우·자주 간 곳·�
   assert.deepEqual(r.topActor, { name: "옥주현", count: 3, works: ["웃는 남자", "레베카"] });
   assert.equal(r.actors, 2);
   assert.deepEqual(r.topVenue, { name: "블루스퀘어", count: 2 });
-  assert.deepEqual(r.busiestMonth, { month: 3, count: 2 });
+  assert.deepEqual(r.busiestMonth, { months: [3], count: 2 });
   assert.equal(r.months[2], 2);
   assert.equal(r.spent, 290000);
   assert.equal(r.priced, 2);
@@ -247,4 +247,15 @@ test("1년 전 오늘: 지난해들의 같은 날, 최근 해부터 / 윤년 아
   const leap = entry({ title: "윤", date: "2024-02-29" });
   assert.deepEqual(onThisDay([leap], "2025-02-28").map((x) => x.years), [1]);
   assert.deepEqual(onThisDay([leap], "2028-02-28"), []);
+});
+
+test("연말 결산 가장 바빴던 달: 같은 편수인 달은 모두 (먼저 나온 달만 고르지 않는다)", () => {
+  const list = [
+    entry({ title: "가", date: "2026-03-01" }),
+    entry({ title: "나", date: "2026-03-02" }),
+    entry({ title: "다", date: "2026-11-01" }),
+    entry({ title: "라", date: "2026-11-02" }),
+    entry({ title: "마", date: "2026-05-02" }),
+  ];
+  assert.deepEqual(yearRecap(list, 2026).busiestMonth, { months: [3, 11], count: 2 });
 });

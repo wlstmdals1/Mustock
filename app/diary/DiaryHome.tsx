@@ -126,7 +126,7 @@ function ExportRow({ entries, today }: { entries: DiaryEntry[]; today: string })
       <button
         type="button"
         onClick={download}
-        className="flex h-10 items-center gap-1.5 rounded-xl border border-foreground/15 px-4 text-sm font-semibold hover:bg-foreground/[0.06]"
+        className="flex h-10 items-center gap-1.5 rounded-xl border border-foreground/15 px-4 text-sm font-semibold hover:bg-foreground/[0.06] pointer-coarse:h-11"
       >
         <Download className="h-4 w-4" aria-hidden />
         기록 내보내기

@@ -189,7 +189,7 @@ export function EntrySheet({
 const inputClass =
   "h-11 w-full rounded-xl border border-foreground/15 bg-transparent px-3 text-base outline-none focus:border-foreground/40 aria-[invalid=true]:border-danger";
 const chipClass = (on: boolean) =>
-  `flex h-10 items-center gap-1 rounded-full border px-3.5 text-sm ${
+  `flex h-10 items-center gap-1 rounded-full border px-3.5 text-sm pointer-coarse:h-11 ${
     on ? "border-[#e0b75a] bg-[#e0b75a]/15 font-semibold" : "border-foreground/15 text-muted hover:text-foreground"
   }`;
 
@@ -800,7 +800,7 @@ function EntryForm({
                 aria-pressed={color === c.value}
                 aria-label={c.label}
                 title={c.label}
-                className={`h-10 w-10 shrink-0 rounded-full ${color === c.value ? "ring-2 ring-foreground ring-offset-2 ring-offset-background" : ""}`}
+                className={`h-10 w-10 shrink-0 rounded-full pointer-coarse:h-11 pointer-coarse:w-11 ${color === c.value ? "ring-2 ring-foreground ring-offset-2 ring-offset-background" : ""}`}
                 style={{ backgroundColor: c.value }}
               />
             ))}

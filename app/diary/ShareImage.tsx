@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { Download, Link2, Share2, X } from "lucide-react";
+import { Download, Link2, RotateCw, Share2, X } from "lucide-react";
 import { Sheet } from "@/app/components/Sheet";
 import { useAuth } from "@/app/lib/auth-context";
 import { makeShareImage } from "@/app/lib/diary";
@@ -42,6 +42,7 @@ export function ShareImageSheet({
   const key = JSON.stringify(card(name));
   const [images, setImages] = useState<Map<string, { url: string; file: File }>>(() => new Map());
   const [failed, setFailed] = useState<{ key: string; error: string } | null>(null);
+  const [attempt, setAttempt] = useState(0); // '다시 만들기'를 누르면 늘려 다시 부른다
   const imagesRef = useRef(images);
   useEffect(() => {
     imagesRef.current = images;
@@ -69,7 +70,7 @@ export function ShareImageSheet({
     };
     // kind·fileName 은 같은 창에서 바뀌지 않는다. images 는 열쇠가 바뀔 때만 본다 (다른 그림이 들어올 때마다 다시 부르지 않게)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [key]);
+  }, [key, attempt]);
 
   const image = images.get(key);
   const ready = image ? { key, ...image, error: undefined } : failed?.key === key ? { key, url: undefined, file: undefined, error: failed.error } : null;
@@ -98,17 +99,28 @@ export function ShareImageSheet({
             // eslint-disable-next-line @next/next/no-img-element -- 방금 만든 그림(blob 주소)
             <img src={ready.url} alt={alt} className="h-full w-full object-contain" />
           ) : ready?.error ? (
-            <p role="alert" className="px-6 text-center text-sm text-danger">
-              {ready.error}
-            </p>
+            <div role="alert" className="flex flex-col items-center gap-3 px-6 text-center">
+              <p className="text-sm text-danger">{ready.error}</p>
+              <button
+                type="button"
+                onClick={() => {
+                  setFailed(null);
+                  setAttempt((n) => n + 1);
+                }}
+                className="flex h-11 items-center gap-1.5 rounded-xl border border-foreground/15 px-4 text-sm font-semibold hover:bg-foreground/[0.06]"
+              >
+                <RotateCw className="h-4 w-4" aria-hidden />
+                다시 만들기
+              </button>
+            </div>
           ) : (
             <p role="status" className="text-sm text-muted">그림을 만드는 중…</p>
           )}
         </div>
         <div className="mt-3 flex flex-col gap-2">
           {member && (
-            <label className="flex items-center gap-2 text-sm">
-              <input type="checkbox" checked={showName} onChange={(e) => setShowName(e.target.checked)} className="h-4 w-4" />
+            <label className="flex items-center gap-2 text-sm pointer-coarse:min-h-11">
+              <input type="checkbox" checked={showName} onChange={(e) => setShowName(e.target.checked)} className="h-4 w-4 pointer-coarse:h-5 pointer-coarse:w-5" />
               그림에 내 이름({user.name}) 넣기
             </label>
           )}
@@ -143,8 +155,8 @@ export function ShareImageSheet({
 // 그림 창 안의 켜고 끄는 선택 한 줄 (좌석 넣기 등)
 export function ShareOption({ checked, onChange, children }: { checked: boolean; onChange: (v: boolean) => void; children: ReactNode }) {
   return (
-    <label className="flex items-center gap-2 text-sm">
-      <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} className="h-4 w-4" />
+    <label className="flex items-center gap-2 text-sm pointer-coarse:min-h-11">
+      <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} className="h-4 w-4 pointer-coarse:h-5 pointer-coarse:w-5" />
       {children}
     </label>
   );
