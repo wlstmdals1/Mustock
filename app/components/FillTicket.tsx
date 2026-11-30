@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { X } from "lucide-react";
 import type { Listing } from "@/app/lib/data";
@@ -106,7 +106,34 @@ function Poster({ listing, src }: { listing?: Listing; src?: string }) {
   return <span aria-hidden className="h-[60px] w-10 shrink-0 rounded-lg bg-foreground/[0.06]" />;
 }
 
-// 체결 티켓: 주문이 체결되면 공연 티켓 모양으로 보여 준다 (바로 체결은 주문 패널 안, 자동 체결은 FillToast)
+// 회수 순간: 화면 전체를 어둡게 하고 가운데에 크게 띄운 표의 꼬리표가 뜯긴다 (투자는 티켓 없이 글 한 줄).
+// 누르거나 Esc, 2.8초 뒤 저절로 닫힌다 (뜯기는 움직임 1.1초 + 끝 모습을 잠깐). 동작 줄이기면 처음부터 뜯긴 표로 (globals.css)
+export function TearOverlay({ order, listing, onClose }: { order: Order; listing?: Listing; onClose: () => void }) {
+  // 시세가 4초마다 바뀌어 부모가 다시 그려져도 타이머가 처음부터 다시 걸리지 않게 닫기 함수는 ref 로
+  const close = useRef(onClose);
+  useEffect(() => {
+    close.current = onClose;
+  });
+  useEffect(() => {
+    const t = setTimeout(() => close.current(), 2800);
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && close.current();
+    window.addEventListener("keydown", onKey);
+    return () => {
+      clearTimeout(t);
+      window.removeEventListener("keydown", onKey);
+    };
+  }, []);
+  return (
+    <div onClick={() => close.current()} className="fixed inset-0 z-[60] flex cursor-pointer flex-col items-center justify-center bg-black/75 px-4 backdrop-blur-sm">
+      <div className="w-80 max-w-full scale-125 sm:scale-150">
+        <FillTicket order={order} listing={listing} />
+      </div>
+      <p className="mt-16 text-sm text-white/70">누르면 닫혀요</p>
+    </div>
+  );
+}
+
+// 체결 티켓: 회수가 체결되면 공연 티켓 모양으로(꼬리표가 뜯긴다 — 주문 창에서는 TearOverlay 로 전체 화면, 자동 체결은 FillToast). 투자는 티켓 없이 글로
 export function FillTicket({
   order,
   listing,

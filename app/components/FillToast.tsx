@@ -268,12 +268,26 @@ export function FillToast() {
       className="fixed left-1/2 z-50 w-80 max-w-[calc(100%-2rem)] -translate-x-1/2"
       style={{ bottom: "calc(env(safe-area-inset-bottom, 0px) + 96px)" }}
     >
-      <FillTicket
-        order={lastFill}
-        listing={listings.find((l) => l.id === lastFill.listingId)}
-        link
-        onClose={() => dismiss(lastFill.id)}
-      />
+      {/* 투자 체결은 티켓 없이 글 카드, 회수 체결은 꼬리표가 뜯기는 표 */}
+      {lastFill.side === "buy" ? (
+        <div role="status" className="flex items-center gap-2 rounded-xl border border-foreground/10 bg-background p-3 text-sm shadow-lg">
+          <span className="min-w-0 flex-1">
+            <span className="font-bold text-up">투자 완료</span>{" "}
+            <span className="font-semibold">{listings.find((l) => l.id === lastFill.listingId)?.title ?? lastFill.title ?? "작품"}</span>
+            <span className="tabular-nums text-muted"> · {lastFill.qty.toLocaleString("ko-KR")}주 · 1주 {won(lastFill.fillPrice!)}</span>
+          </span>
+          <button type="button" onClick={() => dismiss(lastFill.id)} aria-label="거래 알림 닫기" className="hit-44 shrink-0 rounded-md p-1 text-muted hover:text-foreground">
+            ✕
+          </button>
+        </div>
+      ) : (
+        <FillTicket
+          order={lastFill}
+          listing={listings.find((l) => l.id === lastFill.listingId)}
+          link
+          onClose={() => dismiss(lastFill.id)}
+        />
+      )}
     </div>
   );
 }

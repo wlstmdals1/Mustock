@@ -10,7 +10,7 @@ import type { Side } from "@/app/lib/orders";
 import { TERMS } from "@/app/lib/terms";
 import { Term } from "./Term";
 import { signClass } from "./ChangeBadge";
-import { FillTicket, PendingTicket } from "./FillTicket";
+import { PendingTicket, TearOverlay } from "./FillTicket";
 import { Sheet } from "./Sheet";
 
 type Unit = "qty" | "amount";
@@ -53,7 +53,8 @@ export function TradePanel({
   const [qty, setQty] = useState(1);
   const [amountText, setAmountText] = useState("");
   const [confirming, setConfirming] = useState(false);
-  const [msg, setMsg] = useState<{ ok: boolean; text: string; fill?: Order } | null>(null);
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [torn, setTorn] = useState<Order | null>(null); // 방금 회수 체결된 표 (전체 화면으로 꼬리표가 뜯긴다)
 
   const listing = listings.find((l) => l.id === id);
   const live = lives[id];
@@ -119,8 +120,8 @@ export function TradePanel({
     setMsg({
       ok: true,
       text: o.status === "filled" ? `${o.qty}주 ${st.verb} 완료 · 1주 ${won(o.fillPrice!)}` : `주문 접수 · ${st.verb}되면 알려 드려요`,
-      fill: o.status === "filled" ? o : undefined,
     });
+    if (o.status === "filled" && o.side === "sell") setTorn(o);
     // 다음 주문을 위해 수량만 되돌린다 (방금 띄운 결과 메시지는 유지)
     setQty(1);
     setAmountText("");
@@ -283,14 +284,13 @@ export function TradePanel({
           {!user && !embedded && <p className="mt-1.5 text-center text-xs text-muted">누르면 로그인 화면으로 가요</p>}
         </div>
 
-        {msg?.fill ? (
-          <FillTicket order={msg.fill} listing={listing} />
-        ) : msg && (
-          // 주문이 안 됐으면 바로 읽어 주고(alert) 오류 색으로 — 회색 안내문과 헷갈리지 않게
-          <p role={msg.ok ? "status" : "alert"} className={`text-center text-sm ${msg.ok ? st.text : "font-medium text-danger"}`}>
+        {msg && (
+          // 주문 결과는 글 한 줄 (회수는 그 위에 전체 화면으로 표가 뜯긴다). 주문이 안 됐으면 바로 읽어 주고(alert) 오류 색으로
+          <p role={msg.ok ? "status" : "alert"} className={`text-center text-sm ${msg.ok ? `font-semibold ${st.text}` : "font-medium text-danger"}`}>
             {msg.text}
           </p>
         )}
+        {torn && <TearOverlay order={torn} listing={listing} onClose={() => setTorn(null)} />}
         {onClose && msg?.ok && (
           <button type="button" onClick={onClose} className="rounded-xl bg-foreground/[0.06] py-3 font-semibold">
             닫기
@@ -350,12 +350,15 @@ export function TradePanel({
       {confirming && (
         <Sheet label={`${listing.title} ${qty}주 ${st.verb} 확인`} onClose={() => setConfirming(false)} center="sm">
           <div className="rounded-t-2xl border border-foreground/10 bg-background p-5 shadow-2xl sm:rounded-2xl">
-            {/* 체결 티켓과 같은 모양의 '발권 전' 표 — 투자하면 같은 모양의 체결 티켓이 뜬다 */}
-            <h3 className="text-xl font-bold">이 표로 {st.verb}할까요?</h3>
-            <div className="mt-4">
-              <PendingTicket listing={listing} buy={side === "buy"} qty={qty} unit={price} approx />
-            </div>
+            {/* 회수: 체결 티켓과 같은 모양의 '발권 전' 표 (회수하면 이 표의 꼬리표가 뜯긴다). 투자: 표 없이 작품·수량·금액 */}
+            <h3 className="text-xl font-bold">{side === "sell" ? "이 표로 회수할까요?" : `${listing.title} ${qty}주 투자할까요?`}</h3>
+            {side === "sell" && (
+              <div className="mt-4">
+                <PendingTicket listing={listing} buy={false} qty={qty} unit={price} approx />
+              </div>
+            )}
             <dl className="mt-4 flex flex-col gap-2 text-sm">
+              {side === "buy" && <Row label="예상 투자금">{won(total)}</Row>}
               {side === "sell" && holding && (
                 <Row label={TERMS.pl.label}>
                   <span className={signClass((execPrice - holding.avg) * qty)}>{signed((execPrice - holding.avg) * qty)}원</span>
