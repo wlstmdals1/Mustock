@@ -85,11 +85,13 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
 'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
 })(window,document,'script','dataLayer','GTM-TQCCJ9Z5');`}
         </Script>
-        <Script
-          src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-7504445554276073"
-          strategy="afterInteractive"
-          crossOrigin="anonymous"
-        />
+        {/* 애드센스는 next/script 가 붙이는 data-nscript 속성을 싫어해('AdSense head tag doesn't support data-nscript attribute')
+            화면이 연결된 뒤 작은 스크립트가 애드센스가 안내하는 그대로의 태그를 <head> 에 붙인다 */}
+        <Script id="adsense" strategy="afterInteractive">
+          {`(function(){var s=document.createElement('script');s.async=true;s.crossOrigin='anonymous';
+s.src='https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-7504445554276073';
+document.head.appendChild(s);})();`}
+        </Script>
         <AuthProvider>
           <MarketProvider>
             {/* 키보드로 들어오면 첫 Tab 에 보이는 링크: 머리글 메뉴를 건너뛰고 본문으로 */}

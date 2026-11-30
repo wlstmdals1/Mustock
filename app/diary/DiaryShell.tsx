@@ -330,11 +330,11 @@ function Intro() {
   const points = [
     { title: "n회차 자동 계산", desc: "같은 작품을 다시 보면 몇 번째 관람인지 세어 드려요. 회전문 관객이라면 시즌·지역 공연이 달라도 한 작품으로 이어져요." },
     { title: "그날의 캐스트·좌석·감정", desc: "그날 본 배우와 좌석, 별점, 감정 태그, 한 줄 메모, 내 사진까지 티켓 한 장에 남겨요. 뮤즈증권에서 넘어온 작품은 출연진 목록에서 골라, 캐스트 조합별 관람 횟수와 아직 못 본 캐스트까지 알려 드려요." },
-    { title: "달력과 작품별 모아 보기", desc: "본 날마다 달력에 금빛 펀치와 작품 제목이 찍히고, 이달 본 작품은 티켓으로 넘겨 봐요. 작품별에서는 몇 번 봤는지·어떤 배우를 봤는지 회전문 도장판으로 모아 봐요." },
+    { title: "달력과 작품별 모아 보기", desc: "본 날마다 달력에 금빛 펀치와 작품 제목이 찍히고, 이달 본 작품은 티켓으로 넘겨 봐요. 작품별에서는 몇 번 봤는지·어떤 배우를 봤는지 회전문 도장판으로 모아 보고, 티켓북으로 모은 티켓을 한 장씩 넘겨 봐요." },
     { title: "연말 결산", desc: "올해 몇 번 봤는지, 티켓값은 얼마였는지, 가장 많이 본 작품·배우는 누구인지 정리해 스토리용 결산 그림으로 만들어 드려요." },
   ];
   // 지금 화면(달력·작품별·연말 결산)에 맞는 설명을 맨 위로 — 탭마다 같은 소개만 나와 고장 난 것처럼 보였다
-  const lead: Record<string, string> = { "/diary/calendar": "달력과 작품별 모아 보기", "/diary/works": "달력과 작품별 모아 보기", "/diary/recap": "연말 결산" };
+  const lead: Record<string, string> = { "/diary/calendar": "달력과 작품별 모아 보기", "/diary/works": "달력과 작품별 모아 보기", "/diary/book": "달력과 작품별 모아 보기", "/diary/recap": "연말 결산" };
   const shown = [...points].sort((x, y) => Number(y.title === lead[pathname]) - Number(x.title === lead[pathname]));
   const recap = pathname === "/diary/recap";
   const cta = (

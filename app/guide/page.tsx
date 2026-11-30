@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { CalendarDays, ChartNoAxesColumn, Library, Lock, NotebookPen, Repeat } from "lucide-react";
+import { BookOpen, CalendarDays, ChartNoAxesColumn, Library, Lock, NotebookPen, Repeat } from "lucide-react";
 import { TERMS } from "@/app/lib/terms";
 import { LEVEL_REWARD, LEVELS, MAX_LEVEL, MISSION_REWARD, titleOf, XP } from "@/app/lib/game";
 import { CARD_HOW, CARD_KINDS, CARD_NAME, COLLECTION_TITLES } from "@/app/lib/cards";
@@ -54,6 +54,7 @@ const DIARY_SCREENS = [
     Icon: Library,
     desc: "작품마다 몇 번 봤는지, 본 배우와 그 배우로 본 횟수(×n)를 보여 줘요. 카드를 펼치면 캐스트 조합과 이 작품 또 기록하기가 있어요.",
   },
+  { href: "/diary/book", name: "티켓북", Icon: BookOpen, desc: "모은 티켓을 처음 본 공연부터 앨범처럼 한 장씩 넘겨 봐요. 양옆 버튼·← → 키·옆으로 밀기로 넘기고, 해를 누르면 그해 첫 장으로 가요." },
   {
     href: "/diary/recap",
     name: "연말 결산",

@@ -134,8 +134,18 @@ const unguard = (s: string) => (/^'[=+\-@\t\r]/.test(s) ? s.slice(1) : s).trim()
 const squash = (t: string) => t.toLowerCase().replace(/\s+/g, "");
 const cleanTitle = (t: string) => t.replace(/\s+/g, " ").replace(/^[\s\-–—:,·|]+|[\s\-–—:,·|]+$/g, "");
 
-// 같은 기록인지: 분야·날짜·제목(띄어쓰기 무시)·시각 — 이미 있는 기록이나 같은 붙여 넣기 안에서 두 번 들어가지 않게
-const sameKey = (e: Pick<DiaryEntry, "category" | "date" | "title" | "time">) => `${e.category}|${e.date}|${squash(e.title)}|${e.time ?? ""}`;
+// 같은 기록인지: 분야·날짜·제목(띄어쓰기 무시)이 같고, 시각이 같거나 한쪽에 시각이 없으면 — 이미 있는 기록이나 같은 붙여 넣기 안에서 두 번 들어가지 않게.
+// 메모장 기록에는 대개 시각이 없다: 앱에 '19:30 레베카'로 적은 날을 '레베카'로 또 가져오면 회차·회전문 도장이 틀어진다. 같은 날 시각이 다른 두 공연(낮·밤)만 따로 둔다
+const dayKey = (e: Pick<DiaryEntry, "category" | "date" | "title">) => `${e.category}|${e.date}|${squash(e.title)}`;
+type Seen = Map<string, Set<string>>; // 날 열쇠 → 그날 시각들 ("" = 시각 없음)
+const seenBefore = (seen: Seen, e: Pick<DiaryEntry, "category" | "date" | "title" | "time">) => {
+  const times = seen.get(dayKey(e));
+  return Boolean(times && (!e.time || times.has("") || times.has(e.time)));
+};
+const remember = (seen: Seen, e: Pick<DiaryEntry, "category" | "date" | "title" | "time">) => {
+  const k = dayKey(e);
+  seen.set(k, (seen.get(k) ?? new Set()).add(e.time ?? ""));
+};
 
 export function parseDiaryImport(
   text: string,
@@ -159,7 +169,8 @@ export function parseDiaryImport(
 
   const rows: ImportRow[] = [];
   const skipped: ImportSkip[] = [];
-  const seen = new Set(existing.map(sameKey));
+  const seen: Seen = new Map();
+  existing.forEach((e) => remember(seen, e));
   const take = (line: number, r: ImportRow | string) => {
     if (typeof r === "string") return skipped.push({ line, reason: r });
     if (r.date > today)
@@ -167,10 +178,9 @@ export function parseDiaryImport(
         line,
         reason: "아직 오지 않은 날짜 (예매는 기록 창에서)",
       });
-    const key = sameKey(r);
-    if (seen.has(key)) return skipped.push({ line, reason: "이미 있는 기록" });
+    if (seenBefore(seen, r)) return skipped.push({ line, reason: "이미 있는 기록" });
     if (rows.length >= max) return skipped.push({ line, reason: `한 번에 ${max}건까지` });
-    seen.add(key);
+    remember(seen, r);
     rows.push(r);
   };
 

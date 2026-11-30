@@ -12,6 +12,7 @@ const COLUMNS: { title: string; links: { href: string; label: string; external?:
       { href: "/diary", label: "내 일지" },
       { href: "/diary/calendar", label: "달력" },
       { href: "/diary/works", label: "작품별" },
+      { href: "/diary/book", label: "티켓북" },
       { href: "/diary/recap", label: "연말 결산" },
       { href: "/diary-guide", label: "관극 일지 안내" },
     ],

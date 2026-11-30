@@ -131,3 +131,23 @@ test("따옴표 안 줄바꿈이 있어도 줄 번호는 시작한 줄", () => {
     { cells: ["d", "e"], line: 3 },
   ]);
 });
+
+test("시각이 한쪽에만 있어도 같은 날·같은 작품이면 이미 있는 기록 (낮·밤 공연은 따로)", () => {
+  const existing = [{ category: "뮤지컬" as const, date: "2026-11-28", title: "레베카", time: "19:30" }];
+  const { rows, skipped } = parseDiaryImport(
+    ["2026.11.28 레베카", "2026.11.28 14:00 레베카", "2026.11.28 19:30 레베카", "2026.11.20 엘리자벳", "2026.11.20 19:30 엘리자벳"].join("\n"),
+    { ...opts, existing }
+  );
+  assert.deepEqual(
+    rows.map((r) => [r.date, r.time, r.title]),
+    [
+      ["2026-11-28", "14:00", "레베카"],
+      ["2026-11-20", undefined, "엘리자벳"],
+    ]
+  );
+  assert.deepEqual(skipped, [
+    { line: 1, reason: "이미 있는 기록" },
+    { line: 3, reason: "이미 있는 기록" },
+    { line: 5, reason: "이미 있는 기록" },
+  ]);
+});

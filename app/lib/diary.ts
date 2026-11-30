@@ -256,12 +256,26 @@ async function saveNew(uid: string, ref: ReturnType<typeof doc>, e: DiaryInput, 
 
 // 한꺼번에 가져오기 (다른 앱·메모장·엑셀에 적어 둔 지난 기록, app/diary/ImportSheet). 한 묶음이라 다 들어가거나 하나도 안 들어간다 (500건까지).
 // 익명 통계는 올리지 않는다: 규칙이 한 묶음에 기록 하나일 때만 숫자를 올리고, 지난 기록 수백 건이 '많이 기록된 작품'을 흔들지 않게.
-// 연결이 끊겨 있으면 이 기기에 먼저 들어가고(목록에 바로 보인다) 연결되면 저장된다 — 그동안 done 이 끝나지 않는다
-export function importEntries(uid: string, list: DiaryInput[]): Promise<void> {
+// 연결이 끊겨 있으면 이 기기에 먼저 들어가고(목록에 바로 보인다) 연결되면 저장된다 — 그동안 done 이 끝나지 않는다.
+// 만든 기록 id 를 돌려줘 '방금 가져온 n건 되돌리기'(undoImport)가 그것만 지운다
+export function importEntries(uid: string, list: DiaryInput[]): { ids: string[]; done: Promise<void> } {
   const db = firestore();
   const batch = writeBatch(db);
-  for (const e of list.slice(0, 500)) batch.set(doc(collection(db, USERS, uid, DIARY)), { ...fields(e, false), createdAt: serverTimestamp() });
-  return batch.commit();
+  const ids: string[] = [];
+  for (const e of list.slice(0, 500)) {
+    const ref = doc(collection(db, USERS, uid, DIARY));
+    ids.push(ref.id);
+    batch.set(ref, { ...fields(e, false), createdAt: serverTimestamp() });
+  }
+  return { ids, done: batch.commit() };
+}
+
+// 방금 가져온 기록 되돌리기: 그 묶음에서 만든 기록만 한 묶음으로 지운다 (가져온 기록에는 사진이 없다)
+export async function undoImport(uid: string, ids: string[]): Promise<void> {
+  const db = firestore();
+  const batch = writeBatch(db);
+  for (const id of ids.slice(0, 500)) batch.delete(doc(db, USERS, uid, DIARY, id));
+  await batch.commit();
 }
 
 export interface DiaryAdminStats {

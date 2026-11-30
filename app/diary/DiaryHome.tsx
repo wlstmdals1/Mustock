@@ -270,6 +270,9 @@ function Summary({
           {year}년 결산 보기 · 그림으로 공유
         </Link>
       )}
+      <Link href="/diary/book" className="mt-1 flex h-11 items-center justify-center text-sm font-semibold text-[#e0b75a] hover:underline">
+        모은 티켓 {entries.length}장 티켓북으로 넘겨 보기
+      </Link>
     </section>
   );
 }
