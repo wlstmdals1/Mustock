@@ -158,7 +158,7 @@ export function Calendar({
 
         <div className="mt-4 grid grid-cols-7 gap-1 text-center text-xs text-muted" aria-hidden>
           {"일월화수목금토".split("").map((d, i) => (
-            <span key={d} className={i === 0 ? "text-red-400/80" : ""}>
+            <span key={d} className={i === 0 ? "text-[#d4949a]" : ""}>
               {d}
             </span>
           ))}

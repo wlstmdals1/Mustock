@@ -15,7 +15,7 @@ import { readRecordParams, type RecordParams } from "@/app/lib/diary-share";
 import { EntrySheet, type Saved } from "./EntrySheet";
 import { TicketShareSheet } from "./ShareImage";
 import { Poster } from "./parts";
-import { RecapSample } from "@/app/components/DiarySample";
+import { DiarySample, RecapSample } from "@/app/components/DiarySample";
 
 // 다이어리 구역의 모든 화면(내 일지·달력·작품별)이 같이 쓰는 틀:
 // 로그인 확인 → 내 기록을 한 번만 불러와 나눠 주고, 기록하기·고치기 시트를 연다 (폰 하단 탭 바의 '기록' 버튼도 여기로)
@@ -191,12 +191,16 @@ function SavedStamp({ saved, value, onDone, onShare }: { saved: Saved | null; va
   const round = e ? (value?.rounds.get(e.id) ?? 1) : 0;
   const isEntry = Boolean(e); // 기록이 다시 불려 와도(저장 확인) 타이머를 새로 걸지 않게
   const left = plan && value ? daysUntil(plan.date, value.today) : 0;
+  // 손가락·마우스가 닿아 있거나 초점이 안에 있으면 사라지지 않는다 (공유 버튼을 누르려는 사람을 시간으로 쫓지 않게)
+  // 붙잡은 기록 id 로 기억한다 (알림이 닫히면 pointerleave 가 오지 않아도 다음 알림은 다시 저절로 닫히게)
+  const [holdFor, setHoldFor] = useState<string | null>(null);
+  const hold = Boolean(saved) && holdFor === saved?.id;
   useEffect(() => {
-    if (!saved) return;
-    // 관람 기록은 '티켓 그림으로 공유'를 누를 틈을 조금 더 준다
-    const t = setTimeout(onDone, saved.slow ? 6000 : isEntry ? 5500 : 3200);
+    if (!saved || hold) return;
+    // 관람 기록은 '티켓 그림으로 공유'를 누를 틈을 넉넉히
+    const t = setTimeout(onDone, saved.slow ? 6000 : isEntry ? 8000 : 3200);
     return () => clearTimeout(t);
-  }, [saved, onDone, isEntry]);
+  }, [saved, onDone, isEntry, hold]);
   const message = !saved
     ? ""
     : saved.slow
@@ -235,14 +239,25 @@ function SavedStamp({ saved, value, onDone, onShare }: { saved: Saved | null; va
         </button>
       )}
       {saved && e && (
-        <div className="fixed inset-x-4 bottom-24 z-40 mx-auto max-w-sm md:bottom-8">
+        // 아래 목록 티켓과 겹쳐 보이지 않게 화면 아래를 어둡게 가린다
+        <div aria-hidden className="pointer-events-none fixed inset-x-0 bottom-0 z-30 h-80 bg-gradient-to-t from-background via-background/85 to-transparent" />
+      )}
+      {saved && e && (
+        <div
+          className="fixed inset-x-4 bottom-24 z-40 mx-auto max-w-sm md:bottom-8"
+          onPointerEnter={() => setHoldFor(saved.id)}
+          onPointerLeave={() => setHoldFor(null)}
+          onFocus={() => setHoldFor(saved.id)}
+          onBlur={() => setHoldFor(null)}
+        >
           {/* 기념 도장(통산 n번째·회전문 기념·첫 연극…)이 찍힐 때만 티켓 위에서 아이가 함께 기뻐한다 */}
           {!saved.slow && value?.badges.get(e.id) && (
             // eslint-disable-next-line @next/next/no-img-element -- 작은 정적 손그림, 꾸밈이라 화면 읽기에서 뺀다
             <img src={CHEER} width={300} height={258} alt="" aria-hidden className="ticket-stamp pointer-events-none absolute -top-[92px] right-20 h-[86px] w-auto" />
           )}
         <button type="button" onClick={onDone} aria-hidden tabIndex={-1} className="block w-full text-left">
-          <div className="ticket-stamp">
+          {/* 펀치 홈(mask) 모양을 따라 그림자가 지게 drop-shadow — 떠 있는 티켓 */}
+          <div className="ticket-stamp drop-shadow-[0_14px_28px_rgba(0,0,0,0.75)]">
             <Ticket
               size="sm"
               kicker={saved.slow ? "연결되면 저장돼요" : "기록했어요"}
@@ -264,7 +279,7 @@ function SavedStamp({ saved, value, onDone, onShare }: { saved: Saved | null; va
               onShare(e);
               onDone();
             }}
-            className="ticket-stamp mx-auto mt-2 flex h-10 items-center gap-1.5 rounded-full bg-[#e0b75a] px-4 text-sm font-semibold text-[#17130d] shadow-lg hover:opacity-90"
+            className="ticket-stamp mx-auto mt-2 flex h-11 items-center gap-1.5 rounded-full bg-[#e0b75a] px-5 text-sm font-semibold text-[#17130d] hover:opacity-90"
           >
             <Share2 className="h-4 w-4" aria-hidden />
             티켓 그림으로 공유
@@ -303,11 +318,14 @@ function Intro() {
   // 로그인하고 돌아올 주소 (뮤즈증권에서 온 ?record= 도 그대로 — 서버 화면과 어긋나지 않게 그린 뒤에 붙인다)
   const [next, setNext] = useState(pathname);
   const [fromFriend, setFromFriend] = useState<StartSearch | null>(null); // 같이 본 친구가 보낸 링크로 왔으면
+  // 주소를 확인했는지: 친구 링크면 그림일기를 쓰지 않으므로, 확인 전에는 그림을 그리지 않는다 (안 쓸 그림 213KB 를 받고 잠깐 보였다 사라졌다)
+  const [checked, setChecked] = useState(false);
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- 주소의 검색어는 브라우저에서만 안다
     setNext(window.location.pathname + window.location.search);
     const s = readRecordParams(new URLSearchParams(window.location.search));
     if (s?.shared) setFromFriend(s);
+    setChecked(true);
   }, []);
   const points = [
     { title: "n회차 자동 계산", desc: "같은 작품을 다시 보면 몇 번째 관람인지 세어 드려요. 회전문 관객이라면 시즌·지역 공연이 달라도 한 작품으로 이어져요." },
@@ -367,21 +385,29 @@ function Intro() {
       ) : null}
       {cta}
       {!fromFriend?.shared && !recap && (
-        // 첫 화면 그림: 어린이가 스케치북에 크레용으로 그린 그림일기 (관람 일지 = 그림일기). 버튼 아래에 둬 폰에서도 버튼이 첫 화면에 보이게.
-        // 원본은 Rough.js·개구 글꼴로 그린 뒤 그림 한 장(public/diary/doodle.webp)으로 구웠다 — 사이트는 라이브러리·글꼴을 받지 않는다.
-        // lazy: 이미 로그인한 회원에게는 이 소개가 숨겨져 그려지므로(globals.css diary-intro) 그림을 받지 않게
-        <figure className="mt-7 flex justify-center">
-          {/* eslint-disable-next-line @next/next/no-img-element -- 한 장짜리 정적 그림, 크기를 정해 두어 자리가 밀리지 않는다 */}
-          <img
-            src="/diary/doodle.webp"
-            width={960}
-            height={1266}
-            loading="lazy"
-            decoding="async"
-            alt="크레용으로 그린 그림일기: 붉은 막이 열린 무대에서 노래하는 배우와 티켓을 든 관객, 아래에 '벌써 세 번째 봤다! 또 보고 싶다.' 손글씨"
-            className="h-auto w-full max-w-[420px]"
-          />
-        </figure>
+        <>
+          {/* 이렇게 남아요: 무엇을 받는지 먼저 (예시 티켓) */}
+          <div className="mt-6 max-w-md">
+            <DiarySample />
+          </div>
+          {/* 그림일기: 관람 일지의 분위기를 보태는 작은 보조 그림 (예시보다 앞서지 않게).
+              원본은 Rough.js·개구 글꼴로 그린 뒤 한 장(public/diary/doodle.webp)으로 구웠다 — 사이트는 라이브러리·글꼴을 받지 않는다.
+              lazy: 이미 로그인한 회원에게는 이 소개가 숨겨져 그려지므로(globals.css diary-intro) 그림을 받지 않게 */}
+          {checked && (
+            <figure className="mt-6 flex justify-center">
+              {/* eslint-disable-next-line @next/next/no-img-element -- 한 장짜리 정적 그림, 크기를 정해 두어 자리가 밀리지 않는다 */}
+              <img
+                src="/diary/doodle.webp"
+                width={960}
+                height={1266}
+                loading="lazy"
+                decoding="async"
+                alt="크레용으로 그린 관극 그림일기: 붉은 막이 열린 무대에서 노래하는 배우와 티켓을 든 관객, 아래에 '벌써 세 번째 봤다! 또 보고 싶다.' 손글씨"
+                className="h-auto w-full max-w-[240px]"
+              />
+            </figure>
+          )}
+        </>
       )}
       <div className="mt-6 rounded-2xl border border-foreground/10 p-6">
         <ul className="flex flex-col gap-4">

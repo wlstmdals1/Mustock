@@ -171,7 +171,7 @@ function ticket(S, x, y, w, h, rot, label) {
   for (let i = 0; i < 9; i++) add(rc.circle(70 + i * 20, 48, 9, o({ stroke: "#8a8a8a", strokeWidth: 1.6 })), book);
   // 연필로 살짝 그어 본 무대 막 (아직 빈 종이)
   add(rc.path("M78 76 Q110 96 146 78 Q182 96 216 76", o({ stroke: "#c9b48e", strokeWidth: 1.6, strokeLineDash: [6, 6] })), book);
-  text(96, 140, "첫 공연을", 22, "#b8a27a", book); text(110, 166, "그려 볼까?", 22, "#b8a27a", book);
+  text(96, 140, "첫 티켓을", 22, "#b8a27a", book); text(110, 166, "붙여 볼까?", 22, "#b8a27a", book);
   // 연필
   const pen = g("rotate(-28 230 160)");
   add(rc.rectangle(200, 152, 70, 14, o({ fill: "#f2c94c", fillStyle: "solid", stroke: "#b58a2c", strokeWidth: 1.6 })), pen);

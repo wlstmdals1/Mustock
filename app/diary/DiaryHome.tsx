@@ -18,11 +18,14 @@ export function DiaryHome() {
   return (
     <>
       <PageHead title="내 일지" desc="본 영화·뮤지컬·연극을 기록하고 몇 번째 관람인지 세어 드려요." />
-      <Upcoming plans={plans} today={today} onOpen={(plan) => open({ plan })} onAdd={() => open({})} />
+      {/* 기록도 예매도 없는 처음: 예매 안내·0 으로 가득한 요약을 건너뛰고 '첫 관람 기록하기'가 첫 화면에 보이게 */}
+      {(entries.length > 0 || plans.length > 0) && <Upcoming plans={plans} today={today} onOpen={(plan) => open({ plan })} onAdd={() => open({})} />}
       <OnThisDay entries={entries} today={today} rounds={rounds} badges={badges} onOpen={(entry) => open({ entry })} />
-      <div className="mt-6">
-        <Summary entries={entries} year={year} setYear={setYear} thisYear={thisYear} />
-      </div>
+      {entries.length > 0 && (
+        <div className="mt-6">
+          <Summary entries={entries} year={year} setYear={setYear} thisYear={thisYear} />
+        </div>
+      )}
       <EntryList
         entries={entries.filter((e) => e.date.startsWith(String(year)))}
         rounds={rounds}
@@ -244,12 +247,16 @@ function EntryList({
     return (
       <div className="mt-6 rounded-2xl bg-foreground/[0.04] px-4 py-6 text-center">
         {/* eslint-disable-next-line @next/next/no-img-element -- 한 장짜리 정적 손그림 (글자는 화면 글로) */}
-        <img src="/diary/empty.webp" width={480} height={356} alt="" className="mx-auto h-auto w-[240px]" />
+        <img src="/diary/empty.webp" width={480} height={356} alt="" className="mx-auto h-auto w-[200px]" />
         <p className="mt-3 font-bold">아직 기록이 없어요</p>
-        <p className="mt-1 text-sm text-muted">첫 공연을 그려 볼까요? 작품 이름과 날짜만 있으면 돼요. 같은 작품을 또 보면 회차가 올라가요.</p>
+        <p className="mt-1 text-sm text-muted">작품 이름과 날짜만 있으면 첫 티켓이 생겨요. 같은 작품을 또 보면 회차가 올라가요.</p>
         <button type="button" onClick={onAdd} className="mt-4 inline-flex h-11 items-center justify-center rounded-xl bg-accent px-6 font-semibold text-background hover:opacity-90">
           첫 관람 기록하기
         </button>
+        {/* 이렇게 남아요: 첫 티켓이 어떤 모양인지 */}
+        <div className="mx-auto mt-5 max-w-sm text-left opacity-80">
+          <DiarySample compact />
+        </div>
       </div>
     );
   }
