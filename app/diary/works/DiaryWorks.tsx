@@ -2,16 +2,18 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { ChevronDown, ChevronRight, Plus, TrendingUp } from "lucide-react";
+import { ChevronDown, ChevronRight, ImageIcon, Plus, TrendingUp } from "lucide-react";
 import { useMarket } from "@/app/lib/market";
 import { changeRate } from "@/app/lib/explore";
 import { pct, won } from "@/app/lib/format";
 import { signClass } from "@/app/components/ChangeBadge";
 import { loadWork } from "@/app/lib/diary";
-import { castCombos, perWork, unseenCast, workKey, type DiaryCategory, type DiaryEntry, type WorkGroup } from "@/app/lib/diary-stats";
+import { castCombos, perWork, workKey, type CastCombo, type DiaryCategory, type DiaryEntry, type WorkGroup } from "@/app/lib/diary-stats";
+import { stampBoard, toStampCard } from "@/app/lib/diary-share";
 import { daysToListing } from "@/app/lib/data";
 import { PageHead, useDiaryPage, type StartWork } from "../DiaryShell";
 import { EntryRow, Poster } from "../parts";
+import { ShareImageSheet } from "../ShareImage";
 
 const FILTERS: (DiaryCategory | "전체")[] = ["전체", "뮤지컬", "연극", "영화"];
 const dot = (date: string) => date.replaceAll("-", ".");
@@ -135,7 +137,7 @@ function WorkDetail({
     <div className="flex flex-col gap-5 border-t border-foreground/10 p-3">
       <MarketLink w={w} />
       {combos.length > 0 && w.count >= 2 && <Combos combos={combos} />}
-      {isShow && latest && <Unseen code={latest.code} entries={w.entries} />}
+      <StampSection w={w} code={isShow ? latest?.code : undefined} combos={combos} />
 
       <button
         type="button"
@@ -186,53 +188,86 @@ function Combos({ combos }: { combos: ReturnType<typeof castCombos> }) {
   );
 }
 
-// 아직 못 본 캐스트: 공연 출연진 전체(KOPIS) 중 내가 남긴 기록에 없는 배우
-function Unseen({ code, entries }: { code: string; entries: DiaryEntry[] }) {
+// 회전문 도장판: 출연진(공연은 KOPIS 출연진 전체, 영화·직접 입력은 내가 본 배우만)을 칸으로, 본 배우는 금빛 도장(×본 횟수),
+// 아직 못 본 배우는 점선 빈 칸. 그대로 스토리 그림으로 저장·공유 (회전문 관객이 손으로 만들어 쓰던 도장판)
+function StampSection({ w, code, combos }: { w: WorkGroup; code?: string; combos: CastCombo[] }) {
   const [cast, setCast] = useState<{ code: string; list: string[] | null } | null>(null);
+  const [sharing, setSharing] = useState(false);
   useEffect(() => {
+    if (!code) return;
     let alive = true;
-    loadWork(code, "show").then((w) => alive && setCast({ code, list: w ? w.cast : null }));
+    loadWork(code, "show").then((x) => alive && setCast({ code, list: x ? x.cast : null }));
     return () => {
       alive = false;
     };
   }, [code]);
-  const loaded = cast?.code === code ? cast : null;
-  const full = useMemo(() => loaded?.list ?? [], [loaded]);
-  const unseen = useMemo(() => unseenCast(full, entries), [full, entries]);
-  const seen = full.length - unseen.length;
+  const loaded = !code || cast?.code === code;
+  const full = useMemo(() => (code && cast?.code === code ? (cast.list ?? []) : []), [code, cast]);
+  const board = useMemo(() => stampBoard(full, w.entries), [full, w.entries]);
+  const { total, seen } = toStampCard(w, full, combos);
+  if (loaded && board.length === 0) return null;
 
   return (
-    <section aria-label="아직 못 본 캐스트" aria-busy={!loaded}>
+    <section aria-label="회전문 도장판" aria-busy={!loaded}>
       <h4 className="flex items-baseline justify-between text-sm font-semibold text-muted">
-        아직 못 본 캐스트
-        {loaded && full.length > 0 && (
+        회전문 도장판
+        {total > 0 && (
           <span className="text-xs font-medium">
-            출연진 {full.length}명 중 <span className="font-bold text-foreground tabular-nums">{seen}명</span> 봤어요
+            출연진 {total}명 중 <span className="font-bold text-foreground tabular-nums">{seen}명</span> 만났어요
           </span>
         )}
       </h4>
       {!loaded ? (
         <p className="mt-2 text-sm text-muted">출연진을 불러오는 중…</p>
-      ) : loaded.list === null ? (
-        <p className="mt-2 text-sm text-muted">출연진을 불러오지 못했어요.</p>
-      ) : full.length === 0 ? (
-        <p className="mt-2 text-sm text-muted">이 공연은 출연진 정보가 없어요.</p>
-      ) : unseen.length === 0 ? (
-        <p className="mt-2 text-sm font-semibold">출연진을 모두 봤어요!</p>
       ) : (
         <>
-          <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-foreground/10" aria-hidden>
-            <div className="h-full rounded-full bg-[#e0b75a]" style={{ width: `${(seen / full.length) * 100}%` }} />
-          </div>
-          <ul className="mt-2.5 flex flex-wrap gap-1.5">
-            {unseen.map((n) => (
-              <li key={n} className="rounded-full border border-dashed border-foreground/20 px-2.5 py-1 text-sm text-muted">
-                {n}
-              </li>
-            ))}
+          <ul className="mt-3 grid grid-cols-[repeat(auto-fill,minmax(68px,1fr))] gap-2.5">
+            {board.map((s, i) =>
+              s.count > 0 ? (
+                <li
+                  key={s.name}
+                  className="flex aspect-square flex-col items-center justify-center rounded-full bg-[#e0b75a] text-[#17130d]"
+                  // 찍은 도장은 조금씩 비뚤게 (그림과 같은 각도)
+                  style={{ rotate: `${((i * 37) % 17) - 8}deg` }}
+                >
+                  <span className="max-w-[90%] truncate text-[13px] font-extrabold leading-tight">{s.name}</span>
+                  <span className="text-[11px] font-bold tabular-nums">×{s.count}</span>
+                </li>
+              ) : (
+                <li key={s.name} className="flex aspect-square items-center justify-center rounded-full border-2 border-dashed border-foreground/20 text-muted">
+                  <span className="max-w-[90%] truncate text-[13px] leading-tight">{s.name}</span>
+                  <span className="sr-only"> (아직 못 봄)</span>
+                </li>
+              )
+            )}
           </ul>
-          <p className="mt-1.5 text-xs text-muted">KOPIS 출연진 기준이에요. 회차마다 바뀌는 캐스트는 실제와 다를 수 있어요.</p>
+          {code && cast?.list === null && <p className="mt-2 text-xs text-muted">출연진을 불러오지 못해 내가 본 배우만 보여요.</p>}
+          {total > 0 && (
+            <p className="mt-2 text-xs text-muted">
+              {seen >= total ? "출연진을 모두 만났어요! " : ""}KOPIS 출연진 기준이에요. 회차마다 바뀌는 캐스트는 실제와 다를 수 있어요.
+            </p>
+          )}
+          <button
+            type="button"
+            onClick={() => setSharing(true)}
+            className="mt-3 flex h-11 w-full items-center justify-center gap-1.5 rounded-xl border border-[#e0b75a]/40 text-sm font-semibold text-[#e0b75a] hover:bg-[#e0b75a]/10"
+          >
+            <ImageIcon className="h-4 w-4" aria-hidden />
+            도장판 그림으로 저장·공유
+          </button>
         </>
+      )}
+      {sharing && (
+        <ShareImageSheet
+          kind="stamps"
+          heading="회전문 도장판 그림"
+          alt={`${w.title} 회전문 도장판 그림: ${w.count}회 관람`}
+          fileName={`뮤즈다이어리-${w.title.replace(/[\\/:*?"<>|\s]+/g, "")}-도장판.png`}
+          shareTitle={`${w.title} 회전문 도장판`}
+          card={(name) => toStampCard(w, full, combos, name)}
+          note="그림은 저장되지 않아요. 좌석·메모·날짜별 기록은 들어가지 않아요."
+          onClose={() => setSharing(false)}
+        />
       )}
     </section>
   );

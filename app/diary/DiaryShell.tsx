@@ -3,7 +3,7 @@
 import { createContext, Suspense, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { NotebookPen, Plus } from "lucide-react";
+import { NotebookPen, Plus, Share2 } from "lucide-react";
 import { AuthGate } from "@/app/components/AuthGate";
 import { useAuth } from "@/app/lib/auth-context";
 import { useDiary, usePlans } from "@/app/lib/diary";
@@ -12,6 +12,7 @@ import { Ticket } from "@/app/components/Ticket";
 import { DIARY_NEW_EVENT } from "@/app/lib/section";
 import { useKstToday } from "@/app/lib/today";
 import { EntrySheet, type Saved } from "./EntrySheet";
+import { TicketShareSheet } from "./ShareImage";
 import { Poster } from "./parts";
 import { DiarySample, RecapSample } from "@/app/components/DiarySample";
 
@@ -134,6 +135,7 @@ function Loaded({ editing, setEditing, children }: { editing: Editing | null; se
   const rounds = useMemo(() => watchRounds(entries ?? []), [entries]);
   const badges = useMemo(() => milestoneBadges(entries ?? []), [entries]);
   const [saved, setSaved] = useState<Saved | null>(null);
+  const [sharing, setSharing] = useState<DiaryEntry | null>(null); // 방금 남긴 기록을 티켓 그림으로
   const value = useMemo(
     () => (entries ? { entries, rounds, badges, fresh: saved?.id ?? null, plans, today, open: setEditing } : null),
     [entries, rounds, badges, saved, plans, today, setEditing]
@@ -160,6 +162,8 @@ function Loaded({ editing, setEditing, children }: { editing: Editing | null; se
           uid={user.id}
           entries={entries ?? []}
           entry={editing.entry}
+          round={editing.entry && rounds.get(editing.entry.id)}
+          badge={editing.entry && badges.get(editing.entry.id)}
           plan={editing.plan}
           startWork={editing.work}
           startSearch={editing.search}
@@ -169,23 +173,26 @@ function Loaded({ editing, setEditing, children }: { editing: Editing | null; se
           onSaved={setSaved}
         />
       )}
-      <SavedStamp saved={saved} value={value} onDone={() => setSaved(null)} />
+      <SavedStamp saved={saved} value={value} onDone={() => setSaved(null)} onShare={setSharing} />
+      {sharing && <TicketShareSheet e={sharing} round={rounds.get(sharing.id) ?? 1} badge={badges.get(sharing.id)} onClose={() => setSharing(null)} />}
     </Ctx.Provider>
   );
 }
 
 // 방금 남긴 기록: 티켓이 올라오고 절취선이 그어진 뒤 회차 숫자가 도장처럼 찍힌다 (globals.css ticket-stamp).
 // 화면 읽기 프로그램에는 늘 붙어 있는 알림 칸으로 '3회차 기록을 남겼어요'. 연결이 느리면 '연결되면 저장돼요'
-function SavedStamp({ saved, value, onDone }: { saved: Saved | null; value: DiaryPage | null; onDone: () => void }) {
+function SavedStamp({ saved, value, onDone, onShare }: { saved: Saved | null; value: DiaryPage | null; onDone: () => void; onShare: (e: DiaryEntry) => void }) {
   const e = saved && value?.entries.find((x) => x.id === saved.id);
   const plan = saved && !e ? value?.plans.find((x) => x.id === saved.id) : undefined;
   const round = e ? (value?.rounds.get(e.id) ?? 1) : 0;
+  const isEntry = Boolean(e); // 기록이 다시 불려 와도(저장 확인) 타이머를 새로 걸지 않게
   const left = plan && value ? daysUntil(plan.date, value.today) : 0;
   useEffect(() => {
     if (!saved) return;
-    const t = setTimeout(onDone, saved.slow ? 6000 : 3200);
+    // 관람 기록은 '티켓 그림으로 공유'를 누를 틈을 조금 더 준다
+    const t = setTimeout(onDone, saved.slow ? 6000 : isEntry ? 5500 : 3200);
     return () => clearTimeout(t);
-  }, [saved, onDone]);
+  }, [saved, onDone, isEntry]);
   const message = !saved
     ? ""
     : saved.slow
@@ -224,13 +231,8 @@ function SavedStamp({ saved, value, onDone }: { saved: Saved | null; value: Diar
         </button>
       )}
       {saved && e && (
-        <button
-          type="button"
-          onClick={onDone}
-          aria-hidden
-          tabIndex={-1}
-          className="fixed inset-x-4 bottom-24 z-40 mx-auto block max-w-sm text-left md:bottom-8"
-        >
+        <div className="fixed inset-x-4 bottom-24 z-40 mx-auto max-w-sm md:bottom-8">
+        <button type="button" onClick={onDone} aria-hidden tabIndex={-1} className="block w-full text-left">
           <div className="ticket-stamp">
             <Ticket
               size="sm"
@@ -245,6 +247,21 @@ function SavedStamp({ saved, value, onDone }: { saved: Saved | null; value: Diar
             />
           </div>
         </button>
+        {/* 연결이 느려 아직 저장 전이면 그림을 만들 수 없어 감춘다 */}
+        {!saved.slow && (
+          <button
+            type="button"
+            onClick={() => {
+              onShare(e);
+              onDone();
+            }}
+            className="ticket-stamp mx-auto mt-2 flex h-10 items-center gap-1.5 rounded-full bg-[#e0b75a] px-4 text-sm font-semibold text-[#17130d] shadow-lg hover:opacity-90"
+          >
+            <Share2 className="h-4 w-4" aria-hidden />
+            티켓 그림으로 공유
+          </button>
+        )}
+        </div>
       )}
     </>
   );

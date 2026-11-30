@@ -1,7 +1,7 @@
 // 관람 일지 계산 테스트 — `npm test` (n회차, 한 해 요약, 달력 칸)
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { castCombos, daysUntil, defaultEntryDate, diaryColor, entrySuggestions, findPoster, sortPlans, monthCells, perWork, recapYear, sortRecent, stars, summarize, unseenCast, watchRounds, yearRecap, type DiaryEntry } from "./diary-stats.ts";
+import { castCombos, daysUntil, defaultEntryDate, diaryColor, entrySuggestions, findPoster, sortPlans, monthCells, perWork, recapYear, sortRecent, stars, summarize, watchRounds, yearRecap, type DiaryEntry } from "./diary-stats.ts";
 
 let n = 0;
 const entry = (p: Partial<DiaryEntry> & Pick<DiaryEntry, "title" | "date">): DiaryEntry => ({
@@ -155,11 +155,6 @@ test("캐스트 조합: 같은 배우들끼리 묶고(순서 무관) 많이 본 
     { names: ["민영기", "옥주현"], count: 2, last: "2026-02-01" },
     { names: ["민영기", "신영숙"], count: 1, last: "2026-03-01" },
   ]);
-});
-
-test("아직 못 본 캐스트: 출연진 순서대로, 띄어쓰기 차이는 같은 배우", () => {
-  const list = [entry({ title: "레베카", date: "2026-01-01", cast: ["옥주현", "민 영기"] })];
-  assert.deepEqual(unseenCast(["옥주현", "신영숙", "민영기", "에녹", "신영숙"], list), ["신영숙", "에녹"]);
 });
 
 test("새 기록 기본 날짜: 한국 시간 새벽 3시 전이면 어제 (달·해가 바뀌어도)", () => {

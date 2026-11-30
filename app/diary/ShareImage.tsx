@@ -1,0 +1,168 @@
+"use client";
+
+import { useEffect, useState, type ReactNode } from "react";
+import { Download, Share2, X } from "lucide-react";
+import { Sheet } from "@/app/components/Sheet";
+import { useAuth } from "@/app/lib/auth-context";
+import { makeShareImage } from "@/app/lib/diary";
+import { toTicketCard } from "@/app/lib/diary-share";
+import type { DiaryEntry } from "@/app/lib/diary-stats";
+
+// 공유 그림 창 (연말 결산 · 기록 한 장 티켓 · 회전문 도장판): 서버가 그린 PNG 를 미리 보여 주고 저장·공유
+// (폰은 공유 창으로 인스타그램 스토리 등에 바로). 그림에 내 이름을 넣을지 고를 수 있고, 다른 선택(options)은 부른 쪽이 둔다
+export function ShareImageSheet({
+  kind,
+  heading,
+  alt,
+  fileName,
+  shareTitle,
+  card,
+  options,
+  note,
+  onClose,
+}: {
+  kind: "recap" | "ticket" | "stamps";
+  heading: string;
+  alt: string;
+  fileName: string;
+  shareTitle: string;
+  card: (name: string | undefined) => unknown; // 그림 값 (이름을 넣으면 "○○님의")
+  options?: ReactNode;
+  note: string; // 그림에 무엇이 들어가고 무엇이 빠지는지
+  onClose: () => void;
+}) {
+  const { user } = useAuth();
+  const [showName, setShowName] = useState(true);
+  const member = user && user.provider !== "guest";
+  const name = member && showName ? user.name : undefined;
+  const [state, setState] = useState<{ key: string; url?: string; file?: File; error?: string } | null>(null);
+  // 그림에 들어가는 값 그대로를 열쇠로: 일지가 다시 불려 와 객체가 새로 만들어져도
+  // 그림 값이 같으면 다시 그리지 않고(서버 요청·깨진 미리보기 없음), 달라지면 그때 새로 그린다
+  const key = JSON.stringify(card(name));
+
+  useEffect(() => {
+    let alive = true;
+    let url: string | undefined;
+    makeShareImage(kind, JSON.parse(key))
+      .then((blob) => {
+        if (!alive) return;
+        url = URL.createObjectURL(blob);
+        setState({ key, url, file: new File([blob], fileName, { type: "image/png" }) });
+      })
+      .catch(() => alive && setState({ key, error: "그림을 만들지 못했어요. 잠시 후 다시 시도해 주세요." }));
+    return () => {
+      alive = false;
+      if (url) URL.revokeObjectURL(url);
+    };
+    // kind·fileName 은 같은 창에서 바뀌지 않는다
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key]);
+
+  const ready = state?.key === key ? state : null;
+  const canShare = Boolean(ready?.file && typeof navigator !== "undefined" && navigator.canShare?.({ files: [ready.file] }));
+
+  const share = async () => {
+    if (!ready?.file) return;
+    try {
+      await navigator.share({ files: [ready.file], title: shareTitle });
+    } catch {
+      // 공유 창을 닫은 경우 — 그대로 둔다
+    }
+  };
+
+  return (
+    <Sheet label={heading} onClose={onClose} center="sm">
+      <div className="rounded-t-2xl bg-background px-4 pb-5 pt-3 sm:rounded-2xl">
+        <div className="flex items-center justify-between">
+          <h2 className="font-bold">{heading}</h2>
+          <button type="button" onClick={onClose} aria-label="닫기" className="hit-44 -mr-2 rounded-lg p-2 text-muted hover:text-foreground">
+            <X className="h-5 w-5" />
+          </button>
+        </div>
+        <div className="mx-auto mt-3 flex aspect-[9/16] max-h-[55dvh] items-center justify-center overflow-hidden rounded-2xl bg-foreground/[0.04]">
+          {ready?.url ? (
+            // eslint-disable-next-line @next/next/no-img-element -- 방금 만든 그림(blob 주소)
+            <img src={ready.url} alt={alt} className="h-full w-full object-contain" />
+          ) : ready?.error ? (
+            <p role="alert" className="px-6 text-center text-sm text-danger">
+              {ready.error}
+            </p>
+          ) : (
+            <p role="status" className="text-sm text-muted">그림을 만드는 중…</p>
+          )}
+        </div>
+        <div className="mt-3 flex flex-col gap-2">
+          {member && (
+            <label className="flex items-center gap-2 text-sm">
+              <input type="checkbox" checked={showName} onChange={(e) => setShowName(e.target.checked)} className="h-4 w-4" />
+              그림에 내 이름({user.name}) 넣기
+            </label>
+          )}
+          {options}
+        </div>
+        <p className="mt-2 text-xs text-muted">{note}</p>
+        <div className="mt-4 flex gap-2">
+          <a
+            href={ready?.url}
+            download={ready?.file?.name}
+            aria-disabled={!ready?.url}
+            className={`flex h-12 flex-1 items-center justify-center gap-1.5 rounded-xl border border-foreground/15 font-semibold ${
+              ready?.url ? "hover:bg-foreground/[0.06]" : "pointer-events-none opacity-40"
+            }`}
+          >
+            <Download className="h-4 w-4" aria-hidden />
+            저장
+          </a>
+          {canShare && (
+            <button type="button" onClick={share} className="flex h-12 flex-1 items-center justify-center gap-1.5 rounded-xl bg-accent font-semibold text-background hover:opacity-90">
+              <Share2 className="h-4 w-4" aria-hidden />
+              공유
+            </button>
+          )}
+        </div>
+      </div>
+    </Sheet>
+  );
+}
+
+// 그림 창 안의 켜고 끄는 선택 한 줄 (좌석 넣기 등)
+export function ShareOption({ checked, onChange, children }: { checked: boolean; onChange: (v: boolean) => void; children: ReactNode }) {
+  return (
+    <label className="flex items-center gap-2 text-sm">
+      <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} className="h-4 w-4" />
+      {children}
+    </label>
+  );
+}
+
+// 기록 한 장을 티켓 그림으로 (좌석은 기본으로 넣고, 한 줄 메모는 본인이 켰을 때만)
+export function TicketShareSheet({ e, round, badge, onClose }: { e: DiaryEntry; round: number; badge?: string; onClose: () => void }) {
+  const [seat, setSeat] = useState(true);
+  const [memo, setMemo] = useState(false);
+  return (
+    <ShareImageSheet
+      kind="ticket"
+      heading="티켓 그림"
+      alt={`${e.title} ${round}회차 관람 티켓 그림`}
+      fileName={`뮤즈다이어리-${e.date}-${round}회차.png`}
+      shareTitle={`${e.title} ${round}회차`}
+      card={(name) => toTicketCard(e, round, badge, { name, seat, memo })}
+      options={
+        <>
+          {e.seat && (
+            <ShareOption checked={seat} onChange={setSeat}>
+              좌석({e.seat}) 넣기
+            </ShareOption>
+          )}
+          {e.memo && (
+            <ShareOption checked={memo} onChange={setMemo}>
+              한 줄 메모 넣기
+            </ShareOption>
+          )}
+        </>
+      }
+      note="그림은 저장되지 않아요. 날짜·회차·캐스트·별점·감정 태그가 들어가요."
+      onClose={onClose}
+    />
+  );
+}

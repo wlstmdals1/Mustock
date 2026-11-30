@@ -1,0 +1,73 @@
+// 티켓 그림 · 회전문 도장판 값 테스트 — `npm test`
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { cleanStampCard, cleanTicketCard, stampBoard, toStampCard, toTicketCard, STAMP_MAX } from "./diary-share.ts";
+import { castCombos, perWork, type DiaryEntry } from "./diary-stats.ts";
+
+let n = 0;
+const entry = (cast: string[], date = "2026-11-01", more: Partial<DiaryEntry> = {}): DiaryEntry => ({
+  id: String(++n),
+  code: "PF1",
+  title: "레베카",
+  category: "뮤지컬",
+  date,
+  cast,
+  at: n,
+  ...more,
+});
+
+test("도장판: 출연진 순서대로 본 횟수, 띄어쓰기 달라도 같은 배우, 출연진 밖 배우는 뒤에", () => {
+  const board = stampBoard(["옥주현", "신영숙", "민 영기", "이지혜"], [entry(["옥주현", "민영기"]), entry(["옥주현", "직접적음"]), entry(["신영숙"])]);
+  assert.deepEqual(board, [
+    { name: "옥주현", count: 2 },
+    { name: "신영숙", count: 1 },
+    { name: "민 영기", count: 1 },
+    { name: "이지혜", count: 0 },
+    { name: "직접적음", count: 1 },
+  ]);
+});
+
+test("도장판: 출연진을 모르면 본 배우만 많이 본 순", () => {
+  assert.deepEqual(stampBoard([], [entry(["가", "나"]), entry(["나"])]), [
+    { name: "나", count: 2 },
+    { name: "가", count: 1 },
+  ]);
+});
+
+test("도장판 그림: 칸이 모자라면 본 배우를 빼지 않고 못 본 배우를 줄인다", () => {
+  const full = Array.from({ length: 40 }, (_, i) => `배우${i}`);
+  const entries = [entry(["배우39", "배우38"], "2026-03-01"), entry(["배우39", "배우38"], "2026-05-01")];
+  const w = perWork(entries)[0];
+  const c = toStampCard(w, full, castCombos(w.entries));
+  assert.equal(c.stamps.length, STAMP_MAX);
+  assert.ok(c.stamps.some((s) => s.name === "배우39" && s.count === 2));
+  assert.equal(c.total, 40);
+  assert.equal(c.seen, 2);
+  assert.equal(c.more, 15);
+  assert.deepEqual(c.combo, { names: ["배우38", "배우39"], count: 2 });
+  assert.deepEqual(cleanStampCard(JSON.parse(JSON.stringify(c))), c);
+});
+
+test("도장판 그림 다듬기: 빈 칸·틀린 분야는 거절, 외부 포스터는 버린다", () => {
+  const ok = { title: "레베카", category: "뮤지컬", count: 2, stamps: [{ name: "옥주현", count: 2 }], poster: "https://evil.example/a.jpg" };
+  assert.equal(cleanStampCard({ ...ok, stamps: [] }), null);
+  assert.equal(cleanStampCard({ ...ok, category: "오페라" }), null);
+  assert.equal(cleanStampCard(ok)?.poster, undefined);
+});
+
+test("티켓: 좌석·메모는 켰을 때만, 그대로 다듬어도 같다", () => {
+  const e = entry(["옥주현"], "2026-11-30", { seat: "1층 VIP석 3열", memo: "최고", rating: 9, tags: ["눈물"], time: "19:30", poster: "https://kopis.or.kr/upload/a.gif" });
+  const off = toTicketCard(e, 3, undefined, { seat: false, memo: false });
+  assert.equal(off.seat, undefined);
+  assert.equal(off.memo, undefined);
+  const on = toTicketCard(e, 3, "100번째 관람", { name: "관객", seat: true, memo: true });
+  assert.equal(on.seat, "1층 VIP석 3열");
+  assert.deepEqual(cleanTicketCard(JSON.parse(JSON.stringify(on))), on);
+});
+
+test("티켓 다듬기: 날짜·회차가 틀리면 거절, 모르는 감정 태그는 뺀다", () => {
+  const ok = { title: "레베카", category: "뮤지컬", date: "2026-11-30", round: 1, tags: ["눈물", "<b>"] };
+  assert.deepEqual(cleanTicketCard(ok)?.tags, ["눈물"]);
+  assert.equal(cleanTicketCard({ ...ok, date: "11/30" }), null);
+  assert.equal(cleanTicketCard({ ...ok, round: 0 }), null);
+});

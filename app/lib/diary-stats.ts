@@ -396,9 +396,3 @@ export function castCombos(entries: DiaryEntry[]): CastCombo[] {
   }
   return [...map.values()].sort((a, b) => b.count - a.count || b.last.localeCompare(a.last));
 }
-
-// 출연진 전체 중 아직 한 번도 못 본 배우 (출연진 순서 그대로)
-export function unseenCast(fullCast: string[], entries: DiaryEntry[]): string[] {
-  const seen = new Set(entries.flatMap((e) => e.cast.map((n) => n.replace(/\s+/g, ""))));
-  return [...new Set(fullCast)].filter((n) => !seen.has(n.replace(/\s+/g, "")));
-}

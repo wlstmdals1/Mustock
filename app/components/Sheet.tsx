@@ -31,6 +31,8 @@ export function Sheet({
       // 열리자마자 닫혀 버린다. 기본 닫기는 막고 상태로 닫는다 (빠지면서 close() 가 된다)
       onCancel={(e) => {
         e.preventDefault();
+        // 시트 안에 연 시트(기록 창 위 티켓 그림·사진 크게 보기)에서 Esc 를 누르면 위 시트만 닫는다 (React 이벤트는 바깥 시트로도 올라간다)
+        e.stopPropagation();
         onClose();
       }}
       onClick={(e) => e.target === e.currentTarget && onClose()}

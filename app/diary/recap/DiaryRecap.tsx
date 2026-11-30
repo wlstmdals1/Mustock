@@ -1,16 +1,14 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
-import { ChevronLeft, ChevronRight, Download, ImageIcon, Share2, X } from "lucide-react";
-import { Sheet } from "@/app/components/Sheet";
-import { useAuth } from "@/app/lib/auth-context";
-import { makeRecapImage } from "@/app/lib/diary";
+import { useMemo, useState } from "react";
+import { ChevronLeft, ChevronRight, ImageIcon } from "lucide-react";
 import { recapYear, yearRecap, type DiaryEntry, type YearRecap } from "@/app/lib/diary-stats";
 import { toCard } from "@/app/lib/diary-recap";
 import { CATEGORY_COLOR } from "@/app/lib/data";
 import { won } from "@/app/lib/format";
 import { PageHead, useDiaryPage } from "../DiaryShell";
 import { dayLabel, Poster, Stars } from "../parts";
+import { ShareImageSheet } from "../ShareImage";
 
 const BAR = "#e0b75a"; // 다이어리 금빛 (한 가지 값만 그리는 막대라 한 색)
 
@@ -233,95 +231,18 @@ function MonthBars({ r }: { r: YearRecap }) {
   );
 }
 
-// 결산 그림: 서버가 그린 PNG 를 미리 보여 주고 저장·공유 (폰은 공유 창으로 인스타그램 스토리 등에 바로)
+// 결산 그림: 서버가 그린 PNG 를 미리 보여 주고 저장·공유 (ShareImage.tsx)
 function ShareSheet({ r, onClose }: { r: YearRecap; onClose: () => void }) {
-  const { user } = useAuth();
-  const [showName, setShowName] = useState(true);
-  const name = user && user.provider !== "guest" && showName ? user.name : undefined;
-  const [state, setState] = useState<{ key: string; url?: string; file?: File; error?: string } | null>(null);
-  // 그림에 들어가는 값 그대로를 열쇠로: 다른 기기에서 일지가 바뀌어 결산 객체가 새로 만들어져도
-  // 그림 값이 같으면 다시 그리지 않고(서버 요청·깨진 미리보기 없음), 달라지면 그때 새로 그린다
-  const card = useMemo(() => toCard(r, name), [r, name]);
-  const key = JSON.stringify(card);
-
-  useEffect(() => {
-    let alive = true;
-    let url: string | undefined;
-    makeRecapImage(JSON.parse(key))
-      .then((blob) => {
-        if (!alive) return;
-        url = URL.createObjectURL(blob);
-        setState({ key, url, file: new File([blob], `뮤즈다이어리-${r.year}-결산.png`, { type: "image/png" }) });
-      })
-      .catch(() => alive && setState({ key, error: "그림을 만들지 못했어요. 잠시 후 다시 시도해 주세요." }));
-    return () => {
-      alive = false;
-      if (url) URL.revokeObjectURL(url);
-    };
-    // r.year 는 key 에 들어 있다
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [key]);
-
-  const ready = state?.key === key ? state : null;
-  const canShare = Boolean(ready?.file && typeof navigator !== "undefined" && navigator.canShare?.({ files: [ready.file] }));
-
-  const share = async () => {
-    if (!ready?.file) return;
-    try {
-      await navigator.share({ files: [ready.file], title: `${r.year}년 나의 객석` });
-    } catch {
-      // 공유 창을 닫은 경우 — 그대로 둔다
-    }
-  };
-
   return (
-    <Sheet label="결산 그림" onClose={onClose} center="sm">
-      <div className="rounded-t-2xl bg-background px-4 pb-5 pt-3 sm:rounded-2xl">
-        <div className="flex items-center justify-between">
-          <h2 className="font-bold">{r.year}년 결산 그림</h2>
-          <button type="button" onClick={onClose} aria-label="닫기" className="hit-44 -mr-2 rounded-lg p-2 text-muted hover:text-foreground">
-            <X className="h-5 w-5" />
-          </button>
-        </div>
-        <div className="mx-auto mt-3 flex aspect-[9/16] max-h-[55dvh] items-center justify-center overflow-hidden rounded-2xl bg-foreground/[0.04]">
-          {ready?.url ? (
-            // eslint-disable-next-line @next/next/no-img-element -- 방금 만든 그림(blob 주소)
-            <img src={ready.url} alt={`${r.year}년 관람 결산 그림: ${r.count}번 관람`} className="h-full w-full object-contain" />
-          ) : ready?.error ? (
-            <p role="alert" className="px-6 text-center text-sm text-danger">
-              {ready.error}
-            </p>
-          ) : (
-            <p role="status" className="text-sm text-muted">그림을 만드는 중…</p>
-          )}
-        </div>
-        {user && user.provider !== "guest" && (
-          <label className="mt-3 flex items-center gap-2 text-sm">
-            <input type="checkbox" checked={showName} onChange={(e) => setShowName(e.target.checked)} className="h-4 w-4" />
-            그림에 내 이름({user.name}) 넣기
-          </label>
-        )}
-        <p className="mt-2 text-xs text-muted">그림은 저장되지 않아요. 좌석·메모·날짜는 들어가지 않아요.</p>
-        <div className="mt-4 flex gap-2">
-          <a
-            href={ready?.url}
-            download={ready?.file?.name}
-            aria-disabled={!ready?.url}
-            className={`flex h-12 flex-1 items-center justify-center gap-1.5 rounded-xl border border-foreground/15 font-semibold ${
-              ready?.url ? "hover:bg-foreground/[0.06]" : "pointer-events-none opacity-40"
-            }`}
-          >
-            <Download className="h-4 w-4" aria-hidden />
-            저장
-          </a>
-          {canShare && (
-            <button type="button" onClick={share} className="flex h-12 flex-1 items-center justify-center gap-1.5 rounded-xl bg-accent font-semibold text-background hover:opacity-90">
-              <Share2 className="h-4 w-4" aria-hidden />
-              공유
-            </button>
-          )}
-        </div>
-      </div>
-    </Sheet>
+    <ShareImageSheet
+      kind="recap"
+      heading={`${r.year}년 결산 그림`}
+      alt={`${r.year}년 관람 결산 그림: ${r.count}번 관람`}
+      fileName={`뮤즈다이어리-${r.year}-결산.png`}
+      shareTitle={`${r.year}년 나의 객석`}
+      card={(name) => toCard(r, name)}
+      note="그림은 저장되지 않아요. 좌석·메모·날짜는 들어가지 않아요."
+      onClose={onClose}
+    />
   );
 }

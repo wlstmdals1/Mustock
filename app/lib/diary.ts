@@ -31,7 +31,7 @@ import {
 } from "firebase/firestore";
 import { firebaseAuth, firebaseConfigured, firestore, USERS } from "./firebase";
 import { DIARY_COLORS, diaryColor, EMOTION_TAGS, TAGS_MAX, sortRecent, type DiaryCategory, type DiaryEntry, type DiaryPlan } from "./diary-stats";
-import { POSTER_URL, type RecapCard } from "./diary-recap";
+import { POSTER_URL } from "./diary-recap";
 import { IMAGE_MAX_CHARS } from "./social";
 
 // 직접 올린 사진: posts 의 사진과 같은 꼴(줄인 JPEG data URL, firestore.rules 도 같은 정규식)
@@ -342,9 +342,10 @@ export function loadWork(code: string, kind: DiaryKind): Promise<WorkDetail | nu
   return p;
 }
 
-// 연말 결산 공유 그림 (PNG). 그림에 들어갈 값만 서버에 보내고, 서버는 저장하지 않는다
-export async function makeRecapImage(card: RecapCard): Promise<Blob> {
-  const res = await authed("/api/diary/recap-image", {
+// 공유 그림 (PNG): 연말 결산 · 기록 한 장 티켓(ticket) · 회전문 도장판(stamps).
+// 그림에 들어갈 값만 서버에 보내고, 서버는 저장하지 않는다
+export async function makeShareImage(kind: "recap" | "ticket" | "stamps", card: unknown): Promise<Blob> {
+  const res = await authed(`/api/diary/recap-image?kind=${kind}`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(card),

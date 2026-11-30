@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useId, useMemo, useRef, useState } from "react";
-import { Camera, Check, ChevronDown, Expand, Plus, Star, StarHalf, Trash2, X } from "lucide-react";
+import { Camera, Check, ChevronDown, Expand, Plus, Share2, Star, StarHalf, Trash2, X } from "lucide-react";
 import { Sheet } from "@/app/components/Sheet";
 import {
   addEntry,
@@ -28,6 +28,7 @@ import { useMarket } from "@/app/lib/market";
 import { compressImage } from "@/app/lib/social";
 import { Poster } from "./parts";
 import type { StartSearch, StartWork } from "./DiaryShell";
+import { TicketShareSheet } from "./ShareImage";
 
 interface Work {
   code: string;
@@ -87,6 +88,8 @@ export function EntrySheet({
   uid,
   entries,
   entry,
+  round,
+  badge,
   plan,
   startWork,
   startSearch,
@@ -98,6 +101,8 @@ export function EntrySheet({
   uid: string;
   entries: DiaryEntry[]; // 내 기록 전체 (공연장·좌석·배우 자동완성)
   entry?: DiaryEntry;
+  round?: number; // 고치는 기록의 회차·기념 도장 (티켓 그림에)
+  badge?: string;
   plan?: DiaryPlan; // 예매한 공연 고치기 (그날이 지났으면 관람 기록으로 바꾸기)
   startWork?: StartWork;
   startSearch?: StartSearch; // 뮤즈증권에서 넘어온 제목·분야를 미리 채워 둔다 (작품 찾기는 안 한다)
@@ -124,14 +129,28 @@ export function EntrySheet({
   const [askDiscard, setAskDiscard] = useState(false);
   const requestClose = () => (dirty.current ? setAskDiscard(true) : onClose());
   const [formKey, setFormKey] = useState(0); // '새로 쓰기': 불러온 초안을 버리고 빈 창으로
+  const [sharing, setSharing] = useState(false);
   return (
     <Sheet label={entry ? "관람 기록 고치기" : plan ? (plan.date > today ? "예매 고치기" : "관람 기록 남기기") : "관람 기록하기"} onClose={requestClose} center="sm">
       <div className="rounded-t-2xl bg-background px-4 pt-3 sm:rounded-2xl">
         <div className="flex items-center justify-between">
           <h2 className="font-bold">{entry ? "기록 고치기" : plan ? (plan.date > today ? "예매 고치기" : "관람 기록 남기기") : "관람 기록하기"}</h2>
-          <button type="button" onClick={requestClose} aria-label="닫기" className="hit-44 -mr-2 rounded-lg p-2 text-muted hover:text-foreground">
-            <X className="h-5 w-5" />
-          </button>
+          <span className="-mr-2 flex items-center">
+            {/* 저장된 기록을 티켓 그림으로 (고치는 중인 내용이 아니라 저장된 내용) */}
+            {entry && round && (
+              <button
+                type="button"
+                onClick={() => setSharing(true)}
+                className="hit-44 flex items-center gap-1 rounded-lg px-2 py-2 text-sm font-medium text-muted hover:text-foreground"
+              >
+                <Share2 className="h-4 w-4" aria-hidden />
+                티켓 그림
+              </button>
+            )}
+            <button type="button" onClick={requestClose} aria-label="닫기" className="hit-44 rounded-lg p-2 text-muted hover:text-foreground">
+              <X className="h-5 w-5" />
+            </button>
+          </span>
         </div>
         <EntryForm
           key={formKey}
@@ -159,6 +178,7 @@ export function EntrySheet({
           onDeleted={onClose}
         />
       </div>
+      {sharing && entry && round && <TicketShareSheet e={entry} round={round} badge={badge} onClose={() => setSharing(false)} />}
     </Sheet>
   );
 }

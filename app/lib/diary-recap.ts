@@ -41,13 +41,14 @@ export function toCard(r: YearRecap, name?: string): RecapCard {
   };
 }
 
-const int = (v: unknown, max: number) => (typeof v === "number" && Number.isFinite(v) ? Math.max(0, Math.min(max, Math.round(v))) : 0);
-const text = (v: unknown) => (typeof v === "string" ? v.replace(/[\u0000-\u001f\u007f]/g, "").trim().slice(0, TEXT_MAX) : "");
+// 서버에서 화면이 보낸 숫자·글자를 다듬는다 (diary-share.ts 도 쓴다)
+export const cleanInt = (v: unknown, max: number) => (typeof v === "number" && Number.isFinite(v) ? Math.max(0, Math.min(max, Math.round(v))) : 0);
+export const cleanText = (v: unknown) => (typeof v === "string" ? v.replace(/[\u0000-\u001f\u007f]/g, "").trim().slice(0, TEXT_MAX) : "");
 function named<K extends string>(v: unknown, key: K): ({ count: number } & Record<K, string>) | undefined {
   if (!v || typeof v !== "object") return undefined;
   const o = v as Record<string, unknown>;
-  const label = text(o[key]);
-  const count = int(o.count, 100000);
+  const label = cleanText(o[key]);
+  const count = cleanInt(o.count, 100000);
   return label && count ? ({ [key]: label, count } as { count: number } & Record<K, string>) : undefined;
 }
 
@@ -55,24 +56,24 @@ function named<K extends string>(v: unknown, key: K): ({ count: number } & Recor
 export function cleanCard(raw: unknown): RecapCard | null {
   if (!raw || typeof raw !== "object") return null;
   const o = raw as Record<string, unknown>;
-  const year = int(o.year, 9999);
+  const year = cleanInt(o.year, 9999);
   if (year < 1900) return null;
   const cats = (o.byCategory ?? {}) as Record<string, unknown>;
   const month = (o.busiestMonth ?? null) as Record<string, unknown> | null;
-  const m = int(month?.month, 12);
-  const name = text(o.name).slice(0, 12);
+  const m = cleanInt(month?.month, 12);
+  const name = cleanText(o.name).slice(0, 12);
   return {
     year,
     name: name || undefined,
-    count: int(o.count, 100000),
-    works: int(o.works, 100000),
-    actors: int(o.actors, 100000),
-    byCategory: { 뮤지컬: int(cats["뮤지컬"], 100000), 연극: int(cats["연극"], 100000), 영화: int(cats["영화"], 100000) },
+    count: cleanInt(o.count, 100000),
+    works: cleanInt(o.works, 100000),
+    actors: cleanInt(o.actors, 100000),
+    byCategory: { 뮤지컬: cleanInt(cats["뮤지컬"], 100000), 연극: cleanInt(cats["연극"], 100000), 영화: cleanInt(cats["영화"], 100000) },
     topWork: named(o.topWork, "title"),
     topActor: named(o.topActor, "name"),
     topVenue: named(o.topVenue, "name"),
-    busiestMonth: m >= 1 && int(month?.count, 100000) ? { month: m, count: int(month?.count, 100000) } : undefined,
-    spent: int(o.spent, 10_000_000_000),
+    busiestMonth: m >= 1 && cleanInt(month?.count, 100000) ? { month: m, count: cleanInt(month?.count, 100000) } : undefined,
+    spent: cleanInt(o.spent, 10_000_000_000),
     posters: (Array.isArray(o.posters) ? o.posters : []).filter((p): p is string => typeof p === "string" && POSTER_URL.test(p)).slice(0, CARD_POSTERS),
   };
 }
