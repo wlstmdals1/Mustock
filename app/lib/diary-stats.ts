@@ -155,6 +155,17 @@ export function milestoneBadges(entries: DiaryEntry[]): Map<string, string> {
   return badges;
 }
 
+// 일지 검색: 작품 이름·배우·공연장·좌석·메모에 검색어가 들어간 기록 (띄어쓰기·대소문자 무시, 낱말이 여럿이면 모두 들어간 것만). 최근 본 순
+export function searchEntries(entries: DiaryEntry[], query: string): DiaryEntry[] {
+  const squash = (t: string) => t.toLowerCase().replace(/\s+/g, "");
+  const words = query.split(/\s+/).map(squash).filter(Boolean);
+  if (!words.length) return [];
+  return sortRecent(entries.filter((e) => {
+    const hay = squash([e.title, ...e.cast, e.venue ?? "", e.seat ?? "", e.memo ?? ""].join("|"));
+    return words.every((w) => hay.includes(w));
+  }));
+}
+
 // '1년 전 오늘': 지난해들의 같은 날 본 기록 (최근 해부터). 윤년이 아닌 해 2월 28일에는 2월 29일 기록도
 export function onThisDay(entries: DiaryEntry[], today: string): { years: number; entry: DiaryEntry }[] {
   const year = Number(today.slice(0, 4));

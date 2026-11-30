@@ -184,7 +184,7 @@ export function Calendar({
                     onClick={() => (any ? setPicked(date === picked ? null : date) : onAdd(date))}
                     aria-label={`${date === today ? "오늘, " : ""}${dayLabel(date)}${badge ? `, 기념 도장 ${badge}` : ""}${list.length ? `, ${list.length}번 관람 · ${list.map((e) => e.title).join(", ")}` : ""}${dayPlans.length ? `, 예매 ${dayPlans.map((p) => p.title).join(", ")}` : ""}${any ? "" : date > today ? ", 눌러서 예매 남기기" : ", 기록 없음 — 눌러서 기록"}`}
                     aria-pressed={any ? picked === date : undefined}
-                    className={`relative flex h-14 min-w-0 flex-col items-center gap-1 rounded-[10px] pt-1 sm:h-16 @min-[560px]:h-[4.75rem] ${
+                    className={`relative flex h-[4.25rem] min-w-0 flex-col items-center gap-1 rounded-[10px] pt-1 @min-[560px]:h-[4.75rem] ${
                       picked === date ? "bg-[#e0b75a]/12" : "hover:bg-foreground/[0.05]"
                     }`}
                   >
@@ -204,7 +204,7 @@ export function Calendar({
                       dayPlans.length > 0 && <span aria-hidden className="h-[22px] w-[22px] rounded-full border-[1.5px] border-dashed border-[#e0b75a]" />
                     )}
                     {any > 0 && (
-                      <span aria-hidden className={`hidden w-full truncate px-1 text-[11px] leading-tight @min-[560px]:block ${list.length ? "font-semibold" : "text-muted"}`}>
+                      <span aria-hidden className={`block w-full truncate px-0.5 text-[11px] leading-tight @min-[560px]:px-1 ${list.length ? "font-semibold" : "text-muted"}`}>
                         {(list[0] ?? dayPlans[0]).title}
                       </span>
                     )}

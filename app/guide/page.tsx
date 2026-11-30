@@ -47,7 +47,7 @@ const DIARY_SCREENS = [
     Icon: NotebookPen,
     desc: "한 해 요약(관람 횟수·분야별·작품 수·티켓값·가장 많이 본 작품)과 그해 기록을 달마다 모아 봐요. 맨 아래 ‘기록 내보내기’로 모든 기록을 엑셀용 CSV 파일로 내려받을 수 있어요.",
   },
-  { href: "/diary/calendar", name: "달력", Icon: CalendarDays, desc: "본 날마다 금빛 펀치가 찍히고(넓은 화면에서는 작품 제목도), 이달 본 작품을 티켓으로 넘겨 봐요. 빈 날을 누르면 그 날짜로 바로 기록해요." },
+  { href: "/diary/calendar", name: "달력", Icon: CalendarDays, desc: "본 날마다 금빛 펀치와 작품 제목이 찍히고, 이달 본 작품을 티켓으로 넘겨 봐요. 빈 날을 누르면 그 날짜로 바로 기록해요." },
   {
     href: "/diary/works",
     name: "작품별",

@@ -1,7 +1,7 @@
 // 관람 일지 계산 테스트 — `npm test` (n회차, 한 해 요약, 달력 칸)
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { castCombos, daysUntil, defaultEntryDate, diaryColor, entrySuggestions, findPoster, sortPlans, monthCells, perWork, recapYear, sortRecent, stars, summarize, watchRounds, yearRecap, milestoneBadges, onThisDay, type DiaryEntry } from "./diary-stats.ts";
+import { castCombos, daysUntil, defaultEntryDate, diaryColor, entrySuggestions, findPoster, sortPlans, monthCells, perWork, recapYear, sortRecent, stars, summarize, watchRounds, yearRecap, milestoneBadges, onThisDay, searchEntries, type DiaryEntry } from "./diary-stats.ts";
 
 let n = 0;
 const entry = (p: Partial<DiaryEntry> & Pick<DiaryEntry, "title" | "date">): DiaryEntry => ({
@@ -258,4 +258,18 @@ test("연말 결산 가장 바빴던 달: 같은 편수인 달은 모두 (먼저
     entry({ title: "마", date: "2026-05-02" }),
   ];
   assert.deepEqual(yearRecap(list, 2026).busiestMonth, { months: [3, 11], count: 2 });
+});
+
+test("일지 검색: 작품·배우·공연장·메모, 띄어쓰기 무시, 낱말 여럿이면 모두, 최근 순", () => {
+  const a = entry({ title: "레베카", date: "2025-03-01", cast: ["옥주현", "민영기"], venue: "샤롯데씨어터" });
+  const b = entry({ title: "레베카", date: "2026-11-22", cast: ["신영숙"], memo: "2막 넘버 최고" });
+  const c = entry({ title: "지킬 앤 하이드", date: "2026-05-01", cast: ["홍광호"] });
+  const list = [a, b, c];
+  assert.deepEqual(searchEntries(list, "레베카").map((e) => e.id), [b.id, a.id]);
+  assert.deepEqual(searchEntries(list, "옥주현").map((e) => e.id), [a.id]);
+  assert.deepEqual(searchEntries(list, "지킬앤").map((e) => e.id), [c.id]);
+  assert.deepEqual(searchEntries(list, "샤롯데").map((e) => e.id), [a.id]);
+  assert.deepEqual(searchEntries(list, "넘버").map((e) => e.id), [b.id]);
+  assert.deepEqual(searchEntries(list, "레베카 신영숙").map((e) => e.id), [b.id]);
+  assert.deepEqual(searchEntries(list, "   "), []);
 });

@@ -2,19 +2,22 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import { ChevronLeft, ChevronRight, Download } from "lucide-react";
-import { DIARY_CATEGORY_COLOR, onThisDay, sortPlans, sortRecent, summarize, type DiaryEntry, type DiaryPlan } from "@/app/lib/diary-stats";
+import { ChevronLeft, ChevronRight, Download, Search, X } from "lucide-react";
+import { DIARY_CATEGORY_COLOR, onThisDay, searchEntries, sortPlans, sortRecent, summarize, type DiaryEntry, type DiaryPlan } from "@/app/lib/diary-stats";
 import { won } from "@/app/lib/format";
 import { csvFileName, diaryCsv } from "@/app/lib/diary-export";
 import { PageHead, useDiaryPage } from "./DiaryShell";
 import { dayLabel, EntryRow, monthLabel, PlanRow } from "./parts";
 import { DiarySample } from "@/app/components/DiarySample";
 
-// 내 일지: 한 해 요약 + 그해 기록 (월별)
+// 내 일지: 한 해 요약 + 그해 기록 (월별). 검색하면 모든 해에서 찾은 기록 (연·월별)
 export function DiaryHome() {
   const { entries, rounds, badges, fresh, plans, today, open } = useDiaryPage();
   const thisYear = Number(today.slice(0, 4));
   const [year, setYear] = useState(thisYear);
+  const [query, setQuery] = useState("");
+  const found = useMemo(() => searchEntries(entries, query), [entries, query]);
+  const searching = query.trim().length > 0;
   return (
     <>
       <PageHead title="내 일지" desc="본 영화·뮤지컬·연극을 기록하고 몇 번째 관람인지 세어 드려요." />
@@ -26,16 +29,25 @@ export function DiaryHome() {
           <Summary entries={entries} year={year} setYear={setYear} thisYear={thisYear} />
         </div>
       )}
-      <EntryList
-        entries={entries.filter((e) => e.date.startsWith(String(year)))}
-        rounds={rounds}
-        badges={badges}
-        fresh={fresh}
-        year={year}
-        first={entries.length === 0}
-        onOpen={(entry) => open({ entry })}
-        onAdd={() => open({})}
-      />
+      {entries.length > 0 && <SearchBox query={query} setQuery={setQuery} count={searching ? found.length : null} />}
+      {searching ? (
+        found.length ? (
+          <EntryList entries={found} rounds={rounds} badges={badges} fresh={fresh} year={year} first={false} allYears onOpen={(entry) => open({ entry })} onAdd={() => open({})} />
+        ) : (
+          <p className="mt-6 rounded-2xl bg-foreground/[0.04] py-10 text-center text-sm text-muted">‘{query.trim()}’에 맞는 기록이 없어요.</p>
+        )
+      ) : (
+        <EntryList
+          entries={entries.filter((e) => e.date.startsWith(String(year)))}
+          rounds={rounds}
+          badges={badges}
+          fresh={fresh}
+          year={year}
+          first={entries.length === 0}
+          onOpen={(entry) => open({ entry })}
+          onAdd={() => open({})}
+        />
+      )}
       {entries.length > 0 && <ExportRow entries={entries} today={today} />}
     </>
   );
@@ -107,6 +119,39 @@ function OnThisDay({
         </div>
       ))}
     </section>
+  );
+}
+
+// 내 기록 찾기: 작품 이름·배우·공연장·좌석·메모 (모든 해). 찾은 개수는 화면 읽기 프로그램에도 알린다
+function SearchBox({ query, setQuery, count }: { query: string; setQuery: (q: string) => void; count: number | null }) {
+  return (
+    <div className="mt-6">
+      <div role="search" className="relative">
+        <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" aria-hidden />
+        <input
+          type="search"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          placeholder="작품·배우·공연장으로 찾기"
+          aria-label="내 기록 찾기"
+          enterKeyHint="search"
+          className="h-11 w-full rounded-xl border border-foreground/15 bg-transparent pl-9 pr-11 text-base outline-none focus:border-foreground/40 [&::-webkit-search-cancel-button]:appearance-none"
+        />
+        {query && (
+          <button
+            type="button"
+            onClick={() => setQuery("")}
+            aria-label="검색어 지우기"
+            className="absolute right-0 top-0 flex h-11 w-11 items-center justify-center text-muted hover:text-foreground"
+          >
+            <X className="h-4 w-4" aria-hidden />
+          </button>
+        )}
+      </div>
+      <p role="status" className={count === null ? "sr-only" : "mt-2 text-sm text-muted"}>
+        {count === null ? "" : `모든 해에서 ${count}건 찾았어요`}
+      </p>
+    </div>
   );
 }
 
@@ -221,6 +266,7 @@ function EntryList({
   fresh,
   year,
   first,
+  allYears = false,
   onOpen,
   onAdd,
 }: {
@@ -230,6 +276,7 @@ function EntryList({
   fresh: string | null;
   year: number;
   first: boolean; // 기록이 하나도 없는 사람 (가입하고 처음)
+  allYears?: boolean; // 검색 결과: 여러 해가 섞여 달 이름에 해를 붙인다
   onOpen: (e: DiaryEntry) => void;
   onAdd: () => void;
 }) {
@@ -279,8 +326,9 @@ function EntryList({
   return (
     <div className="mt-6 flex flex-col gap-6">
       {months.map(([ym, list]) => (
-        <section key={ym} aria-label={`${year}년 ${monthLabel(ym)}`}>
+        <section key={ym} aria-label={`${allYears ? ym.slice(0, 4) : year}년 ${monthLabel(ym)}`}>
           <h3 className="text-sm font-semibold text-muted">
+            {allYears && `${ym.slice(0, 4)}년 `}
             {monthLabel(ym)} · {list.length}번
           </h3>
           <ul className="mt-2 flex flex-col gap-2">
