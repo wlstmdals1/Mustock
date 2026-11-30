@@ -4,8 +4,18 @@ import { Logo } from "./Logo";
 import { FooterSpacer } from "./FooterSpacer";
 import { FamilySiteMenu } from "./FamilySiteMenu";
 
-// 서비스마다 한 칸: 뮤즈증권 · 뮤즈다이어리 · 같이 쓰는 도움말·계정
+// 서비스마다 한 칸: 뮤즈다이어리 · 뮤즈증권 · 같이 쓰는 도움말·계정 (맨 위 서비스 탭·첫 화면 카드와 같은 순서)
 const COLUMNS: { title: string; links: { href: string; label: string; external?: boolean }[] }[] = [
+  {
+    title: "뮤즈다이어리",
+    links: [
+      { href: "/diary", label: "내 일지" },
+      { href: "/diary/calendar", label: "달력" },
+      { href: "/diary/works", label: "작품별" },
+      { href: "/diary/recap", label: "연말 결산" },
+      { href: "/diary-guide", label: "관극 일지 안내" },
+    ],
+  },
   {
     title: "뮤즈증권",
     links: [
@@ -16,16 +26,6 @@ const COLUMNS: { title: string; links: { href: string; label: string; external?:
       { href: "/portfolio", label: "내 계좌" },
       { href: "/ranking", label: "랭킹" },
       { href: "/events", label: "이벤트·출석 체크" },
-    ],
-  },
-  {
-    title: "뮤즈다이어리",
-    links: [
-      { href: "/diary", label: "내 일지" },
-      { href: "/diary/calendar", label: "달력" },
-      { href: "/diary/works", label: "작품별" },
-      { href: "/diary/recap", label: "연말 결산" },
-      { href: "/diary-guide", label: "관극 일지 안내" },
     ],
   },
   {
@@ -59,7 +59,7 @@ export function Footer() {
               <span className="text-sm font-medium text-muted">mustock.kr</span>
             </Link>
             <p className="mt-2 max-w-xs text-sm leading-relaxed text-muted">
-              뮤지컬·연극·영화에 가상 투자금으로 투자해 보는 모의투자 뮤즈증권, 본 작품을 기록하는 관람 일지 뮤즈다이어리
+              본 작품을 기록하는 관람 일지 뮤즈다이어리, 뮤지컬·연극·영화에 가상 투자금으로 투자해 보는 모의투자 뮤즈증권
             </p>
             <a
               href="/rss.xml"
@@ -98,14 +98,14 @@ export function Footer() {
           <p>뮤즈닷컴에는 두 서비스가 있어요.</p>
           {/* 이름 | 설명 두 칸: 폰에서도 설명이 이름 아래로 떨어지지 않고 제 칸 안에서만 줄을 바꾼다 (pretty: 마지막 줄에 한 낱말만 남지 않게) */}
           <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 [text-wrap:pretty]">
-            <dt className="font-medium text-foreground/80">뮤즈증권</dt>
-            <dd>
-              가상 투자금으로 영화·뮤지컬·연극에 투자해 보는 <span className="whitespace-nowrap font-semibold text-foreground">모의투자</span>
-            </dd>
             <dt className="font-medium text-foreground/80">뮤즈다이어리</dt>
             <dd>
               본 작품을 티켓 한 장으로 남기고 몇 번째 관람인지 세어 주는, 나만 보는{" "}
               <span className="whitespace-nowrap font-semibold text-foreground">관람 일지</span>
+            </dd>
+            <dt className="font-medium text-foreground/80">뮤즈증권</dt>
+            <dd>
+              가상 투자금으로 영화·뮤지컬·연극에 투자해 보는 <span className="whitespace-nowrap font-semibold text-foreground">모의투자</span>
             </dd>
           </dl>
           {/* 제공처가 정한 출처 표기 (KOPIS 는 출처가 없으면 서비스를 끊을 수 있다고 정해 두었다). 기관 이름은 중간에서 끊지 않는다 */}
