@@ -1,14 +1,13 @@
 "use client";
 
-// 홈 첫머리의 오늘 이야기: 막 오른 작품 · 곧 막 내리는 작품 · 개봉·개막 예정 (포스터 줄, 옆으로 넘겨 본다)
-// 173편 순위표보다 먼저 "지금 무대에서 무슨 일이 있는지"를 보여 준다. 해당 작품이 없는 줄은 숨긴다
+// 홈 첫머리: 개봉·개막 예정 작품 (포스터 줄, 옆으로 넘겨 본다). 없으면 숨긴다.
+// 막 오른 작품·곧 막 내리는 작품 줄은 뺐다 (첫 화면이 길었다 — 둘러보기 테마 '현재 상영·공연작'에서 볼 수 있다)
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import { daysToListing, runProgress, type Listing } from "@/app/lib/data";
+import { daysToListing, type Listing } from "@/app/lib/data";
 import type { Live } from "@/app/lib/market";
-import { openLabel } from "@/app/lib/explore";
 import { won } from "@/app/lib/format";
 import type { WreathRank } from "@/app/lib/wreath-core";
 import { WreathStand } from "./Wreath";
@@ -16,7 +15,6 @@ import { ChangeBadge } from "./ChangeBadge";
 import { PosterThumb } from "./PosterThumb";
 
 const MAX = 10;
-const WEEK = 7;
 
 interface Story {
   id: string;
@@ -24,46 +22,15 @@ interface Story {
   note: string;
   items: Listing[];
   meta: (l: Listing) => ReactNode;
-  metaClass?: string; // 날짜 글자 색 (곧 막 내리는 작품은 경고색)
   ipo?: boolean; // 아직 거래 전: 흥행 등락 대신 예매가
   more: string; // 다 보여 주지 못할 때 이어 볼 곳 (둘러보기 테마)
 }
 
 function stories(tradable: Listing[]): Story[] {
-  const opened = tradable
-    .filter((l) => daysToListing(l) === undefined && l.status !== "상영 종료" && (l.info.openDay ?? 1) <= 0 && (l.info.openDay ?? 1) > -WEEK)
-    .sort((a, b) => (b.info.openDay ?? 0) - (a.info.openDay ?? 0));
-  // 곧 막 내리는: 공연 종료가 1주 안인 공연(끝까지 갖고 있으면 R석 카드) + 최종 막(거래 끝)이 7일 안인 작품
-  const runLeft = (l: Listing) => (l.category !== "영화" && l.status === "상영 중" ? runProgress(l)?.left : undefined);
-  const closeIn = (l: Listing) => l.delistIn ?? runLeft(l);
-  const closing = tradable
-    .filter((l) => {
-      const d = closeIn(l);
-      return d !== undefined && d >= 0 && d <= WEEK;
-    })
-    .sort((a, b) => (closeIn(a) ?? 0) - (closeIn(b) ?? 0));
   const upcoming = tradable
     .filter((l) => daysToListing(l) !== undefined)
     .sort((a, b) => (daysToListing(a) ?? 0) - (daysToListing(b) ?? 0));
   const all: Story[] = [
-    { id: "opened", title: "막 오른 작품", note: "개봉·개막 7일 이내", items: opened, meta: openLabel, more: "/explore?theme=now" },
-    { id: "closing", title: "곧 막 내리는 작품", note: "공연 종료·최종 막 7일 이내 · 끝까지 갖고 있으면 R석 카드", items: closing, meta: (l) => {
-        // 좁은 카드에서 'D-' 와 숫자가 갈라지지 않게 날짜는 한 덩어리로
-        if (l.delistIn === undefined) {
-          const left = runLeft(l) ?? 0;
-          return (
-            <>
-              <span className="whitespace-nowrap">{left === 0 ? "오늘 마지막 공연" : `공연 종료 D-${left}`}</span> <span className="whitespace-nowrap">· R석 기회</span>
-            </>
-          );
-        }
-        return (
-          <>
-            {l.category === "영화" ? (l.status === "상영 종료" ? "상영 종료 · " : "흥행 부진 시 ") : l.status === "상영 종료" ? "공연 종료 · " : ""}
-            <span className="whitespace-nowrap">최종 막 D-{l.delistIn}</span>
-          </>
-        );
-      }, metaClass: "font-semibold text-warn", more: "/explore" },
     { id: "upcoming", title: "개봉·개막 예정", note: "개봉·개막일부터 거래 · 지금은 사전 예매", items: upcoming, meta: (l) => `${l.category === "영화" ? "개봉" : "개막"} D-${daysToListing(l)}`, ipo: true, more: "/explore?theme=upcoming" },
   ];
   return all.filter((s) => s.items.length > 0);
@@ -96,7 +63,7 @@ export function HomeStories({ tradable, lives, wreaths = [] }: { tradable: Listi
                       {w && <WreathStand rank={w} />}
                     </span>
                     <span className="mt-1 truncate text-sm font-semibold group-hover:underline">{l.title}</span>
-                    <span className={`break-keep text-xs ${s.metaClass ?? "text-muted"}`}>
+                    <span className={`break-keep text-xs text-muted`}>
                       {s.meta(l)}
                       {w && <span className="whitespace-nowrap font-normal text-pink-300"> · 화환 {w.count}개</span>}
                     </span>

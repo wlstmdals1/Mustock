@@ -16,7 +16,7 @@ import { useMoney } from "@/app/lib/currency";
 import { Term } from "@/app/components/Term";
 import { arrow, changeClass } from "@/app/components/ChangeBadge";
 import { OrderPanel } from "@/app/components/OrderPanel";
-import { HoldingsPanel, OrdersPanel } from "@/app/components/MyPanel";
+import { OrdersPanel } from "@/app/components/MyPanel";
 import { OrderBar } from "@/app/components/OrderBar";
 import { WreathChip } from "@/app/components/Wreath";
 import { PosterThumb } from "@/app/components/PosterThumb";
@@ -136,12 +136,9 @@ export function ListingShell({ children, preview }: { children: React.ReactNode;
           <div className="min-w-0">{children}</div>
           <div className="hidden min-w-0 [scrollbar-width:thin] @page-lg:sticky @page-lg:top-20 @page-lg:flex @page-lg:max-h-[calc(100dvh-6rem)] @page-lg:flex-col @page-lg:gap-4 @page-lg:overflow-y-auto">
             {/* 창마다 제 높이 그대로 쌓고, 넘치면 이 열이 스크롤한다. 창들은 차트 화면(한 화면 배치)용으로 남은 높이를 나눠 갖게
-                되어 있어서, 감싸지 않으면 주문 창이 길 때 보유 주식·주문 내역이 납작하게 눌린다 */}
+                되어 있어서, 감싸지 않으면 주문 창이 길 때 주문 내역이 납작하게 눌린다 */}
             <div className="shrink-0">
               <OrderPanel id={id} />
-            </div>
-            <div className="shrink-0">
-              <HoldingsPanel id={id} />
             </div>
             <div className="shrink-0">
               <OrdersPanel id={id} />

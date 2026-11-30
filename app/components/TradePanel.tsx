@@ -375,7 +375,7 @@ export function TradePanel({
   );
 }
 
-export function Row({ label, children }: { label: React.ReactNode; children: React.ReactNode }) {
+function Row({ label, children }: { label: React.ReactNode; children: React.ReactNode }) {
   return (
     <div className="flex items-center justify-between gap-3">
       <dt className="text-muted">{label}</dt>

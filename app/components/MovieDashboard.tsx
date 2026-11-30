@@ -20,7 +20,7 @@ import { PosterThumb } from "./PosterThumb";
 import { Sparkline } from "./Sparkline";
 import { ChangeBadge } from "./ChangeBadge";
 import { HomeStories } from "./HomeStories";
-import { useWreathRanking, WreathRanking } from "./Wreath";
+import { useWreathRanking, WreathIcon, WreathRanking } from "./Wreath";
 
 // 홈 순위표는 앞부분만 (전체는 작품 둘러보기에서 필터와 함께)
 const HOME_ROWS = 10;
@@ -113,15 +113,21 @@ export default function MovieDashboard() {
     setWatch(watch.includes(id) ? watch.filter((x) => x !== id) : [...watch, id]);
   }
 
+  // 이번 주 응원 화환을 받은 작품은 고른 정렬과 상관없이 맨 위에 (화환 많은 순, 같으면 화환 값 큰 순), 그 아래는 고른 정렬대로
+  const wreathOf = useMemo(() => new Map(wreaths.map((w) => [w.listingId, w])), [wreaths]);
   const rows = useMemo(() => {
     const list = tradable.filter(TAB_MATCH[tab]);
     return list.sort((a, b) => {
+      const wa = wreathOf.get(a.id);
+      const wb = wreathOf.get(b.id);
+      if ((wa?.count ?? 0) !== (wb?.count ?? 0)) return (wb?.count ?? 0) - (wa?.count ?? 0);
+      if (wa && wb && wa.amount !== wb.amount) return wb.amount - wa.amount;
       if (sort === "rise") return changeRate(lives[b.id]) - changeRate(lives[a.id]);
       if (sort === "fall") return changeRate(lives[a.id]) - changeRate(lives[b.id]);
       if (sort === "booking") return (b.info.booking ?? 0) - (a.info.booking ?? 0);
       return lives[b.id].volume - lives[a.id].volume;
     });
-  }, [tradable, tab, sort, lives]);
+  }, [tradable, tab, sort, lives, wreathOf]);
 
   // 실제 작품을 받기 전(또는 받지 못했을 때)에는 예시 작품을 가격처럼 보여 주지 않고 자리만 잡아 둔다.
   // 그동안 화면은 막(HomeStage)이 덮고 있다가, 받으면 막이 열린다
@@ -134,7 +140,7 @@ export default function MovieDashboard() {
     // 폭은 본문 기준 (사이드 탭을 펼쳐 좁아지면 지수 카드는 2줄, 표는 가로 스크롤)
     <div className="mx-auto w-full max-w-[1600px] px-4 py-6 sm:px-8">
       <StartStrip />
-      {/* 오늘 이야기: 막 오른 · 곧 막 내리는 · 개봉·개막 예정 작품 */}
+      {/* 개봉·개막 예정 작품 (막 오른·곧 막 내리는 작품 줄은 뺐다) */}
       <HomeStories tradable={tradable} lives={lives} wreaths={wreaths} />
       {/* 이번 주 응원 화환 순위 (화환이 없으면 숨김) */}
       <WreathRanking ranking={wreaths} listings={tradable} lives={lives} />
@@ -259,7 +265,17 @@ export default function MovieDashboard() {
                         >
                           <PosterThumb l={l} />
                           <div className="min-w-0">
-                            <div className="truncate font-semibold group-hover/title:underline">{l.title}</div>
+                            <div className="flex min-w-0 items-center gap-1.5">
+                              <span className="truncate font-semibold group-hover/title:underline">{l.title}</span>
+                              {/* 이번 주 응원 화환 (맨 위로 올라온 까닭) */}
+                              {wreathOf.get(l.id) && (
+                                <span className="flex shrink-0 items-center gap-0.5 text-xs font-semibold text-muted">
+                                  <WreathIcon tier={wreathOf.get(l.id)!.tiers[0] ?? "small"} size={16} />
+                                  <span className="tabular-nums">{wreathOf.get(l.id)!.count}</span>
+                                  <span className="sr-only">개의 응원 화환</span>
+                                </span>
+                              )}
+                            </div>
                             <div className="truncate text-xs text-muted">
                               {statusLabel(l) && `${statusLabel(l)} · `}
                               {l.info.origin ? `${l.info.origin} ${l.category}` : l.category}

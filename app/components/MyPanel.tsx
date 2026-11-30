@@ -5,12 +5,10 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useMarket, type Order } from "@/app/lib/market";
 import { useAuth } from "@/app/lib/auth-context";
-import { groupDigits, pct } from "@/app/lib/format";
+import { groupDigits } from "@/app/lib/format";
 import { useMoney } from "@/app/lib/currency";
 import { dateText, timeText } from "@/app/lib/quotes";
-import { TERMS } from "@/app/lib/terms";
 import { useKstToday } from "@/app/lib/today";
-import { Row } from "./TradePanel";
 
 type OrderTab = "open" | "done" | "stop";
 
@@ -19,17 +17,6 @@ const ORDER_TABS: { key: OrderTab; label: string }[] = [
   { key: "done", label: "완료" },
   { key: "stop", label: "예약 주문" },
 ];
-
-const toneOf = (v: number) => (v > 0 ? "text-up" : v < 0 ? "text-down" : "");
-
-// 내 보유 주식 창
-export function HoldingsPanel({ id, controls }: { id: string; controls?: ReactNode }) {
-  return (
-    <MyPanel title={TERMS.holdings.label} controls={controls}>
-      <Holdings id={id} />
-    </MyPanel>
-  );
-}
 
 // 주문 내역 창
 export function OrdersPanel({ id, controls }: { id: string; controls?: ReactNode }) {
@@ -63,104 +50,6 @@ function MyPanel({ title, controls, children }: { title: string; controls?: Reac
         )}
       </div>
     </section>
-  );
-}
-
-// ── 보유 주식 ─────────────────────────────────────────
-
-function Holdings({ id }: { id: string }) {
-  const { listings, lives, holdings, sellable } = useMarket();
-  const m = useMoney();
-  const listing = listings.find((l) => l.id === id);
-  const mine = holdings[id];
-  const price = lives[id]?.price ?? 0;
-
-  // 내 보유 작품 전체 (평가금액 큰 순)
-  const all = Object.entries(holdings)
-    .map(([lid, h]) => {
-      // 목록에서 사라진(상장 폐지 정산을 기다리는) 작품은 마지막으로 본 가치·제목으로
-      const p = lives[lid]?.price ?? h.last ?? h.avg;
-      return {
-        id: lid,
-        title: listings.find((l) => l.id === lid)?.title ?? h.title ?? lid,
-        qty: h.qty,
-        value: p * h.qty,
-        pl: (p - h.avg) * h.qty,
-        rate: ((p - h.avg) / h.avg) * 100,
-      };
-    })
-    .sort((a, b) => b.value - a.value);
-  const totalValue = all.reduce((s, h) => s + h.value, 0);
-  const totalPl = all.reduce((s, h) => s + h.pl, 0);
-  const totalCost = totalValue - totalPl;
-
-  return (
-    <div className="flex flex-col gap-4">
-      {/* 이 작품 */}
-      {mine ? (
-        <div className="rounded-xl bg-foreground/[0.04] p-3">
-          <div className="flex items-baseline justify-between gap-2">
-            <span className="truncate font-semibold">{listing?.title}</span>
-            <span className={`text-sm font-semibold tabular-nums ${toneOf(price - mine.avg)}`}>
-              {pct(((price - mine.avg) / mine.avg) * 100)}
-            </span>
-          </div>
-          <div className="mt-0.5 text-xl font-bold tabular-nums">{m.amount(price * mine.qty)}</div>
-          <dl className="mt-2 flex flex-col gap-1 text-sm">
-            <Row label={TERMS.pl.label}>
-              <span className={toneOf(price - mine.avg)}>{m.signed((price - mine.avg) * mine.qty)}</span>
-            </Row>
-            <Row label="보유 수량">
-              {groupDigits(mine.qty)}주
-              {sellable(id) < mine.qty && (
-                <span className="ml-1 text-xs text-muted">(회수 가능 {groupDigits(sellable(id))}주)</span>
-              )}
-            </Row>
-            <Row label={TERMS.avg.label}>{m.amount(mine.avg)}</Row>
-            <Row label="현재 가치">{m.amount(price)}</Row>
-          </dl>
-        </div>
-      ) : (
-        <p className="py-4 text-center text-sm text-muted">{listing?.title ?? "이 작품"} 지분을 보유하지 않았어요.</p>
-      )}
-
-      {/* 보유 작품 전체 */}
-      {all.length > 0 && (
-        <div>
-          <div className="mb-1.5 flex flex-wrap items-baseline justify-between gap-x-2 text-xs">
-            <span className="whitespace-nowrap font-semibold text-muted">내 보유 작품 {all.length}</span>
-            <span className="whitespace-nowrap tabular-nums text-muted">
-              총 {m.amount(totalValue)}{" "}
-              <span className={toneOf(totalPl)}>
-                {m.signed(totalPl)} ({pct(totalCost > 0 ? (totalPl / totalCost) * 100 : 0)})
-              </span>
-            </span>
-          </div>
-          <ul className="flex flex-col">
-            {all.map((h) => (
-              <li key={h.id}>
-                <Link
-                  href={`/listing/${h.id}`}
-                  aria-current={h.id === id ? "page" : undefined}
-                  className={`flex items-center gap-2 rounded-lg px-2 py-1.5 text-sm hover:bg-accent/[0.06] ${
-                    h.id === id ? "bg-foreground/[0.05]" : ""
-                  }`}
-                >
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate font-medium">{h.title}</span>
-                    <span className="text-xs text-muted tabular-nums">{groupDigits(h.qty)}주</span>
-                  </span>
-                  <span className="text-right tabular-nums">
-                    <span className="block">{m.amount(h.value)}</span>
-                    <span className={`text-xs ${toneOf(h.pl)}`}>{pct(h.rate)}</span>
-                  </span>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
-    </div>
   );
 }
 

@@ -11,7 +11,7 @@ import { intervalLabel, MA_COLORS, minutesOf, SUPERTREND, type Interval } from "
 import { useChartPrefs } from "@/app/lib/chart-prefs";
 import { usePanelPrefs } from "@/app/lib/panel-prefs";
 import { OrderPanel } from "@/app/components/OrderPanel";
-import { HoldingsPanel, OrdersPanel } from "@/app/components/MyPanel";
+import { OrdersPanel } from "@/app/components/MyPanel";
 import { buyPressure, OrderBook } from "@/app/components/OrderBook";
 import { Term } from "@/app/components/Term";
 import { ValueChart } from "@/app/components/ValueChart";
@@ -50,14 +50,14 @@ export default function ListingPage() {
   const folded = trades ? "" : "hidden @page-lg:block"; // 접혔을 때 폰에서만 숨김 (넓은 본문은 늘 보임)
 
   // 열 구성 (토스증권처럼 열마다 비율을 맞추고, 보이는 창이 없는 열은 뺀다)
-  //  A: 차트 / 시세   B: 호가 (/ 주문 내역)   C: 주문 / 보유 주식   D: 주문 내역
-  //  좁은 본문 : 한 줄로 (차트 · 시세 · 주문 내역 · 보유 주식 · 호가, 주문은 하단 주문 바)
+  //  A: 차트 / 시세   B: 호가 (/ 주문 내역)   C: 왜 이 가치? / 주문   D: 주문 내역
+  //  좁은 본문 : 한 줄로 (차트 · 왜 이 가치? · 시세 · 주문 내역 · 호가, 주문은 하단 주문 바)
   //  @page-lg  : [A(+주문 내역) / B | C(고정)] — 페이지가 스크롤
   //  @page-xl  : [A | B / 주문 내역 | C]       — 한 화면, 열 폭은 비율이라 본문이 좁아지면 같이 줄어든다
   //  @page-2xl : [A | B | C | D]               — 한 화면, 주문 내역이 따로 한 열
-  const right = show.order || show.holdings;
+  const right = show.order;
   const aWide = show.chart || show.quotes; // xl 부터 A 열에 남는 창 (주문 내역은 B·D 로 옮긴다)
-  const aAny = aWide || show.orders || show.holdings; // 좁을 때·lg 에서는 주문 내역·보유 주식도 A 아래 묶음에
+  const aAny = aWide || show.orders; // 좁을 때·lg 에서는 주문 내역도 A 아래 묶음에
   const bXl = show.book || show.orders; // xl 에서 B 열 (호가 아래에 주문 내역)
   const belowLg = show.quotes || show.orders; // lg 에서 차트 아래 묶음에 남는 창
   const cols = (list: [boolean, string][]) =>
@@ -132,7 +132,7 @@ export default function ListingPage() {
               <ChevronDown className={`h-4 w-4 transition-transform ${trades ? "rotate-180" : ""}`} />
             </button>
           )}
-          {(show.quotes || show.orders || show.holdings) && (
+          {(show.quotes || show.orders) && (
             <div
               className={`grid min-w-0 items-start gap-4 @page-md:grid-cols-[repeat(auto-fit,minmax(260px,1fr))] @page-xl:min-h-0 @page-xl:flex-[1_1_0%] @page-xl:grid-cols-1 @page-xl:grid-rows-[minmax(0,1fr)] @page-xl:items-stretch @page-xl:gap-3 ${
                 belowLg ? "" : "@page-lg:hidden"
@@ -147,11 +147,6 @@ export default function ListingPage() {
                 // 로그인 전에는 '로그인하면 볼 수 있어요'뿐인 빈 창이라 폰에서는 숨긴다
                 <div className={`min-w-0 @page-xl:hidden ${user ? "" : "hidden @page-lg:block"}`}>
                   <OrdersPanel id={id} controls={<PanelControls panel="orders" />} />
-                </div>
-              )}
-              {show.holdings && user && (
-                <div className="min-w-0 @page-lg:hidden">
-                  <HoldingsPanel id={id} controls={<PanelControls panel="holdings" />} />
                 </div>
               )}
             </div>
@@ -177,22 +172,16 @@ export default function ListingPage() {
           )}
         </div>
       )}
-      {/* C: 주문 + 보유 주식 — 주문은 내용만큼(넘치면 안에서 스크롤, 주문 버튼은 아래에 붙어 있음), 남는 높이는 보유 주식 */}
+      {/* C: 왜 이 가치? + 주문 — 왜 이 가치?는 높이를 묶어 안에서 스크롤(주문 창이 밀려 안 보이지 않게), 주문은 남는 높이 (넘치면 안에서 스크롤, 주문 버튼은 아래에 붙어 있음) */}
       {right && (
         <div className="hidden min-w-0 [scrollbar-width:thin] @page-lg:sticky @page-lg:top-20 @page-lg:col-start-2 @page-lg:row-span-2 @page-lg:row-start-1 @page-lg:flex @page-lg:max-h-[calc(100dvh-6rem)] @page-lg:flex-col @page-lg:gap-4 @page-lg:self-start @page-lg:overflow-y-auto @page-xl:static @page-xl:col-auto @page-xl:row-auto @page-xl:max-h-none @page-xl:min-h-0 @page-xl:gap-3 @page-xl:self-stretch @page-xl:overflow-visible">
-          {/* 왜 이 가치?: 투자하기 위에 펼친 채로 (주문 전에 무엇을 보고 사는지 먼저) */}
-          <div className="shrink-0">
+          {/* 왜 이 가치?: 주문하기 위에 펼친 채로 (주문 전에 무엇을 보고 사는지 먼저). 화면 높이의 35%까지만 — 넘치면 이 칸 안에서 스크롤 */}
+          <div className="max-h-[35dvh] shrink-0 overflow-y-auto overscroll-contain rounded-2xl [scrollbar-width:thin]">
             <WhyCard listing={listing} side />
           </div>
           {show.order && (
             <div className="@page-xl:min-h-0 @page-xl:overflow-y-auto @page-xl:rounded-2xl @page-xl:[scrollbar-width:thin]">
               <OrderPanel id={id} controls={simple ? undefined : <PanelControls panel="order" align="right" className="rounded-lg bg-background" />} />
-            </div>
-          )}
-          {/* 로그인 전에는 '로그인하면 볼 수 있어요'뿐인 빈 창이라 숨긴다 (주문 창의 로그인 버튼이 같은 말을 한다) */}
-          {show.holdings && user && (
-            <div className="@page-xl:flex @page-xl:min-h-[140px] @page-xl:flex-1 @page-xl:flex-col">
-              <HoldingsPanel id={id} controls={simple ? undefined : <PanelControls panel="holdings" />} />
             </div>
           )}
         </div>
