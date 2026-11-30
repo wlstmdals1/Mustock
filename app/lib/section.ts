@@ -17,8 +17,9 @@ export const sectionOf = (pathname: string): Section =>
 
 export const SECTIONS: { key: Section; href: string; label: string; brand: string }[] = [
   { key: "home", href: "/", label: "뮤즈닷컴", brand: "뮤즈닷컴" },
-  { key: "market", href: "/stock", label: "증권", brand: "뮤즈증권" },
+  // 다이어리를 먼저 (뮤즈닷컴 첫 화면 카드·중심 메시지 '본 작품은 기록하고, 좋아하는 작품은 응원하세요'와 같은 순서)
   { key: "diary", href: "/diary", label: "다이어리", brand: "뮤즈다이어리" },
+  { key: "market", href: "/stock", label: "증권", brand: "뮤즈증권" },
 ];
 
 // 다이어리 메뉴 (머리글·폰 하단 탭 바가 같이 쓴다)
