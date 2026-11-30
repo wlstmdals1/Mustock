@@ -246,6 +246,21 @@ export function sortRecent(entries: DiaryEntry[]): DiaryEntry[] {
   return [...entries].sort((a, b) => byWatched(b, a));
 }
 
+// 티켓북 몇 번째 장인지 (처음 본 공연이 1) — 티켓북 화면과 공유 그림의 'No. n'
+export function bookNo(entries: DiaryEntry[], id: string): number | undefined {
+  const i = sortRecent(entries).findIndex((e) => e.id === id);
+  return i < 0 ? undefined : entries.length - i;
+}
+
+// 포스터가 없는 작품의 손그림 포스터 고르기 (화면 parts.tsx Poster · 공유 그림 share-image.tsx 가 같은 그림을 쓴다).
+// 같은 작품은 늘 같은 모습: 띄어쓰기를 뺀 제목으로 분야마다 그림 2장 × 좌우 뒤집기
+export const POSTER_ART_KIND = { 뮤지컬: "musical", 연극: "play", 영화: "movie" } as const;
+export function posterArt(e: Pick<DiaryEntry, "title" | "category">): { name: `${(typeof POSTER_ART_KIND)[DiaryCategory]}-${"a" | "b"}`; flip: boolean } {
+  let h = 0;
+  for (const ch of e.title.replace(/\s+/g, "")) h = (h * 31 + ch.charCodeAt(0)) | 0;
+  return { name: `${POSTER_ART_KIND[e.category]}-${h & 1 ? "b" : "a"}`, flip: Boolean(h & 2) };
+}
+
 // 기록 id → 그 작품을 몇 번째로 봤는지 (1부터). 회전문 관객의 'n회차'
 export function watchRounds(entries: DiaryEntry[]): Map<string, number> {
   const seen = new Map<string, number>();

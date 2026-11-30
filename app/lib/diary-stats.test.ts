@@ -1,7 +1,7 @@
 // 관람 일지 계산 테스트 — `npm test` (n회차, 한 해 요약, 달력 칸)
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { castCombos, daysUntil, defaultEntryDate, diaryColor, entrySuggestions, findPoster, sortPlans, monthCells, perWork, recapYear, sortRecent, stars, summarize, watchRounds, yearRecap, milestoneBadges, onThisDay, searchEntries, type DiaryEntry } from "./diary-stats.ts";
+import { bookNo, castCombos, posterArt, daysUntil, defaultEntryDate, diaryColor, entrySuggestions, findPoster, sortPlans, monthCells, perWork, recapYear, sortRecent, stars, summarize, watchRounds, yearRecap, milestoneBadges, onThisDay, searchEntries, type DiaryEntry } from "./diary-stats.ts";
 
 let n = 0;
 const entry = (p: Partial<DiaryEntry> & Pick<DiaryEntry, "title" | "date">): DiaryEntry => ({
@@ -272,4 +272,17 @@ test("일지 검색: 작품·배우·공연장·메모, 띄어쓰기 무시, 낱
   assert.deepEqual(searchEntries(list, "넘버").map((e) => e.id), [b.id]);
   assert.deepEqual(searchEntries(list, "레베카 신영숙").map((e) => e.id), [b.id]);
   assert.deepEqual(searchEntries(list, "   "), []);
+});
+
+test("티켓북 번호와 손그림 포스터 고르기", () => {
+  const list = [
+    { id: "b", code: "", title: "햄릿", category: "연극" as const, date: "2025-03-01", cast: [], at: 2 },
+    { id: "a", code: "", title: "레베카", category: "뮤지컬" as const, date: "2024-05-03", cast: [], at: 1 },
+    { id: "c", code: "", title: "레베카", category: "뮤지컬" as const, date: "2026-01-10", cast: [], at: 3 },
+  ];
+  assert.deepEqual(["a", "b", "c", "x"].map((id) => bookNo(list, id)), [1, 2, 3, undefined]);
+  // 같은 작품(띄어쓰기만 다름)은 같은 모습, 분야가 그림 종류를 정한다
+  assert.deepEqual(posterArt({ title: "작은 방의 고백", category: "연극" }), posterArt({ title: "작은방의 고백", category: "연극" }));
+  assert.match(posterArt({ title: "레베카", category: "뮤지컬" }).name, /^musical-[ab]$/);
+  assert.match(posterArt({ title: "파묘", category: "영화" }).name, /^movie-[ab]$/);
 });

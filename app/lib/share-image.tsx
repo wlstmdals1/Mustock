@@ -1,10 +1,13 @@
+import { readFile } from "node:fs/promises";
+import { join } from "node:path";
 import { ImageResponse } from "next/og";
 import type { StampCard, TicketCard } from "./diary-share";
-import { DIARY_CATEGORY_COLOR, stampTier } from "./diary-stats";
+import { DIARY_CATEGORY_COLOR, posterArt, stampTier } from "./diary-stats";
 import { FONTS, posterData } from "./recap-image";
 
 // 서버 전용: 기록 한 장 티켓 그림 · 회전문 도장판 그림 (인스타그램 스토리 비율 1080×1920 PNG). API 는 app/api/diary/recap-image?kind=
-// 앱의 티켓(components/Ticket.tsx)과 같은 생김새로: 따뜻한 검정 종이, 금빛 절취선과 펀치 홈, 회차·날짜 숫자는 DM Serif, 기념 도장은 티켓 위에 비스듬히
+// 앱의 티켓(components/Ticket.tsx)과 같은 생김새로: 따뜻한 검정 종이, 금빛 절취선과 펀치 홈, 회차·날짜 숫자는 DM Serif, 기념 도장은 티켓 위에 비스듬히.
+// 티켓 그림은 티켓북 한 면처럼 도화지 판 위에 티켓을 금빛 사진 모서리로 끼우고 'No. n'. 포스터가 없으면 화면과 같은 분야 손그림 포스터
 
 const W = 1080;
 const H = 1920;
@@ -13,6 +16,26 @@ const MUTED = "#a1a1aa";
 const PAPER = "#17130d";
 const HOLE = "#120f0a"; // 펀치 홈·도장 테두리 틈: 바탕 그러데이션의 그 높이쯤 색
 const BG = "linear-gradient(160deg, #2b2213 0%, #17130d 40%, #0a0a0a 100%)";
+const BOARD = "#1a1814"; // 티켓북 도화지 판 (화면 book/TicketBook.tsx 와 같은 색)
+
+// 손그림 포스터 (원본 assets/diary-doodle/posters.html → 화면용 public/diary/*.webp, 그림 도구용 jpg).
+// 파일 이름을 글자 그대로 적어 둬야 배포 묶음(파일 추적)에 들어간다
+const ART: Record<ReturnType<typeof posterArt>["name"], () => Promise<Buffer>> = {
+  "musical-a": () => readFile(join(process.cwd(), "assets/recap/poster-musical-a.jpg")),
+  "musical-b": () => readFile(join(process.cwd(), "assets/recap/poster-musical-b.jpg")),
+  "play-a": () => readFile(join(process.cwd(), "assets/recap/poster-play-a.jpg")),
+  "play-b": () => readFile(join(process.cwd(), "assets/recap/poster-play-b.jpg")),
+  "movie-a": () => readFile(join(process.cwd(), "assets/recap/poster-movie-a.jpg")),
+  "movie-b": () => readFile(join(process.cwd(), "assets/recap/poster-movie-b.jpg")),
+};
+async function artData(card: Pick<TicketCard, "title" | "category">): Promise<{ src: string; flip: boolean } | null> {
+  const art = posterArt(card);
+  try {
+    return { src: `data:image/jpeg;base64,${(await ART[art.name]()).toString("base64")}`, flip: art.flip };
+  } catch {
+    return null; // 그림을 못 읽으면 제목 타이포 포스터로
+  }
+}
 const SERIF = "DM Serif Display";
 const WEEK = ["일", "월", "화", "수", "목", "금", "토"];
 
@@ -51,12 +74,22 @@ function StarIcon({ size, color }: { size: number; color: string }) {
   );
 }
 
-// 포스터가 없으면 제목을 넣은 타이포 포스터 (화면의 parts.tsx Poster 와 같은 생김새, 다이어리 분야 색)
-function PosterBox({ src, title, category, w }: { src: string | null; title: string; category: TicketCard["category"]; w: number }) {
+// 포스터가 없으면 분야 손그림 포스터 (화면 parts.tsx Poster 와 같은 그림·뒤집기, 글자 없이 테두리는 분야 색).
+// 그림까지 못 읽으면 제목을 넣은 타이포 포스터
+function PosterBox({ src, art, title, category, w }: { src: string | null; art?: { src: string; flip: boolean } | null; title: string; category: TicketCard["category"]; w: number }) {
   const h = Math.round(w * 1.5);
   if (src) {
     // eslint-disable-next-line @next/next/no-img-element -- 그림 생성용 JSX (브라우저 화면 아님)
     return <img src={src} width={w} height={h} alt="" style={{ borderRadius: 20, objectFit: "cover" }} />;
+  }
+  if (art) {
+    return (
+      <div style={{ width: w, height: h, display: "flex", position: "relative", overflow: "hidden", borderRadius: 20, border: `4px solid ${DIARY_CATEGORY_COLOR[category]}99` }}>
+        {/* eslint-disable-next-line @next/next/no-img-element -- 그림 생성용 JSX (브라우저 화면 아님) */}
+        <img src={art.src} width={w - 8} height={h - 8} alt="" style={{ objectFit: "cover", ...(art.flip && { transform: "scaleX(-1)" }) }} />
+        <div style={{ display: "flex", position: "absolute", left: 14, right: 14, bottom: 20, borderTop: "3px dashed rgba(224,183,90,0.45)" }} />
+      </div>
+    );
   }
   return (
     <div
@@ -105,22 +138,41 @@ function StarsRow({ rating }: { rating: number }) {
 
 export async function renderTicket(card: TicketCard): Promise<ImageResponse> {
   const src = card.poster ? await posterData(card.poster) : null;
-  return image(<TicketImage card={card} src={src} />);
+  const art = src ? null : await artData(card);
+  return image(<TicketImage card={card} src={src} art={art} />);
 }
 
-function TicketImage({ card, src }: { card: TicketCard; src: string | null }) {
+// 금빛 사진 모서리 (앨범에 사진을 끼우는 삼각 모서리) — 화면 티켓북과 같은 꼴
+function Corner({ at }: { at: "tl" | "tr" | "br" | "bl" }) {
+  const d = { tl: "M0 0H64L0 64Z", tr: "M0 0H64V64Z", br: "M64 0V64H0Z", bl: "M0 0V64H64Z" }[at];
+  const pos = { tl: { left: -14, top: -14 }, tr: { right: -14, top: -14 }, br: { right: -14, bottom: -14 }, bl: { left: -14, bottom: -14 } }[at];
+  return (
+    <svg width="64" height="64" viewBox="0 0 64 64" style={{ position: "absolute", ...pos }}>
+      <path d={d} fill="rgba(224,183,90,0.75)" />
+    </svg>
+  );
+}
+
+function TicketImage({ card, src, art }: { card: TicketCard; src: string | null; art: { src: string; flip: boolean } | null }) {
   const info = [card.cast.length > 0 && { label: "캐스트", value: card.cast.join(" · ") }, card.seat && { label: "좌석", value: card.seat }].filter(
     (r): r is { label: string; value: string } => Boolean(r)
   );
   const [y, m, d] = card.date.split("-");
-  const notch = { position: "absolute" as const, top: -26, width: 52, height: 52, borderRadius: 999, background: HOLE };
+  const notch = { position: "absolute" as const, top: -26, width: 52, height: 52, borderRadius: 999, background: BOARD };
   return (
     <div style={page}>
       <div style={{ display: "flex", fontSize: 34, fontWeight: 700, color: ACCENT }}>
         {card.name ? `${cut(card.name, 12)}님의 관람 티켓` : "뮤즈다이어리 관람 티켓"}
       </div>
 
-      <div style={{ display: "flex", flexDirection: "column", position: "relative", borderRadius: 40, background: PAPER, border: "2px solid rgba(224,183,90,0.28)" }}>
+      {/* 티켓북 한 면: 도화지 판 + 'No. n'·날짜 + 사진 모서리로 끼운 티켓 */}
+      <div style={{ display: "flex", flexDirection: "column", borderRadius: 48, background: BOARD, border: "2px solid rgba(237,237,237,0.10)", padding: "34px 34px 46px" }}>
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", padding: "0 10px" }}>
+        <div style={{ display: "flex", fontFamily: SERIF, fontSize: 60, lineHeight: 1, color: ACCENT }}>{card.no ? `No. ${card.no}` : ""}</div>
+        <div style={{ display: "flex", fontSize: 30, fontWeight: 500, color: MUTED }}>{`${dot(card.date)} (${weekday(card.date)})`}</div>
+      </div>
+      <div style={{ display: "flex", position: "relative", marginTop: 40, transform: "rotate(-0.6deg)" }}>
+      <div style={{ display: "flex", flexDirection: "column", position: "relative", flex: 1, borderRadius: 40, background: PAPER, border: "2px solid rgba(224,183,90,0.28)" }}>
         {/* 기념 도장: 앱의 티켓처럼 본문 오른쪽 위에 비스듬히 찍힌다 */}
         {card.badge && (
           <div
@@ -142,21 +194,21 @@ function TicketImage({ card, src }: { card: TicketCard; src: string | null }) {
             {card.badge}
           </div>
         )}
-        <div style={{ display: "flex", flexDirection: "column", padding: "64px 56px 48px" }}>
-          <div style={{ display: "flex", gap: 44 }}>
-            <PosterBox src={src} title={card.title} category={card.category} w={340} />
+        <div style={{ display: "flex", flexDirection: "column", padding: "60px 48px 44px" }}>
+          <div style={{ display: "flex", gap: 40 }}>
+            <PosterBox src={src} art={art} title={card.title} category={card.category} w={300} />
             <div style={{ display: "flex", flexDirection: "column", flex: 1, minWidth: 0 }}>
               <div style={{ display: "flex", alignItems: "center", gap: 12, fontSize: 28, fontWeight: 700, color: ACCENT }}>
                 <div style={{ width: 16, height: 16, borderRadius: 999, background: DIARY_CATEGORY_COLOR[card.category] }} />
                 {cut([card.category, card.venue].filter(Boolean).join(" · "), 20)}
               </div>
-              <div style={{ display: "flex", marginTop: 18, fontSize: card.title.length > 10 ? 60 : 80, fontWeight: 900, lineHeight: 1.12, letterSpacing: "-0.03em" }}>
+              <div style={{ display: "flex", marginTop: 18, fontSize: card.title.length > 10 ? 60 : 80, fontWeight: 900, lineHeight: 1.12, letterSpacing: "-0.03em", wordBreak: "keep-all" }}>
                 {cut(card.title, 30)}
               </div>
               {info.map((r) => (
                 <div key={r.label} style={{ display: "flex", flexDirection: "column", marginTop: 30 }}>
                   <div style={{ display: "flex", fontSize: 26, fontWeight: 500, color: MUTED }}>{r.label}</div>
-                  <div style={{ display: "flex", marginTop: 4, fontSize: 34, fontWeight: 700, lineHeight: 1.3 }}>{r.value}</div>
+                  <div style={{ display: "flex", marginTop: 4, fontSize: 34, fontWeight: 700, lineHeight: 1.3, wordBreak: "keep-all" }}>{r.value}</div>
                 </div>
               ))}
             </div>
@@ -174,7 +226,7 @@ function TicketImage({ card, src }: { card: TicketCard; src: string | null }) {
                   ))}
                 </div>
               )}
-              {card.memo && <div style={{ display: "flex", fontSize: 34, fontWeight: 500, color: "#d4d4d8", lineHeight: 1.45 }}>{`“${card.memo}”`}</div>}
+              {card.memo && <div style={{ display: "flex", fontSize: 34, fontWeight: 500, color: "#d4d4d8", lineHeight: 1.45, wordBreak: "keep-all" }}>{`“${card.memo}”`}</div>}
             </div>
           )}
         </div>
@@ -198,6 +250,12 @@ function TicketImage({ card, src }: { card: TicketCard; src: string | null }) {
             </div>
           </div>
         </div>
+      </div>
+      <Corner at="tl" />
+      <Corner at="tr" />
+      <Corner at="br" />
+      <Corner at="bl" />
+      </div>
       </div>
 
       <Footer />

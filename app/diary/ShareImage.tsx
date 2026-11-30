@@ -162,8 +162,8 @@ export function ShareOption({ checked, onChange, children }: { checked: boolean;
   );
 }
 
-// 기록 한 장을 티켓 그림으로 (좌석은 기본으로 넣고, 한 줄 메모는 본인이 켰을 때만)
-export function TicketShareSheet({ e, round, badge, onClose }: { e: DiaryEntry; round: number; badge?: string; onClose: () => void }) {
+// 기록 한 장을 티켓 그림으로 — 티켓북 한 면처럼 앨범 판에 끼운 티켓 ('No. n'). 좌석은 기본으로 넣고, 한 줄 메모는 본인이 켰을 때만
+export function TicketShareSheet({ e, round, badge, no, onClose }: { e: DiaryEntry; round: number; badge?: string; no?: number; onClose: () => void }) {
   const [seat, setSeat] = useState(true);
   const [memo, setMemo] = useState(false);
   return (
@@ -173,7 +173,7 @@ export function TicketShareSheet({ e, round, badge, onClose }: { e: DiaryEntry; 
       alt={`${e.title} ${round}회차 관람 티켓 그림`}
       fileName={`뮤즈다이어리-${e.date}-${round}회차.png`}
       shareTitle={`${e.title} ${round}회차`}
-      card={(name) => toTicketCard(e, round, badge, { name, seat, memo })}
+      card={(name) => toTicketCard(e, round, badge, { name, seat, memo, no })}
       options={
         <>
           {e.seat && (

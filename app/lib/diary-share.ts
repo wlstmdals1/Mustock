@@ -32,13 +32,14 @@ export interface TicketCard {
   tags: string[];
   memo?: string;
   poster?: string;
+  no?: number; // 티켓북 몇 번째 장 (처음 본 공연이 1) — 그림 앨범 판의 'No. n'
 }
 
 export function toTicketCard(
   e: DiaryEntry,
   round: number,
   badge: string | undefined,
-  opts: { name?: string; seat: boolean; memo: boolean }
+  opts: { name?: string; seat: boolean; memo: boolean; no?: number }
 ): TicketCard {
   return {
     name: opts.name,
@@ -55,6 +56,7 @@ export function toTicketCard(
     tags: e.tags ?? [],
     memo: opts.memo && e.memo ? e.memo.slice(0, TICKET_MEMO) : undefined,
     poster: e.poster,
+    no: opts.no,
   };
 }
 
@@ -83,6 +85,7 @@ export function cleanTicketCard(raw: unknown): TicketCard | null {
     tags: (Array.isArray(o.tags) ? o.tags : []).filter((t): t is string => EMOTION_TAGS.includes(t as (typeof EMOTION_TAGS)[number])).slice(0, TAGS_MAX),
     memo: opt(o.memo, TICKET_MEMO),
     poster: poster(o.poster),
+    no: cleanInt(o.no, 100000) || undefined,
   };
 }
 

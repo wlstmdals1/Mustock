@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Star, StarHalf } from "lucide-react";
-import { daysUntil, entryColor, seatGrade, stars, type DiaryEntry, type DiaryPlan } from "@/app/lib/diary-stats";
+import { daysUntil, entryColor, posterArt, seatGrade, stars, type DiaryEntry, type DiaryPlan } from "@/app/lib/diary-stats";
 import { Ticket } from "@/app/components/Ticket";
 
 // 관람 일지 화면 조각: 날짜 글자, 기록 한 줄, 별점 표시, 포스터 썸네일
@@ -28,12 +28,6 @@ export function Stars({ rating, className = "mt-1" }: { rating: number; classNam
 // (그림일기 층 — 뮤지컬 막·마이크, 연극 가면·빈 의자, 영화 필름·스크린. 원본 assets/diary-doodle/posters.html).
 // 글자는 얹지 않는다: 포스터를 쓰는 곳마다 제목이 바로 옆에 있다. 같은 작품은 늘 같은 모습 — 띄어쓰기를 뺀 제목으로
 // 그림(분야마다 2장)과 좌우 뒤집기를 골라 분야마다 4가지, 테두리는 분야·내 색이라 목록에서 작품끼리 구별된다
-const ART = { 뮤지컬: "musical", 연극: "play", 영화: "movie" } as const;
-const posterArt = (e: Pick<DiaryEntry, "title" | "category">) => {
-  let h = 0;
-  for (const ch of e.title.replace(/\s+/g, "")) h = (h * 31 + ch.charCodeAt(0)) | 0;
-  return { src: `/diary/poster-${ART[e.category]}-${h & 1 ? "b" : "a"}.webp`, flip: Boolean(h & 2) };
-};
 export function Poster({
   e,
   size = "md",
@@ -63,7 +57,7 @@ export function Poster({
   const art = posterArt(e);
   return (
     <span aria-hidden className={`relative block shrink-0 overflow-hidden rounded-md border-[1.5px] bg-[#1d1810] ${box}`} style={{ borderColor: `${entryColor(e)}99` }}>
-      <span className={`absolute inset-0 bg-cover bg-center ${art.flip ? "-scale-x-100" : ""}`} style={{ backgroundImage: `url(${art.src})` }} />
+      <span className={`absolute inset-0 bg-cover bg-center ${art.flip ? "-scale-x-100" : ""}`} style={{ backgroundImage: `url(/diary/poster-${art.name}.webp)` }} />
       <span className="absolute inset-x-1 bottom-1.5 border-t border-dashed border-[#e0b75a]/45" />
     </span>
   );

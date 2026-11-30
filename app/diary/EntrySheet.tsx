@@ -21,7 +21,7 @@ import {
   VENUE_MAX,
   type PhotoChange,
 } from "@/app/lib/diary";
-import { daysUntil, DIARY_CATEGORY_COLOR, DIARY_COLORS, EMOTION_TAGS, entrySuggestions, findPoster, TAGS_MAX, type DiaryCategory, type DiaryEntry, type DiaryPlan } from "@/app/lib/diary-stats";
+import { bookNo, daysUntil, DIARY_CATEGORY_COLOR, DIARY_COLORS, EMOTION_TAGS, entrySuggestions, findPoster, TAGS_MAX, type DiaryCategory, type DiaryEntry, type DiaryPlan } from "@/app/lib/diary-stats";
 import { groupDigits } from "@/app/lib/format";
 import { useMarket } from "@/app/lib/market";
 import { compressImage } from "@/app/lib/social";
@@ -179,7 +179,7 @@ export function EntrySheet({
           onDeleted={onClose}
         />
       </div>
-      {sharing && entry && round && <TicketShareSheet e={entry} round={round} badge={badge} onClose={() => setSharing(false)} />}
+      {sharing && entry && round && <TicketShareSheet e={entry} round={round} badge={badge} no={bookNo(entries, entry.id)} onClose={() => setSharing(false)} />}
     </Sheet>
   );
 }

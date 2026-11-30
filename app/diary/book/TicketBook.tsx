@@ -1,12 +1,13 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { ChevronLeft, ChevronRight, ImageIcon } from "lucide-react";
 import { won } from "@/app/lib/format";
 import { seatGrade, sortRecent } from "@/app/lib/diary-stats";
 import { PageHead, useDiaryPage } from "../DiaryShell";
 import { Poster, Stars } from "../parts";
 import { Ticket } from "@/app/components/Ticket";
+import { TicketShareSheet } from "../ShareImage";
 
 // 티켓북: 모은 티켓을 앨범처럼 한 장씩 넘겨 본다. 처음 본 공연이 1장, 펼치면 가장 최근 장부터.
 // 한 면에 티켓(components/Ticket lg) 한 장을 금빛 사진 모서리로 끼운다. 넘기기: 양옆 버튼 · ← → 키 · 옆으로 밀기 · 막대(20장 넘을 때) · 해 칩(그해 첫 장으로).
@@ -16,6 +17,7 @@ export function TicketBook() {
   const book = useMemo(() => sortRecent(entries).reverse(), [entries]);
   const [at, setAt] = useState<string | null>(null); // 펼친 티켓 id (처음엔 가장 최근 장)
   const [dir, setDir] = useState<"next" | "prev" | null>(null);
+  const [sharing, setSharing] = useState(false); // 이 장을 티켓 그림(앨범 한 면)으로
   const found = at ? book.findIndex((e) => e.id === at) : -1;
   const i = found >= 0 ? found : book.length - 1; // 지운 기록이면 가장 최근 장으로
   const e = book[i];
@@ -158,12 +160,20 @@ export function TicketBook() {
           ))}
         </div>
 
-        <div className="mt-4 flex justify-center">
+        <div className="mt-4 flex flex-wrap justify-center gap-2">
+          <button
+            type="button"
+            onClick={() => setSharing(true)}
+            className="flex h-11 items-center gap-1.5 rounded-xl bg-[#e0b75a] px-4 text-sm font-semibold text-[#17130d] hover:opacity-90"
+          >
+            <ImageIcon className="h-4 w-4" aria-hidden />이 장을 그림으로 공유
+          </button>
           <button type="button" onClick={() => open({ entry: e })} className="flex h-11 items-center rounded-xl border border-foreground/15 px-4 text-sm font-semibold hover:bg-foreground/[0.06]">
             기록 열기
           </button>
         </div>
       </article>
+      {sharing && <TicketShareSheet e={e} round={rounds.get(e.id) ?? 1} badge={badges.get(e.id)} no={i + 1} onClose={() => setSharing(false)} />}
 
       {/* 넘기기 줄: 폰에서는 아래 탭 바로 위에 고정 — 장마다 티켓 높이가 달라도 엄지 자리에서 움직이지 않는다 (아래 빈 칸이 그만큼 자리를 비운다) */}
       <div className="h-28 md:hidden" aria-hidden />

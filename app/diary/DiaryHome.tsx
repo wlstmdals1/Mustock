@@ -36,7 +36,17 @@ export function DiaryHome() {
         found.length ? (
           <EntryList entries={found} rounds={rounds} badges={badges} fresh={fresh} year={year} first={false} allYears onOpen={(entry) => open({ entry })} onAdd={() => open({})} />
         ) : (
-          <p className="mt-6 rounded-2xl bg-foreground/[0.04] py-10 text-center text-sm text-muted">‘{query.trim()}’에 맞는 기록이 없어요.</p>
+          <div className="mt-6 rounded-2xl bg-foreground/[0.04] px-4 py-8 text-center">
+            <p className="text-sm text-muted">‘{query.trim()}’에 맞는 기록이 없어요. 띄어쓰기나 다른 이름으로 찾아보세요.</p>
+            <div className="mt-3 flex flex-wrap justify-center gap-2">
+              <button type="button" onClick={() => setQuery("")} className="flex h-11 items-center rounded-xl border border-foreground/15 px-4 text-sm font-semibold hover:bg-foreground/[0.06]">
+                검색어 지우기
+              </button>
+              <button type="button" onClick={() => open({})} className="flex h-11 items-center rounded-xl border border-foreground/15 px-4 text-sm font-semibold hover:bg-foreground/[0.06]">
+                새로 기록하기
+              </button>
+            </div>
+          </div>
         )
       ) : (
         <EntryList
@@ -152,8 +162,9 @@ function SearchBox({ query, setQuery, count }: { query: string; setQuery: (q: st
           </button>
         )}
       </div>
-      <p role="status" className={count === null ? "sr-only" : "mt-2 text-sm text-muted"}>
-        {count === null ? "" : `모든 해에서 ${count}건 찾았어요`}
+      {/* 0건이면 아래 안내가 대신 말하므로 화면에는 숨기고 화면 읽기 프로그램에만 알린다 */}
+      <p role="status" className={count ? "mt-2 text-sm text-muted" : "sr-only"}>
+        {count === null ? "" : count ? `모든 해에서 ${count}건 찾았어요` : "맞는 기록이 없어요"}
       </p>
     </div>
   );

@@ -7,7 +7,7 @@ import { NotebookPen, Plus, Share2 } from "lucide-react";
 import { AuthGate } from "@/app/components/AuthGate";
 import { useAuth } from "@/app/lib/auth-context";
 import { useDiary, usePlans } from "@/app/lib/diary";
-import { daysUntil, defaultEntryDate, milestoneBadges, watchRounds, type DiaryEntry, type DiaryPlan } from "@/app/lib/diary-stats";
+import { bookNo, daysUntil, defaultEntryDate, milestoneBadges, watchRounds, type DiaryEntry, type DiaryPlan } from "@/app/lib/diary-stats";
 import { Ticket } from "@/app/components/Ticket";
 import { DIARY_NEW_EVENT } from "@/app/lib/section";
 import { useKstToday } from "@/app/lib/today";
@@ -176,7 +176,15 @@ function Loaded({ editing, setEditing, children }: { editing: Editing | null; se
         />
       )}
       <SavedStamp saved={saved} value={value} onDone={() => setSaved(null)} onShare={setSharing} />
-      {sharing && <TicketShareSheet e={sharing} round={rounds.get(sharing.id) ?? 1} badge={badges.get(sharing.id)} onClose={() => setSharing(null)} />}
+      {sharing && (
+        <TicketShareSheet
+          e={sharing}
+          round={rounds.get(sharing.id) ?? 1}
+          badge={badges.get(sharing.id)}
+          no={bookNo(entries ?? [], sharing.id)}
+          onClose={() => setSharing(null)}
+        />
+      )}
     </Ctx.Provider>
   );
 }
