@@ -2,14 +2,15 @@
 // 원본은 같은 폴더의 HTML (Rough.js 손그림 + 개구 글꼴 + 크레용 SVG 필터). 그림·문구는 거기서 고친다.
 //   index.html  → doodle.webp            첫 화면 그림일기 (로그인 전 소개)
 //   extras.html → empty.webp             첫 기록 빈 화면 (내 일지)
-//                 guide-<글>.webp        안내 글 목록의 작은 그림 4장
+//                 guide-<글>.webp        안내 글 목록의 작은 그림 6장
 //                 cheer.webp             기념 도장 순간 (저장 직후 티켓 위)
 //                 empty-month.webp       달력 빈 달
 //   paths.html  → 달력의 작은 손그림 선(오늘 동그라미·스티커·밑줄): 브라우저로 열어 나온 JSON 을 app/diary/doodles.tsx 에 붙인다
 // 쓰는 법 (프로젝트 폴더에서):
 //   1) 헤드리스 Chrome 을 9344 포트로 띄운다
 //      Windows: "C:\Program Files\Google\Chrome\Application\chrome.exe" --headless=new --remote-debugging-port=9344 --user-data-dir=%TEMP%\doodle-chrome about:blank
-//   2) node assets/diary-doodle/bake.mjs
+//   2) node assets/diary-doodle/bake.mjs            (몇 장만: node assets/diary-doodle/bake.mjs guide-year-recap.webp ...)
+//      다시 구우면 손대지 않은 그림도 조금씩 달라지니, 바꾼 그림만 고른다
 //   3) 띄운 Chrome 을 끈다
 // HTML 은 Rough.js·개구 글꼴을 인터넷(CDN·Google Fonts)에서 받는다. 사이트는 구운 그림만 쓴다.
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -27,6 +28,8 @@ const JOBS = [
   { page: "extras.html", sel: "#g2", pad: 2, width: 192, out: "guide-revolving-door.webp" },
   { page: "extras.html", sel: "#g3", pad: 2, width: 192, out: "guide-cast-combo.webp" },
   { page: "extras.html", sel: "#g4", pad: 2, width: 192, out: "guide-movie-log.webp" },
+  { page: "extras.html", sel: "#g5", pad: 2, width: 192, out: "guide-import-records.webp" },
+  { page: "extras.html", sel: "#g6", pad: 2, width: 192, out: "guide-year-recap.webp" },
   { page: "extras.html", sel: "#s3", pad: 4, width: 300, out: "cheer.webp" },
   { page: "extras.html", sel: "#s4", pad: 4, width: 440, out: "empty-month.webp" },
 ];
@@ -50,8 +53,9 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 await send("Emulation.setDeviceMetricsOverride", { width: 700, height: 1700, deviceScaleFactor: 1, mobile: false });
 await send("Emulation.setDefaultBackgroundColorOverride", { color: { r: 0, g: 0, b: 0, a: 0 } }); // 투명 바탕
 
+const only = process.argv.slice(2);
 let opened = "";
-for (const job of JOBS) {
+for (const job of JOBS.filter((j) => !only.length || only.includes(j.out))) {
   if (opened !== job.page) {
     await send("Page.navigate", { url: pathToFileURL(join(here, job.page)).href });
     await wait(6000);

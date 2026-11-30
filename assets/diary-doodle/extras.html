@@ -79,6 +79,8 @@
       <div class="row"><svg id="g2" viewBox="0 0 80 80"></svg><div><b>회전문 관객을 위한 n회차 세는 법</b><span>몇 번째 관람인지 자동으로</span></div></div>
       <div class="row"><svg id="g3" viewBox="0 0 80 80"></svg><div><b>캐스트 조합 기록하는 법</b><span>같은 배우들로 몇 번 봤는지</span></div></div>
       <div class="row"><svg id="g4" viewBox="0 0 80 80"></svg><div><b>영화 관람 기록 남기는 법</b><span>극장·좌석·별점까지</span></div></div>
+      <div class="row"><svg id="g5" viewBox="0 0 80 80"></svg><div><b>적어 둔 관람 기록 한 번에 옮겨 오기</b><span>메모장·엑셀에서 붙여 넣기</span></div></div>
+      <div class="row"><svg id="g6" viewBox="0 0 80 80"></svg><div><b>올해 본 공연, 연말 결산 만드는 법</b><span>한 해를 그림 한 장으로</span></div></div>
     </div>
   </section>
 
@@ -211,6 +213,25 @@ function ticket(S, x, y, w, h, rot, label) {
   add(rc.polygon([[20, 34], [60, 34], [54, 72], [26, 72]], o({ fill: RED, fillStyle: "hachure", hachureGap: 3.5, stroke: "#9e1e23", strokeWidth: 1.8 })));
   for (let i = 0; i < 3; i++) add(rc.line(30 + i * 10, 36, 32 + i * 9, 70, o({ stroke: CREAM, strokeWidth: 2.2 })));
   [[24, 30], [34, 24], [44, 22], [54, 28], [30, 18], [48, 14], [40, 30]].forEach(([x, y]) => add(rc.circle(x, y, 13, o({ fill: CREAM, fillStyle: "solid", stroke: "#c9b48e", strokeWidth: 1.4 }))));
+}
+
+{
+  const S = scene("g5"); const { rc, add, o } = S; // 상자에서 티켓이 나온다 (옮겨 오기)
+  ticket(S, 14, 10, 34, 18, -16, "");
+  ticket(S, 34, 18, 34, 18, 12, "");
+  add(rc.polygon([[12, 40], [68, 40], [64, 72], [16, 72]], o({ fill: "#b9804f", fillStyle: "hachure", hachureGap: 3.5, stroke: "#7a4f2c", strokeWidth: 1.8 })));
+  add(rc.line(10, 40, 70, 40, o({ stroke: "#7a4f2c", strokeWidth: 2.4 })));
+  add(rc.line(40, 50, 40, 64, o({ stroke: GOLD, strokeWidth: 2.6 })));
+  add(rc.polygon([[33, 52], [40, 44], [47, 52]], o({ fill: GOLD, fillStyle: "solid", stroke: GOLD, strokeWidth: 1.4 })));
+}
+{
+  const S = scene("g6"); const { rc, add, o, text } = S; // 달력 한 장(12월) + 금빛 별 (연말 결산)
+  add(rc.rectangle(12, 16, 50, 54, o({ fill: CREAM, fillStyle: "solid", stroke: "#c9b48e", strokeWidth: 1.6 })));
+  add(rc.rectangle(12, 16, 50, 14, o({ fill: RED, fillStyle: "solid", stroke: "#9e1e23", strokeWidth: 1.6 })));
+  [22, 36, 50].forEach((x) => add(rc.line(x, 11, x, 20, o({ stroke: "#8a8a8a", strokeWidth: 2 }))));
+  text(22, 60, "12", 26, INK);
+  const star = (cx, cy, r) => Array.from({ length: 10 }, (_, i) => { const a = -Math.PI / 2 + (i * Math.PI) / 5, rr = i % 2 ? r * 0.45 : r; return [cx + rr * Math.cos(a), cy + rr * Math.sin(a)]; });
+  add(rc.polygon(star(60, 58, 14), o({ fill: "#fbbf24", fillStyle: "solid", stroke: "#d49a1c", strokeWidth: 1.4 })));
 }
 
 // ③ 티켓을 흔들며 폴짝 뛰는 아이 + 색종이

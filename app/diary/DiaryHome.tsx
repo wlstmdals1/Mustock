@@ -2,13 +2,14 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import { ChevronLeft, ChevronRight, Download, Search, X } from "lucide-react";
+import { ChevronLeft, ChevronRight, Download, FileUp, Search, X } from "lucide-react";
 import { DIARY_CATEGORY_COLOR, onThisDay, searchEntries, sortPlans, sortRecent, summarize, type DiaryEntry, type DiaryPlan } from "@/app/lib/diary-stats";
 import { won } from "@/app/lib/format";
 import { csvFileName, diaryCsv } from "@/app/lib/diary-export";
 import { PageHead, useDiaryPage } from "./DiaryShell";
 import { dayLabel, EntryRow, monthLabel, PlanRow } from "./parts";
 import { DiarySample } from "@/app/components/DiarySample";
+import { ImportSheet } from "./ImportSheet";
 
 // 내 일지: 한 해 요약 + 그해 기록 (월별). 검색하면 모든 해에서 찾은 기록 (연·월별)
 export function DiaryHome() {
@@ -18,6 +19,7 @@ export function DiaryHome() {
   const [query, setQuery] = useState("");
   const found = useMemo(() => searchEntries(entries, query), [entries, query]);
   const searching = query.trim().length > 0;
+  const [importing, setImporting] = useState(false);
   return (
     <>
       <PageHead title="내 일지" desc="본 영화·뮤지컬·연극을 기록하고 몇 번째 관람인지 세어 드려요." />
@@ -46,9 +48,11 @@ export function DiaryHome() {
           first={entries.length === 0}
           onOpen={(entry) => open({ entry })}
           onAdd={() => open({})}
+          onImport={() => setImporting(true)}
         />
       )}
-      {entries.length > 0 && <ExportRow entries={entries} today={today} />}
+      {entries.length > 0 && <MoveRow entries={entries} today={today} onImport={() => setImporting(true)} />}
+      {importing && <ImportSheet entries={entries} today={today} onClose={() => setImporting(false)} />}
     </>
   );
 }
@@ -155,8 +159,9 @@ function SearchBox({ query, setQuery, count }: { query: string; setQuery: (q: st
   );
 }
 
-// 내 기록 전체를 CSV 파일로 (엑셀·구글 시트에서 열린다). 브라우저 안에서 만들어 바로 내려받고, 서버로 보내지 않는다
-function ExportRow({ entries, today }: { entries: DiaryEntry[]; today: string }) {
+// 기록 옮기기: 다른 곳에 적어 둔 기록 가져오기(ImportSheet) · 내 기록 전체를 CSV 파일로 (엑셀·구글 시트에서 열린다).
+// 내보내기는 브라우저 안에서 만들어 바로 내려받고, 서버로 보내지 않는다
+function MoveRow({ entries, today, onImport }: { entries: DiaryEntry[]; today: string; onImport: () => void }) {
   const download = () => {
     const url = URL.createObjectURL(new Blob([diaryCsv(entries)], { type: "text/csv;charset=utf-8" }));
     const a = document.createElement("a");
@@ -168,18 +173,28 @@ function ExportRow({ entries, today }: { entries: DiaryEntry[]; today: string })
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
   return (
-    <section aria-label="내 기록 내려받기" className="mt-10 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-foreground/[0.03] p-4">
+    <section aria-label="기록 옮기기" className="mt-10 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-foreground/[0.03] p-4">
       <p className="text-sm text-muted">
-        모든 해의 기록 {entries.length}건을 엑셀에서 여는 CSV 파일로 내려받아요.
+        다른 곳에 적어 둔 기록을 가져오거나, 모든 해의 기록 {entries.length}건을 엑셀에서 여는 CSV 파일로 내려받아요.
       </p>
-      <button
-        type="button"
-        onClick={download}
-        className="flex h-10 items-center gap-1.5 rounded-xl border border-foreground/15 px-4 text-sm font-semibold hover:bg-foreground/[0.06] pointer-coarse:h-11"
-      >
-        <Download className="h-4 w-4" aria-hidden />
-        기록 내보내기
-      </button>
+      <div className="flex flex-wrap gap-2">
+        <button
+          type="button"
+          onClick={onImport}
+          className="flex h-10 items-center gap-1.5 rounded-xl border border-foreground/15 px-4 text-sm font-semibold hover:bg-foreground/[0.06] pointer-coarse:h-11"
+        >
+          <FileUp className="h-4 w-4" aria-hidden />
+          기록 가져오기
+        </button>
+        <button
+          type="button"
+          onClick={download}
+          className="flex h-10 items-center gap-1.5 rounded-xl border border-foreground/15 px-4 text-sm font-semibold hover:bg-foreground/[0.06] pointer-coarse:h-11"
+        >
+          <Download className="h-4 w-4" aria-hidden />
+          기록 내보내기
+        </button>
+      </div>
     </section>
   );
 }
@@ -269,6 +284,7 @@ function EntryList({
   allYears = false,
   onOpen,
   onAdd,
+  onImport,
 }: {
   entries: DiaryEntry[];
   rounds: Map<string, number>;
@@ -279,6 +295,7 @@ function EntryList({
   allYears?: boolean; // 검색 결과: 여러 해가 섞여 달 이름에 해를 붙인다
   onOpen: (e: DiaryEntry) => void;
   onAdd: () => void;
+  onImport?: () => void; // 처음 온 사람: 다른 곳에 적어 둔 기록 가져오기
 }) {
   const months = useMemo(() => {
     const map = new Map<string, DiaryEntry[]>();
@@ -300,6 +317,11 @@ function EntryList({
         <button type="button" onClick={onAdd} className="mt-4 inline-flex h-11 items-center justify-center rounded-xl bg-accent px-6 font-semibold text-background hover:opacity-90">
           첫 관람 기록하기
         </button>
+        {onImport && (
+          <button type="button" onClick={onImport} className="mx-auto mt-1 flex min-h-11 items-center text-sm font-semibold text-[#e0b75a] hover:underline">
+            다른 곳에 적어 둔 기록이 있다면 한꺼번에 가져오기
+          </button>
+        )}
         {/* 이렇게 남아요: 첫 티켓이 어떤 모양인지 */}
         <div className="mx-auto mt-5 max-w-sm text-left opacity-80">
           <DiarySample compact />

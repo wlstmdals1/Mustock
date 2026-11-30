@@ -43,7 +43,7 @@ const PLANS = "diaryPlans";
 const PLAN_MAX = 200; // 한꺼번에 들고 있는 예매 (지나면 기록으로 바꾸거나 지운다)
 export const THUMB_MAX_CHARS = 30_000; // 썸네일 data URL 한도 (firestore.rules 와 같은 값)
 // 한 번에 불러오는 기록 수 (하루 한 편씩 몇 년을 봐도 넘지 않는다)
-const LOAD_MAX = 3000;
+export const LOAD_MAX = 3000;
 
 // 입력 한도 (firestore.rules 와 같은 값)
 export const SEAT_MAX = 40;
@@ -252,6 +252,16 @@ async function saveNew(uid: string, ref: ReturnType<typeof doc>, e: DiaryInput, 
     await setDoc(ref, data);
     if (photoDoc) await setDoc(photoDoc, { photo });
   }
+}
+
+// 한꺼번에 가져오기 (다른 앱·메모장·엑셀에 적어 둔 지난 기록, app/diary/ImportSheet). 한 묶음이라 다 들어가거나 하나도 안 들어간다 (500건까지).
+// 익명 통계는 올리지 않는다: 규칙이 한 묶음에 기록 하나일 때만 숫자를 올리고, 지난 기록 수백 건이 '많이 기록된 작품'을 흔들지 않게.
+// 연결이 끊겨 있으면 이 기기에 먼저 들어가고(목록에 바로 보인다) 연결되면 저장된다 — 그동안 done 이 끝나지 않는다
+export function importEntries(uid: string, list: DiaryInput[]): Promise<void> {
+  const db = firestore();
+  const batch = writeBatch(db);
+  for (const e of list.slice(0, 500)) batch.set(doc(collection(db, USERS, uid, DIARY)), { ...fields(e, false), createdAt: serverTimestamp() });
+  return batch.commit();
 }
 
 export interface DiaryAdminStats {
