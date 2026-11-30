@@ -32,7 +32,8 @@ const MUTED = "#a1a1aa";
 export async function posterData(url: string): Promise<string | null> {
   try {
     const clean = url.split(/[?#]/)[0].replace("image.tmdb.org/t/p/w185/", "image.tmdb.org/t/p/w342/");
-    const res = await fetch(clean, { signal: AbortSignal.timeout(4000), next: { revalidate: 86_400 } });
+    // 리다이렉트는 따라가지 않는다: 허락한 두 곳(POSTER_URL)이 다른 주소로 넘기면 그 주소로 받으러 가게 된다. 주소는 이미 최종 꼴로 정리돼 있다
+    const res = await fetch(clean, { signal: AbortSignal.timeout(4000), redirect: "error", next: { revalidate: 86_400 } });
     const type = res.headers.get("content-type")?.split(";")[0] ?? "";
     if (!res.ok || !/^image\/(jpeg|png|gif)$/.test(type)) return null;
     const buf = Buffer.from(await res.arrayBuffer());

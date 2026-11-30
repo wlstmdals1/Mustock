@@ -3,6 +3,7 @@
 // 일지 원본은 보내지 않는다. 좌석·한 줄 메모는 본인이 켰을 때만
 
 import { cleanInt, cleanText, POSTER_URL } from "./diary-recap.ts";
+import { hasBannedWord } from "./feed-filter.ts";
 import { EMOTION_TAGS, TAGS_MAX, type CastCombo, type DiaryCategory, type DiaryEntry, type WorkGroup } from "./diary-stats.ts";
 
 const CATEGORIES: DiaryCategory[] = ["뮤지컬", "연극", "영화"];
@@ -215,7 +216,12 @@ export function shareRecordPath(e: Pick<DiaryEntry, "title" | "category" | "code
   return `/diary?${p}`;
 }
 
-// 주소의 ?record= 를 읽는다 (없거나 제목이 비면 null). 친구 링크 값은 형식이 맞는 것만
+// 친구 링크 값이 광고·피싱 문구로 쓰이지 않게: 링크 꼴이나 금지어가 있으면 친구 값을 통째로 버린다
+// (주소만 바꾸면 누구나 만들 수 있는 값이 우리 주소의 미리보기·안내에 그대로 실리므로)
+const LINKISH = /https?:|www\.|\b[a-z0-9-]+\.(com|net|org|kr|io|ly|me|co|xyz|link|site|shop|app|gg|to)\b|t\.me\//i;
+const spammy = (text: string) => LINKISH.test(text) || hasBannedWord(text);
+
+// 주소의 ?record= 를 읽는다 (없거나 제목이 비면 null). 친구 링크 값은 형식이 맞고 링크·금지어가 없는 것만
 export function readRecordParams(p: URLSearchParams): RecordParams | null {
   const q = p.get("record")?.trim().slice(0, 50);
   if (!q) return null;
@@ -233,7 +239,8 @@ export function readRecordParams(p: URLSearchParams): RecordParams | null {
           cast: [...new Set(p.getAll("cast").map((c) => cleanText(c).slice(0, 30)).filter(Boolean))].slice(0, CAST_MAX),
         }
       : undefined;
-  return { q, kind: p.get("kind") === "movie" ? "movie" : "show", ...(cat && { category: cat }), ...(code && { code }), ...(shared && { shared }) };
+  const clean = shared && ![q, shared.venue ?? "", ...shared.cast].some(spammy) ? shared : undefined;
+  return { q, kind: p.get("kind") === "movie" ? "movie" : "show", ...(cat && { category: cat }), ...(code && { code }), ...(clean && { shared: clean }) };
 }
 
 // 친구 링크 미리보기 (카카오톡·메시지 앱이 읽는 제목·설명): 받은 사람이 무엇이 왔는지 열기 전에 알게

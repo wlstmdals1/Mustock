@@ -99,3 +99,13 @@ test("친구 링크 미리보기: 날짜·시각·공연장·캐스트(3명 넘�
   });
   assert.equal(friendLinkMeta({ q: "레베카", kind: "show" }), null);
 });
+
+test("친구 링크: 제목·공연장·캐스트에 링크 꼴이나 금지어가 있으면 친구 값은 버린다 (미리보기·안내에 안 실림)", () => {
+  const base = "with=1&date=2026-11-29";
+  for (const bad of ["record=무료쿠폰 bit.ly/abc", "record=레베카&venue=www.evil.kr", "record=레베카&venue=카톡 open.kakao.com", "record=레베카&cast=시발", "record=이벤트 https://x"]) {
+    const s = readRecordParams(new URLSearchParams(`${bad}&${base}`));
+    assert.equal(s?.shared, undefined, bad);
+  }
+  // 평범한 이름(점이 들어간 배우 이름·공연장 포함)은 그대로
+  assert.ok(readRecordParams(new URLSearchParams(`record=레베카&venue=예스24 스테이지 1관&cast=J.Y.Park&${base}`))?.shared);
+});

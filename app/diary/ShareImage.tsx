@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Download, Link2, Share2, X } from "lucide-react";
 import { Sheet } from "@/app/components/Sheet";
 import { useAuth } from "@/app/lib/auth-context";
@@ -37,30 +37,42 @@ export function ShareImageSheet({
   const [showName, setShowName] = useState(true);
   const member = user && user.provider !== "guest";
   const name = member && showName ? user.name : undefined;
-  const [state, setState] = useState<{ key: string; url?: string; file?: File; error?: string } | null>(null);
-  // 그림에 들어가는 값 그대로를 열쇠로: 일지가 다시 불려 와 객체가 새로 만들어져도
-  // 그림 값이 같으면 다시 그리지 않고(서버 요청·깨진 미리보기 없음), 달라지면 그때 새로 그린다
+  // 그림에 들어가는 값 그대로를 열쇠로: 일지가 다시 불려 와 객체가 새로 만들어져도 그림 값이 같으면 다시 그리지 않는다.
+  // 한 번 그린 그림은 창이 열려 있는 동안 열쇠마다 기억한다 (좌석·메모·이름을 껐다 켜도 서버에 다시 묻지 않게)
   const key = JSON.stringify(card(name));
+  const [images, setImages] = useState<Map<string, { url: string; file: File }>>(() => new Map());
+  const [failed, setFailed] = useState<{ key: string; error: string } | null>(null);
+  const imagesRef = useRef(images);
+  useEffect(() => {
+    imagesRef.current = images;
+  });
+  // 창을 닫을 때 만든 그림 주소를 모두 놓아 준다
+  useEffect(
+    () => () => {
+      for (const v of imagesRef.current.values()) URL.revokeObjectURL(v.url);
+    },
+    []
+  );
 
   useEffect(() => {
+    if (images.has(key)) return;
     let alive = true;
-    let url: string | undefined;
     makeShareImage(kind, JSON.parse(key))
       .then((blob) => {
         if (!alive) return;
-        url = URL.createObjectURL(blob);
-        setState({ key, url, file: new File([blob], fileName, { type: "image/png" }) });
+        const v = { url: URL.createObjectURL(blob), file: new File([blob], fileName, { type: "image/png" }) };
+        setImages((m) => new Map(m).set(key, v));
       })
-      .catch(() => alive && setState({ key, error: "그림을 만들지 못했어요. 잠시 후 다시 시도해 주세요." }));
+      .catch(() => alive && setFailed({ key, error: "그림을 만들지 못했어요. 잠시 후 다시 시도해 주세요." }));
     return () => {
       alive = false;
-      if (url) URL.revokeObjectURL(url);
     };
-    // kind·fileName 은 같은 창에서 바뀌지 않는다
+    // kind·fileName 은 같은 창에서 바뀌지 않는다. images 는 열쇠가 바뀔 때만 본다 (다른 그림이 들어올 때마다 다시 부르지 않게)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key]);
 
-  const ready = state?.key === key ? state : null;
+  const image = images.get(key);
+  const ready = image ? { key, ...image, error: undefined } : failed?.key === key ? { key, url: undefined, file: undefined, error: failed.error } : null;
   const canShare = Boolean(ready?.file && typeof navigator !== "undefined" && navigator.canShare?.({ files: [ready.file] }));
 
   const share = async () => {
