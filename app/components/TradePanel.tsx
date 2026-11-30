@@ -15,14 +15,14 @@ import { Sheet } from "./Sheet";
 
 type Unit = "qty" | "amount";
 
-const SIDE_STYLE: Record<Side, { text: string; bg: string; accent: string; label: string; verb: string }> = {
-  buy: { text: "text-up", bg: "bg-red-600", accent: "accent-red-600", label: TERMS.buy.label, verb: "투자" },
-  sell: { text: "text-down", bg: "bg-blue-600", accent: "accent-blue-600", label: TERMS.sell.label, verb: "회수" },
+const SIDE_STYLE: Record<Side, { text: string; bg: string; label: string; verb: string }> = {
+  buy: { text: "text-up", bg: "bg-red-600", label: TERMS.buy.label, verb: "투자" },
+  sell: { text: "text-down", bg: "bg-blue-600", label: TERMS.sell.label, verb: "회수" },
 };
 
 const parseNum = (s: string) => Number(s.replace(/[^\d]/g, "")) || 0;
 
-// 토스식 간편 주문: 지금 가치로 '몇 주'만 정하면 바로 거래된다.
+// 토스식 간편 주문: 지금 가치로 '몇 주'만 정하고 아래 '회수하기 | 투자하기' 중 하나를 누르면 바로 거래된다.
 // 가격 지정(지정가)·예약·빠른 주문은 뺐다 — 처음 온 사람에게 고를 것이 많았다. 이미 걸어 둔 가격 지정 주문은 아래 '대기 중인 주문'·주문 내역에서 취소할 수 있다
 export function TradePanel({
   id,
@@ -37,7 +37,7 @@ export function TradePanel({
   initialSide?: Side;
   onClose?: () => void; // 하단 시트로 열렸을 때 닫기
   embedded?: boolean; // 주문 방식 탭 안에 들어갈 때는 테두리 없이
-  simple?: boolean; // 처음 보는 사람: 수량만 (금액·슬라이더·비율은 '다른 주문 방식'에서)
+  simple?: boolean; // 처음 보는 사람: 수량만 (금액으로는 '다른 주문 방식'에서)
   onMore?: () => void; // simple 일 때 '다른 주문 방식 보기' (폰 주문 창)
   onLess?: () => void; // 처음 보는 사람이 펼친 뒤 '간단히 보기'로 되돌리기
 }) {
@@ -59,26 +59,26 @@ export function TradePanel({
 
   const price = live.price;
   const holding = holdings[id];
-  const st = SIDE_STYLE[side];
+  const st = SIDE_STYLE[side]; // 확인 창·결과 문구는 누른 쪽으로
   const execPrice = price;
-  const maxQty = !user
-    ? 0
-    : side === "buy"
-    ? execPrice > 0
-      ? Math.floor(cash / execPrice)
-      : 0
-    : sellable(id);
+  const buyMax = user && execPrice > 0 ? Math.floor(cash / execPrice) : 0;
+  const sellMax = user ? sellable(id) : 0;
   const total = execPrice * qty;
-
-  const problem = !user
-    ? null
-    : qty < 1
-    ? "수량을 정해 주세요"
-    : qty > maxQty
-    ? side === "buy"
-      ? "투자 가능 금액이 부족해요"
-      : "회수할 수 있는 지분이 부족해요"
-    : null;
+  // 버튼마다 지금 못 누르는 까닭 (로그인 전에는 누르면 로그인으로 가서 없다)
+  const why = (s: Side): string | null =>
+    !user
+      ? null
+      : qty < 1
+        ? "수량을 정해 주세요"
+        : s === "buy"
+          ? qty > buyMax
+            ? "투자 가능 금액이 부족해요"
+            : null
+          : sellMax === 0
+            ? "가진 지분이 없어요"
+            : qty > sellMax
+              ? `회수할 수 있는 지분은 ${groupDigits(sellMax)}주예요`
+              : null;
 
   const myOrders = orders.filter((o) => o.listingId === id);
   const openOrders = myOrders.filter((o) => o.status === "open");
@@ -91,21 +91,15 @@ export function TradePanel({
     setMsg(null);
   }
 
-  function changeSide(s: Side) {
-    setSide(s);
-    setConfirming(false);
-    setMsg(null);
-    setQty(1);
-    setAmountText("");
-  }
-
-  // 1단계: 로그인 확인 → 확인 시트
-  function review() {
+  // 1단계: 로그인 확인 → 누른 쪽(투자·회수)으로 확인 시트
+  function review(s: Side) {
     if (!user) {
       router.push(`/login?next=${encodeURIComponent(pathname)}`);
       return;
     }
-    if (problem) return;
+    if (why(s)) return;
+    setSide(s);
+    setMsg(null);
     setConfirming(true);
   }
 
@@ -131,23 +125,9 @@ export function TradePanel({
 
   return (
     <div className={`relative flex flex-col bg-background ${embedded ? "" : "rounded-2xl border border-foreground/10"}`}>
-      {/* 투자하기 / 투자금 회수 */}
+      {/* 제목 한 줄 (투자·회수는 아래 두 버튼으로 고른다) */}
       <div className={`flex border-b border-foreground/10 ${onClose ? "sticky top-0 z-10 rounded-t-2xl bg-background" : ""}`}>
-        {/* 투자하기 · 투자금 회수는 늘 함께 (가진 지분이 없으면 회수 쪽은 '회수할 수 있는 지분이 부족해요'로 버튼이 꺼진다) */}
-        {(["buy", "sell"] as Side[]).map((s) => (
-          <button
-            key={s}
-            type="button"
-            onClick={() => changeSide(s)}
-            aria-pressed={side === s}
-            className={`relative flex-1 font-bold transition-colors focus-visible:-outline-offset-2 ${embedded ? "py-2.5" : "py-3.5"} ${
-              side === s ? SIDE_STYLE[s].text : "text-muted hover:text-foreground"
-            }`}
-          >
-            {SIDE_STYLE[s].label}
-            {side === s && <span className={`absolute inset-x-6 -bottom-px h-0.5 rounded-full ${SIDE_STYLE[s].bg}`} />}
-          </button>
-        ))}
+        <span className={`flex-1 px-4 font-bold ${embedded ? "py-2.5" : "py-3.5"}`}>주문하기</span>
         {onClose && (
           <button type="button" onClick={onClose} aria-label="주문 닫기" className="px-4 text-muted hover:text-foreground focus-visible:-outline-offset-2">
             <X className="h-5 w-5" />
@@ -164,7 +144,7 @@ export function TradePanel({
               <Term k="price" align="right" /> <span className="tabular-nums text-foreground">{won(price)}</span>
             </span>
           </div>
-          <p className="text-xs text-muted">지금 가치로 바로 {st.verb}돼요.</p>
+          <p className="text-xs text-muted">지금 가치로 바로 거래돼요.</p>
         </div>
 
         {/* 몇 주 */}
@@ -217,7 +197,7 @@ export function TradePanel({
                   setQty(execPrice > 0 ? Math.floor(a / execPrice) : 0);
                   setMsg(null);
                 }}
-                aria-label="투자 금액"
+                aria-label="금액"
                 className="w-full bg-transparent py-2 text-right font-semibold tabular-nums outline-none"
               />
               <span className="pl-1 text-sm text-muted">원</span>
@@ -225,63 +205,29 @@ export function TradePanel({
             </div>
           )}
 
-          {/* 슬라이더 */}
-          {!simple && maxQty >= 1 && (
-            <>
-          <input
-            type="range"
-            min={0}
-            max={Math.max(1, maxQty)}
-            step={1}
-            value={maxQty < 1 ? 0 : Math.min(qty, maxQty)} // 살 수 있는 게 없으면(로그아웃·돈 부족) 맨 왼쪽에
-            onChange={(e) => changeQty(Number(e.target.value))}
-            disabled={maxQty < 1}
-            aria-label="수량 슬라이더"
-            className={`mt-3 w-full ${st.accent} disabled:opacity-40`}
-          />
-          <div className="mt-1 grid grid-cols-4 gap-1 text-xs">
-            {[10, 25, 50, 100].map((p) => (
-              <button
-                key={p}
-                type="button"
-                onClick={() => changeQty(Math.max(maxQty > 0 ? 1 : 0, Math.floor((maxQty * p) / 100)))}
-                disabled={maxQty < 1}
-                className="rounded-lg bg-foreground/[0.05] py-2 text-muted hover:text-foreground disabled:cursor-not-allowed disabled:opacity-60"
-              >
-                {p === 100 ? "최대" : `${p}%`}
-              </button>
-            ))}
-          </div>
-            </>
-          )}
           {user && (
             <p className="mt-1.5 text-xs text-muted">
-              {side === "buy" ? "최대" : "회수 가능"} <span className="tabular-nums text-foreground">{groupDigits(maxQty)}주</span>
+              투자 최대 <span className="tabular-nums text-foreground">{groupDigits(buyMax)}주</span> · 회수 가능{" "}
+              <span className="tabular-nums text-foreground">{groupDigits(sellMax)}주</span>
             </p>
           )}
         </div>
 
         {/* 요약 */}
         <dl className="flex flex-col gap-1.5 border-t border-foreground/10 pt-3 text-sm">
-          <Row label={side === "buy" ? "예상 투자금" : "예상 회수금"}>
+          <Row label="예상 금액">
             <span className="font-bold">{won(total)}</span>
           </Row>
-          {side === "sell" && holding && qty > 0 && (
-            <Row label={TERMS.pl.label}>
+          {holding && qty > 0 && (
+            <Row label={`회수하면 ${TERMS.pl.label}`}>
               <span className={signClass((execPrice - holding.avg) * qty)}>
                 {signed((execPrice - holding.avg) * qty)}원
               </span>
             </Row>
           )}
           <Row label="수수료">0원 · 모의투자</Row>
-          {user && (
-            <Row label={`${st.verb} 후 투자 가능 금액`}>
-              {won(side === "buy" ? cash - total : cash + total)}
-            </Row>
-          )}
+          {user && <Row label={<Term k="cash" align="left" />}>{won(cash)}</Row>}
         </dl>
-
-        {problem && qty > 0 && <p className="-mt-1 text-sm text-muted">{problem}</p>}
 
         {/* 탭 안(창 높이가 모자라 스크롤될 때)에서는 주문 버튼이 늘 아래에 보이게 붙여 둔다 */}
         <div
@@ -291,14 +237,31 @@ export function TradePanel({
               : "contents"
           }
         >
-          <button
-            type="button"
-            onClick={review}
-            disabled={Boolean(user) && Boolean(problem)}
-            className={`rounded-xl py-3.5 font-bold text-white transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40 ${st.bg}`}
-          >
-            {user ? `${qty}주 ${st.verb}하기` : `로그인하고 ${st.verb}하기`}
-          </button>
+          {/* 회수하기 | 투자하기 나란히 (폰 아래 주문 막대와 같은 순서·색). 못 누르면 까닭을 버튼 아래에 */}
+          <div className="grid grid-cols-2 gap-2">
+            {(["sell", "buy"] as Side[]).map((s) => {
+              const reason = why(s);
+              return (
+                <div key={s} className="flex flex-col">
+                  <button
+                    type="button"
+                    onClick={() => review(s)}
+                    disabled={Boolean(reason)}
+                    aria-describedby={reason ? `why-${s}-${id}` : undefined}
+                    className={`rounded-xl py-3.5 font-bold text-white transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40 ${SIDE_STYLE[s].bg}`}
+                  >
+                    {s === "buy" ? "투자하기" : "회수하기"}
+                  </button>
+                  {reason && qty > 0 && (
+                    <span id={`why-${s}-${id}`} className="mt-1 text-center text-xs text-muted">
+                      {reason}
+                    </span>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+          {!user && <p className="mt-1.5 text-center text-xs text-muted">누르면 로그인 화면으로 가요</p>}
         </div>
 
         {msg?.fill ? (
@@ -317,7 +280,7 @@ export function TradePanel({
 
         {simple && onMore && (
           <button type="button" onClick={onMore} className="-mt-1 text-left text-sm text-muted hover:text-foreground">
-            다른 주문 방식 보기 <span className="text-xs">(금액으로 · 비율로)</span>
+            다른 주문 방식 보기 <span className="text-xs">(금액으로)</span>
           </button>
         )}
         {!simple && onLess && (
