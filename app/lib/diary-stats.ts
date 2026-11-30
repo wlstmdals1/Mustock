@@ -103,25 +103,62 @@ export function seatGrade(seat: string | undefined): { label: string; color: str
   return m ? { label: `${m[1]}석`, color: SEAT_GRADE_COLOR[m[1]] } : undefined;
 }
 
-// 기념 뱃지: 전체 관람 중 몇 번째인지 기념비적인 수(10회 단위로 촘촘, 큰 수는 듬성듬성)거나, 그해 첫 관람이면
+// 기념 도장 (기록 하나에 하나, 본 순서대로 센다). 겹치면 위에 있는 것:
+//   전체 관람 중 기념비적인 수(10회 단위로 촘촘, 큰 수는 듬성듬성) '100번째 관람'
+//   같은 작품 회차 '10회차 기념' · 같은 배우를 본 횟수 '옥주현 5번째' (회전문 관객)
+//   처음 보는 분야 '첫 연극' (맨 처음 기록은 빼고 — 그건 '그해 첫 관람') · 그해 첫 관람
 const MILESTONES = [10, 25, 50, 100, 200, 300, 365, 500, 750, 1000, 1500, 2000, 3000];
+const STEP_MILESTONES = [5, 10, 20, 30, 50, 100, 150, 200];
+const short = (name: string) => (name.length > 5 ? `${name.slice(0, 4)}…` : name); // 도장 칸이 좁다
 export function milestoneBadges(entries: DiaryEntry[]): Map<string, string> {
   const badges = new Map<string, string>();
-  const sorted = [...entries].sort(byWatched);
-  const yearFirst = new Set<string>(); // 이미 '첫 관람' 배지를 준 해
-  sorted.forEach((e, i) => {
+  const years = new Set<string>();
+  const categories = new Set<DiaryCategory>();
+  const works = new Map<string, number>();
+  const actors = new Map<string, number>();
+  [...entries].sort(byWatched).forEach((e, i) => {
     const n = i + 1;
-    if (MILESTONES.includes(n)) {
-      badges.set(e.id, `${n}번째 관람`);
-      return;
+    const round = (works.get(workKey(e)) ?? 0) + 1;
+    works.set(workKey(e), round);
+    // 같은 날 여러 배우가 기념 수에 닿으면 더 많이 본 배우
+    let actor: { name: string; count: number } | undefined;
+    for (const name of new Set(e.cast)) {
+      const k = name.replace(/\s+/g, "");
+      const c = (actors.get(k) ?? 0) + 1;
+      actors.set(k, c);
+      if (STEP_MILESTONES.includes(c) && (!actor || c > actor.count)) actor = { name, count: c };
     }
+    const newCategory = i > 0 && !categories.has(e.category);
+    categories.add(e.category);
     const year = e.date.slice(0, 4);
-    if (!yearFirst.has(year)) {
-      yearFirst.add(year);
-      badges.set(e.id, `${year}년 첫 관람`);
-    }
+    const newYear = !years.has(year);
+    years.add(year);
+    const badge = MILESTONES.includes(n)
+      ? `${n}번째 관람`
+      : STEP_MILESTONES.includes(round)
+        ? `${round}회차 기념`
+        : actor
+          ? `${short(actor.name)} ${actor.count}번째`
+          : newCategory
+            ? `첫 ${e.category}`
+            : newYear
+              ? `${year}년 첫 관람`
+              : undefined;
+    if (badge) badges.set(e.id, badge);
   });
   return badges;
+}
+
+// '1년 전 오늘': 지난해들의 같은 날 본 기록 (최근 해부터). 윤년이 아닌 해 2월 28일에는 2월 29일 기록도
+export function onThisDay(entries: DiaryEntry[], today: string): { years: number; entry: DiaryEntry }[] {
+  const year = Number(today.slice(0, 4));
+  const md = today.slice(5);
+  const leap = (y: number) => (y % 4 === 0 && y % 100 !== 0) || y % 400 === 0;
+  const days = md === "02-28" && !leap(year) ? ["02-28", "02-29"] : [md];
+  return sortRecent(entries.filter((e) => Number(e.date.slice(0, 4)) < year && days.includes(e.date.slice(5)))).map((entry) => ({
+    years: year - Number(entry.date.slice(0, 4)),
+    entry,
+  }));
 }
 
 // 기록 창 자동완성: 지난 기록에서 쓴 공연장·좌석·배우 (같은 작품·같은 공연장에서 쓴 것 먼저, 그다음 많이 쓴 순)

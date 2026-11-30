@@ -1,7 +1,7 @@
 // 관람 일지 계산 테스트 — `npm test` (n회차, 한 해 요약, 달력 칸)
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { castCombos, daysUntil, defaultEntryDate, diaryColor, entrySuggestions, findPoster, sortPlans, monthCells, perWork, recapYear, sortRecent, stars, summarize, watchRounds, yearRecap, type DiaryEntry } from "./diary-stats.ts";
+import { castCombos, daysUntil, defaultEntryDate, diaryColor, entrySuggestions, findPoster, sortPlans, monthCells, perWork, recapYear, sortRecent, stars, summarize, watchRounds, yearRecap, milestoneBadges, onThisDay, type DiaryEntry } from "./diary-stats.ts";
 
 let n = 0;
 const entry = (p: Partial<DiaryEntry> & Pick<DiaryEntry, "title" | "date">): DiaryEntry => ({
@@ -211,4 +211,40 @@ test("포스터 찾기: 같은 작품 지난 기록(최근 것) 먼저, 없으�
   assert.deepEqual(findPoster([], listings, { title: "레베카 ", category: "뮤지컬" }), { url: "https://kopis.or.kr/stock.gif", from: "stock" });
   assert.equal(findPoster([], listings, { title: "위키드", category: "뮤지컬" }), undefined);
   assert.equal(findPoster(past, listings, { title: "", category: "뮤지컬" }), undefined);
+});
+
+test("기념 도장: 같은 작품 5회차, 같은 배우 5번째, 처음 보는 분야, 그해 첫 관람 (하나만, 위에 있는 것)", () => {
+  const list = [
+    ...Array.from({ length: 5 }, (_, i) => entry({ title: "레베카", date: `2026-01-0${i + 1}`, cast: ["옥주현"] })),
+    entry({ title: "엘리자벳", date: "2026-02-01", cast: ["옥주현"] }),
+    entry({ title: "햄릿", category: "연극", date: "2026-03-01" }),
+    entry({ title: "듄", category: "영화", date: "2027-01-01" }),
+    entry({ title: "듄", category: "영화", date: "2027-01-02" }),
+  ];
+  const b = milestoneBadges(list);
+  assert.deepEqual(
+    list.map((e) => b.get(e.id)),
+    ["2026년 첫 관람", undefined, undefined, undefined, "5회차 기념", undefined, "첫 연극", "첫 영화", undefined]
+  );
+  // 5회차와 배우 5번째가 겹치면 회차가 먼저, 배우 5번째는 따로 기록이 있을 때
+  const actor = [...Array.from({ length: 4 }, (_, i) => entry({ title: `작품${i}`, date: `2026-05-0${i + 1}`, cast: ["김배우", "긴이름배우님"] })), entry({ title: "작품9", date: "2026-05-09", cast: ["긴이름배우님"] })];
+  assert.equal(milestoneBadges(actor).get(actor[4].id), "긴이름배… 5번째");
+});
+
+test("기념 도장: 전체 10번째 관람이 가장 먼저", () => {
+  const list = Array.from({ length: 10 }, (_, i) => entry({ title: "레베카", date: `2026-04-${String(i + 1).padStart(2, "0")}`, cast: ["가"] }));
+  const b = milestoneBadges(list);
+  assert.equal(b.get(list[9].id), "10번째 관람");
+  assert.equal(b.get(list[4].id), "5회차 기념");
+});
+
+test("1년 전 오늘: 지난해들의 같은 날, 최근 해부터 / 윤년 아닌 해 2월 28일엔 2월 29일도", () => {
+  const a = entry({ title: "가", date: "2025-11-30" });
+  const b = entry({ title: "나", date: "2023-11-30" });
+  const today = entry({ title: "다", date: "2026-11-30" });
+  const other = entry({ title: "라", date: "2025-11-29" });
+  assert.deepEqual(onThisDay([b, a, today, other], "2026-11-30").map((x) => [x.entry.title, x.years]), [["가", 1], ["나", 3]]);
+  const leap = entry({ title: "윤", date: "2024-02-29" });
+  assert.deepEqual(onThisDay([leap], "2025-02-28").map((x) => x.years), [1]);
+  assert.deepEqual(onThisDay([leap], "2028-02-28"), []);
 });

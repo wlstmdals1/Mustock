@@ -3,12 +3,12 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { ChevronLeft, ChevronRight, Download } from "lucide-react";
-import { sortPlans, sortRecent, summarize, type DiaryEntry, type DiaryPlan } from "@/app/lib/diary-stats";
+import { onThisDay, sortPlans, sortRecent, summarize, type DiaryEntry, type DiaryPlan } from "@/app/lib/diary-stats";
 import { CATEGORY_COLOR } from "@/app/lib/data";
 import { won } from "@/app/lib/format";
 import { csvFileName, diaryCsv } from "@/app/lib/diary-export";
 import { PageHead, useDiaryPage } from "./DiaryShell";
-import { EntryRow, monthLabel, PlanRow } from "./parts";
+import { dayLabel, EntryRow, monthLabel, PlanRow } from "./parts";
 import { DiarySample } from "@/app/components/DiarySample";
 
 // 내 일지: 한 해 요약 + 그해 기록 (월별)
@@ -20,6 +20,7 @@ export function DiaryHome() {
     <>
       <PageHead title="내 일지" desc="본 영화·뮤지컬·연극을 기록하고 몇 번째 관람인지 세어 드려요." />
       <Upcoming plans={plans} today={today} onOpen={(plan) => open({ plan })} onAdd={() => open({})} />
+      <OnThisDay entries={entries} today={today} rounds={rounds} badges={badges} onOpen={(entry) => open({ entry })} />
       <div className="mt-6">
         <Summary entries={entries} year={year} setYear={setYear} thisYear={thisYear} />
       </div>
@@ -65,6 +66,43 @@ function Upcoming({ plans, today, onOpen, onAdd }: { plans: DiaryPlan[]; today: 
         ))}
       </ul>
       {list.length > shown.length && <p className="mt-2 text-xs text-muted">나머지 {list.length - shown.length}편은 달력에서 볼 수 있어요.</p>}
+    </section>
+  );
+}
+
+// '1년 전 오늘': 지난해들의 오늘 본 기록 (없으면 아무것도 그리지 않는다). 같은 해끼리 묶고 최근 해부터 3장까지
+function OnThisDay({
+  entries,
+  today,
+  rounds,
+  badges,
+  onOpen,
+}: {
+  entries: DiaryEntry[];
+  today: string;
+  rounds: Map<string, number>;
+  badges: Map<string, string>;
+  onOpen: (e: DiaryEntry) => void;
+}) {
+  const list = useMemo(() => onThisDay(entries, today).slice(0, 3), [entries, today]);
+  if (!list.length) return null;
+  const groups = [...new Set(list.map((x) => x.years))].map((years) => ({ years, items: list.filter((x) => x.years === years) }));
+  return (
+    <section aria-label="지난해 오늘 본 작품" className="mt-6 flex flex-col gap-4">
+      {groups.map((g) => (
+        <div key={g.years}>
+          <h2 className="text-sm font-semibold text-[#e0b75a]">
+            {g.years}년 전 오늘 <span className="font-normal text-muted">· {g.items[0].entry.date.slice(0, 4)}년 {dayLabel(g.items[0].entry.date)}</span>
+          </h2>
+          <ul className="mt-2 flex flex-col gap-2">
+            {g.items.map(({ entry: e }) => (
+              <li key={e.id}>
+                <EntryRow e={e} round={rounds.get(e.id) ?? 1} badge={badges.get(e.id)} onOpen={onOpen} />
+              </li>
+            ))}
+          </ul>
+        </div>
+      ))}
     </section>
   );
 }
