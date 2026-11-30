@@ -4,6 +4,8 @@
 //   extras.html → empty.webp             첫 기록 빈 화면 (내 일지)
 //                 guide-<글>.webp        안내 글 목록의 작은 그림 4장
 //                 cheer.webp             기념 도장 순간 (저장 직후 티켓 위)
+//                 empty-month.webp       달력 빈 달
+//   paths.html  → 달력의 작은 손그림 선(오늘 동그라미·스티커·밑줄): 브라우저로 열어 나온 JSON 을 app/diary/doodles.tsx 에 붙인다
 // 쓰는 법 (프로젝트 폴더에서):
 //   1) 헤드리스 Chrome 을 9344 포트로 띄운다
 //      Windows: "C:\Program Files\Google\Chrome\Application\chrome.exe" --headless=new --remote-debugging-port=9344 --user-data-dir=%TEMP%\doodle-chrome about:blank
@@ -26,6 +28,7 @@ const JOBS = [
   { page: "extras.html", sel: "#g3", pad: 2, width: 192, out: "guide-cast-combo.webp" },
   { page: "extras.html", sel: "#g4", pad: 2, width: 192, out: "guide-movie-log.webp" },
   { page: "extras.html", sel: "#s3", pad: 4, width: 300, out: "cheer.webp" },
+  { page: "extras.html", sel: "#s4", pad: 4, width: 440, out: "empty-month.webp" },
 ];
 
 const list = await (await fetch("http://127.0.0.1:9344/json/list")).json();

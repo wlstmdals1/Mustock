@@ -51,6 +51,11 @@
 <body>
 <div class="wrap">
   <section>
+    <span class="label">④ 달력 빈 달</span>
+    <p>이달 기록이 없을 때 달력 아래 — 붉은 막과 텅 빈 객석</p>
+    <div class="screen" style="text-align:center"><svg id="s4" viewBox="0 0 260 110" style="width:220px;height:auto" aria-hidden="true"></svg></div>
+  </section>
+  <section>
     <span class="label">① 첫 기록 빈 화면</span>
     <p>가입하고 처음 보는 '내 일지'. 지금은 글과 버튼뿐</p>
     <div class="screen">
@@ -143,6 +148,19 @@ function ticket(S, x, y, w, h, rot, label) {
   add(rc.rectangle(x, y, w, h, o({ fill: "#f2c94c", fillStyle: "solid", stroke: "#b58a2c", strokeWidth: 2 })), tg);
   add(rc.line(x + w * 0.68, y + 3, x + w * 0.68, y + h - 3, o({ stroke: "#9a6f1e", strokeWidth: 1.5, strokeLineDash: [4, 4] })), tg);
   if (label) text(x + w * 0.74, y + h * 0.72, label, h * 0.55, RED, tg);
+}
+
+// ④ 달력 빈 달: 붉은 막 + 빈 의자 한 줄
+{
+  const S = scene("s4"); const { rc, add, o } = S;
+  add(rc.rectangle(30, 6, 200, 34, o({ fill: "rgba(216,56,61,0.8)", fillStyle: "hachure", hachureGap: 4, hachureAngle: 80, stroke: "#9e1e23", strokeWidth: 1.6 })));
+  add(rc.path("M30 6 Q80 28 130 8 Q180 28 230 6", o({ stroke: "#9e1e23", strokeWidth: 1.6 })));
+  add(rc.line(40, 52, 220, 52, o({ stroke: "rgba(224,183,90,0.5)", strokeWidth: 1.6, strokeLineDash: [6, 6] })));
+  for (let i = 0; i < 4; i++) {
+    const x = 50 + i * 44, y = 66;
+    add(rc.rectangle(x, y, 32, 22, o({ fill: "#b9804f", fillStyle: "hachure", hachureGap: 3, stroke: "#7a4f2c", strokeWidth: 1.6 })));
+    add(rc.rectangle(x - 3, y + 20, 38, 7, o({ fill: "#8a5a34", fillStyle: "solid", stroke: "#5e3a1e", strokeWidth: 1.2 })));
+  }
 }
 
 // ① 빈 스케치북 + 연필 + 옆에서 빼꼼 보는 아이

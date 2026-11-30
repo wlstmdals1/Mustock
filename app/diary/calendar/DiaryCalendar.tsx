@@ -1,10 +1,11 @@
 "use client";
 
 import { useMemo, useState, type CSSProperties } from "react";
-import { ChevronLeft, ChevronRight, Star } from "lucide-react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import { byDate, DIARY_CATEGORY_COLOR, monthCells, sortRecent, workKey, type DiaryEntry, type DiaryPlan } from "@/app/lib/diary-stats";
 import { PageHead, useDiaryPage } from "../DiaryShell";
 import { dayLabel, EntryRow, PlanRow, Poster } from "../parts";
+import { ChalkLine, HeartSticker, SketchPaper, StarSticker, TodayCircle } from "../doodles";
 
 export function DiaryCalendar() {
   const { entries, rounds, badges, fresh, plans, today, open } = useDiaryPage();
@@ -27,7 +28,8 @@ export function DiaryCalendar() {
 }
 
 // 펀치 달력: 맨 위는 이달 요약 티켓(관람 수·작품·배우·예매, 분야 막대), 본 날은 금빛 티켓 펀치 자국
-// (여러 편 본 날은 펀치가 커지고 편수, 별 5개 준 날은 ★), 예매한 날은 점선 동그라미. 누르면 그날 기록, 빈 날은 그날로 새 기록.
+// (여러 편 본 날은 펀치가 커지고 편수), 예매한 날은 점선 동그라미. 그림일기처럼 오늘은 빨간 크레용 동그라미,
+// 별 5개 준 날은 노란 별 스티커, 기념 도장이 찍힌 날은 분홍 하트 스티커 (손그림: ../doodles.tsx). 누르면 그날 기록, 빈 날은 그날로 새 기록.
 // 아래 '이달의 티켓'은 그달 기록을 날짜순으로 옆으로 넘겨 보고, 별점이 가장 높은 한 장에 '이달의 한 편'
 // 앞으로는 6달 뒤까지 넘길 수 있다 (예매한 공연)
 const AHEAD_MONTHS = 6;
@@ -101,112 +103,148 @@ export function Calendar({
   }, [entries, plans, ym]);
   const count = month.list.length;
 
+  // 주마다 한 줄 (줄 사이에 분필 줄을 긋는다)
+  const weeks = Array.from({ length: Math.ceil(cells.length / 7) }, (_, w) => cells.slice(w * 7, w * 7 + 7));
+
   return (
-    <div className="mt-6">
-      <div className="flex items-center justify-between">
-        <button type="button" onClick={() => move(-1)} aria-label="지난달" className="hit-44 rounded-lg p-1.5 text-muted hover:text-foreground">
-          <ChevronLeft className="h-5 w-5" />
-        </button>
-        <h2 className="font-bold">
-          {y}년 {m}월
-        </h2>
-        <button
-          type="button"
-          onClick={() => move(1)}
-          disabled={ym >= lastYm}
-          aria-label="다음 달"
-          className="hit-44 rounded-lg p-1.5 text-muted hover:text-foreground disabled:opacity-30"
-        >
-          <ChevronRight className="h-5 w-5" />
-        </button>
-      </div>
+    <div className="mt-8">
+      {/* 검은 도화지 스케치북: 스프링 고리·종이 결·분필 줄 (그림일기처럼, 어두운 화면은 그대로) */}
+      <SketchPaper>
+        <div className="flex items-center justify-between">
+          <button type="button" onClick={() => move(-1)} aria-label="지난달" className="hit-44 rounded-lg p-1.5 text-muted hover:text-foreground">
+            <ChevronLeft className="h-5 w-5" />
+          </button>
+          <h2 className="font-bold">
+            {y}년 {m}월
+          </h2>
+          <button
+            type="button"
+            onClick={() => move(1)}
+            disabled={ym >= lastYm}
+            aria-label="다음 달"
+            className="hit-44 rounded-lg p-1.5 text-muted hover:text-foreground disabled:opacity-30"
+          >
+            <ChevronRight className="h-5 w-5" />
+          </button>
+        </div>
 
-      {/* 이달 요약 티켓 */}
-      <section aria-label={`${m}월 요약`} className="mt-3 flex rounded-2xl bg-[#17130d]" style={stubHoles(90)}>
-        <div className="min-w-0 flex-1 px-4 py-3.5">
-          <p className="text-lg font-extrabold">{count ? `이달 ${count}번 객석에` : month.plans ? "이달은 예매만 있어요" : "이달은 아직 기록이 없어요"}</p>
-          <p className="mt-0.5 text-xs text-muted">
-            {count ? `작품 ${month.works}편 · 배우 ${month.actors}명` : "빈 날을 눌러 기록해 보세요"}
-            {month.plans > 0 && ` · 예매 ${month.plans}편`}
-          </p>
-          {count > 0 && (
-            <p className="mt-2 flex flex-wrap gap-x-3 text-xs text-muted">
-              {(["뮤지컬", "연극", "영화"] as const)
-                .filter((c) => month.byCat[c] > 0)
-                .map((c) => (
-                  <span key={c} className="flex items-center gap-1">
-                    <i aria-hidden className="block h-2 w-2 rounded-full" style={{ backgroundColor: DIARY_CATEGORY_COLOR[c] }} />
-                    {c} <span className="font-semibold tabular-nums text-foreground">{month.byCat[c]}</span>
-                  </span>
-                ))}
+        {/* 이달 요약 티켓 */}
+        <section aria-label={`${m}월 요약`} className="mt-3 flex rounded-2xl bg-[#17130d]" style={stubHoles(90)}>
+          <div className="min-w-0 flex-1 px-4 py-3.5">
+            <p className="text-lg font-extrabold">{count ? `이달 ${count}번 객석에` : month.plans ? "이달은 예매만 있어요" : "이달은 아직 기록이 없어요"}</p>
+            <p className="mt-0.5 text-xs text-muted">
+              {count ? `작품 ${month.works}편 · 배우 ${month.actors}명` : "빈 날을 눌러 기록해 보세요"}
+              {month.plans > 0 && ` · 예매 ${month.plans}편`}
             </p>
-          )}
-        </div>
-        <div aria-hidden className="my-3 border-l-[1.5px] border-dashed border-[#e0b75a]/35" />
-        <div className="flex w-[88px] shrink-0 flex-col items-center justify-center">
-          <span className="font-[family-name:var(--font-ticket)] text-[44px] leading-none tabular-nums text-[#e0b75a]">{count}</span>
-          <span className="mt-0.5 text-[11px] font-semibold text-muted">번 관람</span>
-        </div>
-      </section>
+            {count > 0 && (
+              <p className="mt-2 flex flex-wrap gap-x-3 text-xs text-muted">
+                {(["뮤지컬", "연극", "영화"] as const)
+                  .filter((c) => month.byCat[c] > 0)
+                  .map((c) => (
+                    <span key={c} className="flex items-center gap-1">
+                      <i aria-hidden className="block h-2 w-2 rounded-full" style={{ backgroundColor: DIARY_CATEGORY_COLOR[c] }} />
+                      {c} <span className="font-semibold tabular-nums text-foreground">{month.byCat[c]}</span>
+                    </span>
+                  ))}
+              </p>
+            )}
+          </div>
+          <div aria-hidden className="my-3 border-l-[1.5px] border-dashed border-[#e0b75a]/35" />
+          <div className="flex w-[88px] shrink-0 flex-col items-center justify-center">
+            <span className="font-[family-name:var(--font-ticket)] text-[44px] leading-none tabular-nums text-[#e0b75a]">{count}</span>
+            <span className="mt-0.5 text-[11px] font-semibold text-muted">번 관람</span>
+          </div>
+        </section>
 
-      <div className="mt-4 grid grid-cols-7 gap-1 text-center text-xs text-muted" aria-hidden>
-        {"일월화수목금토".split("").map((d, i) => (
-          <span key={d} className={i === 0 ? "text-red-400/80" : ""}>
-            {d}
-          </span>
+        <div className="mt-4 grid grid-cols-7 gap-1 text-center text-xs text-muted" aria-hidden>
+          {"일월화수목금토".split("").map((d, i) => (
+            <span key={d} className={i === 0 ? "text-red-400/80" : ""}>
+              {d}
+            </span>
+          ))}
+        </div>
+        <ChalkLine variant={0} className="mt-1.5" />
+        {weeks.map((week, w) => (
+          <div key={w}>
+            {w > 0 && <ChalkLine variant={w} className="my-0.5" />}
+            <div className="mt-1 grid grid-cols-7 gap-x-1">
+              {week.map((date, i) => {
+                if (!date) return <span key={i} />;
+                const list = days.get(date) ?? [];
+                const dayPlans = planDays.get(date) ?? [];
+                const any = list.length + dayPlans.length;
+                const d = Number(date.slice(8));
+                const top = list.some((e) => e.rating === 10); // 별 5개 준 날
+                const badge = list.map((e) => badges.get(e.id)).find(Boolean); // 기념 도장이 찍힌 날
+                const punch = list.length >= 3 ? "h-[30px] w-[30px]" : list.length === 2 ? "h-[26px] w-[26px]" : "h-[22px] w-[22px]";
+                return (
+                  <button
+                    key={date}
+                    type="button"
+                    onClick={() => (any ? setPicked(date === picked ? null : date) : onAdd(date))}
+                    aria-label={`${date === today ? "오늘, " : ""}${dayLabel(date)}${badge ? `, 기념 도장 ${badge}` : ""}${list.length ? `, ${list.length}번 관람 · ${list.map((e) => e.title).join(", ")}` : ""}${dayPlans.length ? `, 예매 ${dayPlans.map((p) => p.title).join(", ")}` : ""}${any ? "" : date > today ? ", 눌러서 예매 남기기" : ", 기록 없음 — 눌러서 기록"}`}
+                    aria-pressed={any ? picked === date : undefined}
+                    className={`relative flex h-14 min-w-0 flex-col items-center gap-1 rounded-[10px] pt-1 sm:h-16 @min-[560px]:h-[4.75rem] ${
+                      picked === date ? "bg-[#e0b75a]/12" : "hover:bg-foreground/[0.05]"
+                    }`}
+                  >
+                    <span className={`relative text-xs tabular-nums ${date === today ? "font-extrabold text-[#e0b75a]" : any ? "font-semibold" : "font-medium text-muted"}`}>
+                      {d}
+                      {date === today && <TodayCircle className="pointer-events-none absolute left-1/2 top-1/2 h-[26px] w-[36px] -translate-x-1/2 -translate-y-1/2" />}
+                    </span>
+                    {list.length > 0 ? (
+                      <span aria-hidden className={`relative flex items-center justify-center rounded-full bg-[#e0b75a] text-[11px] font-extrabold text-[#17130d] ${punch}`}>
+                        {list.length > 1 && list.length}
+                        {/* 스티커는 살짝 비뚤게 붙인 듯 */}
+                        {top && <StarSticker className="pointer-events-none absolute -right-3 -top-2.5 h-[18px] w-[18px] rotate-12" />}
+                        {badge && <HeartSticker className="pointer-events-none absolute -left-3 -top-2.5 h-[17px] w-[17px] -rotate-12" />}
+                        {dayPlans.length > 0 && <span className="absolute -bottom-1 -right-1.5 h-2.5 w-2.5 rounded-full border-[1.5px] border-dashed border-[#e0b75a] bg-background" />}
+                      </span>
+                    ) : (
+                      dayPlans.length > 0 && <span aria-hidden className="h-[22px] w-[22px] rounded-full border-[1.5px] border-dashed border-[#e0b75a]" />
+                    )}
+                    {any > 0 && (
+                      <span aria-hidden className={`hidden w-full truncate px-1 text-[11px] leading-tight @min-[560px]:block ${list.length ? "font-semibold" : "text-muted"}`}>
+                        {(list[0] ?? dayPlans[0]).title}
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
         ))}
-      </div>
-      <div className="mt-1.5 grid grid-cols-7 gap-x-1 gap-y-1.5">
-        {cells.map((date, i) => {
-          if (!date) return <span key={i} />;
-          const list = days.get(date) ?? [];
-          const dayPlans = planDays.get(date) ?? [];
-          const any = list.length + dayPlans.length;
-          const d = Number(date.slice(8));
-          const top = list.some((e) => e.rating === 10); // 별 5개 준 날
-          const punch = list.length >= 3 ? "h-[30px] w-[30px]" : list.length === 2 ? "h-[26px] w-[26px]" : "h-[22px] w-[22px]";
-          return (
-            <button
-              key={date}
-              type="button"
-              onClick={() => (any ? setPicked(date === picked ? null : date) : onAdd(date))}
-              aria-label={`${dayLabel(date)}${list.length ? `, ${list.length}번 관람 · ${list.map((e) => e.title).join(", ")}` : ""}${dayPlans.length ? `, 예매 ${dayPlans.map((p) => p.title).join(", ")}` : ""}${any ? "" : date > today ? ", 눌러서 예매 남기기" : ", 기록 없음 — 눌러서 기록"}`}
-              aria-pressed={any ? picked === date : undefined}
-              className={`flex h-14 min-w-0 flex-col items-center gap-1 rounded-[10px] pt-1 sm:h-16 @min-[560px]:h-[4.75rem] ${
-                picked === date ? "bg-[#e0b75a]/12" : date === today ? "bg-foreground/[0.07]" : "hover:bg-foreground/[0.05]"
-              }`}
-            >
-              <span className={`text-xs tabular-nums ${date === today ? "font-extrabold text-[#e0b75a]" : any ? "font-semibold" : "font-medium text-muted"}`}>{d}</span>
-              {list.length > 0 ? (
-                <span aria-hidden className={`relative flex items-center justify-center rounded-full bg-[#e0b75a] text-[11px] font-extrabold text-[#17130d] ${punch}`}>
-                  {list.length > 1 && list.length}
-                  {top && <Star className="absolute -right-1.5 -top-1.5 h-3 w-3 fill-current text-warn" aria-hidden />}
-                  {dayPlans.length > 0 && <span className="absolute -bottom-1 -right-1.5 h-2.5 w-2.5 rounded-full border-[1.5px] border-dashed border-[#e0b75a] bg-background" />}
-                </span>
-              ) : (
-                dayPlans.length > 0 && <span aria-hidden className="h-[22px] w-[22px] rounded-full border-[1.5px] border-dashed border-[#e0b75a]" />
-              )}
-              {any > 0 && (
-                <span aria-hidden className={`hidden w-full truncate px-1 text-[11px] leading-tight @min-[560px]:block ${list.length ? "font-semibold" : "text-muted"}`}>
-                  {(list[0] ?? dayPlans[0]).title}
-                </span>
-              )}
-            </button>
-          );
-        })}
-      </div>
 
-      <p aria-hidden className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-muted">
-        <span className="flex items-center gap-1.5">
-          <span className="h-2.5 w-2.5 rounded-full bg-[#e0b75a]" />본 날 (숫자는 편수)
-        </span>
-        <span className="flex items-center gap-1.5">
-          <span className="h-2.5 w-2.5 rounded-full border-[1.5px] border-dashed border-[#e0b75a]" />예매한 날
-        </span>
-        <span className="flex items-center gap-1.5">
-          <Star className="h-3 w-3 fill-current text-warn" />별 5개 준 날
-        </span>
-      </p>
+        <p aria-hidden className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-muted">
+          <span className="flex items-center gap-1.5">
+            <span className="h-2.5 w-2.5 rounded-full bg-[#e0b75a]" />본 날 (숫자는 편수)
+          </span>
+          <span className="flex items-center gap-1.5">
+            <span className="h-2.5 w-2.5 rounded-full border-[1.5px] border-dashed border-[#e0b75a]" />예매한 날
+          </span>
+          <span className="flex items-center gap-1.5">
+            <StarSticker className="h-4 w-4" />별 5개 준 날
+          </span>
+          <span className="flex items-center gap-1.5">
+            <HeartSticker className="h-4 w-4" />기념 도장 날
+          </span>
+          <span className="flex items-center gap-1.5">
+            <TodayCircle className="h-3.5 w-5" />오늘
+          </span>
+        </p>
+      </SketchPaper>
+
+      {/* 기록이 없는 달: 붉은 막과 텅 빈 객석 손그림 (public/diary/empty-month.webp, 원본 assets/diary-doodle/extras.html) */}
+      {count === 0 && !picked && (
+        <figure className="mt-5 rounded-2xl bg-foreground/[0.04] px-4 py-5 text-center">
+          {/* eslint-disable-next-line @next/next/no-img-element -- 작은 정적 손그림 (글자는 화면 글로) */}
+          <img src="/diary/empty-month.webp" width={440} height={195} alt="" loading="lazy" className="mx-auto h-auto w-[220px]" />
+          <figcaption className="mt-2">
+            <span className="block text-sm font-semibold">객석이 비어 있어요</span>
+            <span className="mt-0.5 block text-sm text-muted">이달 본 공연을 남기면 여기에 티켓이 쌓여요.</span>
+          </figcaption>
+        </figure>
+      )}
 
       {picked && (
         <section aria-label={`${dayLabel(picked)} 기록`} className="mt-4">
