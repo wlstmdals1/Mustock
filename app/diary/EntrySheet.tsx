@@ -29,6 +29,7 @@ import { compressImage } from "@/app/lib/social";
 import { Poster } from "./parts";
 import type { StartSearch, StartWork } from "./DiaryShell";
 import { TicketShareSheet } from "./ShareImage";
+import type { SharedRecord } from "@/app/lib/diary-share";
 
 interface Work {
   code: string;
@@ -160,6 +161,7 @@ export function EntrySheet({
           entry={entry}
           plan={plan}
           venueHint={startWork?.venue}
+          shared={startSearch?.shared}
           defaultDate={defaultDate}
           today={today}
           onPoster={(poster) => setWork((w) => (!w.poster ? { ...w, poster } : w))}
@@ -213,6 +215,7 @@ function EntryForm({
   entry,
   plan,
   venueHint,
+  shared,
   defaultDate,
   today,
   onPoster,
@@ -230,6 +233,7 @@ function EntryForm({
   entry?: DiaryEntry;
   plan?: DiaryPlan;
   venueHint?: string;
+  shared?: SharedRecord; // 같이 본 친구가 보낸 링크의 날짜·시각·공연장·캐스트
   defaultDate: string;
   today: string;
   onPoster: (poster: string) => void;
@@ -245,7 +249,7 @@ function EntryForm({
   // 쓰던 기록: 새 기록을 빈 창으로 열었을 때만 불러오고 이어 저장한다
   // (뮤즈증권 '일지에 기록'·'또 기록하기'로 작품을 정해 열었으면 그 작품이 먼저 — 쓰던 기록은 건드리지 않는다)
   const draftKey = !entry && !plan && !work.code && !work.title ? `${DRAFT_KEY}:${uid}` : null;
-  const src = entry ?? plan; // 처음 값 (기록 고치기 · 예매 고치기·기록으로 바꾸기)
+  const src: Partial<DiaryPlan> | undefined = entry ?? plan ?? shared; // 처음 값 (기록 고치기 · 예매 고치기·기록으로 바꾸기 · 친구 링크)
   const [draft] = useState(() => (draftKey ? readDraft(draftKey) : null));
   const [title, setTitle] = useState(draft?.title ?? work.title);
   const [category, setCategory] = useState<DiaryCategory>(draft?.category ?? work.category);
@@ -302,6 +306,7 @@ function EntryForm({
   const hasExtras = Boolean(
     (draft && (draft.time || draft.venue || draft.seat || draft.cast.length || draft.price || draft.memo || draft.tags.length || draft.color)) ||
     (plan && (plan.time || plan.venue || plan.seat || plan.cast.length || plan.price !== undefined || plan.memo)) ||
+    (shared && (shared.time || shared.venue || shared.cast.length)) ||
     entry && (entry.time || entry.venue || entry.seat || entry.cast.length || entry.price !== undefined || entry.memo || entry.tags?.length || entry.color || entry.thumb || entry.photo)
   );
   const [more, setMore] = useState(hasExtras);
@@ -503,6 +508,11 @@ function EntryForm({
 
   return (
     <form onSubmit={save} className="mt-3 flex flex-col gap-4">
+      {shared && !entry && !plan && (
+        <p role="status" className="rounded-xl bg-[#e0b75a]/10 px-3 py-2 text-sm">
+          같이 본 친구가 보낸 기록이에요. 날짜·공연장·캐스트를 채워 뒀어요. <span className="text-muted">내 좌석과 별점을 더해 남겨요.</span>
+        </p>
+      )}
       {draft && (
         <div role="status" className="flex items-center justify-between gap-3 rounded-xl bg-[#e0b75a]/10 px-3 py-2 text-sm">
           <span>

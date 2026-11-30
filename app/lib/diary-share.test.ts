@@ -1,7 +1,7 @@
 // 티켓 그림 · 회전문 도장판 값 테스트 — `npm test`
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { cleanStampCard, cleanTicketCard, stampBoard, toStampCard, toTicketCard, STAMP_MAX } from "./diary-share.ts";
+import { cleanStampCard, cleanTicketCard, readRecordParams, shareRecordPath, stampBoard, toStampCard, toTicketCard, STAMP_MAX } from "./diary-share.ts";
 import { castCombos, perWork, type DiaryEntry } from "./diary-stats.ts";
 
 let n = 0;
@@ -70,4 +70,23 @@ test("티켓 다듬기: 날짜·회차가 틀리면 거절, 모르는 감정 태
   assert.deepEqual(cleanTicketCard(ok)?.tags, ["눈물"]);
   assert.equal(cleanTicketCard({ ...ok, date: "11/30" }), null);
   assert.equal(cleanTicketCard({ ...ok, round: 0 }), null);
+});
+
+test("친구 링크: 만든 주소를 다시 읽으면 작품·날짜·시각·공연장·캐스트, 좌석·메모는 없다", () => {
+  const e = entry(["옥주현", "민영기"], "2026-11-30", { time: "19:30", venue: "샤롯데씨어터", seat: "VIP석 1열", memo: "비밀" });
+  const path = shareRecordPath(e);
+  assert.ok(!path.includes("VIP") && !path.includes(encodeURIComponent("비밀")));
+  assert.deepEqual(readRecordParams(new URL(path, "https://x.kr").searchParams), {
+    q: "레베카",
+    kind: "show",
+    category: "뮤지컬",
+    code: "PF1",
+    shared: { date: "2026-11-30", time: "19:30", venue: "샤롯데씨어터", cast: ["옥주현", "민영기"] },
+  });
+});
+
+test("주소 읽기: 뮤즈증권 '일지에 기록'(with 없음)은 예전 그대로, 틀린 날짜면 친구 값은 버린다", () => {
+  assert.deepEqual(readRecordParams(new URLSearchParams("record=듄&kind=movie&category=영화&code=bad code")), { q: "듄", kind: "movie", category: "영화" });
+  assert.equal(readRecordParams(new URLSearchParams("record=레베카&with=1&date=11/30"))?.shared, undefined);
+  assert.equal(readRecordParams(new URLSearchParams("kind=show")), null);
 });

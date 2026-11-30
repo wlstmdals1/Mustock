@@ -1,11 +1,11 @@
 "use client";
 
 import { useEffect, useState, type ReactNode } from "react";
-import { Download, Share2, X } from "lucide-react";
+import { Download, Link2, Share2, X } from "lucide-react";
 import { Sheet } from "@/app/components/Sheet";
 import { useAuth } from "@/app/lib/auth-context";
 import { makeShareImage } from "@/app/lib/diary";
-import { toTicketCard } from "@/app/lib/diary-share";
+import { shareRecordPath, toTicketCard } from "@/app/lib/diary-share";
 import type { DiaryEntry } from "@/app/lib/diary-stats";
 
 // 공유 그림 창 (연말 결산 · 기록 한 장 티켓 · 회전문 도장판): 서버가 그린 PNG 를 미리 보여 주고 저장·공유
@@ -19,6 +19,7 @@ export function ShareImageSheet({
   card,
   options,
   note,
+  footer,
   onClose,
 }: {
   kind: "recap" | "ticket" | "stamps";
@@ -29,6 +30,7 @@ export function ShareImageSheet({
   card: (name: string | undefined) => unknown; // 그림 값 (이름을 넣으면 "○○님의")
   options?: ReactNode;
   note: string; // 그림에 무엇이 들어가고 무엇이 빠지는지
+  footer?: ReactNode; // 그림 저장·공유 아래 (티켓: 같이 본 친구에게 링크)
   onClose: () => void;
 }) {
   const { user } = useAuth();
@@ -120,6 +122,7 @@ export function ShareImageSheet({
             </button>
           )}
         </div>
+        {footer}
       </div>
     </Sheet>
   );
@@ -162,7 +165,57 @@ export function TicketShareSheet({ e, round, badge, onClose }: { e: DiaryEntry; 
         </>
       }
       note="그림은 저장되지 않아요. 날짜·회차·캐스트·별점·감정 태그가 들어가요."
+      footer={<FriendLink e={e} />}
       onClose={onClose}
     />
+  );
+}
+
+// 같이 본 친구에게: 이 공연(작품·날짜·시각·공연장·캐스트)이 채워진 기록 창을 여는 링크를 보낸다 (diary-share.ts shareRecordPath).
+// 폰은 공유 창으로, 공유 창이 없으면 링크를 복사한다
+function FriendLink({ e }: { e: DiaryEntry }) {
+  const [copied, setCopied] = useState<boolean | null>(null);
+  const send = async () => {
+    const url = window.location.origin + shareRecordPath(e);
+    const text = `${e.title} 같이 본 공연, 뮤즈다이어리에 남겨요`;
+    if (navigator.share) {
+      try {
+        await navigator.share({ title: e.title, text, url });
+      } catch {
+        // 공유 창을 닫은 경우
+      }
+      return;
+    }
+    try {
+      await navigator.clipboard.writeText(url);
+      setCopied(true);
+    } catch {
+      setCopied(false);
+    }
+  };
+  return (
+    <div className="mt-4 flex items-center gap-3 border-t border-foreground/10 pt-4">
+      <p className="min-w-0 flex-1 text-sm">
+        <span className="block font-semibold">같이 본 친구가 있나요?</span>
+        <span className="block text-xs text-muted">
+          {copied === true
+            ? "링크를 복사했어요. 친구에게 붙여 넣어 보내세요."
+            : copied === false
+              ? "복사하지 못했어요. 다시 눌러 주세요."
+              : "링크를 열면 이 공연이 채워진 기록 창이 열려요. 좌석·별점·메모는 보내지 않아요."}
+        </span>
+      </p>
+      <button
+        type="button"
+        onClick={send}
+        className="flex h-11 shrink-0 items-center gap-1.5 rounded-xl border border-foreground/15 px-3.5 text-sm font-semibold hover:bg-foreground/[0.06]"
+      >
+        <Link2 className="h-4 w-4" aria-hidden />
+        링크 보내기
+      </button>
+      <span role="status" className="sr-only">
+        {copied === true ? "링크를 복사했어요." : ""}
+      </span>
+    </div>
   );
 }

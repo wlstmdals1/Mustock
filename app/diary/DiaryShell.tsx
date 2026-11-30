@@ -11,6 +11,7 @@ import { daysUntil, defaultEntryDate, milestoneBadges, watchRounds, type DiaryEn
 import { Ticket } from "@/app/components/Ticket";
 import { DIARY_NEW_EVENT } from "@/app/lib/section";
 import { useKstToday } from "@/app/lib/today";
+import { readRecordParams, type RecordParams } from "@/app/lib/diary-share";
 import { EntrySheet, type Saved } from "./EntrySheet";
 import { TicketShareSheet } from "./ShareImage";
 import { Poster } from "./parts";
@@ -21,9 +22,10 @@ import { DiarySample, RecapSample } from "@/app/components/DiarySample";
 
 // entry: 고치기 · date: 그날로 새 기록 · work: 이 작품으로 새 기록, 이름·분야를 다시 적지 않는다 (회전문 관객의 '또 보러 감')
 // search: 이 이름·분야를 미리 채워 둔다 (뮤즈증권 작품 화면의 '일지에 기록' → /diary?record=제목&kind=show|movie&category=연극&code=작품코드).
+// 같이 본 친구가 보낸 링크면 날짜·시각·공연장·캐스트도 (diary-share.ts shareRecordPath)
 // 작품 코드가 있으면 그 작품으로 기록한다 (출연진 목록·포스터·공연장을 받아 오고, 작품별 화면에 아직 못 본 캐스트가 나온다)
 export type StartWork = { code: string; title: string; category: DiaryEntry["category"]; poster?: string; venue?: string };
-export type StartSearch = { q: string; kind: "show" | "movie"; category?: DiaryEntry["category"]; code?: string };
+export type StartSearch = RecordParams;
 // plan: 예매한 공연 고치기 (그날이 지났으면 관람 기록으로 바꾸기)
 type Editing = { entry?: DiaryEntry; plan?: DiaryPlan; date?: string; work?: StartWork; search?: StartSearch };
 
@@ -31,17 +33,13 @@ type Editing = { entry?: DiaryEntry; plan?: DiaryPlan; date?: string; work?: Sta
 // Next 가 주는 값(useSearchParams)으로 읽는다: 다른 화면에서 링크로 넘어오면 Next 는 화면을 그린 '뒤에' 주소를 바꿔서,
 // 그리는 동안 window.location 을 읽으면 아직 이전 화면 주소였다 (작품 화면의 '일지에 기록'이 시트를 못 열었다).
 // useSearchParams 는 Suspense 안에서만 쓸 수 있어 따로 떼어 둔다 (정적으로 그리는 화면)
+// 주소 글자 그대로를 열쇠로 (읽은 값은 매번 새 객체라 열쇠로 쓰면 계속 다시 연다)
 function RecordFromUrl({ onFound }: { onFound: (s: StartSearch) => void }) {
-  const params = useSearchParams();
-  const q = params.get("record")?.trim().slice(0, 50);
-  const kind = params.get("kind") === "movie" ? "movie" : "show";
-  const cat = params.get("category");
-  const category = cat === "뮤지컬" || cat === "연극" || cat === "영화" ? cat : undefined;
-  const raw = params.get("code") ?? "";
-  const code = /^[A-Za-z0-9]{1,20}$/.test(raw) ? raw : undefined;
+  const qs = useSearchParams().toString();
   useEffect(() => {
-    if (q) onFound({ q, kind, ...(category && { category }), ...(code && { code }) });
-  }, [q, kind, category, code, onFound]);
+    const s = readRecordParams(new URLSearchParams(qs));
+    if (s) onFound(s);
+  }, [qs, onFound]);
   return null;
 }
 
@@ -293,9 +291,12 @@ function Intro() {
   const pathname = usePathname();
   // 로그인하고 돌아올 주소 (뮤즈증권에서 온 ?record= 도 그대로 — 서버 화면과 어긋나지 않게 그린 뒤에 붙인다)
   const [next, setNext] = useState(pathname);
+  const [fromFriend, setFromFriend] = useState<StartSearch | null>(null); // 같이 본 친구가 보낸 링크로 왔으면
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- 주소의 검색어는 브라우저에서만 안다
     setNext(window.location.pathname + window.location.search);
+    const s = readRecordParams(new URLSearchParams(window.location.search));
+    if (s?.shared) setFromFriend(s);
   }, []);
   const points = [
     { title: "n회차 자동 계산", desc: "같은 작품을 다시 보면 몇 번째 관람인지 세어 드려요. 회전문 관객이라면 시즌·지역 공연이 달라도 한 작품으로 이어져요." },
@@ -318,6 +319,14 @@ function Intro() {
           <p className="mt-0.5 text-[15px] text-muted">뮤지컬·연극 관극 일지와 영화 관람 기록을 한곳에 남기는 나만의 일지예요.</p>
         </div>
       </div>
+      {fromFriend?.shared && (
+        <div role="status" className="mt-6 rounded-2xl border border-[#e0b75a]/40 bg-[#e0b75a]/10 p-4">
+          <p className="font-semibold">
+            같이 본 친구가 <span className="text-[#e0b75a]">{fromFriend.q}</span> ({fromFriend.shared.date.slice(5).replace("-", ".")}) 관람 기록을 보냈어요
+          </p>
+          <p className="mt-1 text-sm text-muted">로그인하면 날짜·공연장·캐스트가 채워진 기록 창이 바로 열려요. 내 좌석과 별점만 더하면 돼요.</p>
+        </div>
+      )}
       {/* 이렇게 남아요: 기록 한 장(또는 결산 그림) 예시 */}
       <div className="mt-6">{recap ? <RecapSample /> : <DiarySample />}</div>
       <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2">

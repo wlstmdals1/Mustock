@@ -181,3 +181,57 @@ export function cleanStampCard(raw: unknown): StampCard | null {
     poster: poster(o.poster),
   };
 }
+
+// ── 같이 본 친구에게 보내는 링크 ──
+// /diary?record=제목&kind=&category=&code= (뮤즈증권 '일지에 기록'과 같은 주소)에 with=1 과 날짜·시각·공연장·캐스트를 더한다.
+// 받은 사람이 열면(로그인 뒤) 그 값이 채워진 기록 창이 열린다. 서버에 아무것도 저장하지 않는다.
+// 좌석·별점·메모·감정·회차는 넣지 않는다 (같이 봐도 좌석과 감상은 사람마다 다르고, 내 일지 내용이라)
+
+export interface SharedRecord {
+  date: string;
+  time?: string;
+  venue?: string;
+  cast: string[];
+}
+export interface RecordParams {
+  q: string; // 제목
+  kind: "show" | "movie";
+  category?: DiaryCategory;
+  code?: string;
+  shared?: SharedRecord; // 친구가 보낸 링크면
+}
+
+const VENUE_MAX = 60; // diary.ts VENUE_MAX·CAST_MAX 와 같은 값
+const CAST_MAX = 30;
+
+export function shareRecordPath(e: Pick<DiaryEntry, "title" | "category" | "code" | "date" | "time" | "venue" | "cast">): string {
+  const p = new URLSearchParams({ record: e.title, kind: e.category === "영화" ? "movie" : "show", category: e.category });
+  if (e.code) p.set("code", e.code);
+  p.set("with", "1");
+  p.set("date", e.date);
+  if (e.time) p.set("time", e.time);
+  if (e.venue) p.set("venue", e.venue);
+  for (const c of e.cast.slice(0, CAST_MAX)) p.append("cast", c);
+  return `/diary?${p}`;
+}
+
+// 주소의 ?record= 를 읽는다 (없거나 제목이 비면 null). 친구 링크 값은 형식이 맞는 것만
+export function readRecordParams(p: URLSearchParams): RecordParams | null {
+  const q = p.get("record")?.trim().slice(0, 50);
+  if (!q) return null;
+  const cat = category(p.get("category"));
+  const raw = p.get("code") ?? "";
+  const code = /^[A-Za-z0-9]{1,20}$/.test(raw) ? raw : undefined;
+  const date = p.get("date") ?? "";
+  const time = p.get("time") ?? "";
+  const shared: SharedRecord | undefined =
+    p.get("with") === "1" && /^\d{4}-\d{2}-\d{2}$/.test(date)
+      ? {
+          date,
+          ...(/^\d{2}:\d{2}$/.test(time) && { time }),
+          ...(cleanText(p.get("venue")) && { venue: cleanText(p.get("venue")).slice(0, VENUE_MAX) }),
+          cast: [...new Set(p.getAll("cast").map((c) => cleanText(c).slice(0, 30)).filter(Boolean))].slice(0, CAST_MAX),
+        }
+      : undefined;
+  return { q, kind: p.get("kind") === "movie" ? "movie" : "show", ...(cat && { category: cat }), ...(code && { code }), ...(shared && { shared }) };
+}
