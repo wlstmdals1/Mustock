@@ -2,8 +2,8 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import { ChevronLeft, ChevronRight, Download, FileUp, Search, X } from "lucide-react";
-import { DIARY_CATEGORY_COLOR, onThisDay, searchEntries, sortPlans, sortRecent, summarize, type DiaryEntry, type DiaryPlan } from "@/app/lib/diary-stats";
+import { Check, ChevronLeft, ChevronRight, Download, FileUp, Search, X } from "lucide-react";
+import { challenges, DIARY_CATEGORY_COLOR, onThisDay, searchEntries, sortPlans, sortRecent, summarize, type Challenge, type DiaryEntry, type DiaryPlan } from "@/app/lib/diary-stats";
 import { won } from "@/app/lib/format";
 import { csvFileName, diaryCsv } from "@/app/lib/diary-export";
 import { PageHead, useDiaryPage } from "./DiaryShell";
@@ -31,6 +31,7 @@ export function DiaryHome() {
           <Summary entries={entries} year={year} setYear={setYear} thisYear={thisYear} />
         </div>
       )}
+      {entries.length > 0 && <SeasonChallenges entries={entries} today={today} />}
       {entries.length > 0 && <SearchBox query={query} setQuery={setQuery} count={searching ? found.length : null} />}
       {searching ? (
         found.length ? (
@@ -167,6 +168,54 @@ function SearchBox({ query, setQuery, count }: { query: string; setQuery: (q: st
         {count === null ? "" : count ? `모든 해에서 ${count}건 찾았어요` : "맞는 기록이 없어요"}
       </p>
     </div>
+  );
+}
+
+// 시즌 도전: 이번 계절·올해의 정해진 목표를 도장판처럼 (채우면 금빛 도장이 비스듬히 찍힌다, 회전문 도장판과 같은 단계).
+// 기록에서 바로 세고 따로 저장하지 않는다 (diary-stats.ts challenges)
+function SeasonChallenges({ entries, today }: { entries: DiaryEntry[]; today: string }) {
+  const c = useMemo(() => challenges(entries, today), [entries, today]);
+  const done = [...c.seasonal, ...c.yearly].filter((x) => x.done).length;
+  const [, em, ed] = c.seasonEnd.split("-").map(Number);
+  return (
+    <section aria-labelledby="challenge-h" className="mt-6 rounded-2xl border border-foreground/10 p-4">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-3">
+        <h2 id="challenge-h" className="font-bold">
+          시즌 도전
+        </h2>
+        <p className="text-sm tabular-nums text-muted">6개 중 {done}개 달성</p>
+      </div>
+      <ChallengeRow label={`${c.season} 시즌 · ${em}월 ${ed}일까지`} list={c.seasonal} />
+      <ChallengeRow label={`${c.year}년 · 12월 31일까지`} list={c.yearly} />
+    </section>
+  );
+}
+
+function ChallengeRow({ label, list }: { label: string; list: Challenge[] }) {
+  return (
+    <>
+      <h3 className="mt-4 text-xs font-semibold text-muted">{label}</h3>
+      <ul className="mt-2 grid grid-cols-3 gap-2">
+        {list.map((x) => (
+          <li key={x.id} className="flex flex-col items-center text-center">
+            <span
+              aria-hidden
+              className={`flex h-14 w-14 items-center justify-center rounded-full text-sm font-bold tabular-nums ${
+                x.done
+                  ? "-rotate-6 bg-[#e0b75a] text-[#17130d]"
+                  : x.progress > 0
+                    ? "border-2 border-[#e0b75a]/70 text-[#e0b75a]"
+                    : "border-2 border-dashed border-foreground/20 text-muted"
+              }`}
+            >
+              {x.done ? <Check className="h-6 w-6" strokeWidth={3} /> : `${x.progress}/${x.goal}`}
+            </span>
+            <span className="mt-1.5 text-[13px] font-semibold leading-tight">{x.title}</span>
+            <span className="sr-only">{x.done ? "달성" : `${x.goal} 중 ${x.progress}`}</span>
+          </li>
+        ))}
+      </ul>
+    </>
   );
 }
 

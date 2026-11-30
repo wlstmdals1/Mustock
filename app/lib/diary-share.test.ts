@@ -1,7 +1,7 @@
 // 티켓 그림 · 회전문 도장판 값 테스트 — `npm test`
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { cleanStampCard, cleanTicketCard, friendLinkMeta, readRecordParams, shareRecordPath, stampBoard, toStampCard, toTicketCard, STAMP_MAX } from "./diary-share.ts";
+import { cleanStampCard, cleanTicketCard, unsafeShareText, friendLinkMeta, readRecordParams, shareRecordPath, stampBoard, toStampCard, toTicketCard, STAMP_MAX } from "./diary-share.ts";
 import { castCombos, perWork, type DiaryEntry } from "./diary-stats.ts";
 
 let n = 0;
@@ -108,4 +108,13 @@ test("친구 링크: 제목·공연장·캐스트에 링크 꼴이나 금지어�
   }
   // 평범한 이름(점이 들어간 배우 이름·공연장 포함)은 그대로
   assert.ok(readRecordParams(new URLSearchParams(`record=레베카&venue=예스24 스테이지 1관&cast=J.Y.Park&${base}`))?.shared);
+});
+
+test("공유 그림 글자 검사: 금지어·링크가 있으면 막고, 포스터 주소는 괜찮다", () => {
+  const ok = { title: "레베카", cast: ["옥주현"], memo: "2막 넘버에서 울었다", poster: "https://kopis.or.kr/upload/a.gif", posters: ["https://image.tmdb.org/t/p/w342/x.jpg"] };
+  assert.equal(unsafeShareText(ok), false);
+  assert.equal(unsafeShareText({ ...ok, memo: "시 발 진짜" }), true); // 띄어 써도
+  assert.equal(unsafeShareText({ ...ok, cast: ["옥주현", "병신"] }), true); // 배열 안
+  assert.equal(unsafeShareText({ ...ok, name: "광고 www.spam.kr" }), true); // 링크
+  assert.equal(unsafeShareText({ ...ok, topWork: { title: "지랄 공연" } }), true); // 안쪽 객체 (결산)
 });

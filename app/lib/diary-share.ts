@@ -224,6 +224,18 @@ export function shareRecordPath(e: Pick<DiaryEntry, "title" | "category" | "code
 const LINKISH = /https?:|www\.|\b[a-z0-9-]+\.(com|net|org|kr|io|ly|me|co|xyz|link|site|shop|app|gg|to)\b|t\.me\//i;
 const spammy = (text: string) => LINKISH.test(text) || hasBannedWord(text);
 
+// 공유 그림(결산·티켓·도장판)에 들어갈 글자에 금지어나 링크가 있는지: 그림은 밖으로 퍼지고 우리 주소(mustock.kr)가 찍혀 있다.
+// 다듬은 그림 값 안의 모든 글자(이름·제목·공연장·배우·좌석·메모·도장 문구…)를 본다. 포스터 주소(KOPIS·TMDB)는 링크라 뺀다
+export function unsafeShareText(card: unknown): boolean {
+  const walk = (v: unknown, key = ""): boolean =>
+    typeof v === "string"
+      ? !/^posters?$/.test(key) && spammy(v)
+      : Array.isArray(v)
+        ? v.some((x) => walk(x, key))
+        : Boolean(v) && typeof v === "object" && Object.entries(v as Record<string, unknown>).some(([k, x]) => walk(x, k));
+  return walk(card);
+}
+
 // 주소의 ?record= 를 읽는다 (없거나 제목이 비면 null). 친구 링크 값은 형식이 맞고 링크·금지어가 없는 것만
 export function readRecordParams(p: URLSearchParams): RecordParams | null {
   const q = p.get("record")?.trim().slice(0, 50);

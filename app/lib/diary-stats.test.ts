@@ -1,7 +1,7 @@
 // 관람 일지 계산 테스트 — `npm test` (n회차, 한 해 요약, 달력 칸)
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { bookNo, castCombos, posterArt, daysUntil, defaultEntryDate, diaryColor, entrySuggestions, findPoster, sortPlans, monthCells, perWork, recapYear, sortRecent, stars, summarize, watchRounds, yearRecap, milestoneBadges, onThisDay, searchEntries, type DiaryEntry } from "./diary-stats.ts";
+import { bookNo, castCombos, challenges, seasonOf, posterArt, daysUntil, defaultEntryDate, diaryColor, entrySuggestions, findPoster, sortPlans, monthCells, perWork, recapYear, sortRecent, stars, summarize, watchRounds, yearRecap, milestoneBadges, onThisDay, searchEntries, type DiaryEntry } from "./diary-stats.ts";
 
 let n = 0;
 const entry = (p: Partial<DiaryEntry> & Pick<DiaryEntry, "title" | "date">): DiaryEntry => ({
@@ -285,4 +285,31 @@ test("티켓북 번호와 손그림 포스터 고르기", () => {
   assert.deepEqual(posterArt({ title: "작은 방의 고백", category: "연극" }), posterArt({ title: "작은방의 고백", category: "연극" }));
   assert.match(posterArt({ title: "레베카", category: "뮤지컬" }).name, /^musical-[ab]$/);
   assert.match(posterArt({ title: "파묘", category: "영화" }).name, /^movie-[ab]$/);
+});
+
+test("시즌 도전: 계절 경계(겨울은 해를 넘김·윤년), 계절·올해 목표 세기", () => {
+  assert.deepEqual(seasonOf("2026-11-30"), { season: "가을", start: "2026-09-01", end: "2026-11-30" });
+  assert.deepEqual(seasonOf("2027-01-15"), { season: "겨울", start: "2026-12-01", end: "2027-02-28" });
+  assert.deepEqual(seasonOf("2027-12-01"), { season: "겨울", start: "2027-12-01", end: "2028-02-29" });
+  const e = (id: string, date: string, title: string, category: "뮤지컬" | "연극" | "영화", venue?: string) => ({ id, code: "", title, category, date, venue, cast: [], at: 0 });
+  const list = [
+    e("1", "2026-09-05", "레베카", "뮤지컬", "블루스퀘어"),
+    e("2", "2026-10-01", "레 베카", "뮤지컬", "블루 스퀘어"),
+    e("3", "2026-11-20", "햄릿", "연극", "국립극장"),
+    e("4", "2026-03-01", "파묘", "영화", "CGV"),
+    e("5", "2025-12-24", "위키드", "뮤지컬", "샤롯데"), // 지난해
+    e("6", "2026-12-25", "엘리자벳", "뮤지컬"), // 앞으로의 날 (오늘 이후는 세지 않는다)
+  ];
+  const c = challenges(list, "2026-11-30");
+  assert.equal(c.season, "가을");
+  assert.deepEqual(c.seasonal.map((x) => [x.id, x.progress, x.done]), [
+    ["season-3", 3, true],
+    ["season-kinds", 2, true],
+    ["season-again", 2, true], // 띄어쓰기만 다른 같은 작품
+  ]);
+  assert.deepEqual(c.yearly.map((x) => [x.id, x.progress, x.done]), [
+    ["year-12", 4, false],
+    ["year-kinds", 3, true],
+    ["year-places", 3, false], // 띄어쓰기만 다른 공연장은 한 곳
+  ]);
 });

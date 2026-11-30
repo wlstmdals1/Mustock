@@ -64,7 +64,18 @@ export function ShareImageSheet({
         const v = { url: URL.createObjectURL(blob), file: new File([blob], fileName, { type: "image/png" }) };
         setImages((m) => new Map(m).set(key, v));
       })
-      .catch(() => alive && setFailed({ key, error: "그림을 만들지 못했어요. 잠시 후 다시 시도해 주세요." }));
+      .catch(
+        (e: unknown) =>
+          alive &&
+          setFailed({
+            key,
+            // 422: 그림에 들어갈 글자에 금지어·링크 (서버 unsafeShareText) — 다시 만들어도 같으니 고칠 곳을 알려 준다
+            error:
+              e instanceof Error && e.message === "422"
+                ? "그림에 넣을 수 없는 말이나 링크가 있어요. 메모·이름을 빼거나 기록을 고친 뒤 다시 만들어 주세요."
+                : "그림을 만들지 못했어요. 잠시 후 다시 시도해 주세요.",
+          })
+      );
     return () => {
       alive = false;
     };

@@ -230,6 +230,56 @@ export function findPoster(
 // 같은 작품: 분야 + 띄어쓰기를 뺀 제목 (지역 순회·시즌이 달라 작품 코드가 달라도 한 작품으로 센다)
 export const workKey = (e: Pick<DiaryEntry, "category" | "title">) => `${e.category}|${e.title.replace(/\s+/g, "")}`;
 
+// ── 시즌 도전: 이번 계절·올해의 정해진 목표를 기록에서 바로 센다 (따로 저장하지 않는다) ──
+export type Season = "봄" | "여름" | "가을" | "겨울";
+export interface Challenge {
+  id: string;
+  title: string; // 칸 이름 ("3편", "세 분야 모두")
+  goal: number;
+  progress: number; // goal 을 넘지 않게
+  done: boolean;
+}
+export interface Challenges {
+  season: Season;
+  seasonEnd: string; // 이번 계절 마지막 날 "2026-11-30"
+  year: number;
+  seasonal: Challenge[];
+  yearly: Challenge[];
+}
+
+// 계절: 봄 3~5월 · 여름 6~8월 · 가을 9~11월 · 겨울 12~다음 해 2월
+export function seasonOf(date: string): { season: Season; start: string; end: string } {
+  const [y, m] = date.split("-").map(Number);
+  if (m >= 3 && m <= 5) return { season: "봄", start: `${y}-03-01`, end: `${y}-05-31` };
+  if (m >= 6 && m <= 8) return { season: "여름", start: `${y}-06-01`, end: `${y}-08-31` };
+  if (m >= 9 && m <= 11) return { season: "가을", start: `${y}-09-01`, end: `${y}-11-30` };
+  const sy = m === 12 ? y : y - 1;
+  const febEnd = new Date(Date.UTC(sy + 1, 2, 0)).getUTCDate(); // 윤년이면 29
+  return { season: "겨울", start: `${sy}-12-01`, end: `${sy + 1}-02-${febEnd}` };
+}
+
+export function challenges(entries: DiaryEntry[], today: string): Challenges {
+  const s = seasonOf(today);
+  const year = Number(today.slice(0, 4));
+  const inSeason = entries.filter((e) => e.date >= s.start && e.date <= today);
+  const inYear = entries.filter((e) => e.date.startsWith(`${year}-`) && e.date <= today);
+  const kinds = (list: DiaryEntry[]) => new Set(list.map((e) => e.category)).size;
+  const mostSame = (list: DiaryEntry[]) => {
+    const n = new Map<string, number>();
+    for (const e of list) n.set(workKey(e), (n.get(workKey(e)) ?? 0) + 1);
+    return Math.max(0, ...n.values());
+  };
+  const places = new Set(inYear.map((e) => e.venue?.replace(/\s+/g, "")).filter(Boolean)).size;
+  const c = (id: string, title: string, goal: number, n: number): Challenge => ({ id, title, goal, progress: Math.min(n, goal), done: n >= goal });
+  return {
+    season: s.season,
+    seasonEnd: s.end,
+    year,
+    seasonal: [c("season-3", "3편", 3, inSeason.length), c("season-kinds", "두 분야", 2, kinds(inSeason)), c("season-again", "같은 작품 2번", 2, mostSame(inSeason))],
+    yearly: [c("year-12", "12편", 12, inYear.length), c("year-kinds", "세 분야 모두", 3, kinds(inYear)), c("year-places", "공연장 5곳", 5, places)],
+  };
+}
+
 // 본 순서: 날짜 → 회차 시각(없으면 그날 맨 앞) → 기록한 순서
 const byWatched = (a: DiaryEntry, b: DiaryEntry) =>
   a.date.localeCompare(b.date) || (a.time ?? "").localeCompare(b.time ?? "") || a.at - b.at;
