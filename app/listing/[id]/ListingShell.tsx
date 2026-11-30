@@ -10,10 +10,9 @@ import { countWatched, kindOf } from "@/app/lib/diary";
 import { useAuth } from "@/app/lib/auth-context";
 import { openLabel } from "@/app/lib/explore";
 import { people } from "@/app/lib/format";
-import { daySummary } from "@/app/lib/day-summary";
 import { compareHref, loadCompare, saveCompare, withAdded } from "@/app/lib/compare";
 import { pushRecent, useWatchlist } from "@/app/lib/lists";
-import { useMoney, type Money } from "@/app/lib/currency";
+import { useMoney } from "@/app/lib/currency";
 import { Term } from "@/app/components/Term";
 import { arrow, changeClass } from "@/app/components/ChangeBadge";
 import { OrderPanel } from "@/app/components/OrderPanel";
@@ -23,7 +22,6 @@ import { WreathChip } from "@/app/components/Wreath";
 import { PosterThumb } from "@/app/components/PosterThumb";
 import { TopTraded } from "@/app/components/TopTraded";
 import { PriceAlertButton } from "@/app/components/PriceAlertButton";
-import { RangeBar } from "@/app/components/RangeBar";
 import { SECTIONS } from "./sections";
 import { CARD_NAME, cardKey } from "@/app/lib/cards";
 import { Rarity } from "@/app/components/PosterCard";
@@ -213,7 +211,6 @@ function ListingHeader({ listing, live, segment }: { listing: Listing; live: Liv
   );
   const diff = live.price - live.prevClose;
   const rate = live.prevClose ? (diff / live.prevClose) * 100 : 0;
-  const day = daySummary(live.minutes ?? [], live.price, live.prevClose);
 
   function addToCompare() {
     const ids = withAdded(loadCompare(), listing.id);
@@ -330,34 +327,13 @@ function ListingHeader({ listing, live, segment }: { listing: Listing; live: Liv
                       {rate.toFixed(2)}%)
                     </span>
                   </span>
-                  {/* 오른쪽 지표 묶음이 숨는 중간 폭(본문 860~1000px)에서만 가격 줄에. 폰에서는 차트 아래 '왜 이 가치?' 카드가 보여 준다 */}
-                  <span className="hidden text-sm text-muted @page-lg:@max-[1000px]:contents">
-                    <span className="flex items-baseline gap-x-1.5 whitespace-nowrap">
-                      · <Term k="volume" align="left" />
-                      <span className="font-medium tabular-nums text-foreground">{m.compact(live.volume)}</span>
-                    </span>
-                  </span>
                 </>
               )}
             </div>
-            {/* 오늘 흐름 한 줄: 차트를 읽지 않아도 언제 오르고 내렸는지 */}
-            {/* '오전 최저 +1.4%'·'→ 저녁 최고 +4.8%'는 각각 한 덩어리로 (숫자만 다음 줄로 떨어지지 않게) */}
-            {dday === undefined && day && (
-              <p className="mt-1 text-sm text-muted">
-                {day.text.split(" → ").map((part, i) => (
-                  <span key={i} className="whitespace-nowrap">
-                    {i > 0 && " → "}
-                    {part}
-                    {" "}
-                  </span>
-                ))}
-              </p>
-            )}
           </div>
         </div>
 
         <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
-          <HeaderStats listing={listing} live={live} m={m} />
           <div className="flex items-center gap-2">
             {!beginner && (
             <button
@@ -509,35 +485,6 @@ function RunBar({ listing }: { listing: Listing }) {
           </Link>
         </p>
       )}
-    </div>
-  );
-}
-
-// 머리글 오른쪽 요약: 1일 범위 · 거래 규모 (넓은 화면에서만). 객석 반응은 '왜 이 가치?' 카드, 긴 기간 최고·최저는 투자 지표에
-function HeaderStats({ listing, live, m }: { listing: Listing; live: Live; m: Money }) {
-  // 1일 범위는 오늘 0시부터 (history 는 최근 90틱 ≈ 6분뿐이라 분봉이 없을 때만)
-  const day = daySummary(live.minutes ?? [], live.price, live.prevClose);
-  const dayLo = day?.low ?? Math.min(live.price, ...live.history);
-  const dayHi = day?.high ?? Math.max(live.price, ...live.history);
-  if (daysToListing(listing) !== undefined) return null; // 상장 전에는 범위·거래 규모가 없다
-
-  return (
-    // 본문 1000px 부터 오른쪽에 (그보다 좁으면 거래 규모는 가격 줄에)
-    <div className="hidden items-center gap-x-4 text-xs @min-[1000px]:flex">
-      {/* 범위 막대는 본문이 좁으면(사이드 탭을 펼쳤을 때 등) 짧게 — 머리글이 한 줄에 들어오게 */}
-      <div className="grid grid-cols-[auto_auto_40px_auto] items-center gap-x-2 gap-y-1 tabular-nums @min-[1240px]:grid-cols-[auto_auto_64px_auto]">
-        <span className="text-muted">오늘 범위</span>
-        <span className="text-right">{m.amount(dayLo)}</span>
-        <RangeBar lo={dayLo} hi={dayHi} value={live.price} />
-        <span>{m.amount(dayHi)}</span>
-      </div>
-      <span aria-hidden className="h-8 w-px bg-foreground/10" />
-      <div className="grid grid-cols-[auto_auto] gap-x-3 gap-y-1 tabular-nums">
-        <span className="text-muted">
-          <Term k="volume" />
-        </span>
-        <span className="text-right">{m.compact(live.volume)}</span>
-      </div>
     </div>
   );
 }

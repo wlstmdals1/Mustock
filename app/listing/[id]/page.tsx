@@ -21,14 +21,11 @@ import { PanelControls } from "./PanelControls";
 import { IMPACT_CLASS } from "./WorkSections";
 import { IMPACT_LABEL } from "@/app/lib/feed";
 import { PresaleStage } from "./PresaleStage";
-import { RangeBar } from "@/app/components/RangeBar";
-import { daySummary } from "@/app/lib/day-summary";
 import { pct, won } from "@/app/lib/format";
 import { explainMove, flowFactor, kstDayStart, mergeFlows, newsFactor } from "@/app/lib/impact";
 import { DRIFT_PER_BIAS } from "@/app/lib/sim";
 import { signClass } from "@/app/components/ChangeBadge";
 import type { Live } from "@/app/lib/market";
-import { useMoney } from "@/app/lib/currency";
 
 // 차트·호가: 머리글·메뉴·하단 주문 바는 layout(ListingShell)이 그린다.
 // 본문이 넓으면(@page-xl, 본문 880px~) 증권사 화면처럼 한 화면에 다 들어오게: 각 창이 안에서 스크롤.
@@ -104,7 +101,8 @@ export default function ListingPage() {
               {upcoming ? <PresaleStage listing={listing} /> : <ChartCard listing={listing} tools={!simple} />}
             </div>
           )}
-          <div className={right ? "@page-xl:hidden" : ""}>
+          {/* 주문 열이 있는 넓은 화면에서는 주문 창 위에 (아래 C), 폰에서는 차트 아래 */}
+          <div className={right ? "@page-lg:hidden" : ""}>
             <WhyCard listing={listing} />
           </div>
           {upcoming || beginner ? null : !show.quotes && !show.book && !show.orders ? (
@@ -182,14 +180,15 @@ export default function ListingPage() {
       {/* C: 주문 + 보유 주식 — 주문은 내용만큼(넘치면 안에서 스크롤, 주문 버튼은 아래에 붙어 있음), 남는 높이는 보유 주식 */}
       {right && (
         <div className="hidden min-w-0 [scrollbar-width:thin] @page-lg:sticky @page-lg:top-20 @page-lg:col-start-2 @page-lg:row-span-2 @page-lg:row-start-1 @page-lg:flex @page-lg:max-h-[calc(100dvh-6rem)] @page-lg:flex-col @page-lg:gap-4 @page-lg:self-start @page-lg:overflow-y-auto @page-xl:static @page-xl:col-auto @page-xl:row-auto @page-xl:max-h-none @page-xl:min-h-0 @page-xl:gap-3 @page-xl:self-stretch @page-xl:overflow-visible">
+          {/* 왜 이 가치?: 투자하기 위에 펼친 채로 (주문 전에 무엇을 보고 사는지 먼저) */}
+          <div className="shrink-0">
+            <WhyCard listing={listing} side />
+          </div>
           {show.order && (
             <div className="@page-xl:min-h-0 @page-xl:overflow-y-auto @page-xl:rounded-2xl @page-xl:[scrollbar-width:thin]">
               <OrderPanel id={id} controls={simple ? undefined : <PanelControls panel="order" align="right" className="rounded-lg bg-background" />} />
             </div>
           )}
-          <div className="hidden shrink-0 @page-xl:block">
-            <WhyCard listing={listing} side />
-          </div>
           {/* 로그인 전에는 '로그인하면 볼 수 있어요'뿐인 빈 창이라 숨긴다 (주문 창의 로그인 버튼이 같은 말을 한다) */}
           {show.holdings && user && (
             <div className="@page-xl:flex @page-xl:min-h-[140px] @page-xl:flex-1 @page-xl:flex-col">
@@ -208,16 +207,14 @@ export default function ListingPage() {
   );
 }
 
-// 차트 바로 아래: 가치가 왜 이렇게 움직이는지 (실제 순위·예매율 · 객석 반응 · 최근 공시·소식). 거래 규모·오늘 범위는 넓은 본문에선 머리글에 있어서 폰에서만
-// side: 한 화면 배치에서 주문 창 아래 좁은 열에 (두 칸으로)
+// 가치가 왜 이렇게 움직이는지 (실제 순위·예매율 · 객석 반응 · 최근 공시·소식). 폰은 차트 아래, 넓은 화면은 주문 창 위에 펼친 채로
+// side: 주문 열(좁은 열)에 (두 칸으로)
 function WhyCard({ listing, side = false }: { listing: Listing; side?: boolean }) {
   const { lives, fundamentals, notices, liveFlows } = useMarket();
-  const m = useMoney();
   const live = lives[listing.id];
   if (!live) return null;
   const fund = fundamentals[listing.id];
   const pressure = buyPressure(live.history);
-  const day = daySummary(live.minutes ?? [], live.price, live.prevClose);
   const latest = [...(listing.disclosures ?? []), ...(listing.newsImpacts ?? [])].sort((a, b) => b.at - a.at)[0];
   const booking = listing.info.booking;
   // 개봉·개막 전에는 거래가 없어 거래 규모(0원)·오늘 범위·객석 반응(100%)가 틀린 신호가 된다 → 숨긴다
@@ -245,26 +242,6 @@ function WhyCard({ listing, side = false }: { listing: Listing; side?: boolean }
           <div>
             <dt className="text-xs text-muted">예매율 · 순위로 어림</dt>
             <dd className="mt-0.5 font-semibold tabular-nums">{booking.toFixed(1)}%</dd>
-          </div>
-        )}
-        {trading && (
-          <div className="@page-lg:hidden">
-            <dt className="text-xs text-muted">
-              <Term k="volume" align="left" />
-            </dt>
-            <dd className="mt-0.5 font-semibold tabular-nums">{m.compact(live.volume)}</dd>
-            <dd className="text-xs text-muted">자동 거래 포함</dd>
-          </div>
-        )}
-        {/* 폰에는 머리글의 오늘 범위 막대가 없어서 여기에 (오늘 흐름 문장은 머리글에) */}
-        {trading && day && (
-          <div className="col-span-2 @page-lg:hidden">
-            <dt className="text-xs text-muted">오늘 범위</dt>
-            <dd className="mt-1 flex items-center gap-2 text-xs tabular-nums">
-              <span>{won(day.low)}</span>
-              <RangeBar lo={day.low} hi={day.high} value={live.price} className="flex-1" />
-              <span>{won(day.high)}</span>
-            </dd>
           </div>
         )}
         {trading && (
@@ -296,34 +273,16 @@ function WhyCard({ listing, side = false }: { listing: Listing; side?: boolean }
       <p className="mt-3 text-xs leading-relaxed text-muted">
         순위는 하루 한 번 실제 데이터(KOBIS·KOPIS)로 바뀌고, 예매율은 그 순위로 어림한 값이에요.{" "}
         {trading
-          ? "4초마다 움직이는 가치는 그 흐름과 회원 거래를 따라가는 모의 가치이고, 거래 규모에는 시세를 만드는 자동 거래가 들어 있어요."
+          ? "4초마다 움직이는 가치는 그 흐름과 회원 거래를 따라가는 모의 가치예요."
           : `${listing.category === "영화" ? "개봉" : "개막"}일부터 가치가 그 흐름을 따라 움직여요.`}
       </p>
     </>
   );
-  // 주문 창 아래 좁은 열은 높이가 화면에 묶여 있어 펼쳐 두면 주문 창이 눌린다 → 한 줄로 접어 두고 누르면 펼친다
-  if (side)
-    return (
-      <details className="group/why rounded-2xl border border-foreground/10 p-4">
-        <summary className="flex cursor-pointer list-none items-center gap-2 [&::-webkit-details-marker]:hidden">
-          <h2 className="shrink-0 font-bold">왜 이 가치?</h2>
-          {!trading ? (
-            <span className="min-w-0 truncate text-sm text-muted">예매가 {won(listing.basePrice)}</span>
-          ) : (
-            fund && (
-              <span className="min-w-0 truncate text-sm text-muted">
-                {fund.source === "KOBIS" ? "박스오피스" : "예매"} {fund.rank}위{booking !== undefined && ` · 예매율 ${booking.toFixed(1)}%`}
-              </span>
-            )
-          )}
-          <ChevronDown className="ml-auto h-4 w-4 shrink-0 text-muted transition-transform group-open/why:rotate-180" aria-hidden />
-        </summary>
-        {body}
-      </details>
-    );
   return (
-    <section aria-labelledby="why-title" className="rounded-2xl border border-foreground/10 p-4">
-      <h2 id="why-title" className="font-bold">왜 이 가치?</h2>
+    <section aria-labelledby={`why-title${side ? "-side" : ""}`} className="rounded-2xl border border-foreground/10 p-4">
+      <h2 id={`why-title${side ? "-side" : ""}`} className="text-lg font-bold">
+        왜 이 가치?
+      </h2>
       {body}
     </section>
   );

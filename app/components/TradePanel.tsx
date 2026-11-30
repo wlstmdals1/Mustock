@@ -22,7 +22,7 @@ const SIDE_STYLE: Record<Side, { text: string; bg: string; label: string; verb: 
 
 const parseNum = (s: string) => Number(s.replace(/[^\d]/g, "")) || 0;
 
-// 토스식 간편 주문: 지금 가치로 '몇 주'만 정하고 아래 '회수하기 | 투자하기' 중 하나를 누르면 바로 거래된다.
+// 토스식 간편 주문: 지금 가치로 '몇 주'만 정하고 아래 '투자하기 | 회수하기' 중 하나를 누르면 바로 거래된다.
 // 가격 지정(지정가)·예약·빠른 주문은 뺐다 — 처음 온 사람에게 고를 것이 많았다. 이미 걸어 둔 가격 지정 주문은 아래 '대기 중인 주문'·주문 내역에서 취소할 수 있다
 export function TradePanel({
   id,
@@ -63,6 +63,7 @@ export function TradePanel({
   const execPrice = price;
   const buyMax = user && execPrice > 0 ? Math.floor(cash / execPrice) : 0;
   const sellMax = user ? sellable(id) : 0;
+  const slideMax = Math.max(buyMax, sellMax);
   const total = execPrice * qty;
   // 버튼마다 지금 못 누르는 까닭 (로그인 전에는 누르면 로그인으로 가서 없다)
   const why = (s: Side): string | null =>
@@ -205,6 +206,20 @@ export function TradePanel({
             </div>
           )}
 
+          {/* 수량 슬라이더: 투자 최대와 회수 가능 중 큰 쪽까지 (두 버튼이 같은 수량을 쓴다 — 넘친 쪽 버튼은 까닭과 함께 꺼진다) */}
+          {slideMax >= 1 && (
+            <input
+              type="range"
+              min={0}
+              max={slideMax}
+              step={1}
+              value={Math.min(qty, slideMax)}
+              onChange={(e) => changeQty(Number(e.target.value))}
+              aria-label="수량 슬라이더"
+              aria-valuetext={`${qty}주`}
+              className="mt-3 h-6 w-full accent-foreground"
+            />
+          )}
           {user && (
             <p className="mt-1.5 text-xs text-muted">
               투자 최대 <span className="tabular-nums text-foreground">{groupDigits(buyMax)}주</span> · 회수 가능{" "}
@@ -237,9 +252,9 @@ export function TradePanel({
               : "contents"
           }
         >
-          {/* 회수하기 | 투자하기 나란히 (폰 아래 주문 막대와 같은 순서·색). 못 누르면 까닭을 버튼 아래에 */}
+          {/* 투자하기 | 회수하기 나란히 (폰 아래 주문 막대와 같은 순서·색). 못 누르면 까닭을 버튼 아래에 */}
           <div className="grid grid-cols-2 gap-2">
-            {(["sell", "buy"] as Side[]).map((s) => {
+            {(["buy", "sell"] as Side[]).map((s) => {
               const reason = why(s);
               return (
                 <div key={s} className="flex flex-col">

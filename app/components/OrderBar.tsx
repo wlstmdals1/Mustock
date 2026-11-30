@@ -62,20 +62,20 @@ export function OrderBar({ id }: { id: string }) {
             </button>
           ) : (
             <>
-              {/* 투자금 회수 · 투자하기는 늘 함께 */}
-              <button
-                type="button"
-                onClick={() => setOpen("sell")}
-                className="ml-auto whitespace-nowrap rounded-xl bg-blue-600 px-4 py-3 font-bold text-white hover:opacity-90"
-              >
-                {TERMS.sell.label}
-              </button>
+              {/* 투자하기 · 투자금 회수는 늘 함께 (주문 창 아래 버튼과 같은 순서) */}
               <button
                 type="button"
                 onClick={() => setOpen("buy")}
-                className="whitespace-nowrap rounded-xl bg-red-600 px-5 py-3 font-bold text-white hover:opacity-90"
+                className="ml-auto whitespace-nowrap rounded-xl bg-red-600 px-5 py-3 font-bold text-white hover:opacity-90"
               >
                 {TERMS.buy.label}
+              </button>
+              <button
+                type="button"
+                onClick={() => setOpen("sell")}
+                className="whitespace-nowrap rounded-xl bg-blue-600 px-4 py-3 font-bold text-white hover:opacity-90"
+              >
+                {TERMS.sell.label}
               </button>
             </>
           )}
