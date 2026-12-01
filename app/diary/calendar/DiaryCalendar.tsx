@@ -28,7 +28,7 @@ export function DiaryCalendar() {
 }
 
 // 펀치 달력: 맨 위는 이달 요약 티켓(관람 수·작품·배우·예매, 분야 막대), 본 날은 금빛 티켓 펀치 자국
-// (여러 편 본 날은 펀치가 커지고 편수), 예매한 날은 점선 동그라미. 그림일기처럼 오늘은 빨간 크레용 동그라미,
+// (여러 편 본 날은 펀치 안에 편수, 제목은 두 편까지 작은 글씨로 두 줄), 예매한 날은 점선 동그라미. 그림일기처럼 오늘은 빨간 크레용 동그라미,
 // 별 5개 준 날은 노란 별 스티커, 기념 도장이 찍힌 날은 분홍 하트 스티커 (손그림: ../doodles.tsx). 누르면 그날 기록, 빈 날은 그날로 새 기록.
 // 아래 '이달의 티켓'은 그달 기록을 날짜순으로 옆으로 넘겨 보고, 별점이 가장 높은 한 장에 '이달의 한 편'
 // 앞으로는 6달 뒤까지 넘길 수 있다 (예매한 공연)
@@ -106,30 +106,9 @@ export function Calendar({
   // 주마다 한 줄 (줄 사이에 분필 줄을 긋는다)
   const weeks = Array.from({ length: Math.ceil(cells.length / 7) }, (_, w) => cells.slice(w * 7, w * 7 + 7));
 
-  return (
-    <div className="mt-8">
-      {/* 검은 도화지 스케치북: 스프링 고리·종이 결·분필 줄 (그림일기처럼, 어두운 화면은 그대로) */}
-      <SketchPaper>
-        <div className="flex items-center justify-between">
-          <button type="button" onClick={() => move(-1)} aria-label="지난달" className="hit-44 rounded-lg p-1.5 text-muted hover:text-foreground">
-            <ChevronLeft className="h-5 w-5" />
-          </button>
-          <h2 className="font-bold">
-            {y}년 {m}월
-          </h2>
-          <button
-            type="button"
-            onClick={() => move(1)}
-            disabled={ym >= lastYm}
-            aria-label="다음 달"
-            className="hit-44 rounded-lg p-1.5 text-muted hover:text-foreground disabled:opacity-30"
-          >
-            <ChevronRight className="h-5 w-5" />
-          </button>
-        </div>
-
-        {/* 이달 요약 티켓 */}
-        <section aria-label={`${m}월 요약`} className="mt-3 flex rounded-2xl bg-[#17130d]" style={stubHoles(90)}>
+  // 이달 요약 티켓: 폰은 스케치북 안 달력 위, 넓은 화면(lg)은 오른쪽 칸 맨 위
+  const summary = (
+        <section aria-label={`${m}월 요약`} className="flex rounded-2xl bg-[#17130d]" style={stubHoles(90)}>
           <div className="min-w-0 flex-1 px-4 py-3.5">
             <p className="text-lg font-extrabold">{count ? `이달 ${count}번 객석에` : month.plans ? "이달은 예매만 있어요" : "이달은 아직 기록이 없어요"}</p>
             <p className="mt-0.5 text-xs text-muted">
@@ -155,6 +134,33 @@ export function Calendar({
             <span className="mt-0.5 text-[11px] font-semibold text-muted">번 관람</span>
           </div>
         </section>
+  );
+
+  // 넓은 화면(lg)은 두 칸: 왼쪽 스케치북 달력, 오른쪽 요약·고른 날·이달의 티켓 — 스크롤 없이 한눈에 (날짜 칸은 화면 높이에 맞춰 줄어든다)
+  return (
+    <div data-wide className="mt-8 lg:mt-5 lg:grid lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start lg:gap-6">
+      {/* 검은 도화지 스케치북: 스프링 고리·종이 결·분필 줄 (그림일기처럼, 어두운 화면은 그대로) */}
+      <SketchPaper>
+        <div className="flex items-center justify-between">
+          <button type="button" onClick={() => move(-1)} aria-label="지난달" className="hit-44 rounded-lg p-1.5 text-muted hover:text-foreground">
+            <ChevronLeft className="h-5 w-5" />
+          </button>
+          <h2 className="font-bold">
+            {y}년 {m}월
+          </h2>
+          <button
+            type="button"
+            onClick={() => move(1)}
+            disabled={ym >= lastYm}
+            aria-label="다음 달"
+            className="hit-44 rounded-lg p-1.5 text-muted hover:text-foreground disabled:opacity-30"
+          >
+            <ChevronRight className="h-5 w-5" />
+          </button>
+        </div>
+
+        {/* 이달 요약 티켓 (넓은 화면은 오른쪽 칸에) */}
+        <div className="mt-3 lg:hidden">{summary}</div>
 
         <div className="mt-4 grid grid-cols-7 gap-1 text-center text-xs text-muted" aria-hidden>
           {"일월화수목금토".split("").map((d, i) => (
@@ -176,7 +182,9 @@ export function Calendar({
                 const d = Number(date.slice(8));
                 const top = list.some((e) => e.rating === 10); // 별 5개 준 날
                 const badge = list.map((e) => badges.get(e.id)).find(Boolean); // 기념 도장이 찍힌 날
-                const punch = list.length >= 3 ? "h-[30px] w-[30px]" : list.length === 2 ? "h-[26px] w-[26px]" : "h-[22px] w-[22px]";
+                // 여러 편 본 날은 제목을 두 줄로 보여 주므로 펀치는 키우지 않고 숫자로 편수 (칸 높이 안에 들어가게)
+                const punch = list.length >= 2 ? "h-5 w-5 text-[10px]" : "h-[22px] w-[22px] text-[11px]";
+                const titles = [...list.map((e) => ({ title: e.title, seen: true })), ...dayPlans.map((pl) => ({ title: pl.title, seen: false }))].slice(0, 2);
                 return (
                   <button
                     key={date}
@@ -184,7 +192,7 @@ export function Calendar({
                     onClick={() => (any ? setPicked(date === picked ? null : date) : onAdd(date))}
                     aria-label={`${date === today ? "오늘, " : ""}${dayLabel(date)}${badge ? `, 기념 도장 ${badge}` : ""}${list.length ? `, ${list.length}번 관람 · ${list.map((e) => e.title).join(", ")}` : ""}${dayPlans.length ? `, 예매 ${dayPlans.map((p) => p.title).join(", ")}` : ""}${any ? "" : date > today ? ", 눌러서 예매 남기기" : ", 기록 없음 — 눌러서 기록"}`}
                     aria-pressed={any ? picked === date : undefined}
-                    className={`relative flex h-[4.25rem] min-w-0 flex-col items-center gap-1 rounded-[10px] pt-1 @min-[560px]:h-[4.75rem] ${
+                    className={`relative flex h-[4.25rem] min-w-0 flex-col items-center rounded-[10px] pt-1 ${titles.length > 1 ? "gap-0.5" : "gap-1"} @min-[560px]:max-lg:h-[4.75rem] lg:h-[clamp(2.75rem,calc((100dvh-29rem)/6),4.75rem)] ${
                       picked === date ? "bg-[#e0b75a]/12" : "hover:bg-foreground/[0.05]"
                     }`}
                   >
@@ -193,7 +201,7 @@ export function Calendar({
                       {date === today && <TodayCircle className="pointer-events-none absolute left-1/2 top-1/2 h-[26px] w-[36px] -translate-x-1/2 -translate-y-1/2" />}
                     </span>
                     {list.length > 0 ? (
-                      <span aria-hidden className={`relative flex items-center justify-center rounded-full bg-[#e0b75a] text-[11px] font-extrabold text-[#17130d] ${punch}`}>
+                      <span aria-hidden className={`relative flex items-center justify-center rounded-full bg-[#e0b75a] font-extrabold text-[#17130d] ${punch}`}>
                         {list.length > 1 && list.length}
                         {/* 스티커는 살짝 비뚤게 붙인 듯 */}
                         {top && <StarSticker className="pointer-events-none absolute -right-3 -top-2.5 h-[18px] w-[18px] rotate-12" />}
@@ -203,9 +211,15 @@ export function Calendar({
                     ) : (
                       dayPlans.length > 0 && <span aria-hidden className="h-[22px] w-[22px] rounded-full border-[1.5px] border-dashed border-[#e0b75a]" />
                     )}
-                    {any > 0 && (
-                      <span aria-hidden className={`block w-full truncate px-0.5 text-[11px] leading-tight @min-[560px]:px-1 ${list.length ? "font-semibold" : "text-muted"}`}>
-                        {(list[0] ?? dayPlans[0]).title}
+                    {/* 제목: 한 편이면 한 줄, 두 편 이상이면 작은 글씨로 두 줄 (본 공연은 진하게, 예매는 흐리게).
+                        넓은 화면은 칸이 화면 높이에 맞춰 줄어드니 두 줄이 들어갈 만큼 높을 때(880px 넘게)만 */}
+                    {titles.length > 0 && (
+                      <span aria-hidden className={`flex w-full min-w-0 flex-col px-0.5 leading-tight @min-[560px]:px-1 lg:[@media(max-height:880px)]:hidden ${titles.length > 1 ? "text-[11px] @max-[559px]:text-[10px]" : "text-[11px]"}`}>
+                        {titles.map((t, k) => (
+                          <span key={k} className={`block truncate ${t.seen ? "font-semibold" : "text-muted"}`}>
+                            {t.title}
+                          </span>
+                        ))}
                       </span>
                     )}
                   </button>
@@ -231,9 +245,11 @@ export function Calendar({
         </p>
       </SketchPaper>
 
+      <div data-side className="lg:flex lg:max-h-[calc(100dvh-15rem)] lg:flex-col lg:overflow-y-auto lg:[scrollbar-width:thin]">
+      <div className="hidden lg:block">{summary}</div>
       {/* 기록이 없는 달: 붉은 막과 텅 빈 객석 손그림 (public/diary/empty-month.webp, 원본 assets/diary-doodle/extras.html) */}
       {count === 0 && !picked && (
-        <figure className="mt-5 rounded-2xl bg-foreground/[0.04] px-4 py-5 text-center">
+        <figure className="mt-5 rounded-2xl bg-foreground/[0.04] px-4 py-5 text-center lg:mt-4">
           {/* eslint-disable-next-line @next/next/no-img-element -- 작은 정적 손그림 (글자는 화면 글로) */}
           <img src="/diary/empty-month.webp" width={440} height={195} alt="" loading="lazy" className="mx-auto h-auto w-[220px]" />
           <figcaption className="mt-2">
@@ -280,13 +296,16 @@ export function Calendar({
             <h3 id="month-tickets" className="text-sm font-bold">
               이달의 티켓
             </h3>
-            <span className="text-xs text-muted">날짜순 · 옆으로 넘겨요</span>
+            <span className="text-xs text-muted">
+              날짜순<span className="lg:hidden"> · 옆으로 넘겨요</span>
+            </span>
           </div>
-          <ul className="-mx-4 mt-2 flex snap-x gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none]">
+          {/* 폰은 옆으로 넘기고, 넓은 화면 오른쪽 칸은 두 줄 격자 */}
+          <ul className="-mx-4 mt-2 flex snap-x gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] lg:mx-0 lg:grid lg:grid-cols-2 lg:overflow-visible lg:px-0">
             {month.list.map((e) => {
               const [, mm, dd] = e.date.split("-");
               return (
-                <li key={e.id} className="w-28 shrink-0 snap-start">
+                <li key={e.id} className="w-28 shrink-0 snap-start lg:w-auto">
                   <button type="button" onClick={() => onOpen(e)} className="block w-full rounded-xl text-left transition-[filter] hover:brightness-125">
                     <div className="relative rounded-xl bg-[#17130d] p-2" style={sideHoles(34)}>
                       <div className="h-24 overflow-hidden rounded-md">
@@ -311,6 +330,7 @@ export function Calendar({
           </ul>
         </section>
       )}
+      </div>
     </div>
   );
 }
