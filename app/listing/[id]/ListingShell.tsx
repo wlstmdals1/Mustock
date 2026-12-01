@@ -26,6 +26,7 @@ import { SECTIONS } from "./sections";
 import { CARD_NAME, cardKey } from "@/app/lib/cards";
 import { Rarity } from "@/app/components/PosterCard";
 import { PanelEditor, ShowDetails } from "./PanelEditor";
+import { WhyHead } from "./WhyCard";
 
 // 작품 페이지 공통 틀: 머리글(제목·가격·메뉴) + 본문 + 주문.
 // 차트·호가(기본 페이지)는 한 화면에 다 들어오게 높이를 창에 맞추고(창이 900px 보다 낮으면 900px 로 두고 페이지가 스크롤 — 포스터 머리글이 커져서 그보다 낮으면 시세 창에 한 줄도 안 보였다. 각 창은 안에서 스크롤),
@@ -218,7 +219,7 @@ function ListingHeader({ listing, live, segment }: { listing: Listing; live: Liv
         {/* ← 버튼은 제목 줄 높이에 맞춰 제목 바로 옆에 두되, 왼쪽 따로 한 칸이라
             제목 첫 글자와 가격 첫 숫자는 같은 세로줄에서 시작한다 */}
         {/* 본문 1000px 부터는 오른쪽 지표·버튼을 첫 줄에 두고, 제목·가격 줄이 남는 폭 안에서 줄바꿈한다 (머리글 전체가 두 줄로 밀리지 않게) */}
-        <div className="flex min-w-0 items-start gap-0.5 @min-[1000px]:flex-[1_1_0%]">
+        <div className="flex min-w-0 items-start gap-0.5 @min-[1000px]:flex-[1_1_0%] @min-[1180px]:max-w-[45%] @min-[1180px]:flex-none">
           <Link
             href="/stock"
             aria-label="증권 홈으로"
@@ -325,6 +326,11 @@ function ListingHeader({ listing, live, segment }: { listing: Listing; live: Liv
               )}
             </div>
           </div>
+        </div>
+
+        {/* 본문 1180px 부터: 제목 오른쪽 빈자리에 '왜 이 가치?' (차트 화면 오른쪽 열에는 주문하기만) */}
+        <div className="hidden min-w-0 flex-[1_1_0%] @min-[1180px]:block">
+          <WhyHead listing={listing} />
         </div>
 
         <div className="flex flex-wrap items-center gap-x-5 gap-y-2">

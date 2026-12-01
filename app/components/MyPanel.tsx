@@ -5,7 +5,9 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useMarket, type Order } from "@/app/lib/market";
 import { useAuth } from "@/app/lib/auth-context";
-import { groupDigits } from "@/app/lib/format";
+import { groupDigits, signed, won } from "@/app/lib/format";
+import { TERMS } from "@/app/lib/terms";
+import { signClass } from "./ChangeBadge";
 import { useMoney } from "@/app/lib/currency";
 import { dateText, timeText } from "@/app/lib/quotes";
 import { useKstToday } from "@/app/lib/today";
@@ -24,6 +26,45 @@ export function OrdersPanel({ id, controls }: { id: string; controls?: ReactNode
     <MyPanel title="주문 내역" controls={controls}>
       <OrderHistory id={id} />
     </MyPanel>
+  );
+}
+
+// 넓은 화면 작품 주문 열(주문하기 아래): 이 작품 내 보유 + 주문 내역 — 남는 높이를 채우고 안에서 스크롤
+export function MyWorkPanel({ id }: { id: string }) {
+  return (
+    <MyPanel title="내 보유·주문">
+      <div className="flex flex-col gap-4">
+        <HoldingSummary id={id} />
+        <OrderHistory id={id} />
+      </div>
+    </MyPanel>
+  );
+}
+
+function HoldingSummary({ id }: { id: string }) {
+  const { holdings, lives } = useMarket();
+  const h = holdings[id];
+  const price = lives[id]?.price;
+  if (!h || !price) return <p className="text-sm text-muted">아직 이 작품 지분이 없어요.</p>;
+  const pl = (price - h.avg) * h.qty;
+  const rate = ((price - h.avg) / h.avg) * 100;
+  return (
+    <dl className="grid grid-cols-3 gap-2 rounded-xl bg-foreground/[0.04] p-3 text-sm">
+      <div>
+        <dt className="text-xs text-muted">보유</dt>
+        <dd className="mt-0.5 font-semibold tabular-nums">{groupDigits(h.qty)}주</dd>
+      </div>
+      <div>
+        <dt className="text-xs text-muted">{TERMS.avg.label}</dt>
+        <dd className="mt-0.5 font-semibold tabular-nums">{won(h.avg)}</dd>
+      </div>
+      <div>
+        <dt className="text-xs text-muted">{TERMS.pl.label}</dt>
+        <dd className={`mt-0.5 font-semibold tabular-nums ${signClass(pl)}`}>
+          {signed(pl)}원 <span className="text-xs font-medium">({rate > 0 ? "+" : ""}{rate.toFixed(1)}%)</span>
+        </dd>
+      </div>
+    </dl>
   );
 }
 

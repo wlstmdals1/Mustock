@@ -1,8 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Link from "next/link";
-import { ChevronDown, ChevronRight, CircleHelp, Maximize2, Minimize2 } from "lucide-react";
+import { ChevronDown, CircleHelp, Maximize2, Minimize2 } from "lucide-react";
 import { useParams } from "next/navigation";
 import { useBeginner, useMarket } from "@/app/lib/market";
 import { useAuth } from "@/app/lib/auth-context";
@@ -11,21 +10,14 @@ import { intervalLabel, MA_COLORS, minutesOf, SUPERTREND, type Interval } from "
 import { useChartPrefs } from "@/app/lib/chart-prefs";
 import { usePanelPrefs } from "@/app/lib/panel-prefs";
 import { OrderPanel } from "@/app/components/OrderPanel";
-import { OrdersPanel } from "@/app/components/MyPanel";
-import { buyPressure, OrderBook } from "@/app/components/OrderBook";
-import { Term } from "@/app/components/Term";
+import { MyWorkPanel, OrdersPanel } from "@/app/components/MyPanel";
+import { OrderBook } from "@/app/components/OrderBook";
 import { ValueChart } from "@/app/components/ValueChart";
 import { ChartToolbar } from "@/app/components/ChartToolbar";
 import { QuotesPanel } from "./QuotesTab";
 import { PanelControls } from "./PanelControls";
-import { IMPACT_CLASS } from "./WorkSections";
-import { IMPACT_LABEL } from "@/app/lib/feed";
 import { PresaleStage } from "./PresaleStage";
-import { pct, won } from "@/app/lib/format";
-import { explainMove, flowFactor, kstDayStart, mergeFlows, newsFactor } from "@/app/lib/impact";
-import { DRIFT_PER_BIAS } from "@/app/lib/sim";
-import { signClass } from "@/app/components/ChangeBadge";
-import type { Live } from "@/app/lib/market";
+import { WhyCard } from "./WhyCard";
 
 // 차트·호가: 머리글·메뉴·하단 주문 바는 layout(ListingShell)이 그린다.
 // 본문이 넓으면(@page-xl, 본문 880px~) 증권사 화면처럼 한 화면에 다 들어오게: 각 창이 안에서 스크롤.
@@ -172,16 +164,26 @@ export default function ListingPage() {
           )}
         </div>
       )}
-      {/* C: 왜 이 가치? + 주문 — 왜 이 가치?는 높이를 묶어 안에서 스크롤(주문 창이 밀려 안 보이지 않게), 주문은 남는 높이 (넘치면 안에서 스크롤, 주문 버튼은 아래에 붙어 있음) */}
+      {/* C: 왜 이 가치? + 주문 — 주문은 늘 제 높이 그대로 다 보이고, 모자라면 왜 이 가치?가 먼저 줄어 안에서 스크롤한다
+          (로그인하면 주문 창에 슬라이더·투자 가능 줄, 보유 중이면 손익 줄이 붙어 주문 창이 스크롤됐다). 왜 이 가치?는 제목·오늘 등락 줄까지는 남긴다 (700px 이하는 제목 줄까지) */}
       {right && (
         <div className="hidden min-w-0 [scrollbar-width:thin] @page-lg:sticky @page-lg:top-20 @page-lg:col-start-2 @page-lg:row-span-2 @page-lg:row-start-1 @page-lg:flex @page-lg:max-h-[calc(100dvh-6rem)] @page-lg:flex-col @page-lg:gap-4 @page-lg:self-start @page-lg:overflow-y-auto @page-xl:static @page-xl:col-auto @page-xl:row-auto @page-xl:max-h-none @page-xl:min-h-0 @page-xl:gap-3 @page-xl:self-stretch @page-xl:overflow-visible">
           {/* 왜 이 가치?: 주문하기 위에 펼친 채로 (주문 전에 무엇을 보고 사는지 먼저). 옆 열에서는 짧게 그려 둘 다 스크롤 없이 보이게 */}
-          <div className="shrink-0">
+          {/* 본문 1180px 부터는 작품 머리글(WhyHead)에 있어 여기서는 뺀다 — 오른쪽 열은 주문하기만 */}
+          <div className="shrink-0 @min-[1180px]:hidden @page-xl:min-h-[104px] @page-xl:shrink-[1000] @page-xl:[@media(max-height:700px)]:min-h-12 @page-xl:overflow-y-auto @page-xl:rounded-2xl @page-xl:[scrollbar-width:thin]">
             <WhyCard listing={listing} side />
           </div>
           {show.order && (
+            // 그래도 모자라면(아주 낮은 화면) 주문 창이 안에서 스크롤 — 주문 버튼은 아래에 붙어 있다
             <div className="@page-xl:min-h-0 @page-xl:overflow-y-auto @page-xl:rounded-2xl @page-xl:[scrollbar-width:thin]">
               <OrderPanel id={id} controls={simple ? undefined : <PanelControls panel="order" align="right" className="rounded-lg bg-background" />} />
+            </div>
+          )}
+          {/* 주문하기만 남는 넓은 본문(1180px~)에 높이도 넉넉하면(860px~): 아래 빈자리를 이 작품 내 보유·주문으로 채운다.
+              로그인 전에는 빈 안내뿐이라 숨기고, 자세한 거래(주문 내역 창)를 켰으면 그 창이 따로 있어 겹치지 않게 뺀다 */}
+          {user && !upcoming && !show.orders && (
+            <div className="hidden min-h-0 flex-1 flex-col @min-[1180px]:[@media(min-height:860px)]:flex">
+              <MyWorkPanel id={id} />
             </div>
           )}
         </div>
@@ -192,160 +194,6 @@ export default function ListingPage() {
           <OrdersPanel id={id} controls={<PanelControls panel="orders" />} />
         </div>
       )}
-    </div>
-  );
-}
-
-// 가치가 왜 이렇게 움직이는지 (실제 순위·예매율 · 객석 반응 · 최근 공시·소식). 폰은 차트 아래, 넓은 화면은 주문 창 위에 펼친 채로
-// side: 주문 열(좁은 열)에 (두 칸으로)
-function WhyCard({ listing, side = false }: { listing: Listing; side?: boolean }) {
-  const { lives, fundamentals, notices, liveFlows } = useMarket();
-  const live = lives[listing.id];
-  if (!live) return null;
-  const fund = fundamentals[listing.id];
-  const pressure = buyPressure(live.history);
-  const latest = [...(listing.disclosures ?? []), ...(listing.newsImpacts ?? [])].sort((a, b) => b.at - a.at)[0];
-  const booking = listing.info.booking;
-  // 개봉·개막 전에는 거래가 없어 거래 규모(0원)·오늘 범위·객석 반응(100%)가 틀린 신호가 된다 → 숨긴다
-  const trading = daysToListing(listing) === undefined;
-  const body = (
-    <>
-      {!trading && (
-        <p className="mt-2 text-sm leading-relaxed">
-          {listing.category === "영화" ? "개봉" : "개막"} 전이라 거래가 없어요. 지금 가치는 예매가{" "}
-          <b className="tabular-nums">{won(listing.basePrice)}</b>이고, 예매가는 {listing.category === "영화" ? "TMDB 인기도" : "KOPIS 예매 순위"}로 본 기대 순위가
-          높을수록 높게 정해요.
-        </p>
-      )}
-      {trading && <TodayMove listing={listing} live={live} notices={notices} flows={liveFlows[listing.id]} rankText={fund ? `${fund.source === "KOBIS" ? "박스오피스" : "예매"} ${fund.rank}위` : undefined} short={side} />}
-      {/* 옆 열 + 높이 1000px 이하(1920×1080 모니터 브라우저 포함): 순위·예매율·객석 칸은 접는다 — 실제 순위는 머리글 칩에도 있다 */}
-      <dl className={`grid grid-cols-2 gap-x-4 text-sm ${side ? "mt-2 gap-y-2 [@media(max-height:1000px)]:hidden" : "mt-3 gap-y-3 @page-lg:grid-cols-3"}`}>
-        {fund && (
-          <div>
-            <dt className="text-xs text-muted">실제 순위 · {fund.source === "KOBIS" ? "어제" : "최근 7일"} ({fund.source})</dt>
-            <dd className="mt-0.5 font-semibold">
-              {fund.source === "KOBIS" ? "박스오피스" : "예매"} {fund.rank}위
-            </dd>
-          </div>
-        )}
-        {booking !== undefined && (
-          <div>
-            <dt className="text-xs text-muted">예매율 · 순위로 어림</dt>
-            <dd className="mt-0.5 font-semibold tabular-nums">{booking.toFixed(1)}%</dd>
-          </div>
-        )}
-        {trading && (
-          <div className={side ? "" : "col-span-2 @page-lg:col-span-1"}>
-            <dt className="text-xs text-muted">
-              <Term k="pressure" align="left" />
-            </dt>
-            <dd className="mt-0.5">
-              <span className="font-semibold">
-                {side ? (pressure >= 100 ? "사려는 쪽이 많아요" : "팔려는 쪽이 많아요") : pressure >= 100 ? "최근 몇 분은 사려는 사람이 더 많아요" : "최근 몇 분은 팔려는 사람이 더 많아요"}
-              </span>
-              <span className="tabular-nums text-muted"> · {pressure.toFixed(0)}%</span>
-            </dd>
-          </div>
-        )}
-      </dl>
-      {latest && (
-        <Link
-          href={`/listing/${listing.id}/news`}
-          className={`flex items-start gap-2 rounded-xl bg-foreground/[0.04] p-3 text-sm hover:bg-foreground/[0.07] ${side ? "mt-2 [@media(max-height:700px)]:hidden" : "mt-3"}`}
-        >
-          <span className={`shrink-0 rounded px-1.5 py-0.5 text-xs font-semibold ${IMPACT_CLASS[latest.impact]}`}>{IMPACT_LABEL[latest.impact]}</span>
-          <span className="min-w-0 flex-1">
-            {latest.title.replace(/^\[공시\]\s*/, "")}
-            <span className="ml-1.5 whitespace-nowrap text-xs tabular-nums text-muted">{MD.format(latest.at)}</span>
-          </span>
-          <ChevronRight className="mt-0.5 h-4 w-4 shrink-0 text-muted" aria-hidden />
-        </Link>
-      )}
-      {/* 실데이터 배지 옆에서 가격이 4초마다 움직여 헷갈리지 않게: 무엇이 실제이고 무엇이 모의인지 */}
-      <p className={`text-xs leading-relaxed text-muted ${side ? "mt-2 [@media(max-height:1000px)]:hidden" : "mt-3"}`}>
-        {side ? "순위는 실제 데이터(KOBIS·KOPIS), 가치는 그 흐름을 따라가는 모의 가치예요." : "순위는 하루 한 번 실제 데이터(KOBIS·KOPIS)로 바뀌고, 예매율은 그 순위로 어림한 값이에요. "}
-        {side
-          ? ""
-          : trading
-            ? "4초마다 움직이는 가치는 그 흐름과 회원 거래를 따라가는 모의 가치예요."
-            : `${listing.category === "영화" ? "개봉" : "개막"}일부터 가치가 그 흐름을 따라 움직여요.`}
-      </p>
-    </>
-  );
-  return (
-    <section aria-labelledby={`why-title${side ? "-side" : ""}`} className={`rounded-2xl border border-foreground/10 ${side ? "px-4 py-3" : "p-4"}`}>
-      <h2 id={`why-title${side ? "-side" : ""}`} className={`font-bold ${side ? "" : "text-lg"}`}>
-        왜 이 가치?
-      </h2>
-      {body}
-    </section>
-  );
-}
-
-const MD = new Intl.DateTimeFormat("ko-KR", { timeZone: "Asia/Seoul", month: "numeric", day: "numeric" });
-
-// 오늘 등락이 어디서 왔는지 네 몫으로 (impact.ts explainMove): 실제 순위 · 오늘 순위 흐름 · 공시·뉴스·회원 거래 · 모의 흔들림.
-// "예매 1위인데 왜 내리지?"에 답한다 — 실제 흥행 몫과 모의 흔들림 몫을 따로 보여 주고, 둘의 방향이 다르면 한 문장으로 짚는다
-function TodayMove({
-  listing,
-  live,
-  notices,
-  flows,
-  rankText,
-  short = false,
-}: {
-  listing: Listing;
-  live: Live;
-  notices: Parameters<typeof newsFactor>[1];
-  flows?: Parameters<typeof mergeFlows>[1];
-  rankText?: string;
-  short?: boolean; // 주문 열(옆 열)에서: 높이가 낮은 화면이면 몫 줄을 접는다 (주문하기까지 스크롤 없이 보이게)
-}) {
-  // 지금 = 마지막 체결 시각 (그리는 중에 시계를 읽지 않게 — 체결은 4초마다 온다)
-  const now = live.trades[live.trades.length - 1]?.at ?? live.since;
-  if (!now) return null;
-  const day0 = kstDayStart(now);
-  const all = mergeFlows(listing.orderFlow, flows);
-  const factor = (t: number) => newsFactor(listing, notices, t) * flowFactor(listing, all, t);
-  const m = explainMove({
-    price: live.price,
-    prevClose: live.prevClose,
-    open: live.minutes?.[0]?.open ?? live.prevClose,
-    trendFactor: Math.exp((listing.bias ?? 0) * DRIFT_PER_BIAS * ((now - day0) / 86_400_000)),
-    newsNow: factor(now),
-    newsDayStart: factor(day0),
-  });
-  const members = all.filter((t) => t.at >= day0).length;
-  const real = m.base + m.trend + m.news; // 실제 흥행·소식이 만든 몫 (대략 더해서)
-  const rows = [
-    { label: "실제 순위 반영", note: "어젯밤 바뀐 오늘 기준", v: m.base },
-    { label: "오늘 순위 흐름", note: rankText ? `${rankText} · 상위권일수록 하루 동안 올라요` : "상위권일수록 하루 동안 올라요", v: m.trend, hide: !listing.bias },
-    { label: "공시·뉴스·회원 거래", note: members ? `오늘 회원 거래 ${members}건` : "오늘 회원 거래 없음", v: m.news, hide: Math.abs(m.news) < 0.005 && !members },
-    { label: "모의 시장 흔들림", note: "몇십 분이면 평균으로 돌아와요", v: m.noise },
-  ].filter((r) => !r.hide);
-  const verdict =
-    real > 0.05 && m.total < 0
-      ? "실제 흥행은 가치를 올리는 쪽인데, 지금은 모의 흔들림이 더 커서 내려 있어요."
-      : real < -0.05 && m.total > 0
-        ? "실제 흥행은 가치를 내리는 쪽인데, 지금은 모의 흔들림 덕에 올라 있어요."
-        : undefined;
-  return (
-    <div className="mt-3 rounded-xl bg-foreground/[0.04] p-3">
-      <p className="text-sm font-semibold">
-        오늘 <span className={`tabular-nums ${signClass(m.total)}`}>{pct(m.total)}</span>, 이렇게 움직였어요
-      </p>
-      <dl className={`mt-2 flex flex-col gap-1.5 text-sm ${short ? "[@media(max-height:820px)]:hidden" : ""}`}>
-        {rows.map((r) => (
-          <div key={r.label} className="flex items-baseline justify-between gap-3">
-            <dt className="min-w-0">
-              {r.label}
-              <span className="block text-xs text-muted sm:ml-1.5 sm:inline">{r.note}</span>
-            </dt>
-            <dd className={`shrink-0 font-semibold tabular-nums ${signClass(r.v)}`}>{pct(r.v)}</dd>
-          </div>
-        ))}
-      </dl>
-      {verdict && <p className={`mt-2 text-xs leading-relaxed text-foreground/85 ${short ? "[@media(max-height:700px)]:hidden" : ""}`}>{verdict}</p>}
     </div>
   );
 }

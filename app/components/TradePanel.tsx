@@ -131,10 +131,10 @@ export function TradePanel({
     <div className={`relative flex flex-col bg-background ${embedded ? "" : "rounded-2xl border border-foreground/10"}`}>
       {/* 제목 한 줄 (투자·회수는 아래 두 버튼으로 고른다). 넓은 화면 주문 열에서는 현재 가치까지 이 줄에 (왜 이 가치?와 함께 스크롤 없이 보이게) */}
       <div className={`flex items-center gap-2 border-b border-foreground/10 ${onClose ? "sticky top-0 z-10 rounded-t-2xl bg-background" : ""}`}>
-        <span className={`px-4 font-bold ${embedded ? "py-2.5 [@media(max-height:820px)]:py-2" : "py-3.5"}`}>주문하기</span>
+        <span className={`px-4 font-bold ${embedded ? "py-2.5 [@media(max-height:699px)]:py-2 roomy:px-5 roomy:py-4 roomy:text-lg" : "py-3.5"}`}>주문하기</span>
         {embedded && (
-          <span className="ml-auto mr-1 text-xs text-muted">
-            <Term k="price" align="right" /> <span className="text-sm font-semibold tabular-nums text-foreground">{won(price)}</span>
+          <span className="ml-auto mr-1 text-xs text-muted roomy:mr-3 roomy:text-sm">
+            <Term k="price" align="right" /> <span className="text-sm font-semibold tabular-nums text-foreground roomy:text-base">{won(price)}</span>
           </span>
         )}
         {controls && <span className={`flex items-center pr-2 ${embedded ? "" : "ml-auto"}`}>{controls}</span>}
@@ -145,8 +145,9 @@ export function TradePanel({
         )}
       </div>
 
-      {/* 넓은 화면 주문 열(embedded)은 높이가 낮으면(820px 이하) 여백을 줄여 왜 이 가치?와 함께 스크롤 없이 */}
-      <div className={`flex flex-col p-4 ${embedded ? "gap-2.5 [@media(max-height:820px)]:gap-2 [@media(max-height:820px)]:py-3" : "gap-4"}`}>
+      {/* 넓은 화면 주문 열(embedded): 높이가 낮으면(700px 미만) 여백을 줄여 왜 이 가치?와 함께 스크롤 없이,
+          주문하기만 남는 넓은 본문(roomy, globals.css)에서는 글씨·칸·버튼을 크게 */}
+      <div className={`flex flex-col p-4 ${embedded ? "gap-2.5 [@media(max-height:699px)]:gap-2 [@media(max-height:699px)]:py-3 roomy:gap-5 roomy:p-5" : "gap-4"}`}>
         {/* 얼마에: 한 줄 (지금 가치로만 거래한다). 넓은 화면은 제목 줄에 */}
         {!embedded && (
           <p className="text-sm text-muted">
@@ -156,9 +157,9 @@ export function TradePanel({
 
         {/* 몇 주 */}
         <div>
-          <div className="mb-1 flex items-center justify-between text-sm">
+          <div className={`mb-1 flex items-center justify-between text-sm ${embedded ? "roomy:mb-2 roomy:text-base" : ""}`}>
             <span className="font-semibold">몇 주</span>
-            <div className={`flex rounded-lg bg-foreground/[0.05] p-0.5 text-xs ${simple ? "hidden" : ""}`}>
+            <div className={`flex rounded-lg bg-foreground/[0.05] p-0.5 text-xs ${simple ? "hidden" : ""} ${embedded ? "roomy:text-sm" : ""}`}>
               {(["qty", "amount"] as Unit[]).map((u) => (
                 <button
                   key={u}
@@ -176,7 +177,7 @@ export function TradePanel({
           </div>
           {unit === "qty" ? (
             <div className="flex items-center rounded-xl border border-foreground/15 has-[input:focus]:outline-2 has-[input:focus]:outline-offset-2 has-[input:focus]:outline-accent">
-              <button type="button" onClick={() => changeQty(qty - 1)} aria-label="수량 감소" className="hit-44 px-3 py-2 text-muted hover:text-foreground">
+              <button type="button" onClick={() => changeQty(qty - 1)} aria-label="수량 감소" className={`hit-44 px-3 py-2 text-muted hover:text-foreground ${embedded ? "roomy:px-5 roomy:text-xl" : ""}`}>
                 −
               </button>
               <input
@@ -185,10 +186,10 @@ export function TradePanel({
                 placeholder="0"
                 onChange={(e) => changeQty(parseNum(e.target.value))}
                 aria-label="수량"
-                className="w-full bg-transparent py-2 text-center font-semibold tabular-nums outline-none"
+                className={`w-full bg-transparent py-2 text-center font-semibold tabular-nums outline-none ${embedded ? "roomy:py-3.5 roomy:text-xl" : ""}`}
               />
-              <span className="pr-1 text-sm text-muted">주</span>
-              <button type="button" onClick={() => changeQty(qty + 1)} aria-label="수량 증가" className="hit-44 px-3 py-2 text-muted hover:text-foreground">
+              <span className={`pr-1 text-sm text-muted ${embedded ? "roomy:text-base" : ""}`}>주</span>
+              <button type="button" onClick={() => changeQty(qty + 1)} aria-label="수량 증가" className={`hit-44 px-3 py-2 text-muted hover:text-foreground ${embedded ? "roomy:px-5 roomy:text-xl" : ""}`}>
                 +
               </button>
             </div>
@@ -205,7 +206,7 @@ export function TradePanel({
                   setMsg(null);
                 }}
                 aria-label="금액"
-                className="w-full bg-transparent py-2 text-right font-semibold tabular-nums outline-none"
+                className={`w-full bg-transparent py-2 text-right font-semibold tabular-nums outline-none ${embedded ? "roomy:py-3.5 roomy:text-xl" : ""}`}
               />
               <span className="pl-1 text-sm text-muted">원</span>
               <span className="ml-2 shrink-0 text-sm tabular-nums text-muted">→ {qty}주</span>
@@ -223,11 +224,11 @@ export function TradePanel({
               onChange={(e) => changeQty(Number(e.target.value))}
               aria-label="수량 슬라이더"
               aria-valuetext={`${qty}주`}
-              className={`mt-2 h-6 w-full accent-foreground ${embedded ? "[@media(max-height:820px)]:mt-1 [@media(max-height:820px)]:h-5" : ""}`}
+              className={`mt-2 h-6 w-full accent-foreground ${embedded ? "[@media(max-height:699px)]:mt-1 [@media(max-height:699px)]:h-5 roomy:mt-3" : ""}`}
             />
           )}
           {user && (
-            <p className="mt-1 text-xs text-muted">
+            <p className={`mt-1 text-xs text-muted ${embedded ? "roomy:mt-2 roomy:text-sm" : ""}`}>
               투자 가능 <span className="tabular-nums text-foreground">{won(cash)}</span> · 최대{" "}
               <span className="tabular-nums text-foreground">{groupDigits(buyMax)}주</span> · 회수 가능{" "}
               <span className="tabular-nums text-foreground">{groupDigits(sellMax)}주</span>
@@ -236,7 +237,7 @@ export function TradePanel({
         </div>
 
         {/* 요약 (수수료는 모의투자라 0원 — 폰 주문 창에서만 알린다) */}
-        <dl className={`flex flex-col gap-1.5 text-sm ${embedded ? "" : "border-t border-foreground/10 pt-3"}`}>
+        <dl className={`flex flex-col gap-1.5 text-sm ${embedded ? "roomy:gap-2 roomy:text-base" : "border-t border-foreground/10 pt-3"}`}>
           <Row label="예상 금액">
             <span className="font-bold">{won(total)}</span>
           </Row>
@@ -254,7 +255,7 @@ export function TradePanel({
         <div
           className={
             embedded
-              ? "sticky bottom-0 z-[1] -mx-4 flex flex-col bg-background px-4 pb-1 before:pointer-events-none before:absolute before:inset-x-0 before:-top-6 before:h-6 before:bg-gradient-to-t before:from-background before:to-transparent"
+              ? "sticky bottom-0 z-[1] -mx-4 flex flex-col bg-background px-4 pb-1 roomy:-mx-5 roomy:px-5 before:pointer-events-none before:absolute before:inset-x-0 before:-top-6 before:h-6 before:bg-gradient-to-t before:from-background before:to-transparent"
               : "contents"
           }
         >
@@ -269,7 +270,7 @@ export function TradePanel({
                     onClick={() => review(s)}
                     disabled={Boolean(reason)}
                     aria-describedby={reason ? `why-${s}-${id}` : undefined}
-                    className={`rounded-xl font-bold text-white transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40 ${embedded ? "py-3" : "py-3.5"} ${SIDE_STYLE[s].bg}`}
+                    className={`rounded-xl font-bold text-white transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40 ${embedded ? "py-3 roomy:py-4 roomy:text-lg" : "py-3.5"} ${SIDE_STYLE[s].bg}`}
                   >
                     {s === "buy" ? "투자하기" : "회수하기"}
                   </button>
