@@ -93,7 +93,7 @@ export function ExploreView() {
   const [allThemes, setAllThemes] = useState(false);
   // 천만 관객 테마는 누적 관객순이 기본
   const sort: SortKey = sortChoice ?? (theme.key === "ten-million" ? "audience" : "volume");
-  // 이번 주 응원 화환을 받은 작품은 고른 정렬과 상관없이 맨 위에 (화환 많은 순, 같으면 화환 값 큰 순) — 증권 홈 실시간 작품 순위와 같다
+  // 이번 주 응원 화환을 받은 작품은 고른 정렬과 상관없이 맨 위에 (화환 값 큰 순, 같으면 개수) — 증권 홈·화환 순위와 같다
   const wreaths = useWreathRanking();
   const wreathOf = useMemo(() => new Map(wreaths.map((w) => [w.listingId, w])), [wreaths]);
 
@@ -123,7 +123,7 @@ export function ExploreView() {
     const wreathFirst = (a: Listing, b: Listing) => {
       const wa = wreathOf.get(a.id);
       const wb = wreathOf.get(b.id);
-      return (wb?.count ?? 0) - (wa?.count ?? 0) || (wa && wb ? wb.amount - wa.amount : 0);
+      return (wb?.amount ?? 0) - (wa?.amount ?? 0) || (wb?.count ?? 0) - (wa?.count ?? 0);
     };
     return list.sort((a, b) => wreathFirst(a, b) || cmp[sort](a, b));
   }, [tradable, theme, category, q, filters, sort, lives, wreathOf]);

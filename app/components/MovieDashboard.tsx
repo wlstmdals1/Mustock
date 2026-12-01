@@ -116,15 +116,16 @@ export default function MovieDashboard() {
     setWatch(watch.includes(id) ? watch.filter((x) => x !== id) : [...watch, id]);
   }
 
-  // 이번 주 응원 화환을 받은 작품은 고른 정렬과 상관없이 맨 위에 (화환 많은 순, 같으면 화환 값 큰 순), 그 아래는 고른 정렬대로
+  // 이번 주 응원 화환을 받은 작품은 고른 정렬과 상관없이 맨 위에 (화환 값 큰 순, 같으면 개수), 그 아래는 고른 정렬대로
   const wreathOf = useMemo(() => new Map(wreaths.map((w) => [w.listingId, w])), [wreaths]);
   const rows = useMemo(() => {
     const list = tradable.filter(TAB_MATCH[tab]);
     return list.sort((a, b) => {
       const wa = wreathOf.get(a.id);
       const wb = wreathOf.get(b.id);
-      if ((wa?.count ?? 0) !== (wb?.count ?? 0)) return (wb?.count ?? 0) - (wa?.count ?? 0);
-      if (wa && wb && wa.amount !== wb.amount) return wb.amount - wa.amount;
+      // 화환 받은 작품이 맨 위: 화환 값 큰 순, 같으면 개수 (위 응원 화환 순위·화환 순위 화면과 같은 기준 — wreath-core rankWreaths)
+      const byWreath = (wb?.amount ?? 0) - (wa?.amount ?? 0) || (wb?.count ?? 0) - (wa?.count ?? 0);
+      if (byWreath) return byWreath;
       // 개봉·개막 예정은 거래·등락이 없어 정렬 대신 개봉·개막일 가까운 순
       if (tab === UPCOMING) return (daysToListing(a) ?? 0) - (daysToListing(b) ?? 0);
       if (sort === "rise") return changeRate(lives[b.id]) - changeRate(lives[a.id]);
