@@ -17,20 +17,22 @@ import { useKstToday } from "@/app/lib/today";
 import { markIntroSeen } from "@/app/lib/member-hint";
 
 // 뮤즈닷컴 첫 화면: 중심 메시지 한 문장 + 두 서비스로 들어가는 카드 (메시지 순서대로 기록 → 응원: 다이어리가 앞) + 서비스마다 지금 상황 한 줄
+// 카드가 나란히 놓이는 넓은 화면(@3xl)은 스크롤 없이 한 화면에: 높이 820px 이하면 간격·제목을 줄이고 아래 도움말 줄(머리글 메뉴와 같다)을 접고
+// 거래 활발은 2편만, 700px 이하면 기능 목록(체크 세 줄)도 접는다 — 서비스 한 줄 소개는 카드 제목 아래에 남는다. 폰은 원래처럼 스크롤
 export function PortalHome() {
   // 여기서 두 서비스를 이미 소개했으니, 증권으로 가면 같은 소개(막)를 다시 보여 주지 않는다 (주소로 /stock 에 바로 온 사람은 그대로 소개)
   useEffect(() => markIntroSeen(false), []);
   return (
-    <div className="mx-auto w-full max-w-5xl px-4 py-10 @3xl:py-16">
+    <div className="mx-auto w-full max-w-5xl px-4 py-10 @3xl:py-10 @3xl:[@media(max-height:820px)]:py-6 @3xl:[@media(max-height:700px)]:py-4">
       <div className="text-center">
-        <h1 className="flex items-center justify-center gap-2 text-3xl font-extrabold tracking-tight @3xl:text-5xl">
+        <h1 className="flex items-center justify-center gap-2 text-3xl font-extrabold tracking-tight @3xl:text-5xl @3xl:[@media(max-height:820px)]:text-4xl">
           <Logo className="h-[0.96em] w-[1.3em]" />
           뮤즈닷컴
         </h1>
-        <p className="mt-3 text-balance text-[15px] text-muted @3xl:text-lg">본 작품은 기록하고, 좋아하는 작품은 응원하세요</p>
+        <p className="mt-3 text-balance text-[15px] text-muted @3xl:text-lg @3xl:[@media(max-height:820px)]:mt-2 @3xl:[@media(max-height:820px)]:text-base">본 작품은 기록하고, 좋아하는 작품은 응원하세요</p>
       </div>
 
-      <div className="mt-10 grid gap-4 @3xl:grid-cols-2">
+      <div className="mt-10 grid gap-4 @3xl:mt-8 @3xl:grid-cols-2 @3xl:[@media(max-height:820px)]:mt-6">
         <ServiceCard
           href="/diary"
           name="뮤즈다이어리"
@@ -51,7 +53,7 @@ export function PortalHome() {
         />
       </div>
 
-      <nav aria-label="도움말" className="mt-10 flex flex-wrap justify-center gap-2 text-sm">
+      <nav aria-label="도움말" className="mt-10 flex flex-wrap justify-center gap-2 text-sm @3xl:mt-8 @3xl:[@media(max-height:820px)]:hidden">
         {[
           { href: "/notices", label: "공지사항", Icon: Megaphone },
           { href: "/guide", label: "이용 안내", Icon: BookOpen },
@@ -85,7 +87,7 @@ function ServiceCard({
   peek: ReactNode;
 }) {
   return (
-    <section aria-labelledby={`svc-${href}`} className="flex flex-col rounded-3xl border border-foreground/10 bg-foreground/[0.02] p-6">
+    <section aria-labelledby={`svc-${href}`} className="flex flex-col rounded-3xl border border-foreground/10 bg-foreground/[0.02] p-6 @3xl:[@media(max-height:820px)]:p-5">
       <div className="flex items-center gap-3">
         <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl" style={{ backgroundColor: `${tint}26`, color: tint }}>
           <Icon className="h-6 w-6" aria-hidden />
@@ -97,7 +99,7 @@ function ServiceCard({
           <p className="text-sm text-muted">{tagline}</p>
         </div>
       </div>
-      <ul className="mt-5 flex flex-col gap-2 text-[15px]">
+      <ul className="mt-5 flex flex-col gap-2 text-[15px] @3xl:[@media(max-height:820px)]:mt-4 @3xl:[@media(max-height:820px)]:gap-1.5 @3xl:[@media(max-height:700px)]:hidden">
         {features.map((f) => (
           <li key={f} className="flex items-start gap-2">
             <Check className="mt-0.5 h-4 w-4 shrink-0 text-good" aria-hidden />
@@ -105,11 +107,11 @@ function ServiceCard({
           </li>
         ))}
       </ul>
-      <div className="mt-5 flex-1">{peek}</div>
+      <div className="mt-5 flex-1 @3xl:[@media(max-height:820px)]:mt-4">{peek}</div>
       <Link
         href={href}
         onClick={href === "/stock" ? () => markIntroSeen(true) : undefined}
-        className="mt-6 flex h-12 items-center justify-center gap-1.5 rounded-xl bg-accent font-semibold text-background hover:opacity-90"
+        className="mt-6 flex h-12 items-center justify-center gap-1.5 rounded-xl bg-accent font-semibold text-background hover:opacity-90 @3xl:[@media(max-height:820px)]:mt-4 @3xl:[@media(max-height:820px)]:h-11"
       >
         {name} 들어가기
         <ArrowRight className="h-4 w-4" aria-hidden />
@@ -134,10 +136,10 @@ function MarketPeek() {
     <div className="rounded-2xl bg-foreground/[0.04] p-3">
       <p className="px-1 text-xs font-semibold text-muted">지금 거래 활발</p>
       <ul className="mt-2 flex flex-col gap-1">
-        {hot.map((l) => {
+        {hot.map((l, i) => {
           const rate = changeRate(lives[l.id]);
           return (
-            <li key={l.id}>
+            <li key={l.id} className={i === 2 ? "@3xl:[@media(max-height:820px)]:hidden" : ""}>
               <Link href={`/listing/${l.id}`} className="flex items-center gap-3 rounded-xl p-1.5 hover:bg-foreground/[0.06]">
                 <PosterThumb l={l} />
                 <span className="min-w-0 flex-1">
