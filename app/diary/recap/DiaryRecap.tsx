@@ -58,11 +58,13 @@ function Recap({ r, today }: { r: YearRecap; today: string }) {
   // 올해 결산을 연중에 보면 아직 끝나지 않은 해라고 알려 준다 (숫자가 다 찬 결산처럼 읽히지 않게)
   const ongoing = today.startsWith(`${r.year}-`) && today.slice(5) !== "12-31";
   const [sharing, setSharing] = useState(false);
+  // 넓은 화면(lg)은 두 칸: 왼쪽 한 해 요약 + 월별 막대, 오른쪽 하이라이트 — 스크롤 없이 한눈에. 폰은 요약 → 하이라이트 → 월별 순서 그대로.
+  // 높이가 낮은 넓은 화면(820px 이하)은 큰 숫자·여백·막대 높이를 줄여 한 화면에
   return (
-    <>
+    <div data-wide className="lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] lg:items-start lg:gap-x-4">
       <section
         aria-label="한 해 요약"
-        className="mt-4 rounded-3xl border border-foreground/10 bg-[linear-gradient(160deg,rgb(224_183_90/0.16),rgb(224_183_90/0.04)_45%,transparent_70%)] p-6"
+        className="mt-4 rounded-3xl lg:col-start-1 lg:row-start-1 border border-foreground/10 bg-[linear-gradient(160deg,rgb(224_183_90/0.16),rgb(224_183_90/0.04)_45%,transparent_70%)] p-6 lg:[@media(max-height:820px)]:p-5"
       >
         <p className="text-sm font-semibold text-[#e0b75a]">{r.year}년, 나는</p>
         {ongoing && (
@@ -71,7 +73,7 @@ function Recap({ r, today }: { r: YearRecap; today: string }) {
           </p>
         )}
         <p className="mt-1">
-          <span className="text-6xl font-extrabold tabular-nums tracking-tight">{r.count}</span>
+          <span className="text-6xl font-extrabold tabular-nums tracking-tight lg:[@media(max-height:820px)]:text-5xl">{r.count}</span>
           <span className="ml-1.5 text-2xl font-bold">번</span>
           <span className="ml-2 text-lg text-muted">객석에 앉았어요</span>
         </p>
@@ -91,14 +93,14 @@ function Recap({ r, today }: { r: YearRecap; today: string }) {
         <button
           type="button"
           onClick={() => setSharing(true)}
-          className="mt-6 flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-accent font-semibold text-background hover:opacity-90"
+          className="mt-6 flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-accent font-semibold text-background hover:opacity-90 lg:[@media(max-height:820px)]:mt-4 lg:[@media(max-height:820px)]:h-11"
         >
           <ImageIcon className="h-4 w-4" aria-hidden />
           결산 그림으로 저장·공유
         </button>
       </section>
 
-      <div className="mt-4 grid gap-3 @page-md:grid-cols-2">
+      <div className="mt-4 grid gap-3 @page-md:grid-cols-2 lg:col-start-2 lg:row-span-2 lg:row-start-1">
         {r.topWork && (
           <Highlight label={r.topWork.count >= 2 ? "가장 많이 본 작품" : "올해의 작품"}>
             <div className="flex items-center gap-3">
@@ -154,16 +156,18 @@ function Recap({ r, today }: { r: YearRecap; today: string }) {
         )}
       </div>
 
-      <MonthBars r={r} />
+      <div className="lg:col-start-1 lg:row-start-2">
+        <MonthBars r={r} />
+      </div>
 
       {sharing && <ShareSheet r={r} onClose={() => setSharing(false)} />}
-    </>
+    </div>
   );
 }
 
 function Highlight({ label, children }: { label: string; children: React.ReactNode }) {
   return (
-    <section className="rounded-2xl border border-foreground/10 p-4">
+    <section className="rounded-2xl border border-foreground/10 p-4 lg:[@media(max-height:820px)]:p-3">
       <h3 className="text-sm font-medium text-muted">{label}</h3>
       <div className="mt-2">{children}</div>
     </section>
@@ -191,7 +195,7 @@ function MonthBars({ r }: { r: YearRecap }) {
         달마다 관람 횟수
         {r.busiestMonth && <span className="ml-1.5 text-foreground">· 가장 바빴던 달 {monthsLabel(r.busiestMonth.months)}</span>}
       </h3>
-      <div className="mt-6 flex h-36 items-end gap-0.5" aria-hidden onPointerLeave={() => setOn(null)}>
+      <div className="mt-6 flex h-36 items-end gap-0.5 lg:[@media(max-height:820px)]:mt-4 lg:[@media(max-height:820px)]:h-20" aria-hidden onPointerLeave={() => setOn(null)}>
         {r.months.map((n, i) => {
           const peak = r.busiestMonth?.months.includes(i + 1) ?? false;
           const show = on === i || (on === null && peak);
