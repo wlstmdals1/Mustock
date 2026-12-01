@@ -20,11 +20,16 @@ export function DiaryHome() {
   const found = useMemo(() => searchEntries(entries, query), [entries, query]);
   const searching = query.trim().length > 0;
   const [importing, setImporting] = useState(false);
+  const started = entries.length > 0 || plans.length > 0;
   return (
     <>
       <PageHead title="내 일지" desc="본 영화·뮤지컬·연극을 기록하고 몇 번째 관람인지 세어 드려요." />
+      {/* 넓은 화면(lg)은 두 칸: 오른쪽에 예매·1년 전 오늘·올해 요약·시즌 도전(목록을 내려도 따라온다), 왼쪽에 검색·기록 목록.
+          폰은 한 줄로 그 순서 그대로 (오른쪽 칸을 먼저 둔다). 기록도 예매도 없는 처음 화면은 한 줄 그대로 */}
+      <div {...(started && { "data-wide": "" })} className={started ? "lg:grid lg:grid-cols-[minmax(0,1fr)_380px] lg:items-start lg:gap-x-8" : ""}>
+      <aside aria-label="한눈에 보기" className={started ? "lg:sticky lg:top-24 lg:col-start-2 lg:row-start-1 lg:max-h-[calc(100dvh-7rem)] lg:overflow-y-auto lg:pb-2 lg:[scrollbar-width:thin]" : ""}>
       {/* 기록도 예매도 없는 처음: 예매 안내·0 으로 가득한 요약을 건너뛰고 '첫 관람 기록하기'가 첫 화면에 보이게 */}
-      {(entries.length > 0 || plans.length > 0) && <Upcoming plans={plans} today={today} onOpen={(plan) => open({ plan })} onAdd={() => open({})} />}
+      {started && <Upcoming plans={plans} today={today} onOpen={(plan) => open({ plan })} onAdd={() => open({})} />}
       <OnThisDay entries={entries} today={today} rounds={rounds} badges={badges} onOpen={(entry) => open({ entry })} />
       {entries.length > 0 && (
         <div className="mt-6">
@@ -32,6 +37,8 @@ export function DiaryHome() {
         </div>
       )}
       {entries.length > 0 && <SeasonChallenges entries={entries} today={today} />}
+      </aside>
+      <div className={started ? "min-w-0 lg:col-start-1 lg:row-start-1" : ""}>
       {entries.length > 0 && <SearchBox query={query} setQuery={setQuery} count={searching ? found.length : null} />}
       {searching ? (
         found.length ? (
@@ -63,6 +70,8 @@ export function DiaryHome() {
         />
       )}
       {entries.length > 0 && <MoveRow entries={entries} today={today} onImport={() => setImporting(true)} />}
+      </div>
+      </div>
       {importing && <ImportSheet entries={entries} today={today} onClose={() => setImporting(false)} />}
     </>
   );

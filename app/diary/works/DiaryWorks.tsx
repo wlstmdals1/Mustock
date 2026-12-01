@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { ChevronDown, ChevronRight, ImageIcon, Plus, Star, TrendingUp } from "lucide-react";
 import { useMarket } from "@/app/lib/market";
@@ -18,6 +18,20 @@ import { ShareImageSheet } from "../ShareImage";
 const FILTERS: (DiaryCategory | "전체")[] = ["전체", "뮤지컬", "연극", "영화"];
 const dot = (date: string) => date.replaceAll("-", ".");
 
+// 넓은 화면(lg, 1024px~): 왼쪽 작품 목록 · 오른쪽 고른 작품 상세. CSS 로만 숨기면 안 보이는 상세가 출연진을 불러와서 화면 폭으로 나눈다
+const WIDE = "(min-width: 1024px)";
+function useWide(): boolean {
+  return useSyncExternalStore(
+    (cb) => {
+      const mq = window.matchMedia(WIDE);
+      mq.addEventListener("change", cb);
+      return () => mq.removeEventListener("change", cb);
+    },
+    () => window.matchMedia(WIDE).matches,
+    () => false
+  );
+}
+
 // 작품별: 작품마다 몇 번 봤는지, 처음·마지막 관람, 본 배우 (회전문 관객용).
 // 카드를 펼치면 캐스트 조합 · 아직 못 본 캐스트(공연만) · 이 작품 또 기록하기 · 관람 기록
 export function DiaryWorks() {
@@ -25,6 +39,9 @@ export function DiaryWorks() {
   const [filter, setFilter] = useState<(typeof FILTERS)[number]>("전체");
   const works = useMemo(() => perWork(entries), [entries]);
   const shown = filter === "전체" ? works : works.filter((w) => w.category === filter);
+  const wide = useWide();
+  const [pickedKey, setPickedKey] = useState<string | null>(null);
+  const picked = shown.find((w) => w.key === pickedKey) ?? shown[0]; // 처음엔(또는 분야를 바꿔 목록에서 빠지면) 맨 위 작품
 
   return (
     <>
@@ -53,13 +70,40 @@ export function DiaryWorks() {
           </button>
         </div>
       ) : (
-        <ul className="mt-4 flex flex-col gap-2">
-          {shown.map((w) => (
-            <li key={w.key}>
-              <WorkCard w={w} rounds={rounds} badges={badges} onOpen={(entry) => open({ entry })} onAgain={(work) => open({ work })} />
-            </li>
-          ))}
-        </ul>
+        <div data-wide className="lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] lg:items-start lg:gap-6">
+          <ul className="mt-4 flex flex-col gap-2">
+            {shown.map((w) => (
+              <li key={w.key}>
+                <WorkCard
+                  w={w}
+                  rounds={rounds}
+                  badges={badges}
+                  onOpen={(entry) => open({ entry })}
+                  onAgain={(work) => open({ work })}
+                  {...(wide && { selected: picked?.key === w.key, onSelect: () => setPickedKey(w.key) })}
+                />
+              </li>
+            ))}
+          </ul>
+          {/* 넓은 화면: 고른 작품 상세 (목록을 내려도 따라온다) */}
+          {wide && picked && (
+            <section
+              aria-label={`${picked.title} 자세히`}
+              className="sticky top-24 mt-4 max-h-[calc(100dvh-7rem)] overflow-y-auto rounded-2xl border border-foreground/10 [scrollbar-width:thin]"
+            >
+              <div className="flex items-center gap-3 p-3">
+                <Poster e={picked} />
+                <div className="min-w-0">
+                  <h2 className="truncate text-lg font-bold">{picked.title}</h2>
+                  <p className="text-sm text-muted">
+                    {picked.category} · <span className="font-bold tabular-nums text-foreground">{picked.count}번</span> 관람
+                  </p>
+                </div>
+              </div>
+              <WorkDetail key={picked.key} w={picked} rounds={rounds} badges={badges} onOpen={(entry) => open({ entry })} onAgain={(work) => open({ work })} />
+            </section>
+          )}
+        </div>
       )}
     </>
   );
@@ -71,18 +115,28 @@ function WorkCard({
   badges,
   onOpen,
   onAgain,
+  selected,
+  onSelect,
 }: {
   w: WorkGroup;
   rounds: Map<string, number>;
   badges: Map<string, string>;
   onOpen: Parameters<typeof EntryRow>[0]["onOpen"];
   onAgain: (work: StartWork) => void;
+  selected?: boolean; // 넓은 화면: 오른쪽 상세에 보이는 작품
+  onSelect?: () => void; // 넓은 화면: 펼치는 대신 오른쪽 상세로
 }) {
   const [expanded, setExpanded] = useState(false);
   const castShown = w.cast.slice(0, 6);
+  const side = onSelect !== undefined;
   return (
-    <div className="rounded-2xl border border-foreground/10">
-      <button type="button" onClick={() => setExpanded((v) => !v)} aria-expanded={expanded} className="flex w-full gap-3 p-3 text-left">
+    <div className={`rounded-2xl border ${selected ? "border-[#e0b75a]/60 bg-[#e0b75a]/[0.05]" : "border-foreground/10"}`}>
+      <button
+        type="button"
+        onClick={side ? onSelect : () => setExpanded((v) => !v)}
+        {...(side ? { "aria-pressed": selected } : { "aria-expanded": expanded })}
+        className="flex w-full gap-3 p-3 text-left"
+      >
         <Poster e={w} />
         <span className="min-w-0 flex-1">
           <span className="flex items-center gap-2">
@@ -105,9 +159,13 @@ function WorkCard({
             </span>
           )}
         </span>
-        <ChevronDown className={`mt-1 h-4 w-4 shrink-0 text-muted transition-transform ${expanded ? "rotate-180" : ""}`} aria-hidden />
+        {side ? (
+          <ChevronRight className={`mt-1 h-4 w-4 shrink-0 ${selected ? "text-[#e0b75a]" : "text-muted"}`} aria-hidden />
+        ) : (
+          <ChevronDown className={`mt-1 h-4 w-4 shrink-0 text-muted transition-transform ${expanded ? "rotate-180" : ""}`} aria-hidden />
+        )}
       </button>
-      {expanded && <WorkDetail w={w} rounds={rounds} badges={badges} onOpen={onOpen} onAgain={onAgain} />}
+      {expanded && !side && <WorkDetail w={w} rounds={rounds} badges={badges} onOpen={onOpen} onAgain={onAgain} />}
     </div>
   );
 }
