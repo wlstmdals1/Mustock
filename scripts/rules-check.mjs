@@ -52,7 +52,6 @@ try {
   console.log("— 없앤 기능은 새로 쓸 수 없다 (피드·관객 토론·수익률 랭킹, 11월 30일)");
   const wk = { mapValue: { fields: { key: s("2026-10-26"), base: d(0) } } };
   check("랭킹 기록 쓰기", await commit(A, [set(`rankings/${A.uid}`, { uid: s(A.uid), name: s("뮤즈증권팬"), ret: d(1), total: i(10_000_000), week: wk, month: wk }, "updatedAt")]), 403);
-  check("다른 회원 랭킹 막힘 여부 읽기", await fetch(`${base}/rankingBans/${B.uid}`, { headers: A.H }).then((r) => r.status), 403);
   check("피드 글 쓰기", await commit(A, [set(P, { uid: s(A.uid), author: s("규칙시험"), text: s("시험 글"), tags: { arrayValue: { values: [] } }, likeCount: i(0), replyCount: i(0) })]), 403);
   check("피드 댓글 쓰기", await commit(B, [set(`${P}/replies/r${stamp}`, { uid: s(B.uid), author: s("규칙시험B"), text: s("댓글") })]), 403);
   check("피드 좋아요", await commit(B, [set(`${P}/likes/${B.uid}`, {})]), 403);

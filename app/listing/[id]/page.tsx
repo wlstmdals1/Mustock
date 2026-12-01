@@ -7,7 +7,7 @@ import { useBeginner, useMarket } from "@/app/lib/market";
 import { useAuth } from "@/app/lib/auth-context";
 import { daysToListing, type Listing } from "@/app/lib/data";
 import { intervalLabel, MA_COLORS, minutesOf, SUPERTREND, type Interval } from "@/app/lib/chart";
-import { useChartPrefs } from "@/app/lib/chart-prefs";
+import { DEFAULT_CHART_PREFS, useChartPrefs } from "@/app/lib/chart-prefs";
 import { OrderPanel } from "@/app/components/OrderPanel";
 import { MyWorkPanel } from "@/app/components/MyPanel";
 import { ValueChart } from "@/app/components/ValueChart";
@@ -82,8 +82,10 @@ function ChartCard({ listing }: { listing: Listing }) {
   // 처음에는 일봉: 1분봉은 모의 시세의 잔 흔들림이 커 보여 처음 온 사람이 놀라기 쉽다
   const [interval, setChartInterval] = useState<Interval>("day");
   const [prefs, setPrefs] = useChartPrefs();
-  const { kind, indicators } = prefs;
   const [expanded, setExpanded] = useState(false);
+  // 처음 온 사람(로그인 전·첫 주문 전)은 차트 모양·지표 메뉴가 숨어 있으니 기본 선 차트로 — 예전에 이 브라우저에서 골라 둔
+  // 캔들·이동평균선이 메뉴 없이 그려져 바꿀 길이 없었다. 크게 보기에서는 메뉴가 보여 고른 값을 그대로 쓴다
+  const { kind, indicators } = beginner && !expanded ? DEFAULT_CHART_PREFS : prefs;
 
   // 크게 보기: Esc 로 닫고, 열려 있는 동안 뒤 페이지는 스크롤되지 않게
   useEffect(() => {

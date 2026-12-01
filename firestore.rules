@@ -268,17 +268,10 @@ service cloud.firestore {
       allow delete: if signedIn() && resource.data.uid == request.auth.uid;
     }
 
-    // 수익률 랭킹 (11월 30일 화환 순위로 바꿨다): 새로 쓰기·고치기는 막고, 예전 기록은 읽기(관리자 화면)와 지우기만
+    // 수익률 랭킹 (11월 30일 화환 순위로 바꿨다): 아무도 읽거나 쓰지 않는다 — 예전 기록(별명·수익률)은 지우기만
     // (계정 삭제·관리자 회원 정리 때 지운다 — delete-account.ts · admin.ts)
     match /rankings/{uid} {
-      allow read: if true;
       allow delete: if isOwner(uid) || isAdmin();
-    }
-
-    // 랭킹 참여를 막은 회원 (관리자만 쓰고, 본인은 막혔는지만 볼 수 있다)
-    match /rankingBans/{uid} {
-      allow read: if isOwner(uid) || isAdmin();
-      allow write: if isAdmin();
     }
 
     // 고객센터 글은 1분에 한 번: 같은 묶음에서 내 마지막 보낸 시각(supportLimits)을 지금으로 바꾸고, 그 전 시각이 1분 넘게 지났을 때만

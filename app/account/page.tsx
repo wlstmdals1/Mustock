@@ -127,7 +127,7 @@ function AccountSettings() {
         >
           <span>
             <span className="block font-semibold">관리자 페이지</span>
-            <span className="text-sm text-muted">회원 목록·투자 현황, 수익률 랭킹, 투자금 지급·초기화</span>
+            <span className="text-sm text-muted">회원 목록·투자 현황, 투자금 지급·초기화</span>
           </span>
           <ShieldCheck className="h-5 w-5 shrink-0 text-muted" />
         </Link>

@@ -240,8 +240,7 @@ export function ValueChart({
   kind = "candle",
   indicators = DEFAULT_INDICATORS,
   height = 320,
-  compact = false,
-  zoomable = !compact,
+  zoomable = true,
   fill = false,
   simpleTools = false,
 }: {
@@ -253,7 +252,6 @@ export function ValueChart({
   kind?: ChartKind;
   indicators?: Indicators;
   height?: number;
-  compact?: boolean; // 멀티 차트용: 축·지표 숨김
   zoomable?: boolean;
   simpleTools?: boolean; // 좁은 본문(폰)에서는 확대·축소 버튼을 숨긴다 (두 손가락·휠 확대는 그대로, 버튼은 크게 보기에서)
   fill?: boolean; // 부모 높이를 다 채움: 위 정보 줄을 뺀 나머지 높이를 재서 차트가 쓴다 (height 는 첫 렌더 값)
@@ -264,9 +262,7 @@ export function ValueChart({
     () => (interval ? buildIntervalRows(listing, live, interval, kind) : buildRows(listing, live, range, u, kind)),
     [listing, live, range, u, interval, kind]
   );
-  const ind: Indicators = compact
-    ? { ma: false, bb: false, volume: false, hilo: false, st: false }
-    : indicators;
+  const ind: Indicators = indicators;
   // 하루 안의 봉(실시간·N분봉): 어제 마감 가치를 기준선으로
   const intraday = interval ? minutesOf(interval) !== undefined : range === "live";
   const bars = isBarKind(kind);
@@ -412,7 +408,7 @@ export function ValueChart({
   const domain: [number, number] = [ticks[0], ticks[ticks.length - 1]];
   // 현재가 꼬리표(축 위)와 14px 안쪽으로 겹치는 축 숫자는 숨긴다
   const tagGap = ((domain[1] - domain[0]) * 14) / Math.max(1, plotH - 50);
-  const axisTicks = compact ? ticks : ticks.filter((t) => Math.abs(t - live.price) > tagGap);
+  const axisTicks = ticks.filter((t) => Math.abs(t - live.price) > tagGap);
   // 일·주·월 봉의 마지막 칸은 아직 쌓이는 중인 오늘 → 높이 기준에서 빼고, 기준을 넘으면 거래량 칸(아래 1/4) 안에서 자른다
   const maxVol = Math.max(1, ...(intraday || rows.length < 2 ? rows : rows.slice(0, -1)).map((d) => d.volume));
   // 베이스라인: 기준가 위치(0~1)에서 색이 바뀌는 그라데이션
@@ -423,15 +419,15 @@ export function ValueChart({
   const anchorOf = (i: number) => (i > rows.length * 0.65 ? "end" : "start");
 
   const shown = hoverIdx !== null && rows[hoverIdx] ? hoverIdx : rows.length - 1;
-  const showInfo = !compact && rows.length > 0;
+  const showInfo = rows.length > 0;
 
   // ── 그림 좌표 ── 그림 폭을 봉 수로 나눈 칸마다 봉 하나, 점·봉은 칸 가운데.
   // Recharts 대신 직접 그린다: 4초마다 마지막 봉만 바뀌는데 Recharts 는 축·좌표를 처음부터 다시 계산하고 두 번씩 그려서 무거웠다
   const W = size?.w ?? 0;
   const n = rows.length;
-  const plotW = Math.max(1, W - (compact ? 0 : AXIS_W));
+  const plotW = Math.max(1, W - AXIS_W);
   const top = PLOT_TOP;
-  const bottom = plotH - (compact ? 0 : X_AXIS_H);
+  const bottom = plotH - X_AXIS_H;
   // 거래량을 보이면 그림 아래쪽을 거래량 칸으로 떼어 두고, 가격은 그 위(priceBottom 까지)에만 그린다
   const volH = showVolume ? Math.round((bottom - top) * VOL_RATIO) : 0;
   const priceBottom = volH ? bottom - volH - VOL_GAP : bottom;
@@ -451,10 +447,10 @@ export function ValueChart({
 
   // 개봉·개막일이 든 봉 (일·주·월봉, 보이는 범위 안일 때만) · 최종 막까지 남은 날 (아직 오지 않은 날이라 오른쪽 끝에, 최근 봉이 보일 때만)
   const openDay = listing.info.openDay;
-  const openT = !intraday && !compact && n > 0 && openDay !== undefined && openDay <= 0 ? dayStart(-openDay) : undefined;
+  const openT = !intraday && n > 0 && openDay !== undefined && openDay <= 0 ? dayStart(-openDay) : undefined;
   const openIdx =
     openT !== undefined && openT >= (rows[0].t ?? Infinity) ? rows.findIndex((r, k) => (r.t ?? 0) <= openT && (rows[k + 1]?.t ?? Infinity) > openT) : -1;
-  const delistIn = !intraday && !compact && offset === 0 && listing.delistIn !== undefined && listing.delistIn >= 0 ? listing.delistIn : undefined;
+  const delistIn = !intraday && offset === 0 && listing.delistIn !== undefined && listing.delistIn >= 0 ? listing.delistIn : undefined;
   // 날짜 글자 높이: 위쪽 여백 → 가격 칸 아래 → 위에서 한 줄 아래 중 마감 최고·최저 글자와 겹치지 않는 첫 자리
   const LABEL_W = 92; // 마감 최고·최저 글자 폭 어림
   // 마감 최저 글자: 점 아래가 기본, 거래량 칸(가격 칸 아래)에 닿으면 점 위로
@@ -552,16 +548,14 @@ export function ValueChart({
               </defs>
 
               {/* 가격 축(오른쪽)·시각 축(아래) */}
-              {!compact &&
-                axisTicks.map((t) =>
+              {axisTicks.map((t) =>
                   inPlot(yOf(t)) ? (
                     <text key={t} x={plotW + 8} y={yOf(t)} dy={4} fontSize={11} fill="var(--muted)">
                       {groupDigits(t)}
                     </text>
                   ) : null
                 )}
-              {!compact &&
-                rows.map((r, i) =>
+              {rows.map((r, i) =>
                   (n - 1 - i) % every === 0 && xOf(i) - (r.label.length * charW) / 2 >= 0 ? (
                     <text key={`x${i}`} x={xOf(i)} y={bottom + 20} textAnchor="middle" fontSize={11} fill="var(--muted)">
                       {r.label}
@@ -590,7 +584,7 @@ export function ValueChart({
               )}
 
               {/* 거래량 칸: 가격 그림과 구분선으로 나누고 오른쪽 축 자리에 이름표 (막대가 가격 눈금의 일부처럼 보였다) */}
-              {showVolume && !compact && (
+              {showVolume && (
                 <>
                   <line x1={0} x2={plotW} y1={priceBottom + VOL_GAP / 2} y2={priceBottom + VOL_GAP / 2} stroke="var(--foreground)" strokeOpacity={0.1} />
                   <text x={plotW + 8} y={bottom - volH + 11} fontSize={11} fill="var(--muted)">
@@ -685,7 +679,7 @@ export function ValueChart({
               )}
 
               {/* 마우스가 가리키는 봉: 세로 십자선 (값은 위 정보 줄에), 선 차트는 점도 */}
-              {!compact && hoverIdx !== null && rows[hoverIdx] && (
+              {hoverIdx !== null && rows[hoverIdx] && (
                 <>
                   <line x1={xOf(hoverIdx)} x2={xOf(hoverIdx)} y1={top} y2={bottom} stroke="var(--muted)" strokeDasharray="3 3" />
                   {!bars && <circle cx={closes[hoverIdx][0]} cy={closes[hoverIdx][1]} r={4} fill={color} stroke="var(--background)" strokeWidth={2} />}
@@ -693,7 +687,7 @@ export function ValueChart({
               )}
 
               {/* 현재가: 점선 + 오른쪽 가격 축 위 꼬리표 (봉을 가리지 않게 그림 영역 밖) */}
-              {!compact && inPlot(yOf(live.price)) && (
+              {inPlot(yOf(live.price)) && (
                 <>
                   <line x1={0} x2={plotW} y1={yOf(live.price)} y2={yOf(live.price)} stroke={color} strokeOpacity={0.5} strokeDasharray="2 3" />
                   <rect x={plotW + 2} y={yOf(live.price) - 9} width={AXIS_W - 4} height={18} rx={4} fill={live.price >= base ? TAG_UP : TAG_DOWN} />
