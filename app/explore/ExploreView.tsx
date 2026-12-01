@@ -21,6 +21,8 @@ import {
 } from "lucide-react";
 import { CATEGORIES, RATINGS, type Category, type Listing } from "@/app/lib/data";
 import { useMarket, type Live } from "@/app/lib/market";
+import type { WreathRank } from "@/app/lib/wreath-core";
+import { useWreathRanking, WreathIcon } from "@/app/components/Wreath";
 import {
   activeFilterCount,
   changeRate,
@@ -91,6 +93,9 @@ export function ExploreView() {
   const [allThemes, setAllThemes] = useState(false);
   // 천만 관객 테마는 누적 관객순이 기본
   const sort: SortKey = sortChoice ?? (theme.key === "ten-million" ? "audience" : "volume");
+  // 이번 주 응원 화환을 받은 작품은 고른 정렬과 상관없이 맨 위에 (화환 많은 순, 같으면 화환 값 큰 순) — 증권 홈 실시간 작품 순위와 같다
+  const wreaths = useWreathRanking();
+  const wreathOf = useMemo(() => new Map(wreaths.map((w) => [w.listingId, w])), [wreaths]);
 
   // 실제 목록을 받기 전에는 예시 작품을 그리지 않는다 (예시 104편이 보였다가 실제 목록으로 바뀌어 숫자를 믿기 어려웠다)
   const tradable = useMemo(() => (listingsLoaded ? listings.filter((l) => lives[l.id]) : []), [listingsLoaded, listings, lives]);
@@ -115,8 +120,13 @@ export function ExploreView() {
       audience: by((l) => l.info.audience ?? -1),
       name: (a, b) => a.title.localeCompare(b.title, "ko"),
     };
-    return list.sort(cmp[sort]);
-  }, [tradable, theme, category, q, filters, sort, lives]);
+    const wreathFirst = (a: Listing, b: Listing) => {
+      const wa = wreathOf.get(a.id);
+      const wb = wreathOf.get(b.id);
+      return (wb?.count ?? 0) - (wa?.count ?? 0) || (wa && wb ? wb.amount - wa.amount : 0);
+    };
+    return list.sort((a, b) => wreathFirst(a, b) || cmp[sort](a, b));
+  }, [tradable, theme, category, q, filters, sort, lives, wreathOf]);
 
   function setTheme(key: ThemeKey) {
     const sp = new URLSearchParams(params.toString());
@@ -403,6 +413,7 @@ export function ExploreView() {
                       q={q}
                       audienceMode={theme.key === "ten-million"}
                       showRating={hasRating}
+                      wreath={wreathOf.get(l.id)}
                       onOpen={() => router.push(`/listing/${l.id}`)}
                     />
                   ))}
@@ -435,6 +446,7 @@ function Row({
   q,
   audienceMode,
   showRating,
+  wreath,
   onOpen,
 }: {
   l: Listing;
@@ -442,6 +454,7 @@ function Row({
   q: string;
   audienceMode: boolean;
   showRating: boolean;
+  wreath?: WreathRank; // 이번 주 받은 응원 화환 (맨 위로 올라온 까닭)
   onOpen: () => void;
 }) {
   const i = l.info;
@@ -466,13 +479,18 @@ function Row({
           <PosterThumb l={l} />
           {/* 작품 칸 폭을 묶어 두어 긴 제목·설명이 표를 밀어내지 않게 (넘치면 말줄임) */}
           <div className="min-w-0 @page-md:max-w-[15rem]">
-            <Link
-              href={`/listing/${l.id}`}
-              onClick={(e) => e.stopPropagation()}
-              className="block truncate font-semibold hover:underline"
-            >
-              {l.title}
-            </Link>
+            <div className="flex min-w-0 items-center gap-1.5">
+              <Link href={`/listing/${l.id}`} onClick={(e) => e.stopPropagation()} className="truncate font-semibold hover:underline">
+                {l.title}
+              </Link>
+              {wreath && (
+                <span className="flex shrink-0 items-center gap-0.5 text-xs font-semibold text-muted">
+                  <WreathIcon tier={wreath.tiers[0] ?? "small"} size={16} />
+                  <span className="tabular-nums">{wreath.count}</span>
+                  <span className="sr-only">개의 응원 화환</span>
+                </span>
+              )}
+            </div>
             <div className="truncate text-xs text-muted">
               {reason ? <span className="font-medium text-foreground">{reason}</span> : meta.join(" · ")}
             </div>

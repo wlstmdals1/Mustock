@@ -5,7 +5,7 @@ import Link from "next/link";
 import { Check, ChevronDown, ChevronRight } from "lucide-react";
 import { useAuth } from "@/app/lib/auth-context";
 import { useMarket } from "@/app/lib/market";
-import { MISSION_COUNT, MISSION_REWARD, missionsOf, XP } from "@/app/lib/game";
+import { MISSION_COUNT, MISSION_REWARD, missionsOf } from "@/app/lib/game";
 import { useQuestions } from "@/app/lib/predict";
 import { compactWon } from "@/app/lib/format";
 import type { Ledger } from "@/app/lib/orders";
@@ -48,7 +48,7 @@ export function MissionCard({ className = "" }: { className?: string }) {
   // 열린 예측 문제가 없으면(아침 순위 집계 전) 세 번째 미션이 '작품 소식 읽기'로 바뀐다. 불러오는 중엔 예측 그대로 (깜빡이지 않게)
   const predictOpen = questions === null || questions.some((q) => q.deadline > now);
   const m = missionsOf({ orders, checkin, predictions, game } as Ledger, now, predictOpen);
-  const reward = `+${compactWon(MISSION_REWARD)} 원 · 경험치 +${XP.mission}`;
+  const reward = `+${compactWon(MISSION_REWARD)} 원`;
 
   return (
     <section aria-labelledby="mission-title" className={`overflow-hidden rounded-2xl border border-foreground/10 ${className}`}>

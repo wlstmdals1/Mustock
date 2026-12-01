@@ -2,35 +2,19 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { BookOpen, CalendarDays, ChartNoAxesColumn, Library, Lock, NotebookPen, Repeat } from "lucide-react";
 import { TERMS } from "@/app/lib/terms";
-import { LEVEL_REWARD, LEVELS, MAX_LEVEL, MISSION_REWARD, titleOf, XP } from "@/app/lib/game";
-import { CARD_HOW, CARD_KINDS, CARD_NAME, COLLECTION_TITLES } from "@/app/lib/cards";
-import { compactWon, groupDigits } from "@/app/lib/format";
+import { MISSION_REWARD } from "@/app/lib/game";
+import { CARD_HOW, CARD_KINDS, CARD_NAME } from "@/app/lib/cards";
+import { compactWon } from "@/app/lib/format";
 import { WREATH, WREATH_DAYS, WREATH_TIERS } from "@/app/lib/wreath-core";
-import { TitleChip } from "@/app/components/LevelBadge";
 import { CardSwatch, Rarity } from "@/app/components/PosterCard";
 import { ScrollTopButton } from "@/app/components/ScrollTopButton";
 
-// 내 계좌 레벨 카드(LevelBadge.tsx SOURCES)와 같은 이름·순서
-const XP_ROWS = [
-  { label: "거래 체결 한 번", xp: XP.trade, note: `하루 ${XP.tradeDailyCap}까지` },
-  { label: "출석", xp: XP.checkin },
-  { label: "흥행 예측 적중", xp: XP.win },
-  { label: "업적 달성 (배지)", xp: XP.badge },
-  { label: "포스터 카드 세트 완성", xp: XP.set },
-  { label: "오늘의 미션 다 하기", xp: XP.mission },
-];
 const MISSIONS = ["오늘 출석하기", "작품 1편에 투자하기", "내일 1위 예측하기"];
-// 레벨 칭호 구간 (titleOf 와 같은 경계)과 그 칭호가 되는 누적 경험치
-const LEVEL_TITLES = [[1, 2], [3, 4], [5, 6], [7, MAX_LEVEL]].map(([lo, hi]) => ({
-  title: titleOf(lo),
-  range: `Lv.${lo}~${hi}`,
-  from: LEVELS[lo - 1],
-}));
 const CHIP = "inline-flex min-h-11 items-center rounded-full border border-foreground/10 px-4 text-muted hover:bg-foreground/[0.04] hover:text-foreground";
 
 export const metadata: Metadata = {
   title: "이용 안내 | 뮤즈닷컴",
-  description: "뮤즈증권 레벨·미션·포스터 카드와 용어 사전, 뮤즈다이어리 관람 기록·n회차·작품별·연말 결산 사용법",
+  description: "뮤즈증권 미션·포스터 카드·응원 화환과 용어 사전, 뮤즈다이어리 관람 기록·n회차·작품별·연말 결산 사용법",
   alternates: { canonical: "/guide" },
 };
 
@@ -73,7 +57,7 @@ export default function GuidePage() {
       </p>
       <nav aria-label="이 페이지 차례" className="mt-3 flex flex-wrap gap-2 text-sm">
         <a href="#game" className={CHIP}>
-          뮤즈증권 · 레벨 · 미션 · 포스터 카드
+          뮤즈증권 · 미션 · 포스터 카드
         </a>
         <a href="#terms" className={CHIP}>
           뮤즈증권 · 용어 사전
@@ -85,10 +69,10 @@ export default function GuidePage() {
 
       <h2 id="game" className="mt-8 scroll-mt-24 text-xl font-bold tracking-tight">
         <Service name="뮤즈증권" />
-        레벨 · 미션 · 포스터 카드
+        미션 · 포스터 카드
       </h2>
       <p className="mt-1 text-sm text-muted">
-        투자 말고도 하는 일마다 경험치와 카드가 쌓여요. 카드와 칭호는 한 일로 받는 거라 투자금은 쓰지 않아요.
+        투자 말고도 매일 미션과 포스터 카드를 모을 수 있어요. 카드는 한 일로 받는 거라 투자금은 쓰지 않아요.
       </p>
 
       <div className="mt-4 grid gap-3 sm:grid-cols-2">
@@ -108,25 +92,7 @@ export default function GuidePage() {
             ))}
           </ol>
           <p className="mt-auto pt-2 text-sm text-muted">
-            셋을 다 하면 {compactWon(MISSION_REWARD)} 원과 경험치 +{XP.mission}. 매일 자정에 새로 시작해요.
-          </p>
-        </section>
-
-        <section className="rounded-xl border border-foreground/10 px-4 py-3">
-          <h3 className="font-semibold">관객 레벨</h3>
-          <ul className="mt-1.5 flex flex-col gap-1 text-sm">
-            {XP_ROWS.map((r) => (
-              <li key={r.label} className="flex justify-between gap-3">
-                <span className="text-muted">
-                  {r.label}
-                  {r.note && <span className="ml-1 text-xs">({r.note})</span>}
-                </span>
-                <span className="shrink-0 font-semibold tabular-nums">+{r.xp}</span>
-              </li>
-            ))}
-          </ul>
-          <p className="mt-2 text-sm text-muted">
-            레벨이 오를 때마다 {compactWon(LEVEL_REWARD)} 원을 받아요. Lv.{MAX_LEVEL}({groupDigits(LEVELS[MAX_LEVEL - 1])} 경험치)까지 있어요.
+            셋을 다 하면 {compactWon(MISSION_REWARD)} 원. 매일 자정에 새로 시작해요.
           </p>
         </section>
 
@@ -145,7 +111,7 @@ export default function GuidePage() {
             ))}
           </dl>
           <p className="mt-2 text-sm text-muted">
-            한 작품에서 {CARD_NAME.normal} + {CARD_NAME.curtain}을 모으면 세트 완성이에요. 경험치 +{XP.set}과 ‘○○ 팬’ 배지를 받아요. 넷 다
+            한 작품에서 {CARD_NAME.normal} + {CARD_NAME.curtain}을 모으면 세트 완성이에요. 넷 다
             모으면 특별 세트예요. 별은 희귀도예요(많을수록 받기 어려워요). 같은 카드는 한 장만 받아요.
           </p>
         </section>
@@ -160,42 +126,6 @@ export default function GuidePage() {
           </p>
         </section>
 
-        <section className="rounded-xl border border-foreground/10 px-4 py-3 sm:col-span-2">
-          <h3 className="font-semibold">칭호</h3>
-          <div className="mt-2 grid gap-3 text-sm sm:grid-cols-2">
-            <div>
-              <p className="text-xs text-muted">레벨 칭호</p>
-              <ul className="mt-1 flex flex-col gap-1">
-                {LEVEL_TITLES.map((t) => (
-                  <li key={t.title} className="flex items-center gap-2">
-                    <TitleChip title={t.title} className="" />
-                    <span className="tabular-nums text-muted">
-                      {t.range} · {t.from ? `경험치 ${groupDigits(t.from)}부터` : "처음부터"}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-            <div>
-              <p className="text-xs text-muted">수집 칭호</p>
-              <ul className="mt-1 flex flex-col gap-1">
-                {COLLECTION_TITLES.map((t) => (
-                  <li key={t.title} className="flex items-center gap-2">
-                    <TitleChip title={t.title} className="" />
-                    <span className="text-muted">{t.need}</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          </div>
-          <p className="mt-3 text-sm text-muted">
-            받은 칭호 중 하나를 골라 대표 칭호로 둘 수 있어요.{" "}
-            <Link href="/portfolio/collection" className="underline underline-offset-2 hover:text-foreground">
-              {TERMS.portfolio.label} › 수집
-            </Link>
-            에서 골라요.
-          </p>
-        </section>
       </div>
 
       <h2 id="terms" className="mt-12 scroll-mt-24 text-xl font-bold tracking-tight">

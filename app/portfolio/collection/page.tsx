@@ -6,7 +6,6 @@ import { useMarket } from "@/app/lib/market";
 import { AuthGate } from "@/app/components/AuthGate";
 import { FillTicket } from "@/app/components/FillTicket";
 import { Rail } from "@/app/components/Rail";
-import { LevelCard } from "@/app/components/LevelBadge";
 import { CardAlbum, EmptySlot, hint } from "@/app/components/CardAlbum";
 import { SentWreaths } from "@/app/components/Wreath";
 import { PosterCard } from "@/app/components/PosterCard";
@@ -16,7 +15,7 @@ import { TERMS } from "@/app/lib/terms";
 
 const TICKET_MAX = 30; // 내 티켓 줄에 그리는 최대 장수
 
-// 내 계좌 · 수집 탭: 관객 레벨 · 내 티켓 · 포스터 카드 · 팬 배지 · 대표 칭호 (돈과 관련된 것은 자산 탭)
+// 내 계좌 · 수집 탭: 내 티켓 · 포스터 카드 (돈과 관련된 것은 자산 탭)
 export default function CollectionPage() {
   return (
     <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-8">
@@ -39,8 +38,7 @@ function CollectionPreview() {
       <h1 className="mb-4 text-2xl font-bold tracking-tight">{TERMS.portfolio.label}</h1>
       <PortfolioTabs />
       <p className="-mt-2 max-w-xl text-sm leading-relaxed text-muted">
-        투자하면 체결 티켓과 그 작품의 포스터 카드를 모을 수 있어요. 공연·상영 종료까지 갖고 있으면 {CARD_NAME.curtain} 카드, 세트를 완성하면 경험치와 팬 배지를 받아요.
-        매일 오늘의 미션과 거래로 레벨을 올리면 칭호도 생겨요. 아래는 예시예요.{" "}
+        투자하면 체결 티켓과 그 작품의 포스터 카드를 모을 수 있어요. 공연·상영 종료까지 갖고 있으면 {CARD_NAME.curtain} 카드, 넷 다 모으면 특별 세트예요. 아래는 예시예요.{" "}
         <Link href="/guide#game" className="underline underline-offset-2 hover:text-foreground">
           받는 법
         </Link>
@@ -106,7 +104,6 @@ function Collection() {
     <>
       <h1 className="mb-4 text-2xl font-bold tracking-tight">{TERMS.portfolio.label}</h1>
       <PortfolioTabs />
-      <LevelCard />
 
       {/* 내 티켓: 다 회수한 작품의 표는 꼬리표를 뗀 모습 */}
       <h2 id="my-tickets" className="mb-1 mt-8 flex scroll-mt-24 flex-wrap items-baseline gap-x-2 font-semibold">
@@ -139,7 +136,7 @@ function Collection() {
         </>
       )}
 
-      {/* 포스터 카드 앨범 · 내 수집 (팬 배지 · 대표 칭호) */}
+      {/* 포스터 카드 앨범 */}
       <CardAlbum />
       <SentWreaths />
     </>

@@ -614,13 +614,6 @@ export function settlePredictions(
   return { ledger: { ...l, predictions, cash: l.cash + won, bonus: (l.bonus ?? 0) + won }, settled };
 }
 
-// ── 업적 ───────────────────────────────────────────────
-export function unlockBadges(l: Ledger, ids: string[], now = Date.now()): Ledger {
-  const fresh = ids.filter((id) => !l.badges?.[id]);
-  if (!fresh.length) return l;
-  return { ...l, badges: { ...l.badges, ...Object.fromEntries(fresh.map((id) => [id, now])) } };
-}
-
 // 저장된 원장 검증 (이전 버전 { cash, holdings } 도 받아들인다)
 export function parseLedger(raw: unknown, fallbackCash: number): Ledger {
   const v = (raw && typeof raw === "object" ? raw : {}) as Partial<Ledger>;

@@ -1,7 +1,7 @@
 // 포스터 카드: 한 일에 따라 그 작품 카드를 받는다 (뽑기 없음 · 투자금을 쓰지 않는다). 원장(Ledger.cards)에 모은다.
 //   일반: 그 작품에 처음 투자 · 프리미어: 개봉·개막 첫날 투자하거나 사전 예매로 배정
 //   커튼콜: 공연 종료(상영 종료)·최종 막까지 갖고 있음 · 골드: 갖고 있는 동안 실제 1위
-// 세트: 일반(A석) + 커튼콜(R석) = 세트 완성(누구나 가능), 넷 다 = 특별 세트. 세트 수로 수집 칭호를 받는다
+// 세트: 일반(A석) + 커튼콜(R석) = 세트 완성(누구나 가능), 넷 다 = 특별 세트 (수집 칭호는 뺐다, 11월 30일)
 
 import type { Category, Listing } from "./data.ts";
 import type { Ledger } from "./orders.ts";
@@ -128,32 +128,4 @@ export function setsOf(cards: Record<string, Card> | undefined): WorkSet[] {
   return [...by.values()]
     .map((s) => ({ ...s, complete: !!(s.cards.normal && s.cards.curtain), special: CARD_KINDS.every((k) => s.cards[k]) }))
     .sort((a, b) => Number(b.special) - Number(a.special) || Number(b.complete) - Number(a.complete) || b.latest - a.latest);
-}
-
-// ── 수집 칭호 ──
-type Count = { sets: number; special: number };
-export const COLLECTION_TITLES: { title: string; need: string; count: (c: Count) => number; goal: number }[] = [
-  { title: "수집가", need: "세트 3개", count: (c) => c.sets, goal: 3 },
-  { title: "큐레이터", need: "세트 10개", count: (c) => c.sets, goal: 10 },
-  { title: "전설의 관객", need: "특별 세트 3개", count: (c) => c.special, goal: 3 },
-];
-
-export function collectionTitles(cards: Record<string, Card> | undefined) {
-  const sets = setsOf(cards);
-  const complete = sets.filter((s) => s.complete).length;
-  const special = sets.filter((s) => s.special).length;
-  return {
-    complete,
-    special,
-    titles: COLLECTION_TITLES.map((t) => {
-      const now = t.count({ sets: complete, special });
-      return { title: t.title, need: t.need, earned: now >= t.goal, now: Math.min(now, t.goal), goal: t.goal };
-    }),
-  };
-}
-
-// 랭킹에 보일 칭호: 고른 수집 칭호를 받았으면 그것, 아니면 레벨 칭호
-export function displayTitle(levelTitle: string, chosen: string | undefined, cards: Record<string, Card> | undefined): string {
-  if (!chosen || chosen === levelTitle) return levelTitle;
-  return collectionTitles(cards).titles.some((t) => t.title === chosen && t.earned) ? chosen : levelTitle;
 }

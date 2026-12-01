@@ -3,15 +3,14 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { CalendarCheck, Check, Drama, Film, Gift, Medal, Sparkles } from "lucide-react";
+import { CalendarCheck, Check, Drama, Film, Gift, Sparkles } from "lucide-react";
 import { useAuth } from "@/app/lib/auth-context";
-import { useMarket, usePortfolioTotals } from "@/app/lib/market";
+import { useMarket } from "@/app/lib/market";
 import { PosterThumb } from "@/app/components/PosterThumb";
 import { CHECKIN_REWARD, kstDate, STREAK_BONUS, STREAK_DAYS, type Prediction } from "@/app/lib/orders";
 import { useKstToday } from "@/app/lib/today";
-import { badgeStats, shownBadges } from "@/app/lib/badges";
 import { OTHER, putPick, useCrowd, useQuestions, type Question } from "@/app/lib/predict";
-import { compactWon, KST, won } from "@/app/lib/format";
+import { compactWon, won } from "@/app/lib/format";
 import { MissionCard } from "@/app/components/MissionCard";
 
 // "2026-10-30" → "10월 30일 (금)"
@@ -29,7 +28,7 @@ function leftText(ms: number): string {
   return m >= 60 ? `${Math.floor(m / 60)}시간 ${m % 60}분 남음` : `${m}분 남음`;
 }
 
-// 이벤트: 출석 체크 · 흥행 예측 · 업적. 보상은 투자금으로 들어오고, 수익률 계산에서는 원금으로 본다
+// 이벤트: 출석 체크 · 흥행 예측. 보상은 투자금으로 들어오고, 수익률 계산에서는 원금으로 본다
 export function EventsView() {
   const pathname = usePathname();
   const { user, ready } = useAuth();
@@ -43,7 +42,7 @@ export function EventsView() {
         </span>
         <div>
           <h1 className="text-2xl font-bold tracking-tight">이벤트</h1>
-          <p className="mt-0.5 text-[15px] text-muted">매일 출석하고, 내일 1위를 맞히고, 업적을 모아 보세요.</p>
+          <p className="mt-0.5 text-[15px] text-muted">매일 출석하고, 내일 1위를 맞혀 보세요.</p>
         </div>
       </div>
 
@@ -51,7 +50,6 @@ export function EventsView() {
       <CheckinCard signedIn={ready && !!user} loginHref={loginHref} />
       {/* 회원 선택 비율에는 Google 회원만 센다 (게스트 계정은 얼마든지 만들 수 있어서, firestore.rules) */}
       <Predictions signedIn={ready && !!user} uid={user?.provider === "google" ? user.id : undefined} loginHref={loginHref} />
-      <Badges signedIn={ready && !!user} loginHref={loginHref} />
 
       <p className="mt-8 text-xs leading-relaxed text-muted">
         출석·흥행 예측 보상은 투자 가능 금액으로 바로 들어와요. 수익률을 계산할 때는 수익이 아니라 원금으로 봐요.
@@ -354,69 +352,5 @@ function QuestionCard({
       </div>
       {error && <p className="mt-2 text-xs text-danger">{error}</p>}
     </div>
-  );
-}
-
-// ── 업적 ──
-
-function Badges({ signedIn, loginHref }: { signedIn: boolean; loginHref: string }) {
-  const { listings, cash, holdings, orders, subs, dividends, checkin, predictions, badges } = useMarket();
-  const { totalReturn } = usePortfolioTotals();
-  const stats = useMemo(() => {
-    const category = new Map(listings.map((l) => [l.id, l.category]));
-    return badgeStats({ cash, holdings, orders, subs, dividends, checkin, predictions, badges }, (id) => category.get(id), totalReturn);
-  }, [listings, cash, holdings, orders, subs, dividends, checkin, predictions, badges, totalReturn]);
-  const list = shownBadges(badges);
-  const count = list.filter((b) => badges[b.id]).length;
-
-  return (
-    <section className="mt-8">
-      <div className="flex items-end justify-between gap-2">
-        <h2 className="flex items-center gap-2 text-lg font-bold">
-          <Medal className="h-5 w-5 text-amber-500" />
-          업적
-        </h2>
-        <span className="text-sm text-muted">
-          {signedIn ? `${count} / ${list.length}` : `${list.length}개`}
-        </span>
-      </div>
-      <p className="mt-1 text-sm text-muted">업적마다 경험치 +100을 받아요.</p>
-      <ul className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3">
-        {/* 로그인 전에는 견본 3개만 (0점 업적 13개가 할 수 있는 일들보다 길게 늘어섰다) */}
-        {(signedIn ? list : list.slice(0, 3)).map((b) => {
-          const at = badges[b.id];
-          const v = Math.max(0, Math.min(b.goal, Math.floor(b.value(stats))));
-          return (
-            <li key={b.id} className={`rounded-2xl border p-3 ${at ? "border-amber-500/40 bg-amber-500/[0.06]" : "border-foreground/10"}`}>
-              <b.icon className={`h-7 w-7 ${at ? "text-amber-500" : "text-muted"}`} aria-hidden />
-              <p className="mt-1 text-sm font-semibold">{b.name}</p>
-              <p className="text-xs text-muted">{b.desc}</p>
-              {!signedIn ? null : at ? (
-                <p className="mt-2 text-xs font-medium text-amber-600">{new Date(at).toLocaleDateString("ko-KR", KST)} 달성</p>
-              ) : (
-                <div className="mt-2">
-                  <div className="h-1.5 overflow-hidden rounded-full bg-foreground/10">
-                    <div className="h-full rounded-full bg-amber-500" style={{ width: `${(v / b.goal) * 100}%` }} />
-                  </div>
-                  <p className="mt-1 text-xs tabular-nums text-muted">
-                    {v} / {b.goal}
-                    {b.id.startsWith("return") && "%"}
-                  </p>
-                </div>
-              )}
-            </li>
-          );
-        })}
-      </ul>
-      {!signedIn && (
-        <p className="mt-3 text-sm text-muted">
-          업적은 모두 {list.length}개예요.{" "}
-          <Link href={loginHref} className="font-medium text-foreground underline-offset-4 hover:underline">
-            로그인
-          </Link>
-          하면 다 보고 모을 수 있어요.
-        </p>
-      )}
-    </section>
   );
 }

@@ -11,7 +11,6 @@ import { useCallback, useMemo, useState, useSyncExternalStore } from "react";
 import { useAuth } from "./auth-context";
 import { useMarket } from "./market";
 import { KIND_LABEL, useMyTickets } from "./support";
-import { badgeOf } from "./badges";
 import { useWatchlist } from "./lists";
 import { won } from "./format";
 
@@ -35,7 +34,7 @@ const SEEN_EVENT = "mustock:alerts-seen";
 const strip = (t: string) => t.replace(/^\[공시\]\s*/, "");
 
 export function useAlertItems(): AlertItem[] {
-  const { listings, orders, dividends, alerts, notices, badges, predictions } = useMarket();
+  const { listings, orders, dividends, alerts, notices, predictions } = useMarket();
   const [watch] = useWatchlist();
   const { user } = useAuth();
   const tickets = useMyTickets(user?.id);
@@ -115,10 +114,6 @@ export function useAlertItems(): AlertItem[] {
     }
 
     // 이벤트
-    for (const [id, at] of Object.entries(badges)) {
-      const b = badgeOf(id);
-      if (b) items.push({ id: `b:${id}`, at, kind: "업적", title: `${b.icon} ${b.name} 달성`, body: b.desc, href: "/events", tone: "up" });
-    }
     for (const p of predictions) {
       if (!p.result || !p.settledAt) continue;
       const win = p.result === "win";
@@ -142,7 +137,7 @@ export function useAlertItems(): AlertItem[] {
       .filter((i) => i.at >= since && i.at <= openedAt + 86400000)
       .sort((a, b) => b.at - a.at)
       .slice(0, MAX);
-  }, [listings, orders, dividends, alerts, notices, badges, predictions, watch, tickets, openedAt]);
+  }, [listings, orders, dividends, alerts, notices, predictions, watch, tickets, openedAt]);
 }
 
 // ── 어디까지 봤는지 (이 브라우저) ──

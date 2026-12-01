@@ -33,7 +33,6 @@ import {
   checkIn as checkInLedger,
   placePrediction,
   settlePredictions as settleInLedger,
-  unlockBadges as unlockInLedger,
   type Checkin,
   type Prediction,
   addAlert,
@@ -60,7 +59,7 @@ import {
 import { recordTrade, subscribeTrades } from "./trades";
 import { loadIpoDemand, putIpo, removeIpo } from "./ipo";
 import { DIVIDEND_DAYS, dividendOf } from "./dividends";
-import { applyGame, claimMissions as claimMissionsInLedger, creditSets, markNews, mergeLevelUp, seedGame, type Game, type LevelUp } from "./game";
+import { claimMissions as claimMissionsInLedger, EMPTY_GAME, markNews, type Game } from "./game";
 import { addCards, cardsFromFills, cardsFromStatus, seedCards, type Card, type NewCard } from "./cards";
 import { spendable, spendOnWreath as spendOnWreathInLedger, type SentWreath, type WreathTier } from "./wreath-core";
 
@@ -129,21 +128,16 @@ interface MarketState {
   sentWreaths: SentWreath[]; // 보낸 화환 (최신순)
   spendOnWreath: (w: { listingId: string; tier: WreathTier }, canSpend: number) => { ok: true } | { ok: false; error: string }; // 화환 값만큼 현금에서
   checkin: Checkin | undefined;
-  badges: Record<string, number>; // 달성한 업적 → 시각
   predictions: Prediction[]; // 흥행 예측 (최신순)
-  lastBadges: string[]; // 이번 접속에서 새로 달성한 업적 (알림용)
   lastPredictions: Prediction[]; // 이번 접속에서 채점된 흥행 예측 (알림용)
-  game: Game; // 관객 레벨 · 오늘의 미션 (game.ts)
-  lastLevelUp: LevelUp | null; // 이번 접속에서 오른 레벨 (레벨 업 창)
+  game: Game; // 오늘의 미션 (game.ts)
   claimMissions: (predictOpen: boolean) => { ok: true } | { ok: false; error: string };
   markNewsRead: () => void; // 작품 소식 기사를 열었을 때 (예측 문제가 없는 날의 미션)
   cards: Record<string, Card>; // 포스터 카드 (cards.ts)
   lastCards: NewCard[]; // 이번 접속에서 새로 받은 카드 (카드 창)
-  chooseTitle: (title: string) => void; // 랭킹에 보일 대표 칭호
   checkIn: () => { ok: true; reward: number; streak: number } | { ok: false; error: string };
   predict: (p: Omit<Prediction, "at" | "result" | "answer" | "settledAt">, deadline: number) => TradeResult;
   settlePredictions: (resultOf: (qid: string) => { winner: string; answer: string } | undefined) => void;
-  unlockBadges: (ids: string[]) => void;
   addPriceAlert: (listingId: string, price: number) => TradeResult;
   removePriceAlert: (id: string) => void;
   subscribeIpo: (listingId: string, qty: number) => TradeResult;
@@ -189,13 +183,11 @@ function addToMinute(bars: MinuteBar[], at: number, price: number, turnover: num
   const open = last?.close ?? price;
   bars.push({ t, open, high: Math.max(open, price), low: Math.min(open, price), close: price, volume: turnover });
 }
-const ZERO_GAME: Game = { xp: 0, level: 1 };
 const EMPTY_CARDS: Record<string, Card> = {};
 const EMPTY_WREATHS: SentWreath[] = [];
 const EMPTY_LEDGER: Ledger = { cash: SEED_CASH, holdings: {}, orders: [], game: { xp: 0, level: 1 } };
 // 이 탭(접속)을 가리키는 id: 계좌를 저장할 때 적어 두고, 다른 탭·기기가 저장한 기록과 구별한다 (보안용이 아니라 구별용)
 const SESSION = `s${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
-const EMPTY_BADGES: Record<string, number> = {};
 const EMPTY_PREDICTIONS: Prediction[] = [];
 
 function readLegacyLedger(): Ledger | null {
@@ -270,9 +262,7 @@ export function MarketProvider({ children }: { children: ReactNode }) {
   const [lastDividends, setLastDividends] = useState<Dividend[]>([]); // 방금 받은 흥행 배당
   const [lastFired, setLastFired] = useState<PriceAlert[]>([]); // 방금 목표가에 닿은 알림
   const [notices, setNotices] = useState<Notice[]>([]); // 작품을 고른 최근 관리자 공시
-  const [lastBadges, setLastBadges] = useState<string[]>([]); // 방금 달성한 업적
   const [lastPredictions, setLastPredictions] = useState<Prediction[]>([]); // 방금 채점된 흥행 예측
-  const [lastLevelUp, setLastLevelUp] = useState<LevelUp | null>(null); // 방금 오른 레벨
   const [lastCards, setLastCards] = useState<NewCard[]>([]); // 방금 받은 포스터 카드
   const [granted, setGranted] = useState(0); // 관리자가 더 준 투자금 (수익률 계산 때 원금으로 본다)
   const [ready, setReady] = useState(false);
@@ -298,18 +288,13 @@ export function MarketProvider({ children }: { children: ReactNode }) {
     ledgerRef.current = next;
     setLedger(next);
   }, []);
-  // 이 화면에서 한 일(체결·출석·예측 적중·업적)로 바뀐 원장: 경험치를 붙이고 레벨이 오르면 알린다 (game.ts).
-  // 다른 기기에서 받아 온 원장은 commitLedger 로 그대로 (거기서 이미 붙였다)
-  // 새로 체결된 주문으로 받는 포스터 카드도 여기서 (투자 → 일반·프리미어, 최종 막 정산 → 커튼콜, cards.ts)
+  // 이 화면에서 한 일(체결·정산·예측)로 바뀐 원장: 새로 체결된 주문으로 받는 포스터 카드를 붙인다
+  // (투자 → 일반·프리미어, 최종 막 정산 → 커튼콜, cards.ts). 다른 기기에서 받아 온 원장은 commitLedger 로 그대로
   const commitPlay = useCallback(
     (next: Ledger) => {
       const prev = ledgerRef.current;
-      const r = applyGame(prev, next);
-      const c = addCards(r.ledger, cardsFromFills(prev, r.ledger, (id) => listingsRef.current.find((x) => x.id === id)));
-      const s = creditSets(c.ledger); // 세트 완성 경험치
-      commitLedger(s.ledger);
-      const up = mergeLevelUp(r.levelUp, s.levelUp);
-      if (up) setLastLevelUp(up);
+      const c = addCards(next, cardsFromFills(prev, next, (id) => listingsRef.current.find((x) => x.id === id)));
+      commitLedger(c.ledger);
       if (c.fresh.length) setLastCards(c.fresh);
     },
     [commitLedger]
@@ -572,8 +557,6 @@ export function MarketProvider({ children }: { children: ReactNode }) {
         if (first) {
           first = false;
           let next = data ? parseLedger(data.ledger, SEED_CASH) : EMPTY_LEDGER;
-          // 레벨이 생기기 전부터 쓰던 계좌: 남은 기록으로 경험치를 한 번 채운다 (보상·알림 없이)
-          if (!next.game) next = { ...next, game: seedGame(next) };
           if (!next.cards) next = { ...next, cards: seedCards(next) }; // 포스터 카드도 남은 체결 기록으로 (알림 없이)
           if (!data) {
             // 예전 버전이 이 브라우저에 저장해 둔 포트폴리오가 있으면 처음 로그인한 계정으로 옮긴다
@@ -772,10 +755,8 @@ export function MarketProvider({ children }: { children: ReactNode }) {
     if (!ready || !live || !loadedUid.current || !rawListingsRef.current) return;
     const r = addCards(ledgerRef.current, cardsFromStatus(ledgerRef.current, listings));
     if (!r.fresh.length) return;
-    const s = creditSets(r.ledger); // 커튼콜로 세트 완성 → 경험치
-    commitLedger(s.ledger);
+    commitLedger(r.ledger);
     setLastCards(r.fresh);
-    if (s.levelUp) setLastLevelUp(s.levelUp);
   }, [ready, live, listings, ledger.holdings, commitLedger]);
 
   // 흥행 배당: 최근 DIVIDEND_DAYS 일 안의 흥행 공시(누적 관객 돌파·1위 등극) 중 아직 안 받은 것을 받는다 (dividends.ts)
@@ -880,15 +861,6 @@ export function MarketProvider({ children }: { children: ReactNode }) {
     [commitLedger]
   );
 
-  const chooseTitle = useCallback(
-    (title: string) => {
-      if (!loadedUid.current) return;
-      const l = ledgerRef.current;
-      commitLedger({ ...l, game: { ...(l.game ?? seedGame(l)), title } });
-    },
-    [commitLedger]
-  );
-
   // 오늘의 미션 셋 다 → 보상 (하루 한 번)
   const markNewsRead = useCallback(() => {
     if (!loadedUid.current) return;
@@ -901,7 +873,6 @@ export function MarketProvider({ children }: { children: ReactNode }) {
     const r = claimMissionsInLedger(ledgerRef.current, Date.now(), predictOpen);
     if (!r.ok) return r;
     commitLedger(r.ledger);
-    if (r.levelUp) setLastLevelUp(r.levelUp);
     return { ok: true as const };
   }, [commitLedger]);
 
@@ -923,18 +894,6 @@ export function MarketProvider({ children }: { children: ReactNode }) {
       if (!r.settled.length) return;
       commitPlay(r.ledger);
       setLastPredictions(r.settled);
-    },
-    [commitPlay]
-  );
-
-  const unlockBadges = useCallback(
-    (ids: string[]) => {
-      if (!loadedUid.current) return;
-      const next = unlockInLedger(ledgerRef.current, ids);
-      if (next === ledgerRef.current) return;
-      const fresh = ids.filter((id) => !ledgerRef.current.badges?.[id]);
-      commitPlay(next);
-      setLastBadges(fresh);
     },
     [commitPlay]
   );
@@ -965,21 +924,16 @@ export function MarketProvider({ children }: { children: ReactNode }) {
         sentWreaths: ledger.wreaths ?? EMPTY_WREATHS,
         spendOnWreath,
         checkin: ledger.checkin,
-        badges: ledger.badges ?? EMPTY_BADGES,
         predictions: ledger.predictions ?? EMPTY_PREDICTIONS,
-        lastBadges,
         lastPredictions,
-        game: ledger.game ?? ZERO_GAME,
-        lastLevelUp,
+        game: ledger.game ?? EMPTY_GAME,
         claimMissions,
         markNewsRead,
         cards: ledger.cards ?? EMPTY_CARDS,
         lastCards,
-        chooseTitle,
         checkIn,
         predict,
         settlePredictions,
-        unlockBadges,
         addPriceAlert,
         removePriceAlert,
         subscribeIpo,

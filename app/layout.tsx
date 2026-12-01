@@ -5,7 +5,6 @@ import { AuthProvider } from "./lib/auth-context";
 import { memberHintScript } from "./lib/member-hint";
 import { Header } from "./components/Header";
 import { FillToast } from "./components/FillToast";
-import { RankingSync } from "./components/RankingSync";
 import { RewardsSync } from "./components/RewardsSync";
 import { Footer } from "./components/Footer";
 import { SideDock } from "./components/SideDock";
@@ -109,7 +108,6 @@ document.head.appendChild(s);})();`}
             <div id="main" className="@container flex min-w-0 flex-1 flex-col scroll-mt-32">{children}</div>
             <Footer />
             <FillToast />
-            <RankingSync />
             <RewardsSync />
             <SideDock />
             <BottomNav />

@@ -3,7 +3,6 @@
 import { useEffect, useState } from "react";
 import { Download, Share2, X } from "lucide-react";
 import { Sheet } from "@/app/components/Sheet";
-import { useDisplayTitle } from "@/app/components/LevelBadge";
 import { useAuth } from "@/app/lib/auth-context";
 import { firebaseAuth } from "@/app/lib/firebase";
 import { useMarket, usePortfolioTotals } from "@/app/lib/market";
@@ -45,9 +44,8 @@ async function makeBragImage(card: BragCard): Promise<Blob> {
 
 function BragSheet({ label, onClose }: { label: string; onClose: () => void }) {
   const { user } = useAuth();
-  const { listings, lives, holdings, cards, sentWreaths, game } = useMarket();
+  const { listings, lives, holdings, cards, sentWreaths } = useMarket();
   const { totalReturn, profit } = usePortfolioTotals();
-  const title = useDisplayTitle();
   const named = Boolean(user && user.provider !== "guest");
   const [showName, setShowName] = useState(true);
 
@@ -69,7 +67,6 @@ function BragSheet({ label, onClose }: { label: string; onClose: () => void }) {
       .filter((k): k is CardKind => Boolean(k))
       .sort((a, b) => RARITY[b] - RARITY[a])[0];
     return {
-      title: `Lv.${game.level}${title ? ` ${title}` : ""}`,
       ret: totalReturn,
       profit,
       works,

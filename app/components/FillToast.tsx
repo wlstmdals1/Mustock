@@ -2,13 +2,11 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { BellRing, Coins, Medal, PartyPopper, Sparkles, Ticket } from "lucide-react";
+import { BellRing, Coins, PartyPopper, Sparkles, Ticket } from "lucide-react";
 import { FillTicket } from "./FillTicket";
 import { CurtainCall } from "./CurtainCall";
-import { LevelUp } from "./LevelUp";
 import { CardToast, isBigCardNews } from "./CardToast";
 import { useMarket } from "@/app/lib/market";
-import { badgeOf } from "@/app/lib/badges";
 import { won } from "@/app/lib/format";
 import { IPO_OFFER, rateText } from "@/app/lib/orders";
 import { CARD_NAME } from "@/app/lib/cards";
@@ -17,9 +15,9 @@ const SHOW_MS = 5000;
 const LATER_MS = 1500; // 레벨 업·카드 창은 체결 티켓을 먼저 보여 주고 조금 뒤에
 
 // 가격 지정(지정가)·조건 주문이 시세에 닿아 자동 체결되면 어느 화면에서든 티켓으로 알려준다.
-// 상장 폐지 정산(커튼콜 창)·공모주 배정·목표가·흥행 배당·흥행 예측 결과·새 업적도 알려준다 (이 순서로 하나씩, 직접 닫을 때까지)
+// 상장 폐지 정산(커튼콜 창)·공모주 배정·목표가·흥행 배당·흥행 예측 결과도 알려준다 (이 순서로 하나씩, 직접 닫을 때까지)
 export function FillToast() {
-  const { lastFill, lastSettled, lastAllotted, lastDividends, lastFired, lastBadges, lastPredictions, lastLevelUp, lastCards, cards, listings } = useMarket();
+  const { lastFill, lastSettled, lastAllotted, lastDividends, lastFired, lastPredictions, lastCards, cards, listings } = useMarket();
   // 닫은 창은 모두 기억한다 (하나만 기억하면 다른 창을 닫을 때 앞에서 닫은 창이 다시 떴다 — 레벨 업 창과 카드 창이 번갈아 끝없이)
   const [gone, setGone] = useState<Set<string>>(() => new Set());
   const dismiss = (key: string) => setGone((s) => new Set(s).add(key));
@@ -27,7 +25,6 @@ export function FillToast() {
   // 조금 뒤에 띄울 창 중 띄워도 되는 것
   const [due, setDue] = useState<Set<string>>(() => new Set());
 
-  const levelKey = lastLevelUp ? `lv:${lastLevelUp.to}` : "";
   const cardsKey = lastCards.map((c) => `${c.listingId}:${c.kind}`).join(",");
   const bigCards = cardsKey !== "" && isBigCardNews(lastCards, cards);
 
@@ -41,9 +38,8 @@ export function FillToast() {
   // 마우스를 올려 두거나 초점이 안에 있으면 기다린다 (링크를 누르러 가는 중에 사라지지 않게)
   const [hold, setHold] = useState(false);
   const settledUp = lastSettled.length > 0 && !isGone(lastSettled.map((o) => o.id).join(","));
-  const levelUp = !!lastLevelUp && due.has(levelKey) && !isGone(levelKey);
   const ticketUp = !!lastFill && !isGone(lastFill.id);
-  const smallCardUp = !!cardsKey && !bigCards && due.has(cardsKey) && !isGone(cardsKey) && !ticketUp && !settledUp && !levelUp;
+  const smallCardUp = !!cardsKey && !bigCards && due.has(cardsKey) && !isGone(cardsKey) && !ticketUp && !settledUp;
   useEffect(() => {
     if (!smallCardUp || hold) return;
     const t = setTimeout(() => dismiss(cardsKey), SHOW_MS + 1000);
@@ -51,20 +47,15 @@ export function FillToast() {
   }, [smallCardUp, hold, cardsKey]);
 
   useEffect(() => {
-    const keys = [levelKey, cardsKey].filter(Boolean);
+    const keys = [cardsKey].filter(Boolean);
     if (!keys.length) return;
     const t = setTimeout(() => setDue((s) => new Set([...s, ...keys])), LATER_MS);
     return () => clearTimeout(t);
-  }, [levelKey, cardsKey]);
+  }, [cardsKey]);
 
   const settledKey = lastSettled.map((o) => o.id).join(",");
   if (settledKey && !isGone(settledKey)) {
     return <CurtainCall orders={lastSettled} onClose={() => dismiss(settledKey)} />;
-  }
-
-  // 레벨 업 (직접 닫을 때까지)
-  if (lastLevelUp && due.has(levelKey) && !isGone(levelKey)) {
-    return <LevelUp up={lastLevelUp} onClose={() => dismiss(levelKey)} />;
   }
 
   // 새 포스터 카드: 가격 지정 체결 티켓이 떠 있으면 다 보인 뒤에 (티켓을 덮지 않게)
@@ -220,40 +211,6 @@ export function FillToast() {
             </Link>
           </div>
           <button type="button" onClick={() => dismiss(predictKey)} className="text-xs text-muted hover:text-foreground">
-            닫기
-          </button>
-        </div>
-      </div>
-    );
-  }
-
-  // 새 업적 (직접 닫을 때까지)
-  const badgeKey = lastBadges.join(",");
-  if (badgeKey && !isGone(badgeKey)) {
-    return (
-      <div
-        role="status"
-        className="fixed left-1/2 z-50 w-[calc(100%-2rem)] max-w-sm -translate-x-1/2 rounded-2xl border border-amber-500/30 bg-background p-4 shadow-2xl"
-        style={{ bottom: "calc(env(safe-area-inset-bottom, 0px) + 96px)" }}
-      >
-        <div className="flex items-start gap-3">
-          <Medal className="mt-0.5 h-5 w-5 shrink-0 text-amber-500" />
-          <div className="min-w-0 flex-1 text-sm">
-            <p className="font-semibold">새 업적을 달성했어요</p>
-            {lastBadges.map((id) => {
-              const b = badgeOf(id);
-              return b ? (
-                <p key={id} className="mt-0.5 text-muted">
-                  <b.icon className="mr-1 inline h-4 w-4 align-[-3px] text-amber-500" aria-hidden />
-                  <span className="font-medium text-foreground">{b.name}</span> · {b.desc}
-                </p>
-              ) : null;
-            })}
-            <Link href="/events" className="mt-1 inline-block text-xs font-medium text-foreground hover:underline">
-              업적 모두 보기
-            </Link>
-          </div>
-          <button type="button" onClick={() => dismiss(badgeKey)} className="text-xs text-muted hover:text-foreground">
             닫기
           </button>
         </div>
