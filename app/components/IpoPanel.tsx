@@ -11,7 +11,7 @@ import { allotmentOf, IPO_MAX_QTY, IPO_OFFER, rateText } from "@/app/lib/orders"
 import { groupDigits, won } from "@/app/lib/format";
 
 // 사전 예매 (상장 전 작품의 주문 창 자리): 예매가에 예매 → 개봉·개막일에 경쟁률대로 배정, 남은 예매금은 돌려받는다
-// controls: 제목 옆 버튼 (차트·호가 화면에서 창 닫기·추가)
+// controls: 제목 옆 버튼 (폰 사전 예매 창의 닫기)
 export function IpoPanel({ id, controls }: { id: string; controls?: ReactNode }) {
   const router = useRouter();
   const pathname = usePathname();

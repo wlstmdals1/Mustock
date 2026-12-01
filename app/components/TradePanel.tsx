@@ -41,7 +41,7 @@ export function TradePanel({
   simple?: boolean; // 처음 보는 사람: 수량만 (금액으로는 '다른 주문 방식'에서)
   onMore?: () => void; // simple 일 때 '다른 주문 방식 보기' (폰 주문 창)
   onLess?: () => void; // 처음 보는 사람이 펼친 뒤 '간단히 보기'로 되돌리기
-  controls?: ReactNode; // 제목 줄 오른쪽 버튼 (차트·호가 화면에서 창 닫기·추가)
+  controls?: ReactNode; // 제목 줄 오른쪽 버튼
 }) {
   const router = useRouter();
   const pathname = usePathname();

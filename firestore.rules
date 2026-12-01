@@ -50,31 +50,6 @@ service cloud.firestore {
         && request.resource.data.text is string;
     }
 
-    // 좋아요 수: 내 좋아요 문서(…/likes/{내 uid})를 같이 만들며 +1, 같이 지우며 -1 → 한 사람이 한 글에 한 번만
-    function likeBumped(coll, id) {
-      let like = /databases/$(database)/documents/$(coll)/$(id)/likes/$(request.auth.uid);
-      return signedIn()
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['likeCount'])
-        && ((request.resource.data.likeCount == resource.data.likeCount + 1 && !exists(like) && existsAfter(like))
-          || (request.resource.data.likeCount == resource.data.likeCount - 1 && exists(like) && !existsAfter(like)));
-    }
-
-    // 좋아요 문서: 본인 것만, 글의 좋아요 수를 같이 ±1 할 때만 만들고 지운다
-    function likeDocOk(coll, id, uid, delta) {
-      let parent = /databases/$(database)/documents/$(coll)/$(id);
-      return isOwner(uid) && getAfter(parent).data.likeCount == get(parent).data.likeCount + delta;
-    }
-
-    // 댓글 수: 같은 묶음에서 새로 단 댓글(lastReply)이 있을 때 +1, 지운 댓글이 있을 때 -1
-    function replyBumped(postId) {
-      let reply = /databases/$(database)/documents/posts/$(postId)/replies/$(request.resource.data.lastReply);
-      return signedIn()
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['replyCount', 'lastReply'])
-        && request.resource.data.lastReply is string
-        && ((request.resource.data.replyCount == resource.data.replyCount + 1 && !exists(reply) && existsAfter(reply))
-          || (request.resource.data.replyCount == resource.data.replyCount - 1 && exists(reply) && !existsAfter(reply)));
-    }
-
     // 이 요청에서 바뀌는 필드인지 (새 문서면 모든 필드)
     function changes(key) {
       return resource == null || key in request.resource.data.diff(resource.data).affectedKeys();
@@ -211,39 +186,14 @@ service cloud.firestore {
       allow create: if isOwner(uid) && docId == 'started' && request.resource.data.keys().size() == 0;
     }
 
-    // 피드 글: 누구나 읽고, 로그인하면 쓰고, 지우기는 글쓴이·관리자
-    // 첨부 사진은 이 사이트가 줄여 올린 JPEG 만, 보유 주식 카드는 말이 되는 값만 (실제로 가졌는지는 계좌가 브라우저에 있어 확인할 수 없다)
+    // 피드 글·댓글 (11월 30일 기능을 뺐다): 새로 쓰기·고치기·좋아요는 막고, 예전 글은 읽기와 지우기만
+    // (관리자 글 관리, 계정 삭제 때 내 글과 거기 달린 댓글을 지운다 — community.ts · delete-account.ts)
     match /posts/{postId} {
       allow read: if true;
-      allow create: if isNewByMe(['uid', 'author', 'avatar', 'text', 'image', 'tags', 'card', 'title', 'likeCount', 'replyCount', 'createdAt'])
-        && (!('title' in request.resource.data) || request.resource.data.title in ['관객', '단골', '평론가', '제작자', '수집가', '큐레이터', '전설의 관객'])
-        && request.resource.data.text.size() <= 280
-        && request.resource.data.tags is list && request.resource.data.tags.size() <= 3
-        && (!('image' in request.resource.data)
-          || (request.resource.data.image is string && request.resource.data.image.size() <= 750000
-            && request.resource.data.image.matches('data:image/jpeg;base64,[A-Za-z0-9+/=]+')))
-        && (!('card' in request.resource.data)
-          || (request.resource.data.card is map
-            && request.resource.data.card.keys().hasOnly(['listingId', 'qty', 'avg'])
-            && request.resource.data.card.listingId is string && request.resource.data.card.listingId.size() <= 40
-            && request.resource.data.card.qty is int && request.resource.data.card.qty > 0 && request.resource.data.card.qty <= 100000
-            && request.resource.data.card.avg is number && request.resource.data.card.avg > 0 && request.resource.data.card.avg <= 100000000))
-        && request.resource.data.likeCount == 0
-        && request.resource.data.replyCount == 0;
-      allow update: if likeBumped('posts', postId) || replyBumped(postId);
       allow delete: if isOwner(resource.data.uid) || isAdmin();
 
-      match /likes/{uid} {
-        allow create: if likeDocOk('posts', postId, uid, 1)
-          && request.resource.data.keys().hasOnly(['createdAt']) && request.resource.data.createdAt == request.time;
-        allow delete: if likeDocOk('posts', postId, uid, -1);
-      }
-
-      // 댓글: 지우기는 댓글쓴이·글쓴이·관리자
       match /replies/{replyId} {
         allow read: if true;
-        allow create: if isNewByMe(['uid', 'author', 'avatar', 'text', 'createdAt'])
-          && request.resource.data.text.size() <= 200;
         allow delete: if isOwner(resource.data.uid)
           || isOwner(get(/databases/$(database)/documents/posts/$(postId)).data.uid)
           || isAdmin();
@@ -262,22 +212,10 @@ service cloud.firestore {
       allow delete: if isOwner(resource.data.uid) || isAdmin();
     }
 
-    // 관객 토론 글: 누구나 읽고, 로그인하면 쓰고, 지우기는 글쓴이·관리자
+    // 관객 토론 글 (11월 30일 기능을 뺐다): 새로 쓰기·고치기·좋아요는 막고, 예전 글은 읽기와 지우기만
     match /talks/{talkId} {
       allow read: if true;
-      allow create: if isNewByMe(['uid', 'listingId', 'author', 'holding', 'stance', 'text', 'title', 'likeCount', 'createdAt'])
-        && (!('title' in request.resource.data) || request.resource.data.title in ['관객', '단골', '평론가', '제작자', '수집가', '큐레이터', '전설의 관객'])
-        && request.resource.data.text.size() <= 300
-        && request.resource.data.listingId is string
-        && request.resource.data.likeCount == 0;
-      allow update: if likeBumped('talks', talkId);
       allow delete: if isOwner(resource.data.uid) || isAdmin();
-
-      match /likes/{uid} {
-        allow create: if likeDocOk('talks', talkId, uid, 1)
-          && request.resource.data.keys().hasOnly(['createdAt']) && request.resource.data.createdAt == request.time;
-        allow delete: if likeDocOk('talks', talkId, uid, -1);
-      }
     }
 
     // 관리자 공시: 누구나 읽고, 쓰기·지우기는 관리자만
@@ -330,36 +268,10 @@ service cloud.firestore {
       allow delete: if signedIn() && resource.data.uid == request.auth.uid;
     }
 
-    // 수익률 랭킹: 참여한 회원의 공개 요약(닉네임·수익률·총자산), 누구나 읽는다
-    // 본인만 쓰고 지운다 (관리자는 부적절한 닉네임·조작이 의심되는 기록을 지울 수 있다)
-    // 값은 회원 브라우저가 계산하므로 말이 안 되는 값(수익률 -100%~1,000%, 총자산 0~1,000억 원 밖)은 거부하고,
-    // 관리자가 막은 회원(rankingBans)은 다시 쓸 수 없다
+    // 수익률 랭킹 (11월 30일 화환 순위로 바꿨다): 새로 쓰기·고치기는 막고, 예전 기록은 읽기(관리자 화면)와 지우기만
+    // (계정 삭제·관리자 회원 정리 때 지운다 — delete-account.ts · admin.ts)
     match /rankings/{uid} {
-      // 주간·월간 기준 수익률도 같은 범위 (기준을 -10억으로 쓰면 주간 수익률이 +10억%가 된다)
-      function okPeriod(p) {
-        return p is map && p.keys().hasOnly(['key', 'base'])
-          && p.key is string && p.key.size() <= 10
-          && p.base is number && p.base >= -100 && p.base <= 1000;
-      }
       allow read: if true;
-      allow create, update: if isOwner(uid)
-        && !exists(/databases/$(database)/documents/rankingBans/$(uid))
-        && request.resource.data.keys().hasOnly(['uid', 'name', 'ret', 'total', 'week', 'month', 'badges', 'level', 'title', 'updatedAt'])
-        && (!('badges' in request.resource.data) || (request.resource.data.badges is list && request.resource.data.badges.size() <= 30))
-        && (!('level' in request.resource.data) || (request.resource.data.level is int && request.resource.data.level >= 1 && request.resource.data.level <= 10))
-        && (!('title' in request.resource.data) || request.resource.data.title in ['관객', '단골', '평론가', '제작자', '수집가', '큐레이터', '전설의 관객'])
-        && request.resource.data.uid == uid
-        && okName(request.resource.data.name, 20)
-        && request.resource.data.name.size() > 0
-        && request.resource.data.ret is number
-        && request.resource.data.ret >= -100
-        && request.resource.data.ret <= 1000
-        && request.resource.data.total is number
-        && request.resource.data.total >= 0
-        && request.resource.data.total <= 100000000000
-        && okPeriod(request.resource.data.week)
-        && okPeriod(request.resource.data.month)
-        && request.resource.data.updatedAt == request.time;
       allow delete: if isOwner(uid) || isAdmin();
     }
 

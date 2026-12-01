@@ -26,8 +26,6 @@ const s = (v) => ({ stringValue: v }), i = (v) => ({ integerValue: String(v) }),
 const name = (p) => `${root}/${p}`;
 const set = (p, fields, time = "createdAt") => ({ update: { name: name(p), fields }, updateTransforms: [{ fieldPath: time, setToServerValue: "REQUEST_TIME" }] });
 const merge = (p, fields) => ({ update: { name: name(p), fields }, updateMask: { fieldPaths: Object.keys(fields) } });
-const inc = (p, field, n, extra = {}) => ({ update: { name: name(p), fields: extra }, updateMask: { fieldPaths: Object.keys(extra) }, updateTransforms: [{ fieldPath: field, increment: i(n) }] });
-const del = (p) => ({ delete: name(p) });
 const commit = (who, writes) => fetch(`${base}:commit`, { method: "POST", headers: who.H, body: JSON.stringify({ writes }) }).then((r) => r.status);
 const remove = (who, p) => fetch(`${base}/${p}`, { method: "DELETE", headers: who.H }).then((r) => r.status);
 let fails = 0;
@@ -40,7 +38,6 @@ const A = await signUp();
 const B = await signUp();
 const stamp = Date.now();
 const JPEG = "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQ==";
-const GOOGLE = "https://lh3.googleusercontent.com/a/ACg8ocTest=s96-c";
 const P = `posts/rulecheck${stamp}`;
 const T = `talks/rulecheck${stamp}`;
 const U = `users/${A.uid}`;
@@ -52,50 +49,15 @@ try {
   check("공모주 청약 수량 쓰기", await commit(A, [set(`ipo/lv_test_${A.uid}`, { listingId: s("lv_test"), uid: s(A.uid), qty: i(10) }, "updatedAt")]), 403);
   check("흥행 예측 선택 쓰기", await commit(A, [set(`picks/rulecheck_${A.uid}`, { qid: s("rulecheck"), uid: s(A.uid), pick: s("시험") }, "updatedAt")]), 403);
 
-  console.log("— 랭킹");
+  console.log("— 없앤 기능은 새로 쓸 수 없다 (피드·관객 토론·수익률 랭킹, 11월 30일)");
   const wk = { mapValue: { fields: { key: s("2026-10-26"), base: d(0) } } };
-  const rank = (nm, ret, total) => commit(A, [set(`rankings/${A.uid}`, { uid: s(A.uid), name: s(nm), ret: d(ret), total: i(total), week: wk, month: wk }, "updatedAt")]);
-  check("수익률 5,000%", await rank("규칙시험", 5000, 60_000_000), 403);
-  check("총자산 2,000억 원", await rank("규칙시험", 10, 200_000_000_000), 403);
-  check("이름 '관리자'", await rank("관리자", 1, 10_000_000), 403);
-  check("이름 '뮤즈증권팬' (평범한 이름)", await rank("뮤즈증권팬", 1, 10_000_000), 200);
-  check("다른 회원 막힘 여부 읽기", await fetch(`${base}/rankingBans/${B.uid}`, { headers: A.H }).then((r) => r.status), 403);
-
-  console.log("— 피드 글");
-  const post = (over = {}) => ({
-    uid: s(A.uid), author: s("규칙시험"), avatar: s(GOOGLE), text: s("시험 글"), image: s(JPEG),
-    tags: { arrayValue: { values: [] } },
-    card: { mapValue: { fields: { listingId: s("lv_test"), qty: i(10), avg: d(12000) } } },
-    likeCount: i(0), replyCount: i(0), ...over,
-  });
-  check("외부 주소 첨부 사진", await commit(A, [set(P, post({ image: s("https://evil.example/t.png") }))]), 403);
-  check("외부 주소 프로필 사진", await commit(A, [set(P, post({ avatar: s("https://evil.example/a.png") }))]), 403);
-  check("이름 '운영자'", await commit(A, [set(P, post({ author: s("뮤즈증권 운영자") }))]), 403);
-  check("카드 평균가 0", await commit(A, [set(P, post({ card: { mapValue: { fields: { listingId: s("x"), qty: i(1), avg: d(0) } } } }))]), 403);
-  check("정상 글 (Google 사진·JPEG·카드)", await commit(A, [set(P, post())]), 200);
-
-  console.log("— 좋아요 (한 사람이 한 글에 한 번)");
-  check("좋아요 수만 +1", await commit(B, [inc(P, "likeCount", 1)]), 403);
-  check("좋아요 문서만 만들기", await commit(B, [set(`${P}/likes/${B.uid}`, {})]), 403);
-  check("좋아요 (문서 + +1)", await commit(B, [set(`${P}/likes/${B.uid}`, {}), inc(P, "likeCount", 1)]), 200);
-  check("같은 글 두 번째 좋아요", await commit(B, [set(`${P}/likes/${B.uid}`, {}), inc(P, "likeCount", 1)]), 403);
-  check("남의 좋아요 문서로 +1", await commit(A, [set(`${P}/likes/${B.uid}`, {}), inc(P, "likeCount", 1)]), 403);
-  check("좋아요 수만 -1", await commit(A, [inc(P, "likeCount", -1)]), 403);
-  check("좋아요 취소 (문서 삭제 + -1)", await commit(B, [del(`${P}/likes/${B.uid}`), inc(P, "likeCount", -1)]), 200);
-
-  console.log("— 댓글 수 (실제로 달고 지울 때만)");
-  const R = `${P}/replies/r${stamp}`;
-  const rid = R.split("/").pop();
-  check("댓글 없이 댓글 수 +1", await commit(B, [inc(P, "replyCount", 1, { lastReply: s("fake") })]), 403);
-  check("댓글 달기 (댓글 + +1)", await commit(B, [set(R, { uid: s(B.uid), author: s("규칙시험B"), text: s("댓글") }), inc(P, "replyCount", 1, { lastReply: s(rid) })]), 200);
-  check("있는 댓글 id 로 또 +1", await commit(B, [inc(P, "replyCount", 1, { lastReply: s(rid) })]), 403);
-  check("댓글 지우기 (삭제 + -1)", await commit(B, [del(R), inc(P, "replyCount", -1, { lastReply: s(rid) })]), 200);
-
-  console.log("— 토론 글 좋아요");
-  check("토론 글 쓰기", await commit(A, [set(T, { uid: s(A.uid), listingId: s("lv_test"), author: s("규칙시험"), holding: i(0), stance: nul, text: s("토론"), likeCount: i(0) })]), 200);
-  check("토론 좋아요 (문서 + +1)", await commit(B, [set(`${T}/likes/${B.uid}`, {}), inc(T, "likeCount", 1)]), 200);
-  check("토론 두 번째 좋아요", await commit(B, [set(`${T}/likes/${B.uid}`, {}), inc(T, "likeCount", 1)]), 403);
-  check("토론 좋아요 취소", await commit(B, [del(`${T}/likes/${B.uid}`), inc(T, "likeCount", -1)]), 200);
+  check("랭킹 기록 쓰기", await commit(A, [set(`rankings/${A.uid}`, { uid: s(A.uid), name: s("뮤즈증권팬"), ret: d(1), total: i(10_000_000), week: wk, month: wk }, "updatedAt")]), 403);
+  check("다른 회원 랭킹 막힘 여부 읽기", await fetch(`${base}/rankingBans/${B.uid}`, { headers: A.H }).then((r) => r.status), 403);
+  check("피드 글 쓰기", await commit(A, [set(P, { uid: s(A.uid), author: s("규칙시험"), text: s("시험 글"), tags: { arrayValue: { values: [] } }, likeCount: i(0), replyCount: i(0) })]), 403);
+  check("피드 댓글 쓰기", await commit(B, [set(`${P}/replies/r${stamp}`, { uid: s(B.uid), author: s("규칙시험B"), text: s("댓글") })]), 403);
+  check("피드 좋아요", await commit(B, [set(`${P}/likes/${B.uid}`, {})]), 403);
+  check("토론 글 쓰기", await commit(A, [set(T, { uid: s(A.uid), listingId: s("lv_test"), author: s("규칙시험"), holding: i(0), stance: nul, text: s("토론"), likeCount: i(0) })]), 403);
+  check("토론 좋아요", await commit(B, [set(`${T}/likes/${B.uid}`, {})]), 403);
 
   console.log("— 회원 정보 (관리자 회원 목록이 믿고 보여 주는 값)");
   const user = (over = {}) => ({ name: s("규칙시험"), provider: s("guest"), email: nul, avatar: nul, createdAt: nul, ...over });
@@ -144,8 +106,8 @@ try {
   check("바로 두 번째 글", await commit(A, [sentAt(), ticket("두 번째")]), 403);
   check("보낸 시각 지우기 (간격 없애기)", await remove(A, `supportLimits/${A.uid}`), 403);
 } finally {
-  // 정리: 시험 글·토론·문의·랭킹, 회원 정보(본인 삭제), 계정
-  for (const p of [P, T, `rankings/${A.uid}`, ...tickets.map((t) => `support/${t}`)]) await remove(A, p);
+  // 정리: 시험 문의, 회원 정보(본인 삭제), 계정 (피드·토론·랭킹은 이제 만들어지지 않는다)
+  for (const p of tickets.map((t) => `support/${t}`)) await remove(A, p);
   check("내 회원 정보 지우기 (계정 삭제)", await remove(A, U), 200);
   for (const who of [A, B])
     await fetch(`https://identitytoolkit.googleapis.com/v1/accounts:delete?key=${apiKey}`, { method: "POST", headers: RH, body: JSON.stringify({ idToken: who.token }) });
