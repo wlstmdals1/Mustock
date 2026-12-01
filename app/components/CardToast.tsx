@@ -44,7 +44,7 @@ export function CardToast({ cards, onClose }: { cards: NewCard[]; onClose: () =>
         </h2>
         <p className="relative mt-1.5 text-sm leading-relaxed text-muted">
           {completed.length > 0
-            ? `세트 완성! '${byId.get(completed[0].listingId)?.title ?? completed[0].cards.normal?.title ?? "이 작품"} 팬' 배지를 받았어요.`
+            ? `세트 완성! '${byId.get(completed[0].listingId)?.title ?? completed[0].cards.normal?.title ?? "이 작품"}' 카드를 모두 모았어요.`
             : one?.kind === "normal"
               ? `${(byId.get(one.listingId)?.category ?? one.category) === "영화" ? "상영" : "공연"} 종료까지 갖고 있으면 ${CARD_NAME.curtain} 카드도 받아요.`
               : cards.length > SHOWN

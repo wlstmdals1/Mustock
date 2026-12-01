@@ -5,7 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useMarket } from "@/app/lib/market";
 
-// 내 계좌 탭: 자산(돈) / 수집(레벨·티켓·포스터 카드·배지·칭호). 메뉴를 늘리지 않고 내 계좌 안에서 나눈다
+// 내 계좌 탭: 자산(돈) / 수집(티켓·포스터 카드). 메뉴를 늘리지 않고 내 계좌 안에서 나눈다
 // 수집 탭을 연 뒤에 새 카드가 생기면 '수집' 옆에 점 (본 카드 수는 이 브라우저에만 기억 — 다른 기기에선 점이 한 번 더 보일 수 있다)
 const SEEN_KEY = "mustock.cards.seen";
 

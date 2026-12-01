@@ -11,7 +11,7 @@ export const SITE_HOME = (process.env.SITE_URL || "https://www.mustock.kr").repl
 // 검색 결과·링크 미리보기에 나오는 제목과 설명
 export const SITE_TITLE = "뮤즈증권 | 영화·뮤지컬·연극 모의투자";
 export const SITE_DESCRIPTION =
-  "박스오피스·예매 순위로 흥행을 예측하는 무료 모의투자 게임. 가상 1,000만 원으로 영화·뮤지컬·연극에 투자하고 수익률 랭킹에 도전해 보세요.";
+  "박스오피스·예매 순위로 흥행을 예측하는 무료 모의투자 게임. 가상 1,000만 원으로 영화·뮤지컬·연극에 투자하고 좋아하는 작품에 응원 화환을 보내 보세요.";
 
 // 사이트 첫 화면 '/' : 뮤즈닷컴 — 그 안에 뮤즈증권(/stock, 모의투자)과 뮤즈다이어리(/diary, 관람 일지)
 export const PORTAL_NAME = "뮤즈닷컴";

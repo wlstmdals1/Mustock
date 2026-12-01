@@ -280,7 +280,7 @@ function SendWreath({ listing, onClose, onSent }: { listing: Listing; onClose: (
           </p>
         )}
         <p className="mt-3 text-xs leading-relaxed text-muted">
-          <b className="font-semibold text-foreground">보내면 되돌릴 수 없어요.</b> 화환은 이 작품 화면에 {WREATH_DAYS}일 동안 놓이고, 쓴 돈은 ‘응원에 쓴 돈’으로 따로 적혀서 수익률 랭킹은 깎이지 않아요.
+          <b className="font-semibold text-foreground">보내면 되돌릴 수 없어요.</b> 화환은 이 작품 화면에 {WREATH_DAYS}일 동안 놓이고, 쓴 돈은 ‘응원에 쓴 돈’으로 따로 적혀서 수익률은 깎이지 않아요.
         </p>
         <div className="mt-3 grid grid-cols-[1fr_2fr] gap-2">
           <button type="button" onClick={onClose} className="rounded-xl bg-foreground/[0.06] py-3 font-semibold">
