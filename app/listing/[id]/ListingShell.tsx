@@ -118,7 +118,7 @@ export function ListingShell({ children, preview }: { children: React.ReactNode;
   return (
     <main
       className={`mx-auto w-full max-w-[1600px] flex-1 px-4 pb-6 pt-3 sm:px-8 ${
-        chart ? "@page-xl:flex @page-xl:h-[max(calc(100dvh-4rem),900px)] @page-xl:flex-none @page-xl:flex-col @page-xl:pb-3" : ""
+        chart ? "@page-xl:flex @page-xl:h-[max(calc(100dvh-7rem),520px)] @page-xl:flex-none @page-xl:flex-col @page-xl:pb-3" : ""
       }`}
     >
       <a href="#order" className="sr-only hidden @page-lg:block focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-full focus:bg-accent focus:px-4 focus:py-2.5 focus:text-sm focus:font-semibold focus:text-background">
@@ -229,7 +229,7 @@ function ListingHeader({ listing, live, segment }: { listing: Listing; live: Liv
           </Link>
           {/* 포스터가 머리글의 주인공: 제목·공연 정보·가격 옆 왼쪽 한 칸 (종목이 아니라 작품으로 보이게) */}
           <div className="ml-1.5 mr-4 shrink-0">
-            <PosterThumb l={listing} size="hero" />
+            <PosterThumb l={listing} size="head" />
           </div>
           <div className="min-w-0">
             <div className="flex items-center gap-2">
@@ -307,7 +307,7 @@ function ListingHeader({ listing, live, segment }: { listing: Listing; live: Liv
             </div>
             <RunBar listing={listing} />
             <div className="mt-2 flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-              <span className="text-2xl font-bold tabular-nums tracking-tight">{m.amount(live.price)}</span>
+              <span className="text-2xl font-bold tabular-nums tracking-tight @page-xl:[@media(max-height:820px)]:text-xl">{m.amount(live.price)}</span>
               {dday !== undefined ? (
                 <span className="text-sm text-muted">· 예매가</span>
               ) : (
@@ -406,9 +406,11 @@ function WorkFacts({ listing }: { listing: Listing }) {
       : [listing.category, i.venue].filter(Boolean).join(" · ");
   const cast = i.cast.slice(0, 3).join(" · ") + (i.cast.length > 3 ? " 외" : "");
   return (
-    <div className="mt-0.5 text-sm text-muted">
-      {where && <p className="truncate">{where}</p>}
-      {cast && <p className="truncate">{cast}</p>}
+    // 넓은 본문(차트가 한 화면에 들어가는 배치)에서는 한 줄로, 높이가 낮은 화면(820px 이하)에서는 접는다(기본 정보 탭에 있다) —
+    // 머리글 높이를 줄여 차트·왜 이 가치?·주문하기가 스크롤 없이 한 화면에 들어오게
+    <div className="mt-0.5 text-sm text-muted @page-xl:flex @page-xl:min-w-0 @page-xl:gap-1.5 @page-xl:[@media(max-height:820px)]:hidden">
+      {where && <p className="truncate @page-xl:shrink-0">{where}</p>}
+      {cast && <p className={`truncate ${where ? "@page-xl:before:mr-1.5 @page-xl:before:content-['·']" : ""}`}>{cast}</p>}
     </div>
   );
 }

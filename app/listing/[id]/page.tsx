@@ -218,8 +218,8 @@ function WhyCard({ listing, side = false }: { listing: Listing; side?: boolean }
         </p>
       )}
       {trading && <TodayMove listing={listing} live={live} notices={notices} flows={liveFlows[listing.id]} rankText={fund ? `${fund.source === "KOBIS" ? "박스오피스" : "예매"} ${fund.rank}위` : undefined} short={side} />}
-      {/* 옆 열 + 아주 낮은 화면(700px 이하, 1366×768 노트북 브라우저): 순위·예매율·객석 칸은 접고 오늘 등락 이유만 */}
-      <dl className={`grid grid-cols-2 gap-x-4 text-sm ${side ? "mt-2 gap-y-2 [@media(max-height:700px)]:hidden" : "mt-3 gap-y-3 @page-lg:grid-cols-3"}`}>
+      {/* 옆 열 + 높이 1000px 이하(1920×1080 모니터 브라우저 포함): 순위·예매율·객석 칸은 접는다 — 실제 순위는 머리글 칩에도 있다 */}
+      <dl className={`grid grid-cols-2 gap-x-4 text-sm ${side ? "mt-2 gap-y-2 [@media(max-height:1000px)]:hidden" : "mt-3 gap-y-3 @page-lg:grid-cols-3"}`}>
         {fund && (
           <div>
             <dt className="text-xs text-muted">실제 순위 · {fund.source === "KOBIS" ? "어제" : "최근 7일"} ({fund.source})</dt>
@@ -251,7 +251,7 @@ function WhyCard({ listing, side = false }: { listing: Listing; side?: boolean }
       {latest && (
         <Link
           href={`/listing/${listing.id}/news`}
-          className="mt-3 flex items-start gap-2 rounded-xl bg-foreground/[0.04] p-3 text-sm hover:bg-foreground/[0.07]"
+          className={`flex items-start gap-2 rounded-xl bg-foreground/[0.04] p-3 text-sm hover:bg-foreground/[0.07] ${side ? "mt-2 [@media(max-height:700px)]:hidden" : "mt-3"}`}
         >
           <span className={`shrink-0 rounded px-1.5 py-0.5 text-xs font-semibold ${IMPACT_CLASS[latest.impact]}`}>{IMPACT_LABEL[latest.impact]}</span>
           <span className="min-w-0 flex-1">
@@ -262,7 +262,7 @@ function WhyCard({ listing, side = false }: { listing: Listing; side?: boolean }
         </Link>
       )}
       {/* 실데이터 배지 옆에서 가격이 4초마다 움직여 헷갈리지 않게: 무엇이 실제이고 무엇이 모의인지 */}
-      <p className={`text-xs leading-relaxed text-muted ${side ? "mt-2 [@media(max-height:820px)]:hidden" : "mt-3"}`}>
+      <p className={`text-xs leading-relaxed text-muted ${side ? "mt-2 [@media(max-height:1000px)]:hidden" : "mt-3"}`}>
         {side ? "순위는 실제 데이터(KOBIS·KOPIS), 가치는 그 흐름을 따라가는 모의 가치예요." : "순위는 하루 한 번 실제 데이터(KOBIS·KOPIS)로 바뀌고, 예매율은 그 순위로 어림한 값이에요. "}
         {side
           ? ""

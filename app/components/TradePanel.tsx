@@ -131,7 +131,7 @@ export function TradePanel({
     <div className={`relative flex flex-col bg-background ${embedded ? "" : "rounded-2xl border border-foreground/10"}`}>
       {/* 제목 한 줄 (투자·회수는 아래 두 버튼으로 고른다). 넓은 화면 주문 열에서는 현재 가치까지 이 줄에 (왜 이 가치?와 함께 스크롤 없이 보이게) */}
       <div className={`flex items-center gap-2 border-b border-foreground/10 ${onClose ? "sticky top-0 z-10 rounded-t-2xl bg-background" : ""}`}>
-        <span className={`px-4 font-bold ${embedded ? "py-2.5" : "py-3.5"}`}>주문하기</span>
+        <span className={`px-4 font-bold ${embedded ? "py-2.5 [@media(max-height:820px)]:py-2" : "py-3.5"}`}>주문하기</span>
         {embedded && (
           <span className="ml-auto mr-1 text-xs text-muted">
             <Term k="price" align="right" /> <span className="text-sm font-semibold tabular-nums text-foreground">{won(price)}</span>
@@ -145,7 +145,8 @@ export function TradePanel({
         )}
       </div>
 
-      <div className={`flex flex-col p-4 ${embedded ? "gap-2.5" : "gap-4"}`}>
+      {/* 넓은 화면 주문 열(embedded)은 높이가 낮으면(820px 이하) 여백을 줄여 왜 이 가치?와 함께 스크롤 없이 */}
+      <div className={`flex flex-col p-4 ${embedded ? "gap-2.5 [@media(max-height:820px)]:gap-2 [@media(max-height:820px)]:py-3" : "gap-4"}`}>
         {/* 얼마에: 한 줄 (지금 가치로만 거래한다). 넓은 화면은 제목 줄에 */}
         {!embedded && (
           <p className="text-sm text-muted">
@@ -222,7 +223,7 @@ export function TradePanel({
               onChange={(e) => changeQty(Number(e.target.value))}
               aria-label="수량 슬라이더"
               aria-valuetext={`${qty}주`}
-              className="mt-2 h-6 w-full accent-foreground"
+              className={`mt-2 h-6 w-full accent-foreground ${embedded ? "[@media(max-height:820px)]:mt-1 [@media(max-height:820px)]:h-5" : ""}`}
             />
           )}
           {user && (
