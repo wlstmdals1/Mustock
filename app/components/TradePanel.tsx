@@ -117,10 +117,12 @@ export function TradePanel({
       return;
     }
     const o = r.order;
-    setMsg({
-      ok: true,
-      text: o.status === "filled" ? `${o.qty}주 ${st.verb} 완료 · 1주 ${won(o.fillPrice!)}` : `주문 접수 · ${st.verb}되면 알려 드려요`,
-    });
+    // 완료 글씨는 폰 주문 창에서만 (그 창을 닫는 버튼과 함께). 넓은 화면 주문 열은 잔고·슬라이더가 바로 바뀌어 글씨를 띄우지 않는다
+    if (!embedded)
+      setMsg({
+        ok: true,
+        text: o.status === "filled" ? `${o.qty}주 ${st.verb} 완료 · 1주 ${won(o.fillPrice!)}` : `주문 접수 · ${st.verb}되면 알려 드려요`,
+      });
     if (o.status === "filled" && o.side === "sell") setTorn(o);
     // 다음 주문을 위해 수량만 되돌린다 (방금 띄운 결과 메시지는 유지)
     setQty(1);

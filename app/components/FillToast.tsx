@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { BellRing, Coins, PartyPopper, Sparkles, Ticket } from "lucide-react";
+import { Coins, PartyPopper, Sparkles, Ticket } from "lucide-react";
 import { FillTicket } from "./FillTicket";
 import { CurtainCall } from "./CurtainCall";
 import { CardToast, isBigCardNews } from "./CardToast";
@@ -15,9 +15,9 @@ const SHOW_MS = 5000;
 const LATER_MS = 1500; // 레벨 업·카드 창은 체결 티켓을 먼저 보여 주고 조금 뒤에
 
 // 가격 지정(지정가)·조건 주문이 시세에 닿아 자동 체결되면 어느 화면에서든 티켓으로 알려준다.
-// 상장 폐지 정산(커튼콜 창)·공모주 배정·목표가·흥행 배당·흥행 예측 결과도 알려준다 (이 순서로 하나씩, 직접 닫을 때까지)
+// 상장 폐지 정산(커튼콜 창)·공모주 배정·흥행 배당·흥행 예측 결과도 알려준다 (이 순서로 하나씩, 직접 닫을 때까지)
 export function FillToast() {
-  const { lastFill, lastSettled, lastAllotted, lastDividends, lastFired, lastPredictions, lastCards, cards, listings } = useMarket();
+  const { lastFill, lastSettled, lastAllotted, lastDividends, lastPredictions, lastCards, cards, listings } = useMarket();
   // 닫은 창은 모두 기억한다 (하나만 기억하면 다른 창을 닫을 때 앞에서 닫은 창이 다시 떴다 — 레벨 업 창과 카드 창이 번갈아 끝없이)
   const [gone, setGone] = useState<Set<string>>(() => new Set());
   const dismiss = (key: string) => setGone((s) => new Set(s).add(key));
@@ -117,36 +117,6 @@ export function FillToast() {
             <p className="mt-1 text-xs text-muted">배정받지 못한 예매금은 돌려받았어요.</p>
           </div>
           <button type="button" onClick={() => dismiss(allottedKey)} className="text-xs text-muted hover:text-foreground">
-            닫기
-          </button>
-        </div>
-      </div>
-    );
-  }
-
-  // 목표가 알림 (직접 닫을 때까지)
-  const firedKey = lastFired.map((a) => a.id).join(",");
-  if (firedKey && !isGone(firedKey)) {
-    return (
-      <div
-        role="status"
-        className="fixed left-1/2 z-50 w-[calc(100%-2rem)] max-w-sm -translate-x-1/2 rounded-2xl border border-amber-500/30 bg-background p-4 shadow-2xl"
-        style={{ bottom: "calc(env(safe-area-inset-bottom, 0px) + 96px)" }}
-      >
-        <div className="flex items-start gap-3">
-          <BellRing className="mt-0.5 h-5 w-5 shrink-0 text-amber-500" />
-          <div className="min-w-0 flex-1 text-sm">
-            <p className="font-semibold">알림 가격에 닿았어요</p>
-            {lastFired.map((a) => (
-              <p key={a.id} className="mt-0.5 text-muted">
-                <Link href={`/listing/${a.listingId}`} className="font-medium text-foreground hover:underline">
-                  {a.title}
-                </Link>{" "}
-                {won(a.price)} {a.when === "above" ? "이상" : "이하"} · 지금 {won(a.hitPrice ?? a.price)}
-              </p>
-            ))}
-          </div>
-          <button type="button" onClick={() => dismiss(firedKey)} className="text-xs text-muted hover:text-foreground">
             닫기
           </button>
         </div>

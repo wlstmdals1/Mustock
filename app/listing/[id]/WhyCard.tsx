@@ -4,7 +4,6 @@ import Link from "next/link";
 import { ChevronRight } from "lucide-react";
 import { useMarket, type Live } from "@/app/lib/market";
 import { daysToListing, type Listing } from "@/app/lib/data";
-import { buyPressure } from "@/app/components/OrderBook";
 import { Term } from "@/app/components/Term";
 import { signClass } from "@/app/components/ChangeBadge";
 import { IMPACT_CLASS } from "./WorkSections";
@@ -99,6 +98,19 @@ export function WhyCard({ listing, side = false }: { listing: Listing; side?: bo
   );
 }
 
+// 체결강도: 최근 20틱 중 오른 틱 / 내린 틱 × 100 (100 이상이면 사려는 힘이 강함)
+function buyPressure(history: number[]): number {
+  let up = 0;
+  let down = 0;
+  // 최근 틱 전부(최대 90틱 ≈ 6분): 21틱(80초)만 보면 몇 분 사이에 53% → 122% 로 출렁여 읽을 수가 없다
+  const h = history;
+  for (let i = 1; i < h.length; i++) {
+    if (h[i] > h[i - 1]) up++;
+    else if (h[i] < h[i - 1]) down++;
+  }
+  return down === 0 ? (up === 0 ? 100 : 200) : Math.min(500, (up / down) * 100);
+}
+
 const MD = new Intl.DateTimeFormat("ko-KR", { timeZone: "Asia/Seoul", month: "numeric", day: "numeric" });
 
 // 오늘 등락이 어디서 왔는지 네 몫으로 (impact.ts explainMove): 실제 순위 · 오늘 순위 흐름 · 공시·뉴스·회원 거래 · 모의 흔들림.
@@ -190,7 +202,7 @@ function TodayMove({
   );
 }
 
-// 넓은 화면(본문 1180px~) 작품 머리글: 제목 오른쪽 빈자리에 '왜 이 가치?'를 글로 — 차트 화면 오른쪽 열에는 주문하기만 남긴다 (카드는 그보다 좁을 때만)
+// 넓은 화면(본문 1000px~, 사이드 탭을 펼쳐도) 작품 머리글: 제목 오른쪽 빈자리에 '왜 이 가치?'를 글로 — 차트 화면 오른쪽 열에는 주문하기만 남긴다 (카드는 그보다 좁을 때만)
 export function WhyHead({ listing }: { listing: Listing }) {
   const { lives, fundamentals, notices, liveFlows } = useMarket();
   const live = lives[listing.id];

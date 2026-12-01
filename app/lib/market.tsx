@@ -35,13 +35,9 @@ import {
   settlePredictions as settleInLedger,
   type Checkin,
   type Prediction,
-  addAlert,
   allotSubscription,
   cancelSubscription,
-  checkAlerts,
   matchOrders,
-  removeAlert,
-  type PriceAlert,
   payDividends,
   reconcileHoldings,
   subscribe,
@@ -120,8 +116,6 @@ interface MarketState {
   lastAllotted: Subscription[]; // 이번 접속에서 배정받은 공모주 (알림용)
   dividends: Dividend[]; // 받은 흥행 배당 (최신순)
   lastDividends: Dividend[]; // 이번 접속에서 받은 흥행 배당 (알림용)
-  alerts: PriceAlert[]; // 목표가 알림 (최신순)
-  lastFired: PriceAlert[]; // 이번 접속에서 목표가에 닿은 알림 (알림용)
   notices: Notice[]; // 작품을 고른 최근 관리자 공시 (알림함용)
   bonus: number; // 받은 보상 합계 (출석·흥행 예측) — 원금으로 본다
   spent: number; // 응원 화환에 쓴 돈 합계 — 수익률 계산 때 번 돈으로 친다
@@ -138,8 +132,6 @@ interface MarketState {
   checkIn: () => { ok: true; reward: number; streak: number } | { ok: false; error: string };
   predict: (p: Omit<Prediction, "at" | "result" | "answer" | "settledAt">, deadline: number) => TradeResult;
   settlePredictions: (resultOf: (qid: string) => { winner: string; answer: string } | undefined) => void;
-  addPriceAlert: (listingId: string, price: number) => TradeResult;
-  removePriceAlert: (id: string) => void;
   subscribeIpo: (listingId: string, qty: number) => TradeResult;
   cancelIpo: (listingId: string) => void;
   ready: boolean; // 내 포트폴리오 불러오기 완료 여부 (로그인 전에는 바로 true)
@@ -260,7 +252,6 @@ export function MarketProvider({ children }: { children: ReactNode }) {
   const [lastSettled, setLastSettled] = useState<Order[]>([]); // 방금 상장 폐지로 정산한 회수
   const [lastAllotted, setLastAllotted] = useState<Subscription[]>([]); // 방금 배정받은 공모주
   const [lastDividends, setLastDividends] = useState<Dividend[]>([]); // 방금 받은 흥행 배당
-  const [lastFired, setLastFired] = useState<PriceAlert[]>([]); // 방금 목표가에 닿은 알림
   const [notices, setNotices] = useState<Notice[]>([]); // 작품을 고른 최근 관리자 공시
   const [lastPredictions, setLastPredictions] = useState<Prediction[]>([]); // 방금 채점된 흥행 예측
   const [lastCards, setLastCards] = useState<NewCard[]>([]); // 방금 받은 포스터 카드
@@ -695,14 +686,6 @@ export function MarketProvider({ children }: { children: ReactNode }) {
       } else if (matched !== ledgerRef.current) {
         commitLedger(matched); // 지분이 사라져 취소된 매도 주문
       }
-      // 목표가 알림 (내 계좌를 불러온 뒤에만)
-      if (loadedUid.current) {
-        const alerted = checkAlerts(ledgerRef.current, (id) => next[id]?.price);
-        if (alerted.fired.length) {
-          commitLedger(alerted.ledger);
-          setLastFired(alerted.fired);
-        }
-      }
       commitLives(next);
     }, POLL_MS);
     return () => clearInterval(timer);
@@ -822,23 +805,6 @@ export function MarketProvider({ children }: { children: ReactNode }) {
     }
   }, [ready, ledger.subs, listings, commitPlay]);
 
-  // ── 목표가 알림 ──
-  const addPriceAlert = useCallback(
-    (listingId: string, price: number): TradeResult => {
-      const l = listingsRef.current.find((x) => x.id === listingId);
-      const current = livesRef.current[listingId]?.price;
-      if (!l || !current) return { ok: false, error: "존재하지 않는 작품이에요." };
-      if (!loadedUid.current) return { ok: false, error: "로그인하고 알림을 걸어 주세요." };
-      const r = addAlert(ledgerRef.current, { listingId, title: l.title, price }, current);
-      if (!r.ok) return { ok: false, error: r.error };
-      commitLedger(r.ledger);
-      return { ok: true };
-    },
-    [commitLedger]
-  );
-
-  const removePriceAlert = useCallback((id: string) => commitLedger(removeAlert(ledgerRef.current, id)), [commitLedger]);
-
   // ── 출석 체크 · 흥행 예측 · 업적 (보상은 원금으로 본다) ──
   const checkIn = useCallback(() => {
     if (!loadedUid.current) return { ok: false as const, error: "로그인하고 출석해 주세요." };
@@ -916,8 +882,6 @@ export function MarketProvider({ children }: { children: ReactNode }) {
         lastAllotted,
         dividends: ledger.dividends ?? [],
         lastDividends,
-        alerts: ledger.alerts ?? [],
-        lastFired,
         notices,
         bonus: ledger.bonus ?? 0,
         spent: ledger.spent ?? 0,
@@ -934,8 +898,6 @@ export function MarketProvider({ children }: { children: ReactNode }) {
         checkIn,
         predict,
         settlePredictions,
-        addPriceAlert,
-        removePriceAlert,
         subscribeIpo,
         cancelIpo,
         ready,
@@ -962,7 +924,7 @@ export function useMarket(): MarketState {
 }
 
 // 처음 온 사람: 로그인 전이거나 아직 한 번도 주문하지 않았다. 작품 화면에서 투자하기·회수하기만 보이고
-// 비교·알림·차트 모양과 지표·창 편집·자세한 거래는 첫 주문 뒤에 드러난다 (배울 것을 천천히)
+// 차트 모양과 지표 메뉴는 첫 주문 뒤에 드러난다 (배울 것을 천천히)
 export function useBeginner(): boolean {
   const { holdings, orders } = useMarket();
   const { user } = useAuth();

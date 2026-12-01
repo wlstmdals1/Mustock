@@ -164,11 +164,6 @@ export const TERMS = {
     stock: "조건주문(스톱 주문)",
     desc: "가치가 정한 가격 이상·이하가 되면 자동으로 투자하거나 회수하는 주문이에요. 돈·지분을 미리 묶어 두지 않아요.",
   },
-  priceAlert: {
-    label: "가격 알림",
-    stock: "목표가 알림",
-    desc: "가치가 정한 가격에 닿으면 한 번 알려 줘요. 주문은 하지 않아요.",
-  },
 } satisfies Record<string, TermDef>;
 
 export type TermKey = keyof typeof TERMS;

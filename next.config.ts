@@ -25,6 +25,8 @@ const nextConfig: NextConfig = {
       { source: "/listing/:id/talk", destination: "/listing/:id/wreath", permanent: true },
       // 수익률 랭킹 대신 화환 순위 (11월 30일)
       { source: "/ranking", destination: "/wreaths", permanent: true },
+      // 비교 차트(멀티 차트)를 뺐다 (12월 1일)
+      { source: "/compare", destination: "/stock", permanent: true },
       {
         source: "/:path*",
         has: [{ type: "host", value: "my-dmu.vercel.app" }],

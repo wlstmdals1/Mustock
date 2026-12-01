@@ -2,15 +2,14 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { useParams, useRouter, useSelectedLayoutSegment } from "next/navigation";
-import { Activity, CalendarClock, Check, ChevronLeft, Columns2, Heart, NotebookPen, Share2, TriangleAlert } from "lucide-react";
-import { useBeginner, useMarket, type Live } from "@/app/lib/market";
+import { useParams, useSelectedLayoutSegment } from "next/navigation";
+import { Activity, CalendarClock, Check, ChevronLeft, Heart, NotebookPen, Share2, TriangleAlert } from "lucide-react";
+import { useMarket, type Live } from "@/app/lib/market";
 import { ACTIVE_TRADING, closingIn, daysToListing, listingTitle, runProgress, statusText, type Listing } from "@/app/lib/data";
 import { countWatched, kindOf } from "@/app/lib/diary";
 import { useAuth } from "@/app/lib/auth-context";
 import { openLabel } from "@/app/lib/explore";
 import { people } from "@/app/lib/format";
-import { compareHref, loadCompare, saveCompare, withAdded } from "@/app/lib/compare";
 import { pushRecent, useWatchlist } from "@/app/lib/lists";
 import { useMoney } from "@/app/lib/currency";
 import { Term } from "@/app/components/Term";
@@ -21,11 +20,9 @@ import { OrderBar } from "@/app/components/OrderBar";
 import { WreathChip } from "@/app/components/Wreath";
 import { PosterThumb } from "@/app/components/PosterThumb";
 import { TopTraded } from "@/app/components/TopTraded";
-import { PriceAlertButton } from "@/app/components/PriceAlertButton";
 import { SECTIONS } from "./sections";
 import { CARD_NAME, cardKey } from "@/app/lib/cards";
 import { Rarity } from "@/app/components/PosterCard";
-import { PanelEditor, ShowDetails } from "./PanelEditor";
 import { WhyHead } from "./WhyCard";
 
 // 작품 페이지 공통 틀: 머리글(제목·가격·메뉴) + 본문 + 주문.
@@ -184,10 +181,8 @@ function MyDiaryChip({ listing }: { listing: Listing }) {
 }
 
 function ListingHeader({ listing, live, segment }: { listing: Listing; live: Live; segment: string | null }) {
-  const router = useRouter();
   const { fundamentals } = useMarket();
   const m = useMoney();
-  const beginner = useBeginner(); // 처음 온 사람에게는 비교·알림·창 편집을 첫 주문 뒤에
   // 좁은 폭에서 메뉴가 옆으로 넘칠 때 지금 탭이 오른쪽에 잘리지 않게 (예: 응원 화환으로 바로 들어오면 '관객'만 보였다)
   const navRef = useRef<HTMLElement>(null);
   useEffect(() => {
@@ -207,19 +202,13 @@ function ListingHeader({ listing, live, segment }: { listing: Listing; live: Liv
   const diff = live.price - live.prevClose;
   const rate = live.prevClose ? (diff / live.prevClose) * 100 : 0;
 
-  function addToCompare() {
-    const ids = withAdded(loadCompare(), listing.id);
-    saveCompare(ids);
-    router.push(compareHref(ids));
-  }
-
   return (
     <div className="flex flex-col gap-2">
       <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
         {/* ← 버튼은 제목 줄 높이에 맞춰 제목 바로 옆에 두되, 왼쪽 따로 한 칸이라
             제목 첫 글자와 가격 첫 숫자는 같은 세로줄에서 시작한다 */}
         {/* 본문 1000px 부터는 오른쪽 지표·버튼을 첫 줄에 두고, 제목·가격 줄이 남는 폭 안에서 줄바꿈한다 (머리글 전체가 두 줄로 밀리지 않게) */}
-        <div className="flex min-w-0 items-start gap-0.5 @min-[1000px]:flex-[1_1_0%] @min-[1180px]:max-w-[45%] @min-[1180px]:flex-none">
+        <div className="flex min-w-0 items-start gap-0.5 @min-[1000px]:flex-[1_1_0%] @min-[1000px]:max-w-[45%] @min-[1000px]:flex-none">
           <Link
             href="/stock"
             aria-label="증권 홈으로"
@@ -328,27 +317,14 @@ function ListingHeader({ listing, live, segment }: { listing: Listing; live: Liv
           </div>
         </div>
 
-        {/* 본문 1180px 부터: 제목 오른쪽 빈자리에 '왜 이 가치?' (차트 화면 오른쪽 열에는 주문하기만) */}
-        <div className="hidden min-w-0 flex-[1_1_0%] @min-[1180px]:block">
+        {/* 본문 1000px 부터(사이드 탭을 펼쳐도): 제목 오른쪽 빈자리에 '왜 이 가치?' (차트 화면 오른쪽 열에는 주문하기만) */}
+        <div className="hidden min-w-0 flex-[1_1_0%] @min-[1000px]:block">
           <WhyHead listing={listing} />
         </div>
 
         <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
           <div className="flex items-center gap-2">
-            {!beginner && (
-            <button
-              type="button"
-              onClick={addToCompare}
-              aria-label="비교 차트에 담기"
-              title="비교 차트에 담기"
-              className="hit-44 flex h-9 items-center justify-center gap-1.5 rounded-xl bg-foreground/[0.06] px-3 text-muted hover:bg-foreground/[0.1] hover:text-foreground @min-[1000px]:w-9 @min-[1000px]:px-0"
-            >
-              <Columns2 className="h-4 w-4" />
-              <span className="text-xs font-medium @min-[1000px]:hidden">비교</span>
-            </button>
-            )}
             <WatchButton listing={listing} />
-            {dday === undefined && !beginner && <PriceAlertButton id={listing.id} />}
             {/* 뮤즈다이어리로: 이 작품 이름·분야를 채운 기록하기 시트가 열린다 (개봉·개막 전 작품은 아직 볼 수 없어 숨긴다).
                 작품 코드(KOPIS·KOBIS)가 있으면 같이 넘겨 출연진 목록을 받아 온다 → 그날 캐스트를 누르기만, 아직 못 본 캐스트도 */}
             {dday === undefined && (
@@ -388,16 +364,6 @@ function ListingHeader({ listing, live, segment }: { listing: Listing; live: Liv
             </Link>
           ))}
         </nav>
-        {/* 창 켜고 끄기는 차트·호가 화면에서만 */}
-        {segment === null && !beginner && (
-          <div className="flex shrink-0 items-center gap-2">
-            {dday === undefined && <ShowDetails />}
-            {/* 폰에서는 아래 창을 '자세한 거래 보기'로 한 번에 켠다 → 패널 편집은 넓은 본문에서만 (차트 위 버튼을 줄이려고) */}
-            <span className="hidden @page-lg:contents">
-              <PanelEditor />
-            </span>
-          </div>
-        )}
       </div>
     </div>
   );

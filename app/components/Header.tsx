@@ -47,7 +47,7 @@ export function Header() {
   const onLogin = pathname.startsWith("/login");
   const unread = useUnreadNotices() && Boolean(user);
   const checkinDue = useCheckinDue();
-  // 구역마다 메뉴·로고 이름이 다르다. 작품 검색·레벨·가격 알림은 증권 기능이라 뮤즈닷컴 첫 화면·다이어리에서는 숨긴다
+  // 구역마다 메뉴·로고 이름이 다르다. 작품 검색·알림은 증권 기능이라 뮤즈닷컴 첫 화면·다이어리에서는 숨긴다
   const section = sectionOf(pathname);
   const diary = section !== "market"; // 증권 기능을 숨기는 구역 (뮤즈닷컴 첫 화면 · 다이어리)
   const home = SECTIONS.find((s) => s.key === section)!;

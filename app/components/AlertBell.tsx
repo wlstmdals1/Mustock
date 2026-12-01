@@ -13,7 +13,7 @@ const TONE: Record<AlertItem["tone"], string> = {
   neutral: "bg-foreground/10 text-muted",
 };
 
-// 머리글 🔔: 관심 작품 소식·목표가·내 계좌 소식. 안 읽은 개수를 배지로, 탭을 안 보고 있을 땐 (허락하면) 브라우저 알림으로
+// 머리글 🔔: 관심 작품 소식·내 계좌 소식. 안 읽은 개수를 배지로, 탭을 안 보고 있을 땐 (허락하면) 브라우저 알림으로
 export function AlertBell() {
   const items = useAlertItems();
   const [seen, markSeen] = useAlertsSeen();
@@ -100,7 +100,7 @@ export function AlertBell() {
             <p className="px-4 py-10 text-center text-sm leading-relaxed text-muted">
               최근 7일 동안 알림이 없어요.
               <br />
-              작품에 ♡ 관심을 누르거나 🔔 가격 알림을 걸어 보세요.
+              작품에 ♡ 관심을 누르면 그 작품 소식이 여기에 와요.
             </p>
           ) : (
             <ul className="max-h-[60vh] divide-y divide-foreground/5 overflow-y-auto">

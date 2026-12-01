@@ -2,7 +2,6 @@
 
 // 알림함 (머리글 🔔): 이미 있는 기록을 모아서 보여 준다 — 따로 저장하는 건 "어디까지 봤는지"(이 브라우저)뿐
 //   - 관심 작품(하트)의 자동 공시·운영자 공시
-//   - 목표가 알림이 닿은 것
 //   - 내 계좌: 가격 지정·조건 주문 체결, 공모주 배정, 흥행 배당, 상장 폐지 정산
 //   - 고객센터: 내 글에 달린 운영자 답변
 //   - 이벤트: 새 업적, 흥행 예측 결과
@@ -34,7 +33,7 @@ const SEEN_EVENT = "mustock:alerts-seen";
 const strip = (t: string) => t.replace(/^\[공시\]\s*/, "");
 
 export function useAlertItems(): AlertItem[] {
-  const { listings, orders, dividends, alerts, notices, predictions } = useMarket();
+  const { listings, orders, dividends, notices, predictions } = useMarket();
   const [watch] = useWatchlist();
   const { user } = useAuth();
   const tickets = useMyTickets(user?.id);
@@ -71,20 +70,6 @@ export function useAlertItems(): AlertItem[] {
         body: titleOf(n.listingId),
         href: `/notices/${n.id}`,
         tone: n.impact === "호재" ? "up" : n.impact === "악재" ? "down" : "neutral",
-      });
-    }
-
-    // 목표가
-    for (const a of alerts) {
-      if (!a.triggeredAt) continue;
-      items.push({
-        id: `a:${a.id}`,
-        at: a.triggeredAt,
-        kind: "가격 알림",
-        title: `${won(a.price)} ${a.when === "above" ? "이상" : "이하"}이 됐어요`,
-        body: `${titleOf(a.listingId, a.title)} · 지금 ${won(a.hitPrice ?? a.price)}`,
-        href: `/listing/${a.listingId}`,
-        tone: a.when === "above" ? "up" : "down",
       });
     }
 
@@ -137,7 +122,7 @@ export function useAlertItems(): AlertItem[] {
       .filter((i) => i.at >= since && i.at <= openedAt + 86400000)
       .sort((a, b) => b.at - a.at)
       .slice(0, MAX);
-  }, [listings, orders, dividends, alerts, notices, predictions, watch, tickets, openedAt]);
+  }, [listings, orders, dividends, notices, predictions, watch, tickets, openedAt]);
 }
 
 // ── 어디까지 봤는지 (이 브라우저) ──

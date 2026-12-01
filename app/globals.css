@@ -17,9 +17,9 @@
   color-scheme: dark;
 }
 
-/* roomy: 작품 화면 주문 열에 주문하기만 남는 넓은 본문(1180px~, 왜 이 가치?는 머리글로)이고 화면 높이도 넉넉할 때(700px~) — 주문하기를 크게 */
+/* roomy: 작품 화면 주문 열에 주문하기만 남는 넓은 본문(1000px~, 왜 이 가치?는 머리글로)이고 화면 높이도 넉넉할 때(700px~) — 주문하기를 크게 */
 @custom-variant roomy {
-  @container (min-width: 1180px) {
+  @container (min-width: 1000px) {
     @media (min-height: 700px) {
       @slot;
     }
