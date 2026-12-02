@@ -13,7 +13,7 @@ import { TradePanel } from "./TradePanel";
 import { IpoPanel } from "./IpoPanel";
 import { Sheet } from "./Sheet";
 
-// 좁은 화면용: 화면 하단에 항상 떠 있는 투자하기/투자금 회수 버튼 → 주문 시트
+// 좁은 화면용: 화면 하단에 항상 떠 있는 투자하기/회수하기 버튼 → 주문 시트
 // (넓은 화면에서는 오른쪽에 주문 패널이 고정되어 있으므로 숨긴다)
 export function OrderBar({ id }: { id: string }) {
   const { lives, listings, orders } = useMarket();
@@ -62,7 +62,7 @@ export function OrderBar({ id }: { id: string }) {
             </button>
           ) : (
             <>
-              {/* 투자하기 · 투자금 회수는 늘 함께 (주문 창 아래 버튼과 같은 순서) */}
+              {/* 투자하기 · 회수하기는 늘 함께 (주문 창 아래 버튼과 같은 순서·같은 말) */}
               <button
                 type="button"
                 onClick={() => setOpen("buy")}
@@ -75,7 +75,7 @@ export function OrderBar({ id }: { id: string }) {
                 onClick={() => setOpen("sell")}
                 className="whitespace-nowrap rounded-xl bg-blue-600 px-4 py-3 font-bold text-white hover:opacity-90"
               >
-                {TERMS.sell.label}
+                회수하기
               </button>
             </>
           )}

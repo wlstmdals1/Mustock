@@ -222,7 +222,7 @@ function StSignalDot({ cx, cy, signal }: { cx: number; cy: number; signal: "buy"
   return (
     <g>
       <path d={d} fill={buy ? UP : DOWN} />
-      <text x={cx} y={buy ? y + 15 : y - 8} textAnchor="middle" fontSize={10} fontWeight={700} style={buy ? TEXT_UP : TEXT_DOWN}>
+      <text x={cx} y={buy ? y + 15 : y - 8} textAnchor="middle" fontSize={11} fontWeight={700} style={buy ? TEXT_UP : TEXT_DOWN}>
         {buy ? "투자" : "회수"}
       </text>
     </g>

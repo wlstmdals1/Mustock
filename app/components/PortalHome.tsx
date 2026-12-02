@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import Link from "next/link";
-import { ArrowRight, BookOpen, Check, Headset, Megaphone, NotebookPen, TrendingUp } from "lucide-react";
+import { ArrowRight, Check, NotebookPen, TrendingUp } from "lucide-react";
 import { Logo } from "./Logo";
 import { DiarySample } from "./DiarySample";
 import { PosterThumb } from "./PosterThumb";
@@ -17,8 +17,9 @@ import { useKstToday } from "@/app/lib/today";
 import { markIntroSeen } from "@/app/lib/member-hint";
 
 // 뮤즈닷컴 첫 화면: 중심 메시지 한 문장 + 두 서비스로 들어가는 카드 (메시지 순서대로 기록 → 응원: 다이어리가 앞) + 서비스마다 지금 상황 한 줄
-// 카드가 나란히 놓이는 넓은 화면(@3xl)은 스크롤 없이 한 화면에: 높이 820px 이하면 간격·제목을 줄이고 아래 도움말 줄(머리글 메뉴와 같다)을 접고
-// 거래 활발은 2편만, 700px 이하면 기능 목록(체크 세 줄)도 접는다 — 서비스 한 줄 소개는 카드 제목 아래에 남는다. 폰은 원래처럼 스크롤
+// 카드가 나란히 놓이는 넓은 화면(@3xl)은 스크롤 없이 한 화면에: 높이 820px 이하면 간격·제목을 줄이고
+// 거래 활발은 2편만, 700px 이하면 기능 목록(체크 세 줄)도 접는다 — 서비스 한 줄 소개는 카드 제목 아래에 남는다. 폰은 원래처럼 스크롤.
+// 공지·이용 안내·고객센터는 머리글 메뉴에 있어서 여기에는 다시 두지 않는다. 흰 버튼은 머리글 '로그인' 하나 — 들어가기는 서비스 색의 은은한 버튼
 export function PortalHome() {
   // 여기서 두 서비스를 이미 소개했으니, 증권으로 가면 같은 소개(막)를 다시 보여 주지 않는다 (주소로 /stock 에 바로 온 사람은 그대로 소개)
   useEffect(() => markIntroSeen(false), []);
@@ -39,7 +40,7 @@ export function PortalHome() {
           tagline="본 작품을 티켓으로 남기는 관람 일지"
           Icon={NotebookPen}
           tint="#e0b75a"
-          features={["회전문 관객을 위한 n회차 자동 계산", "그날 본 캐스트·좌석·감정·내 사진 기록", "캐스트 조합 · 달력 · 연말 결산"]}
+          features={["회전문 관객을 위한 n회차 자동 계산", "그날 본 캐스트·좌석·감정·내 사진 기록", "한 달 다이어리 · 스티커 꾸미기 · 연말 결산"]}
           peek={<DiaryPeek />}
         />
         <ServiceCard
@@ -53,18 +54,6 @@ export function PortalHome() {
         />
       </div>
 
-      <nav aria-label="도움말" className="mt-10 flex flex-wrap justify-center gap-2 text-sm @3xl:mt-8 @3xl:[@media(max-height:820px)]:hidden">
-        {[
-          { href: "/notices", label: "공지사항", Icon: Megaphone },
-          { href: "/guide", label: "이용 안내", Icon: BookOpen },
-          { href: "/support", label: "고객센터", Icon: Headset },
-        ].map(({ href, label, Icon }) => (
-          <Link key={href} href={href} className="hit-44 flex h-10 items-center gap-1.5 rounded-full border border-foreground/10 px-4 text-muted hover:text-foreground">
-            <Icon className="h-4 w-4" aria-hidden />
-            {label}
-          </Link>
-        ))}
-      </nav>
     </div>
   );
 }
@@ -107,11 +96,13 @@ function ServiceCard({
           </li>
         ))}
       </ul>
-      <div className="mt-5 flex-1 @3xl:[@media(max-height:820px)]:mt-4">{peek}</div>
+      {/* 두 카드 높이가 맞춰질 때 남는 자리는 미리 보기 위아래로 나눈다 (한쪽 아래에만 큰 빈칸이 생기지 않게) */}
+      <div className="mt-5 flex flex-1 flex-col justify-center @3xl:[@media(max-height:820px)]:mt-4">{peek}</div>
       <Link
         href={href}
         onClick={href === "/stock" ? () => markIntroSeen(true) : undefined}
-        className="mt-6 flex h-12 items-center justify-center gap-1.5 rounded-xl bg-accent font-semibold text-background hover:opacity-90 @3xl:[@media(max-height:820px)]:mt-4 @3xl:[@media(max-height:820px)]:h-11"
+        className="mt-6 flex h-12 items-center justify-center gap-1.5 rounded-xl font-semibold transition-colors @3xl:[@media(max-height:820px)]:mt-4 @3xl:[@media(max-height:820px)]:h-11"
+        style={{ backgroundColor: `${tint}24`, color: tint, boxShadow: `inset 0 0 0 1px ${tint}55` }}
       >
         {name} 들어가기
         <ArrowRight className="h-4 w-4" aria-hidden />

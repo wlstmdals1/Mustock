@@ -51,16 +51,16 @@ export default function ListingPage() {
           (로그인하면 주문 창에 슬라이더·투자 가능 줄, 보유 중이면 손익 줄이 붙는다). 왜 이 가치?는 제목·오늘 등락 줄까지는 남긴다 (700px 이하는 제목 줄까지) */}
       <div className="hidden min-w-0 [scrollbar-width:thin] @page-lg:sticky @page-lg:top-20 @page-lg:flex @page-lg:max-h-[calc(100dvh-6rem)] @page-lg:flex-col @page-lg:gap-4 @page-lg:self-start @page-lg:overflow-y-auto @page-xl:static @page-xl:max-h-none @page-xl:min-h-0 @page-xl:gap-3 @page-xl:self-stretch @page-xl:overflow-visible">
         {/* 본문 1000px 부터는 작품 머리글(WhyHead)에 있어 여기서는 뺀다 — 오른쪽 열은 주문하기만 */}
-        <div className="shrink-0 @min-[1000px]:hidden @page-xl:min-h-[104px] @page-xl:shrink-[1000] @page-xl:[@media(max-height:700px)]:min-h-12 @page-xl:overflow-y-auto @page-xl:rounded-2xl @page-xl:[scrollbar-width:thin]">
+        <div className="shrink-0 @min-[960px]:hidden @page-xl:min-h-[104px] @page-xl:shrink-[1000] @page-xl:[@media(max-height:700px)]:min-h-12 @page-xl:overflow-y-auto @page-xl:rounded-2xl @page-xl:[scrollbar-width:thin]">
           <WhyCard listing={listing} side />
         </div>
         {/* 그래도 모자라면(아주 낮은 화면) 주문 창이 안에서 스크롤 — 주문 버튼은 아래에 붙어 있다 */}
         <div className="@page-xl:min-h-0 @page-xl:overflow-y-auto @page-xl:rounded-2xl @page-xl:[scrollbar-width:thin]">
           <OrderPanel id={id} />
         </div>
-        {/* 주문하기만 남는 넓은 본문(1000px~)에 높이도 넉넉하면(860px~): 아래 빈자리를 이 작품 내 보유·주문으로 채운다 */}
+        {/* 주문하기만 남는 넓은 본문(960px~)에 높이도 넉넉하면(860px~): 아래 빈자리를 이 작품 내 보유·주문으로 채운다 */}
         {mine && (
-          <div className="hidden min-h-0 flex-1 flex-col @min-[1000px]:[@media(min-height:860px)]:flex">
+          <div className="hidden min-h-0 flex-1 flex-col @min-[960px]:[@media(min-height:860px)]:flex">
             <MyWorkPanel id={id} />
           </div>
         )}

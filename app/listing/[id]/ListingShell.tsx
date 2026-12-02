@@ -148,7 +148,7 @@ export function ListingShell({ children, preview }: { children: React.ReactNode;
 }
 
 // 머리글 (토스증권 배치)
-//  1행: [← 포스터 · 제목 · 칩 · 가격]   [왜 이 가치? (본문 1000px~)]   [관심] [일지에 기록]
+//  1행: [← 포스터 · 제목 · 칩 · 가격]   [왜 이 가치? (본문 960px~)]   [관심] [일지에 기록]
 //  2행: [차트·주문 기본 정보 투자 지표 뉴스·공시 응원 화환]
 // 내가 이 작품을 다이어리에 기록했으면 '내 일지 · n회차 관람' (다이어리 → 증권 연결). 내 화면에만 보이고 공개하지 않는다.
 // 기록 수만 센다(문서를 읽지 않는다). 다이어리 잠금(간편 인증)이 풀려 있을 때만 — 잠근 일지의 내용이 다른 화면에 새지 않게
@@ -208,8 +208,8 @@ function ListingHeader({ listing, live, segment }: { listing: Listing; live: Liv
       <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
         {/* ← 버튼은 제목 줄 높이에 맞춰 제목 바로 옆에 두되, 왼쪽 따로 한 칸이라
             제목 첫 글자와 가격 첫 숫자는 같은 세로줄에서 시작한다 */}
-        {/* 본문 1000px 부터는 오른쪽 지표·버튼을 첫 줄에 두고, 제목·가격 줄이 남는 폭 안에서 줄바꿈한다 (머리글 전체가 두 줄로 밀리지 않게) */}
-        <div className="flex min-w-0 items-start gap-0.5 @min-[1000px]:flex-[1_1_0%] @min-[1000px]:max-w-[45%] @min-[1000px]:flex-none">
+        {/* 본문 960px 부터는 오른쪽 지표·버튼을 첫 줄에 두고, 제목·가격 줄이 남는 폭 안에서 줄바꿈한다 (머리글 전체가 두 줄로 밀리지 않게) */}
+        <div className="flex min-w-0 items-start gap-0.5 @min-[960px]:flex-[1_1_0%] @min-[960px]:max-w-[45%] @min-[960px]:flex-none">
           <Link
             href="/stock"
             aria-label="증권 홈으로"
@@ -320,8 +320,8 @@ function ListingHeader({ listing, live, segment }: { listing: Listing; live: Liv
           </div>
         </div>
 
-        {/* 본문 1000px 부터(사이드 탭을 펼쳐도): 제목 오른쪽 빈자리에 '왜 이 가치?' (차트 화면 오른쪽 열에는 주문하기만) */}
-        <div className="hidden min-w-0 flex-[1_1_0%] @min-[1000px]:block">
+        {/* 본문 960px 부터(사이드 탭을 펼쳐도): 제목 오른쪽 빈자리에 '왜 이 가치?' (차트 화면 오른쪽 열에는 주문하기만) */}
+        <div className="hidden min-w-0 flex-[1_1_0%] @min-[960px]:block">
           <WhyHead listing={listing} />
         </div>
 
@@ -471,12 +471,12 @@ function WatchButton({ listing }: { listing: Listing }) {
       aria-pressed={on}
       aria-label={on ? "관심 작품에서 빼기" : "관심 작품에 담기"}
       title={on ? "관심 작품에서 빼기" : "관심 작품에 담기"}
-      className={`hit-44 flex h-9 items-center justify-center gap-1.5 rounded-xl bg-foreground/[0.06] px-3 hover:bg-foreground/[0.1] @min-[1000px]:w-9 @min-[1000px]:px-0 ${
+      className={`hit-44 flex h-9 items-center justify-center gap-1.5 rounded-xl bg-foreground/[0.06] px-3 hover:bg-foreground/[0.1] @min-[960px]:w-9 @min-[960px]:px-0 ${
         on ? "text-red-500" : "text-muted hover:text-foreground"
       }`}
     >
       <Heart className={`h-4 w-4 ${on ? "fill-current" : ""}`} />
-      <span className="text-xs font-medium @min-[1000px]:hidden">관심</span>
+      <span className="text-xs font-medium @min-[960px]:hidden">관심</span>
     </button>
   );
 }

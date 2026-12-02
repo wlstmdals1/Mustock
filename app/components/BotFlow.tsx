@@ -11,46 +11,6 @@ import { groupDigits, won } from "@/app/lib/format";
 const MIN = 60_000;
 const lastAt = (live: Live) => live.minutes?.[live.minutes.length - 1]?.t;
 
-// 작품 주문 창: 봇 순매수 막대 — 최근 3시간을 15분씩 12칸 (위 빨강 = 산 쪽이 많음, 아래 파랑 = 판 쪽이 많음)
-const BUCKETS = 12;
-const BUCKET_MIN = 15;
-export function BotFlowBars({ listingId, live }: { listingId: string; live: Live }) {
-  const end = lastAt(live);
-  if (end === undefined) return null;
-  const from = end + MIN - BUCKETS * BUCKET_MIN * MIN;
-  const trades = botTrades(listingId, live.minutes ?? [], from, end + MIN);
-  const nets = Array.from({ length: BUCKETS }, (_, j) => {
-    const a = from + j * BUCKET_MIN * MIN;
-    return botNet(trades.filter((t) => t.at >= a && t.at < a + BUCKET_MIN * MIN));
-  });
-  const total = nets.reduce((a, b) => a + b, 0);
-  const max = Math.max(1, ...nets.map(Math.abs));
-  return (
-    <div className="text-[11px]">
-      <p className="flex justify-between text-muted">
-        <span>봇 순매수 · 최근 3시간</span>
-        <span className={`font-semibold tabular-nums ${total > 0 ? "text-up" : total < 0 ? "text-down" : ""}`}>
-          {total > 0 ? "+" : ""}
-          {groupDigits(total)}주
-        </span>
-      </p>
-      <div
-        role="img"
-        aria-label={`봇 순매수 최근 3시간 ${total > 0 ? "+" : ""}${total}주, 15분마다 ${nets.join(", ")}주`}
-        className="mt-1 flex h-7 items-stretch gap-0.5"
-      >
-        {nets.map((n, j) => (
-          <div key={j} className="flex flex-1 flex-col">
-            <div className="flex flex-1 items-end">{n > 0 && <span className="w-full rounded-t-sm bg-red-600/80" style={{ height: `${(n / max) * 100}%` }} />}</div>
-            <div className="h-px bg-foreground/20" />
-            <div className="flex flex-1 items-start">{n < 0 && <span className="w-full rounded-b-sm bg-blue-600/80" style={{ height: `${(-n / max) * 100}%` }} />}</div>
-          </div>
-        ))}
-      </div>
-    </div>
-  );
-}
-
 // 증권 홈: 지금 봇이 몰린 작품 — 최근 1시간 봇 순매수·순매도가 큰 작품 5편
 export function BotHot({ listings, lives }: { listings: Listing[]; lives: Record<string, Live> }) {
   const rows = listings
@@ -64,7 +24,7 @@ export function BotHot({ listings, lives }: { listings: Listing[]; lives: Record
     .slice(0, 5);
   if (!rows.length) return null;
   return (
-    <section aria-labelledby="bot-hot" className="mb-8">
+    <section aria-labelledby="bot-hot">
       <div className="mb-3 flex flex-wrap items-baseline justify-between gap-x-3">
         <h2 id="bot-hot" className="text-lg font-bold">
           지금 봇이 몰린 작품

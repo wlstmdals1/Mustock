@@ -400,16 +400,16 @@ export function WreathRanking({ ranking, listings, lives }: { ranking: WreathRan
   const right = shown.filter((_, i) => i % 2 === 0);
   const left = shown.filter((_, i) => i % 2 === 1).reverse();
   return (
-    <section aria-labelledby="wreath-ranking" className="mb-8 mt-7">
+    <section aria-labelledby="wreath-ranking">
       <div className="mb-3 flex flex-wrap items-baseline justify-between gap-x-3">
         <h2 id="wreath-ranking" className="text-lg font-bold">
           응원 화환 순위
         </h2>
         <p className="text-xs text-muted">이번 주 · 투자로 번 돈으로 보낸 화환</p>
       </div>
-      <div className={`grid gap-3 md:items-start ${lobby && rest.length ? "md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]" : ""}`}>
+      <div className={`grid gap-3 @2xl:items-start ${lobby && rest.length ? "@2xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]" : ""}`}>
         {!lobby ? (
-          <ul className="flex flex-col divide-y divide-foreground/5 rounded-2xl border border-foreground/10 px-3 md:max-w-xl">
+          <ul className="flex flex-col divide-y divide-foreground/5 rounded-2xl border border-foreground/10 px-3 @2xl:max-w-xl">
             {rows.slice(0, 3).map((r) => {
               const l = byId.get(r.listingId)!;
               return (

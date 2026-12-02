@@ -13,7 +13,6 @@ import { Term } from "./Term";
 import { signClass } from "./ChangeBadge";
 import { PendingTicket, TearOverlay } from "./FillTicket";
 import { Sheet } from "./Sheet";
-import { BotFlowBars } from "./BotFlow";
 
 type Unit = "qty" | "amount";
 
@@ -237,9 +236,6 @@ export function TradePanel({
           </div>
         )}
 
-        <BookBalance book={book} />
-        <BotFlowBars listingId={id} live={live} />
-
         {/* 몇 주 */}
         <div>
           <div className={`mb-1 flex items-center justify-between text-sm ${embedded ? "roomy:mb-2 roomy:text-base" : ""}`}>
@@ -285,7 +281,7 @@ export function TradePanel({
                 placeholder="0"
                 onChange={(e) => changeQty(parseNum(e.target.value))}
                 aria-label="수량"
-                className={`w-full bg-transparent py-2 text-center font-semibold tabular-nums outline-none ${embedded ? "roomy:py-3.5 roomy:text-xl" : ""}`}
+                className={`w-full bg-transparent py-2.5 text-center font-semibold tabular-nums outline-none ${embedded ? "roomy:py-3.5 roomy:text-xl" : ""}`}
               />
               <span className={`pr-1 text-sm text-muted ${embedded ? "roomy:text-base" : ""}`}>주</span>
               <button type="button" onClick={() => changeQty(qty + 1)} aria-label="수량 증가" className={`hit-44 px-3 py-2 text-muted hover:text-foreground ${embedded ? "roomy:px-5 roomy:text-xl" : ""}`}>
@@ -312,7 +308,7 @@ export function TradePanel({
             </div>
           )}
           {user && (
-            <p className={`flex flex-wrap justify-between gap-x-3 px-3 pb-1.5 text-[11px] text-muted ${embedded ? "roomy:pb-2 roomy:text-xs" : ""}`}>
+            <p className={`flex flex-wrap justify-between gap-x-3 px-3 pb-1.5 text-xs text-muted ${embedded ? "roomy:pb-2" : ""}`}>
               <span>
                 투자 가능 <span className="tabular-nums text-foreground">{won(cash)}</span> · 최대 <span className="tabular-nums text-foreground">{groupDigits(buyMax)}주</span>
               </span>
@@ -419,7 +415,7 @@ export function TradePanel({
                     className={`relative rounded-xl font-bold text-white transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40 ${embedded ? "py-3 roomy:py-4 roomy:text-lg" : "py-3.5"} ${SIDE_STYLE[s].bg}`}
                   >
                     {s === "sell" && shortWindow && (
-                      <span className="absolute -top-2 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-amber-400 px-1.5 py-px text-[10px] font-bold text-black">
+                      <span className="absolute -top-2 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-amber-400 px-1.5 py-px text-[11px] font-bold text-black">
                         단타비용<span className="sr-only"> 0.5% (산 지 1시간 안)</span>
                       </span>
                     )}
@@ -547,29 +543,6 @@ export function TradePanel({
   );
 }
 
-// 판매·구매 대기: 호가에 쌓인 팔려는 물량(파랑)과 사려는 물량(빨강)의 합계와 비율. 객석 반응을 따라 기운다 (book.ts tiltOf)
-function BookBalance({ book }: { book: Book }) {
-  const sell = book.asks.reduce((n, l) => n + l.qty, 0);
-  const buy = book.bids.reduce((n, l) => n + l.qty, 0);
-  const share = sell + buy > 0 ? (sell / (sell + buy)) * 100 : 50;
-  return (
-    <div className="text-[11px] tabular-nums">
-      <div aria-hidden className="flex h-1.5 overflow-hidden rounded-full bg-foreground/10">
-        <span className="bg-blue-600" style={{ width: `${share}%` }} />
-        <span className="flex-1 bg-red-600" />
-      </div>
-      <p className="mt-1 flex justify-between text-muted">
-        <span>
-          판매 대기 <b className="font-semibold text-down">{groupDigits(sell)}주</b>
-        </span>
-        <span>
-          구매 대기 <b className="font-semibold text-up">{groupDigits(buy)}주</b>
-        </span>
-      </p>
-    </div>
-  );
-}
-
 // 호가창: 위는 팔려는 물량(투자하면 아래 칸부터 산다), 아래는 사려는 물량(회수하면 위 칸부터 판다). 가운데 줄이 지금 가치.
 // 지금 수량으로 투자·회수하면 먹을 칸을 옅게 칠한다 (투자는 빨강, 회수는 파랑)
 const SHOW_LEVELS = 5;
@@ -592,7 +565,7 @@ function BookLadder({ book, qty }: { book: Book; qty: number }) {
     <table className="mt-2 w-full table-fixed text-xs tabular-nums">
       <caption className="sr-only">호가 (위: 팔려는 물량, 아래: 사려는 물량)</caption>
       <thead>
-        <tr className="text-[11px] text-muted">
+        <tr className="text-xs text-muted">
           <th scope="col" className="pb-1 text-left font-normal">팔려는 물량</th>
           <th scope="col" className="pb-1 font-normal">가격</th>
           <th scope="col" className="pb-1 text-right font-normal">사려는 물량</th>

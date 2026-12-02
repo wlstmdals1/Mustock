@@ -147,22 +147,10 @@ export default function MovieDashboard() {
     // 폭은 본문 기준 (사이드 탭을 펼쳐 좁아지면 지수 카드는 2줄, 표는 가로 스크롤)
     <div className="mx-auto w-full max-w-[1600px] px-4 py-6 sm:px-8">
       <StartStrip />
-      {/* 이번 주 응원 화환 순위 (화환이 없으면 숨김) */}
-      <WreathRanking ranking={wreaths} listings={tradable} lives={lives} />
-      {/* 지금 봇이 몰린 작품 (모의 시장의 봇 거래 — 가치에는 영향 없음, bots.ts) */}
-      <BotHot listings={tradable} lives={lives} />
-
-      {/* 상단 마켓 지표 (아래 순위표와 같은 폭까지 — 넓은 화면에서 오른쪽 끝이 어긋나지 않게) */}
-      <section className="mt-8 grid max-w-6xl grid-cols-2 gap-3 @page-xl:grid-cols-4">
-        {/* 소속 작품이 없는 지수(예: 영화 순위를 못 받은 날)는 '-' 카드 대신 뺀다 */}
-        {INDICES.map((def) => ({ def, members: tradable.filter(def.match) }))
-          .filter((x) => x.members.length > 0)
-          .map(({ def, members }) => (
-            <IndexCard key={def.name} name={def.name} members={members} lives={lives} />
-          ))}
-      </section>
-
-      <div className="mt-6 max-w-6xl">
+      {/* 실시간 작품 순위가 첫 화면의 주인공: 맨 위에. 본문이 넓으면(1290px~) 오른쪽 칸에 지수·응원 화환·봇 몰린 작품 (빈 오른쪽 자리를 채운다),
+          좁으면 순위표 아래로 */}
+      <div className="@page-split:grid @page-split:grid-cols-[minmax(0,1fr)_340px] @page-split:items-start @page-split:gap-6">
+      <div className="min-w-0 max-w-6xl">
         {/* 작품 리스트 — 넓은 화면에서도 6xl 까지만 (더 넓으면 작품명과 숫자 사이가 600px 가까이 비었다) */}
         {/* 폰(본문 768px 미만): 작품명 옆에 현재가·등락률만 (토스처럼 등락률은 현재가 아래), 나머지 열은 숨긴다 */}
         <section className="rounded-2xl border border-foreground/10 p-4 @3xl:p-6">
@@ -328,7 +316,23 @@ export default function MovieDashboard() {
             </button>
           )}
         </section>
+      </div>
 
+      <aside aria-label="시장 한눈에" className="@container mt-8 flex min-w-0 flex-col gap-8 @page-split:mt-0">
+        {/* 마켓 지표: 오른쪽 칸에서는 2×2, 좁은 화면에서는 본문 폭에 맞춰 2·4칸 */}
+        <section aria-label="시장 지수" className="grid max-w-6xl grid-cols-2 gap-3 @2xl:grid-cols-4">
+          {/* 소속 작품이 없는 지수(예: 영화 순위를 못 받은 날)는 '-' 카드 대신 뺀다 */}
+          {INDICES.map((def) => ({ def, members: tradable.filter(def.match) }))
+            .filter((x) => x.members.length > 0)
+            .map(({ def, members }) => (
+              <IndexCard key={def.name} name={def.name} members={members} lives={lives} />
+            ))}
+        </section>
+        {/* 이번 주 응원 화환 순위 (화환이 없으면 숨김) */}
+        <WreathRanking ranking={wreaths} listings={tradable} lives={lives} />
+        {/* 지금 봇이 몰린 작품 (모의 시장의 봇 거래 — 가치에는 영향 없음, bots.ts) */}
+        <BotHot listings={tradable} lives={lives} />
+      </aside>
       </div>
     </div>
   );

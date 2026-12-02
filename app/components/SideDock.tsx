@@ -67,6 +67,21 @@ function subscribeDock(onChange: () => void) {
   };
 }
 
+// 노트북 폭(1600px 미만)의 작품 화면은 차트·주문 칸이 좁아져서, 기억해 둔 펼침과 상관없이 접힌 채로 시작한다
+// (그 화면에서 직접 열면 열리고, 기억은 바꾸지 않는다 — 다른 화면에서는 그대로 펼쳐져 있다)
+const NARROW = "(max-width: 1599px)";
+function useNarrow(): boolean {
+  return useSyncExternalStore(
+    (cb) => {
+      const mq = window.matchMedia(NARROW);
+      mq.addEventListener("change", cb);
+      return () => mq.removeEventListener("change", cb);
+    },
+    () => window.matchMedia(NARROW).matches,
+    () => false
+  );
+}
+
 function useDock(): [DockState, (next: DockState) => void] {
   const state = useSyncExternalStore(subscribeDock, readDock, () => CLOSED);
   const set = useCallback((next: DockState) => {
@@ -83,9 +98,21 @@ function useDock(): [DockState, (next: DockState) => void] {
 // (body 의 data-dock → 오른쪽 여백이 애니메이션으로 늘어나고, 각 페이지는 본문 폭 기준으로 배치를 바꾼다).
 // 증권 구역에서만 그린다 (관심·최근 본 작품·내 계좌는 증권 기능 — 뮤즈닷컴 첫 화면·다이어리에는 없다) — body 의 data-dock="none" 이 오른쪽 여백을 없앤다
 export function SideDock() {
-  const [dock, setDock] = useDock();
+  const [saved, setSaved] = useDock();
+  const pathname = usePathname();
+  const hidden = sectionOf(pathname) !== "market";
+  // 좁은 작품 화면: 이 화면에서 직접 연 것만 (주소가 바뀌면 다시 접힌 채로)
+  const squeeze = useNarrow() && pathname.startsWith("/listing/");
+  const [here, setHere] = useState<{ path: string; open: boolean } | null>(null);
+  const local = squeeze ? (here?.path === pathname ? here.open : false) : null;
+  const dock: DockState = local === null ? saved : { ...saved, open: local };
+  const setDock = (next: DockState) => {
+    if (squeeze) {
+      setHere({ path: pathname, open: next.open });
+      if (next.tab !== saved.tab) setSaved({ ...saved, tab: next.tab }); // 고른 탭은 기억한다
+    } else setSaved(next);
+  };
   const current = TABS.find((t) => t.key === dock.tab)!;
-  const hidden = sectionOf(usePathname()) !== "market";
 
   useEffect(() => {
     document.body.dataset.dock = hidden ? "none" : dock.open ? "open" : "closed";
