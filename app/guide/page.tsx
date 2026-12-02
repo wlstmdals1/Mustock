@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { BookOpen, CalendarDays, ChartNoAxesColumn, Library, Lock, NotebookPen, Repeat } from "lucide-react";
+import { ChartNoAxesColumn, Library, Lock, NotebookPen, Repeat } from "lucide-react";
 import { TERMS } from "@/app/lib/terms";
 import { MISSION_REWARD } from "@/app/lib/game";
 import { CARD_HOW, CARD_KINDS, CARD_NAME } from "@/app/lib/cards";
@@ -23,27 +23,25 @@ function Service({ name }: { name: "뮤즈증권" | "뮤즈다이어리" }) {
   return <span className="mr-2 inline-block rounded bg-foreground/[0.07] px-1.5 py-0.5 align-[3px] text-xs font-semibold text-muted">{name}</span>;
 }
 
-// 뮤즈다이어리 화면 (이름·순서는 다이어리 메뉴 DIARY_NAV 와 같게)
+// 뮤즈다이어리 화면: 한 달 공책 하나 + 책장 + 연말 결산 (다이어리 탭은 없다)
 const DIARY_SCREENS = [
   {
     href: "/diary",
-    name: "내 일지",
+    name: "한 달 공책",
     Icon: NotebookPen,
-    desc: "한 해 요약(관람 횟수·분야별·작품 수·티켓값·가장 많이 본 작품)과 그해 기록을 달마다 모아 봐요. 시즌 도전(이번 계절 3편·두 분야·같은 작품 2번, 올해 12편·세 분야·공연장 5곳)을 채우면 금빛 도장이 찍혀요. 검색창으로 모든 해의 기록을 작품·배우·공연장으로 찾아요. 맨 아래 ‘기록 가져오기’로 메모장·엑셀에 적어 둔 기록을 한꺼번에 옮겨 오고, ‘기록 내보내기’로 모든 기록을 엑셀용 CSV 파일로 내려받아요.",
+    desc: "다이어리는 한 달짜리 공책이에요. 첫 장은 이달 달력(본 날은 금빛 펀치, 예매한 날은 점선 동그라미)이고, 본 공연마다 티켓이 한 장씩 스크랩돼요. 빈 장의 ‘여기에 쓰기’를 누르면 공책 장 위에 바로 기록을 적고, 저장하면 티켓이 날아와 테이프로 붙어요. 양옆 버튼·← → 키·옆으로 밀기로 장을 넘기고, ‘꾸미기’로 별·하트·브라보 같은 스티커를 붙여요. 맨 뒷장에는 이달 작품별 횟수와 이달 결산(이번 달 공책엔 시즌 도전도)이 있어요.",
   },
-  { href: "/diary/calendar", name: "달력", Icon: CalendarDays, desc: "본 날마다 금빛 펀치와 작품 제목이 찍히고, 이달 본 작품을 티켓으로 넘겨 봐요. 빈 날을 누르면 그 날짜로 바로 기록해요." },
   {
-    href: "/diary/works",
-    name: "작품별",
+    href: "/diary",
+    name: "책장",
     Icon: Library,
-    desc: "작품마다 몇 번 봤는지, 본 배우와 그 배우로 본 횟수(×n)를 보여 줘요. 카드를 펼치면 캐스트 조합과 이 작품 또 기록하기가 있어요.",
+    desc: "한 달이 지나면 새 공책이 생기고, 지난 공책은 책장에 꽂혀요. 지난 공책도 꺼내 읽고, 고치고, 스티커로 꾸밀 수 있어요. 책장에서 모든 기록을 작품·배우·공연장으로 찾고, 기록 가져오기(메모장·엑셀)와 기록 내보내기(CSV)도 해요.",
   },
-  { href: "/diary/book", name: "티켓북", Icon: BookOpen, desc: "모은 티켓을 처음 본 공연부터 앨범처럼 한 장씩 넘겨 봐요. 양옆 버튼·← → 키·옆으로 밀기로 넘기고, 해를 누르면 그해 첫 장으로 가요." },
   {
     href: "/diary/recap",
     name: "연말 결산",
     Icon: ChartNoAxesColumn,
-    desc: "한 해 동안 가장 많이 본 작품·많이 만난 배우·자주 간 곳·바빴던 달을 돌아보고, 스토리 크기 그림으로 저장·공유해요. 1~2월에는 지난해부터 보여 줘요.",
+    desc: "한 해 동안 가장 많이 본 작품·많이 만난 배우·자주 간 곳·바빴던 달을 돌아보고, 스토리 크기 그림으로 저장·공유해요. 1~2월에는 지난해부터 보여 줘요. 책장과 공책 뒷장에서 열어요.",
   },
 ];
 
@@ -238,7 +236,7 @@ export default function GuidePage() {
           <h3 className="font-semibold">화면</h3>
           <ul className="mt-2 flex flex-col gap-2.5 text-sm">
             {DIARY_SCREENS.map(({ href, name, Icon, desc }) => (
-              <li key={href} className="flex gap-2.5">
+              <li key={name} className="flex gap-2.5">
                 <Icon className="mt-0.5 h-4 w-4 shrink-0 text-muted" aria-hidden />
                 <span>
                   <Link href={href} className="font-medium underline-offset-2 hover:underline">

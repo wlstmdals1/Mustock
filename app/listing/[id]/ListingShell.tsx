@@ -171,7 +171,7 @@ function MyDiaryChip({ listing }: { listing: Listing }) {
   if (!n) return null;
   return (
     <Link
-      href="/diary/works"
+      href="/diary"
       title="뮤즈다이어리에 남긴 내 관람 기록 (나만 보여요)"
       className="hit-44 flex items-center gap-1 rounded-full border border-[#e0b75a]/40 py-0.5 pl-1.5 pr-2 text-xs font-medium text-[#e0b75a] hover:bg-[#e0b75a]/10"
     >

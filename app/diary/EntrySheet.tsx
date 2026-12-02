@@ -83,8 +83,10 @@ const ago = (at: number) => {
   return m < 1 ? "방금" : m < 60 ? `${m}분 전` : m < 1440 ? `${Math.round(m / 60)}시간 전` : `${Math.round(m / 1440)}일 전`;
 };
 
-// 기록하기·고치기 시트: 바로 자세히(작품 찾기 없이 직접 입력, 또는 뮤즈증권에서 넘어온 작품으로)
+// 기록하기·고치기 시트: 바로 자세히(작품 찾기 없이 직접 입력, 또는 뮤즈증권에서 넘어온 작품으로).
+// inline: 시트로 띄우지 않고 공책 장 안에 그대로 펼친다 (한 달 공책 Notebook.tsx — 공책에 바로 쓰는 것처럼, 칸은 globals.css .nb-write 가 줄 공책 모양으로)
 export function EntrySheet({
+  inline = false,
   uid,
   entries,
   entry,
@@ -110,6 +112,7 @@ export function EntrySheet({
   today: string;
   onClose: () => void;
   onSaved: (s: Saved) => void;
+  inline?: boolean;
 }) {
   const [work, setWork] = useState<Work>(
     entry
@@ -130,9 +133,9 @@ export function EntrySheet({
   const requestClose = () => (dirty.current ? setAskDiscard(true) : onClose());
   const [formKey, setFormKey] = useState(0); // '새로 쓰기': 불러온 초안을 버리고 빈 창으로
   const [sharing, setSharing] = useState(false);
-  return (
-    <Sheet label={entry ? "관람 기록 고치기" : plan ? (plan.date > today ? "예매 고치기" : "관람 기록 남기기") : "관람 기록하기"} onClose={requestClose} center="sm">
-      <div className="rounded-t-2xl bg-background px-4 pt-3 sm:rounded-2xl">
+  const label = entry ? "관람 기록 고치기" : plan ? (plan.date > today ? "예매 고치기" : "관람 기록 남기기") : "관람 기록하기";
+  const body = (
+      <div className={inline ? "nb-write" : "rounded-t-2xl bg-background px-4 pt-3 sm:rounded-2xl"}>
         <div className="flex items-center justify-between">
           <h2 className="font-bold">{entry ? "기록 고치기" : plan ? (plan.date > today ? "예매 고치기" : "관람 기록 남기기") : "관람 기록하기"}</h2>
           <span className="-mr-2 flex items-center">
@@ -179,7 +182,20 @@ export function EntrySheet({
           onDeleted={onClose}
         />
       </div>
-      {sharing && entry && round && <TicketShareSheet e={entry} round={round} badge={badge} no={bookNo(entries, entry.id)} onClose={() => setSharing(false)} />}
+  );
+  const share = sharing && entry && round && <TicketShareSheet e={entry} round={round} badge={badge} no={bookNo(entries, entry.id)} onClose={() => setSharing(false)} />;
+  if (inline) {
+    return (
+      <section aria-label={label}>
+        {body}
+        {share}
+      </section>
+    );
+  }
+  return (
+    <Sheet label={label} onClose={requestClose} center="sm">
+      {body}
+      {share}
     </Sheet>
   );
 }

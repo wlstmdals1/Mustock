@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { friendLinkMeta, readRecordParams } from "@/app/lib/diary-share";
 import { PORTAL_NAME } from "@/app/lib/site";
-import { DiaryHome } from "./DiaryHome";
+import { Notebook } from "./Notebook";
 
 const DESCRIPTION =
   "회전문 관객을 위한 무료 관극 일지. 본 뮤지컬·연극·영화를 날짜·캐스트·좌석·티켓값·감정과 함께 남기면 n회차, 캐스트 조합, 달력, 연말 결산까지 정리해 드려요.";
@@ -27,5 +27,5 @@ export async function generateMetadata({ searchParams }: PageProps<"/diary">): P
 }
 
 export default function DiaryPage() {
-  return <DiaryHome />;
+  return <Notebook />;
 }

@@ -209,21 +209,6 @@ body {
   to { opacity: 1; scale: 1; }
 }
 
-/* 티켓북: 다음 장은 오른쪽에서, 이전 장은 왼쪽에서 살짝 밀려 들어온다. 동작 줄이기면 그냥 바뀐다 */
-@keyframes book-in-next {
-  from { opacity: 0; transform: translateX(28px) rotate(0.6deg); }
-  to { opacity: 1; transform: none; }
-}
-@keyframes book-in-prev {
-  from { opacity: 0; transform: translateX(-28px) rotate(-0.6deg); }
-  to { opacity: 1; transform: none; }
-}
-.book-turn-next { animation: book-in-next 0.32s cubic-bezier(0.16, 1, 0.3, 1); }
-.book-turn-prev { animation: book-in-prev 0.32s cubic-bezier(0.16, 1, 0.3, 1); }
-@media (prefers-reduced-motion: reduce) {
-  .book-turn-next, .book-turn-prev { animation: none; }
-}
-
 /* 커튼콜: 붉은 막 두 장이 닫혀 있다가 잠깐 멈춘 뒤 양옆으로 열린다.
    평소 자리는 화면 밖이라, 애니메이션이 없으면(동작 줄이기) 처음부터 열린 채로 보인다 */
 .curtain,
@@ -394,4 +379,94 @@ html:not([data-member]):not([data-intro-seen]) body:has(.home-intro) {
 @media (prefers-reduced-motion: reduce) {
   .card-glow { animation: none; opacity: 0.6; }
   .card-sweep, .card-twinkle { display: none; }
+}
+
+/* ── 뮤즈다이어리 한 달 공책 (app/diary/Notebook.tsx) ──
+   어두운 객석에 맞춘 짙은 갱지에 옅은 줄. 펼친 두 장은 가운데 제본 쪽이 그늘지고, 한 장(폰)은 왼쪽이 제본 */
+.nb-paper {
+  --nb-edge: inset 0 0 0 1px rgb(237 237 237 / 0.08);
+  background-color: #1b1814;
+  background-image: repeating-linear-gradient(to bottom, transparent 0 31px, rgb(237 237 237 / 0.055) 31px 32px);
+  background-position: 0 18px;
+  box-shadow: var(--nb-edge);
+}
+.nb-left { box-shadow: inset -22px 0 24px -18px rgb(0 0 0 / 0.75), var(--nb-edge); }
+.nb-right { box-shadow: inset 22px 0 24px -18px rgb(0 0 0 / 0.75), var(--nb-edge); }
+.nb-single { box-shadow: inset 16px 0 20px -16px rgb(0 0 0 / 0.75), var(--nb-edge); }
+.nb-lines > div { border-bottom: 1px dashed rgb(237 237 237 / 0.14); padding-block: 7px; line-height: 1.85; }
+
+/* 공책 장 안에 펼친 기록 칸: 네모 칸 대신 줄 위에 쓰는 것처럼 (EntrySheet inline) */
+.nb-write input:not([type="checkbox"], [type="radio"], [type="file"], [type="range"]),
+.nb-write textarea,
+.nb-write select {
+  border-width: 0 0 1.5px;
+  border-radius: 0;
+  background-color: transparent;
+  padding-inline: 2px;
+}
+.nb-write form > .sticky { background-color: #1b1814; }
+
+/* 스크랩 티켓을 붙인 마스킹 테이프 */
+.nb-tape {
+  background-color: rgb(224 183 90 / 0.5);
+  background-image: repeating-linear-gradient(90deg, rgb(255 255 255 / 0.12) 0 3px, transparent 3px 7px);
+  clip-path: polygon(0 12%, 5% 0, 95% 0, 100% 14%, 97% 50%, 100% 86%, 95% 100%, 5% 100%, 0 88%, 3% 50%);
+}
+
+/* 스티커: 하얀 칼선 + 종이에 붙은 그림자 */
+.nb-sticker {
+  filter: drop-shadow(1.5px 0 0 #f4efe6) drop-shadow(-1.5px 0 0 #f4efe6) drop-shadow(0 1.5px 0 #f4efe6) drop-shadow(0 -1.5px 0 #f4efe6) drop-shadow(0 3px 3px rgb(0 0 0 / 0.5));
+}
+.nb-cover { box-shadow: 0 8px 18px rgb(0 0 0 / 0.45), inset -2px 0 0 rgb(255 255 255 / 0.06); }
+
+/* 장 넘기기: 넘어가는 종이가 제본(등)을 축으로 돈다. 앞면이 넘어가면 뒷면(다음 장)이 보이고, 가운데쯤 그늘이 진다 */
+.nb-book { perspective: 2400px; }
+.nb-leaf {
+  position: absolute;
+  z-index: 5;
+  transform-style: preserve-3d;
+  animation-duration: 0.7s;
+  animation-timing-function: cubic-bezier(0.45, 0.05, 0.25, 1);
+  animation-fill-mode: both;
+}
+.nb-turn-next { animation-name: nb-turn-next; }
+.nb-turn-prev { animation-name: nb-turn-prev; }
+.nb-turn-in { animation-name: nb-turn-in; }
+.nb-face { position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+.nb-face-back { transform: rotateY(180deg); }
+.nb-face::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(90deg, rgb(0 0 0 / 0.4), transparent 65%);
+  animation: nb-shade 0.7s both;
+}
+@keyframes nb-turn-next { from { transform: rotateY(0deg); } to { transform: rotateY(-180deg); } }
+@keyframes nb-turn-prev { from { transform: rotateY(0deg); } to { transform: rotateY(180deg); } }
+@keyframes nb-turn-in { from { transform: rotateY(-180deg); } to { transform: rotateY(0deg); } }
+@keyframes nb-shade { 0%, 100% { opacity: 0; } 50% { opacity: 1; } }
+
+/* 스크랩: 방금 남긴 티켓이 위에서 날아와 장에 내려앉고, 테이프가 양 끝에 붙는다 */
+.nb-scrap { animation: nb-scrap 0.8s cubic-bezier(0.2, 0.75, 0.3, 1) both; }
+.nb-scrap .nb-tape { animation: nb-tape 0.35s 0.72s ease-out both; }
+@keyframes nb-scrap {
+  0% { opacity: 0; transform: translate(36px, -110px) rotate(-12deg) scale(1.12); }
+  40% { opacity: 1; }
+  72% { transform: translate(0, 5px) rotate(0.8deg) scale(0.98); }
+  100% { transform: none; }
+}
+@keyframes nb-tape { from { opacity: 0; scale: 0.2 1; } to { opacity: 1; scale: 1; } }
+
+/* 스티커 붙이기: 손에서 떨어지듯 커졌다가 꾹 눌려 붙는다 */
+.nb-stick { animation: nb-stick 0.55s cubic-bezier(0.2, 0.8, 0.3, 1) both; }
+@keyframes nb-stick {
+  0% { opacity: 0; transform: scale(1.8) rotate(16deg) translateY(-14px); }
+  55% { opacity: 1; transform: scale(0.9) rotate(-3deg); }
+  78% { transform: scale(1.05); }
+  100% { transform: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nb-leaf, .nb-face::after, .nb-scrap, .nb-scrap .nb-tape, .nb-stick { animation: none; }
 }

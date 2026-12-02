@@ -3,7 +3,7 @@
 영화·뮤지컬·연극을 즐기는 두 가지 서비스를 한 계정으로 쓰는 사이트예요.
 
 - **뮤즈증권**: 작품을 주식처럼 사고파는 모의투자. 작품 목록은 서버가 KOBIS(영화)·KOPIS(공연) 순위로 만들고, 시세는 모든 브라우저가 같은 계산식(`app/lib/sim.ts`)으로 각자 계산해요.
-- **뮤즈다이어리**: 본 작품을 날짜·회차·캐스트·좌석과 함께 남기는 관람 일지. n회차·작품별·캐스트 조합·못 본 캐스트·회전문 도장판·티켓북·연말 결산 그림·CSV 가져오기·내보내기가 있어요.
+- **뮤즈다이어리**: 본 작품을 날짜·회차·캐스트·좌석과 함께 남기는 관람 일지. 한 달짜리 공책 하나로 써요(첫 장 달력 · 기록마다 스크랩한 티켓 한 장 · 빈 장에 바로 쓰기 · 뒷장 이달 작품별·결산 · 스티커 꾸미기 · 지난 공책은 책장). n회차·연말 결산 그림·CSV 가져오기·내보내기도 있어요.
 
 회원 계좌·응원 화환·관람 일지는 Firebase(Auth + Firestore)에 저장해요. 사이트 소개는 저장소 첫 화면의 [README](../README.md)에 있어요.
 
@@ -17,11 +17,11 @@ Next.js 16(이 저장소의 Next 는 바뀐 점이 많아요. 코드를 고치�
 | --- | --- | --- |
 | 뮤즈닷컴 | `/` (두 서비스로 들어가는 첫 화면) | 두 서비스가 같이 쓰는 화면도 여기: `/account` `/login` `/notices` `/support` `/guide` `/terms` `/privacy` `/admin` |
 | 뮤즈증권 | `/stock` (증권 첫 화면), `/listing/…` (차트·주문, 기본 정보·투자 지표·뉴스·공시·응원 화환 탭) `/portfolio` `/news` `/wreaths` (화환 순위) `/events`, `/explore` (머리글 검색 결과로만) | 오른쪽 사이드 탭은 이 구역에만 있어요 |
-| 뮤즈다이어리 | `/diary` (내 일지), `/diary/calendar`, `/diary/works`, `/diary/book` (티켓북), `/diary/recap`, `/diary-guide` (안내 글) | 화면들이 `app/diary/DiaryShell.tsx` 를 같이 써요 (로그인 확인·기록 불러오기·기록하기 시트) |
+| 뮤즈다이어리 | `/diary` (한 달 공책·책장, `app/diary/Notebook.tsx`), `/diary/recap`, `/diary-guide` (안내 글). 옛 `/diary/calendar`·`works`·`book` 은 `/diary` 로 영구 이동(next.config.ts) | 화면들이 `app/diary/DiaryShell.tsx` 를 같이 써요 (로그인 확인·기록 불러오기). 공책은 기록 칸(`EntrySheet inline`)을 장 안에 펼치고, 연말 결산 화면은 시트로 |
 
 없앤 화면의 옛 주소는 `next.config.ts` 가 넘겨요: `/feed` → `/stock`, `/listing/:id/talk` → 응원 화환 탭, `/ranking` → `/wreaths`, `/compare` → `/stock`.
 
-두 서비스는 **링크로만 이어져 있어요** (보상 없음). 작품 화면의 '일지에 기록' → `/diary?record=제목&kind=show|movie`, 다이어리 작품별 카드 → 같은 작품의 `/listing/…`.
+두 서비스는 **링크로만 이어져 있어요** (보상 없음). 작품 화면의 '일지에 기록' → `/diary?record=제목&kind=show|movie` (공책의 빈 장에 그 작품이 채워진 기록 칸이 펼쳐져요).
 
 ## 실행
 
@@ -74,6 +74,7 @@ npm run build   # 배포와 같은 빌드
 | `support`, `supportLimits`, `notices`, `manual` | 고객센터·공지·직접 상장 | 규칙 참고 |
 | `posts`, `talks`, `rankings` | **없앤 기능**(피드·관객 토론·수익률 랭킹)의 예전 기록 | 새로 쓰기 막힘. 글은 읽기·지우기만(관리자 글 관리), 랭킹은 지우기만 |
 | `users/{uid}/diary/{id}` | **관람 기록** (작품·날짜·회차·공연장·좌석·캐스트·티켓값·별점·메모) | **본인만 / 본인만 — 관리자도 못 봐요** (약관·개인정보처리방침에 약속) |
+| `users/{uid}/diaryNotebooks/{YYYY-MM}` | 한 달 공책에 붙인 스티커 (종류·장·위치·기울기, 최대 80개). 공책 자체는 기록 날짜로 정해져 저장하지 않아요 (`notebook.ts`) | 본인만 / 본인만 |
 | `users/{uid}/diaryMeta/started` | 다이어리를 시작했다는 빈 표시 (회원 수를 한 번만 세려고) | 본인 / 본인이 한 번만 만들고, 지울 수 없음 |
 | `diaryStats/global` | 익명 누적 통계: 남긴 기록 수·시작한 회원 수 | 관리자 / 새 기록을 만드는 같은 묶음에서만 +1 |
 | `diaryWorks/{분야_빈칸과 /를 뺀 제목}` | 작품별 익명 누적 기록 수 | 관리자 / 새 기록의 제목·분야와 같을 때만 +1 |
@@ -117,7 +118,7 @@ npm run build   # 배포와 같은 빌드
   - 관람 일지: 저장·불러오기·통계(`diary.ts`), 계산(`diary-stats.ts` — n회차·요약·작품별·캐스트 조합·연말 결산), CSV(`diary-export.ts`), 결산 그림 값(`diary-recap.ts`)·그리기(`recap-image.tsx`)
 - `app/api/` — 작품 목록, 뉴스, 흥행 예측 문제, 관리자 API, 수익 자랑 그림(`api/stock/`), 다이어리 출연진·결산 그림(`api/diary/`)
 - `app/listing/[id]/` — 작품 화면 (머리글 `ListingShell.tsx`, 차트·주문 `page.tsx`, 왜 이 가치? `WhyCard.tsx`)
-- `app/diary/` — 뮤즈다이어리 화면 (내 일지·달력·작품별·티켓북·연말 결산, 기록하기 시트 `EntrySheet.tsx`)
+- `app/diary/` — 뮤즈다이어리 화면 (한 달 공책·책장 `Notebook.tsx`, 스티커 그림 `stickers.tsx`, 연말 결산, 기록 칸 `EntrySheet.tsx`). 공책 계산(달마다 묶기·스티커 걸러 내기)은 `app/lib/notebook.ts`
 - `app/admin/` — 관리자 화면 (회원·예전 글·공시·상장·고객센터·다이어리 익명 통계)
 - `assets/og/` — 링크 미리보기 그림용 로고, `assets/recap/` — 결산 그림용 Pretendard 글꼴 (SIL OFL, `OFL.txt`)
 - `brand/` — 뮤즈닷컴 로고 원본·사용 안내 (`brand/사용안내.md`)

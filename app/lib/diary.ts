@@ -33,6 +33,7 @@ import { firebaseAuth, firebaseConfigured, firestore, USERS } from "./firebase";
 import { DIARY_COLORS, diaryColor, EMOTION_TAGS, TAGS_MAX, sortRecent, type DiaryCategory, type DiaryEntry, type DiaryPlan } from "./diary-stats";
 import { POSTER_URL } from "./diary-recap";
 import { IMAGE_MAX_CHARS } from "./social";
+import { cleanStickers, type PlacedSticker } from "./notebook";
 
 // 직접 올린 사진: posts 의 사진과 같은 꼴(줄인 JPEG data URL, firestore.rules 도 같은 정규식)
 const PHOTO_RE = /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/;
@@ -376,4 +377,29 @@ export async function makeShareImage(kind: "recap" | "ticket" | "stamps", card: 
   });
   if (!res.ok) throw new Error(String(res.status));
   return res.blob();
+}
+
+// ── 한 달 공책의 스티커 ──
+// users/{uid}/diaryNotebooks/{YYYY-MM}  { stickers: [{ k, p, x, y, r }], updatedAt } — 본인만 (firestore.rules). 공책 자체는 기록 날짜로 정해져 저장하지 않는다 (notebook.ts)
+const NOTEBOOKS = "diaryNotebooks";
+
+// 그 달 공책에 붙인 스티커. 못 불러오면(규칙 게시 전 등) 빈 공책 — 기록은 그대로 보인다
+export function useNotebookStickers(uid: string, ym: string): { stickers: PlacedSticker[]; loaded: boolean; save: (list: PlacedSticker[]) => Promise<void> } {
+  const [got, setGot] = useState<{ key: string; list: PlacedSticker[] } | null>(null);
+  const key = `${uid}/${ym}`;
+  useEffect(() => {
+    let alive = true;
+    getDoc(doc(firestore(), USERS, uid, NOTEBOOKS, ym))
+      .then((s) => alive && setGot({ key, list: cleanStickers(s.data()?.stickers) }))
+      .catch(() => alive && setGot({ key, list: [] }));
+    return () => {
+      alive = false;
+    };
+  }, [uid, ym, key]);
+  const save = async (list: PlacedSticker[]) => {
+    const clean = cleanStickers(list);
+    setGot({ key, list: clean });
+    await setDoc(doc(firestore(), USERS, uid, NOTEBOOKS, ym), { stickers: clean, updatedAt: serverTimestamp() });
+  };
+  return { stickers: got?.key === key ? got.list : [], loaded: got?.key === key, save };
 }

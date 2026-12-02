@@ -27,7 +27,7 @@ import { DiarySample, RecapSample } from "@/app/components/DiarySample";
 export type StartWork = { code: string; title: string; category: DiaryEntry["category"]; poster?: string; venue?: string };
 export type StartSearch = RecordParams;
 // plan: 예매한 공연 고치기 (그날이 지났으면 관람 기록으로 바꾸기)
-type Editing = { entry?: DiaryEntry; plan?: DiaryPlan; date?: string; work?: StartWork; search?: StartSearch };
+export type Editing = { entry?: DiaryEntry; plan?: DiaryPlan; date?: string; work?: StartWork; search?: StartSearch };
 
 // 주소의 ?record= (뮤즈증권에서 넘어올 때)를 읽어 알려 준다.
 // Next 가 주는 값(useSearchParams)으로 읽는다: 다른 화면에서 링크로 넘어오면 Next 는 화면을 그린 '뒤에' 주소를 바꿔서,
@@ -51,6 +51,11 @@ interface DiaryPage {
   plans: DiaryPlan[]; // 예매한 공연
   today: string;
   open: (e: Editing) => void;
+  // 한 달 공책(/diary)은 기록 창을 시트로 띄우지 않고 공책 장 안에 직접 펼친다 (Notebook.tsx) — 그때 쓰는 값
+  uid: string;
+  editing: Editing | null;
+  close: () => void;
+  saved: (s: Saved) => void;
 }
 
 const Ctx = createContext<DiaryPage | null>(null);
@@ -127,6 +132,8 @@ export function DiaryShell({ children }: { children: ReactNode }) {
 
 function Loaded({ editing, setEditing, children }: { editing: Editing | null; setEditing: (e: Editing | null) => void; children: ReactNode }) {
   const { user } = useAuth();
+  const pathname = usePathname();
+  const notebook = pathname === "/diary"; // 한 달 공책: 기록 창·방금 남긴 티켓을 공책이 직접 그린다
   const { entries, error, retry } = useDiary(user?.id);
   const plans = usePlans(user?.id);
   const today = useKstToday();
@@ -139,8 +146,11 @@ function Loaded({ editing, setEditing, children }: { editing: Editing | null; se
     new Image().src = CHEER;
   }, []);
   const value = useMemo(
-    () => (entries ? { entries, rounds, badges, fresh: saved?.id ?? null, plans, today, open: setEditing } : null),
-    [entries, rounds, badges, saved, plans, today, setEditing]
+    () =>
+      entries && user
+        ? { entries, rounds, badges, fresh: saved?.id ?? null, plans, today, open: setEditing, uid: user.id, editing, close: () => setEditing(null), saved: setSaved }
+        : null,
+    [entries, rounds, badges, saved, plans, today, setEditing, user, editing]
   );
 
   if (!user) return null;
@@ -159,7 +169,7 @@ function Loaded({ editing, setEditing, children }: { editing: Editing | null; se
   return (
     <Ctx.Provider value={value}>
       {children}
-      {editing && (
+      {editing && !notebook && (
         <EntrySheet
           uid={user.id}
           entries={entries ?? []}
@@ -175,7 +185,7 @@ function Loaded({ editing, setEditing, children }: { editing: Editing | null; se
           onSaved={setSaved}
         />
       )}
-      <SavedStamp saved={saved} value={value} onDone={() => setSaved(null)} onShare={setSharing} />
+      <SavedStamp saved={saved} value={value} quiet={notebook} onDone={() => setSaved(null)} onShare={setSharing} />
       {sharing && (
         <TicketShareSheet
           e={sharing}
@@ -193,7 +203,8 @@ const CHEER = "/diary/cheer.webp"; // 티켓을 흔들며 폴짝 뛰는 아이 (
 
 // 방금 남긴 기록: 티켓이 올라오고 절취선이 그어진 뒤 회차 숫자가 도장처럼 찍힌다 (globals.css ticket-stamp).
 // 화면 읽기 프로그램에는 늘 붙어 있는 알림 칸으로 '3회차 기록을 남겼어요'. 연결이 느리면 '연결되면 저장돼요'
-function SavedStamp({ saved, value, onDone, onShare }: { saved: Saved | null; value: DiaryPage | null; onDone: () => void; onShare: (e: DiaryEntry) => void }) {
+// quiet: 한 달 공책은 방금 남긴 티켓을 공책 장에 스크랩하는 모습으로 보여 주므로 떠 있는 티켓은 그리지 않는다 (알림 글은 그대로)
+function SavedStamp({ saved, value, quiet, onDone, onShare }: { saved: Saved | null; value: DiaryPage | null; quiet: boolean; onDone: () => void; onShare: (e: DiaryEntry) => void }) {
   const e = saved && value?.entries.find((x) => x.id === saved.id);
   const plan = saved && !e ? value?.plans.find((x) => x.id === saved.id) : undefined;
   const round = e ? (value?.rounds.get(e.id) ?? 1) : 0;
@@ -246,11 +257,11 @@ function SavedStamp({ saved, value, onDone, onShare }: { saved: Saved | null; va
           </div>
         </button>
       )}
-      {saved && e && (
+      {saved && e && !quiet && (
         // 아래 목록 티켓과 겹쳐 보이지 않게 화면 아래를 어둡게 가린다
         <div aria-hidden className="pointer-events-none fixed inset-x-0 bottom-0 z-30 h-80 bg-gradient-to-t from-background via-background/85 to-transparent" />
       )}
-      {saved && e && (
+      {saved && e && !quiet && (
         <div
           className="fixed inset-x-4 bottom-24 z-40 mx-auto max-w-sm md:bottom-8"
           onPointerEnter={() => setHoldFor(saved.id)}
@@ -338,11 +349,11 @@ function Intro() {
   const points = [
     { title: "n회차 자동 계산", desc: "같은 작품을 다시 보면 몇 번째 관람인지 세어 드려요. 회전문 관객이라면 시즌·지역 공연이 달라도 한 작품으로 이어져요." },
     { title: "그날의 캐스트·좌석·감정", desc: "그날 본 배우와 좌석, 별점, 감정 태그, 한 줄 메모, 내 사진까지 티켓 한 장에 남겨요. 뮤즈증권에서 넘어온 작품은 출연진 목록에서 골라, 캐스트 조합별 관람 횟수와 아직 못 본 캐스트까지 알려 드려요." },
-    { title: "달력과 작품별 모아 보기", desc: "본 날마다 달력에 금빛 펀치와 작품 제목이 찍히고, 이달 본 작품은 티켓으로 넘겨 봐요. 작품별에서는 몇 번 봤는지·어떤 배우를 봤는지 회전문 도장판으로 모아 보고, 티켓북으로 모은 티켓을 한 장씩 넘겨 봐요." },
+    { title: "한 달짜리 공책", desc: "첫 장의 달력에 본 날마다 금빛 펀치가 찍히고, 본 공연마다 티켓이 공책에 스크랩돼요. 장을 넘기며 읽고, 스티커로 꾸미고, 맨 뒷장에서 이달 작품별 횟수를 봐요. 한 달이 지나면 새 공책이 생기고 지난 공책은 책장에 꽂혀요." },
     { title: "연말 결산", desc: "올해 몇 번 봤는지, 티켓값은 얼마였는지, 가장 많이 본 작품·배우는 누구인지 정리해 스토리용 결산 그림으로 만들어 드려요." },
   ];
-  // 지금 화면(달력·작품별·연말 결산)에 맞는 설명을 맨 위로 — 탭마다 같은 소개만 나와 고장 난 것처럼 보였다
-  const lead: Record<string, string> = { "/diary/calendar": "달력과 작품별 모아 보기", "/diary/works": "달력과 작품별 모아 보기", "/diary/book": "달력과 작품별 모아 보기", "/diary/recap": "연말 결산" };
+  // 연말 결산 화면에서는 결산 설명을 맨 위로
+  const lead: Record<string, string> = { "/diary/recap": "연말 결산" };
   const shown = [...points].sort((x, y) => Number(y.title === lead[pathname]) - Number(x.title === lead[pathname]));
   const recap = pathname === "/diary/recap";
   const cta = (

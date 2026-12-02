@@ -1,0 +1,949 @@
+"use client";
+
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type PointerEvent as ReactPointerEvent } from "react";
+import Link from "next/link";
+import { ChevronLeft, ChevronRight, Library, Pencil, Plus, Share2, Sticker, X } from "lucide-react";
+import { useNotebookStickers } from "@/app/lib/diary";
+import {
+  bookNo,
+  byDate,
+  daysUntil,
+  defaultEntryDate,
+  DIARY_CATEGORY_COLOR,
+  monthCells,
+  perWork,
+  searchEntries,
+  seatGrade,
+  sortPlans,
+  summarize,
+  workKey,
+  type DiaryEntry,
+  type DiaryPlan,
+} from "@/app/lib/diary-stats";
+import { notebookDefaultDate, notebookEntries, notebookShelf, STICKER_KINDS, type PlacedSticker, type StickerKind } from "@/app/lib/notebook";
+import { won } from "@/app/lib/format";
+import { Ticket } from "@/app/components/Ticket";
+import { useDiaryPage } from "./DiaryShell";
+import { EntrySheet } from "./EntrySheet";
+import { TicketShareSheet } from "./ShareImage";
+import { dayLabel, Poster, Stars } from "./parts";
+import { HeartSticker, StarSticker, TodayCircle } from "./doodles";
+import { StickerArt, STICKER_NAME } from "./stickers";
+import { MoveRow, SearchBox, SeasonChallenges } from "./shelf-parts";
+import { ImportSheet } from "./ImportSheet";
+
+// 뮤즈다이어리 = 한 달짜리 공책. 달마다 한 권 (그 달 기록·예매로 정해져 따로 저장하지 않는다 — app/lib/notebook.ts)
+//   첫 장: 그 달 달력 → 기록마다 한 장(티켓을 스크랩하고 메모를 적은 장) → 빈 장(새 기록을 여기에 바로 쓴다) → 뒷장(이달 작품별·이달 결산)
+// 한 달이 지나면 새 공책이 생기고, 지난 공책은 책장에서 꺼내 읽고 고치고 꾸민다.
+// 넓은 화면(1024px~)은 두 장을 펼쳐 놓고, 폰은 한 장씩. 장을 넘기면 종이가 등을 축으로 넘어간다 (globals.css nb-turn-*, 동작 줄이기면 그냥 바뀐다)
+// 기록하기·고치기는 시트를 띄우지 않고 공책 장 안에 직접 펼친다 (EntrySheet inline). 쓰는 동안에는 장을 넘기지 않는다 (쓰던 내용이 사라지지 않게)
+
+type PageKind = "cal" | "entry" | "write" | "back";
+type Page = { key: string; kind: PageKind; entry?: DiaryEntry };
+type Flip = { dir: "next" | "prev"; from: number; to: number };
+
+const TURN_MS = 700;
+const WIDE = "(min-width: 1024px)";
+const REDUCE = "(prefers-reduced-motion: reduce)";
+function useMedia(q: string): boolean {
+  return useSyncExternalStore(
+    (cb) => {
+      const mq = window.matchMedia(q);
+      mq.addEventListener("change", cb);
+      return () => mq.removeEventListener("change", cb);
+    },
+    () => window.matchMedia(q).matches,
+    () => false
+  );
+}
+
+const ymLabel = (ym: string) => `${ym.slice(0, 4)}년 ${Number(ym.slice(5, 7))}월`;
+// 표지 색: 달마다 돌아가며 (내 색 목록에서 고른 차분한 색)
+const COVERS = ["#8a5a3c", "#5f6b4e", "#7a4d55", "#4f5d6b", "#6b5a3a", "#5a4a6b", "#3f5e57", "#704c3b", "#5d5d42", "#6b4040", "#45566b", "#6a5b4a"];
+
+export function Notebook() {
+  const { entries, rounds, badges, fresh, plans, today, open, uid, editing, close, saved } = useDiaryPage();
+  const wide = useMedia(WIDE);
+  const reduce = useMedia(REDUCE);
+  const thisYm = today.slice(0, 7);
+  const [ym, setYm] = useState(thisYm);
+  const [shelf, setShelf] = useState(false);
+  const [at, setAt] = useState(0); // 지금 보는 장 (넓은 화면은 이 장이 든 펼친 면)
+  const [flip, setFlip] = useState<Flip | null>(null);
+  const [focus, setFocus] = useState<{ ym: string; key: string; scrap?: boolean } | null>(null); // 그 공책이 그려지면 펼칠 장
+  const [scrap, setScrap] = useState<string | null>(null); // 방금 스크랩한 기록 (티켓이 날아와 붙는다)
+  const [sharing, setSharing] = useState<DiaryEntry | null>(null);
+  const [importing, setImporting] = useState(false);
+
+  const monthEntries = useMemo(() => notebookEntries(entries, ym), [entries, ym]);
+  const pages: Page[] = useMemo(
+    () => [{ key: "cal", kind: "cal" }, ...monthEntries.map((e) => ({ key: e.id, kind: "entry" as const, entry: e })), { key: "write", kind: "write" }, { key: "back", kind: "back" }],
+    [monthEntries]
+  );
+  const last = pages.length - 1;
+  const cur = Math.min(at, last);
+  const unit = (i: number) => (wide ? Math.floor(i / 2) : i); // 펼친 면 번호
+
+  // 장 넘기기: 같은 면이면 그냥, 다른 면이면 종이가 넘어간다 (쓰는 중·넘기는 중에는 넘기지 않는다)
+  const turnTo = (to: number, animate = true) => {
+    const t = Math.max(0, Math.min(last, to));
+    if (unit(t) !== unit(cur) && animate && !reduce) setFlip({ dir: unit(t) > unit(cur) ? "next" : "prev", from: cur, to: t });
+    setAt(t);
+  };
+  useEffect(() => {
+    if (!flip) return;
+    const t = setTimeout(() => setFlip(null), TURN_MS);
+    return () => clearTimeout(t);
+  }, [flip]);
+  const locked = Boolean(editing);
+  const step = (d: number) => {
+    if (locked || flip) return;
+    turnTo(wide ? (unit(cur) + d) * 2 : cur + d);
+  };
+
+  // 기록하기·고치기가 열리면: 그 기록이 든 공책의 그 장(고치기) 또는 빈 장(새 기록·예매)으로
+  const [seenEditing, setSeenEditing] = useState(editing);
+  if (editing !== seenEditing) {
+    setSeenEditing(editing);
+    if (editing) {
+      const date = editing.entry?.date ?? editing.plan?.date ?? editing.date;
+      const target = date ? date.slice(0, 7) : ym;
+      setShelf(false);
+      setFocus({ ym: target, key: editing.entry?.id ?? "write" });
+      if (target !== ym) {
+        setYm(target);
+        setAt(0);
+      }
+    }
+  }
+  // 방금 남긴 기록: 그 공책의 그 장을 펼치고 티켓을 스크랩한다 (저장 직후 아직 목록에 없으면 들어올 때까지 기다린다)
+  const [pendingFresh, setPendingFresh] = useState<string | null>(null);
+  const [seenFresh, setSeenFresh] = useState(fresh);
+  if (fresh !== seenFresh) {
+    setSeenFresh(fresh);
+    if (fresh) setPendingFresh(fresh);
+  }
+  if (pendingFresh) {
+    const e = entries.find((x) => x.id === pendingFresh);
+    const p = !e ? plans.find((x) => x.id === pendingFresh) : undefined;
+    if (e || p) {
+      setPendingFresh(null);
+      const target = (e ?? p)!.date.slice(0, 7);
+      setFocus({ ym: target, key: e ? e.id : "cal", scrap: Boolean(e) });
+      if (target !== ym) {
+        setYm(target);
+        setAt(0);
+      }
+    }
+  }
+  if (focus && focus.ym === ym) {
+    const i = pages.findIndex((p) => p.key === focus.key);
+    setFocus(null);
+    if (focus.scrap) setScrap(focus.key);
+    if (i >= 0 && i !== cur) turnTo(i, !shelf);
+  }
+  useEffect(() => {
+    if (!scrap) return;
+    const t = setTimeout(() => setScrap(null), 2400);
+    return () => clearTimeout(t);
+  }, [scrap]);
+
+  // ← → 키 (글을 쓰는 중이거나 창이 열려 있으면 넘기지 않는다)
+  const stepRef = useRef(step);
+  useEffect(() => {
+    stepRef.current = step;
+  });
+  useEffect(() => {
+    if (shelf) return;
+    const onKey = (ev: KeyboardEvent) => {
+      if (ev.key !== "ArrowLeft" && ev.key !== "ArrowRight") return;
+      const t = ev.target as HTMLElement;
+      if (t.closest("input, textarea, select, [contenteditable], dialog, [data-sticker]")) return;
+      stepRef.current(ev.key === "ArrowRight" ? 1 : -1);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [shelf]);
+
+  // 스티커: 꾸미기를 켜면 고칠 사본(draft)을 만들고, '다 붙였어요'에 저장한다
+  const { stickers, save } = useNotebookStickers(uid, ym);
+  const [draft, setDraft] = useState<PlacedSticker[] | null>(null);
+  const [armed, setArmed] = useState<StickerKind | null>(null);
+  const [justStuck, setJustStuck] = useState<number | null>(null);
+  const [saveError, setSaveError] = useState(false);
+  const deco = draft !== null;
+  const shown = draft ?? stickers;
+  const startDeco = () => {
+    setDraft(stickers);
+    setArmed(null);
+    setSaveError(false);
+  };
+  const endDeco = async (keep: boolean) => {
+    if (keep && draft) {
+      try {
+        await save(draft);
+      } catch {
+        setSaveError(true);
+        return;
+      }
+    }
+    setDraft(null);
+    setArmed(null);
+  };
+  const place = (pageKey: string, x: number, y: number) => {
+    if (!draft || !armed) return;
+    const r = ((draft.length * 37) % 25) - 12; // 붙일 때마다 조금씩 다르게 비뚤게
+    setDraft([...draft, { k: armed, p: pageKey, x: Math.round(x), y: Math.round(y), r }]);
+    setJustStuck(draft.length);
+  };
+
+  // 폰: 옆으로 밀어 넘기기 (꾸미는 중·쓰는 중 제외)
+  const swipe = useRef<{ x: number; y: number } | null>(null);
+  const onDown = (ev: ReactPointerEvent) => {
+    swipe.current = ev.pointerType === "mouse" || deco || locked ? null : { x: ev.clientX, y: ev.clientY };
+  };
+  const onUp = (ev: ReactPointerEvent) => {
+    const s = swipe.current;
+    swipe.current = null;
+    if (!s) return;
+    const dx = ev.clientX - s.x;
+    if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(ev.clientY - s.y) * 1.5) step(dx < 0 ? 1 : -1);
+  };
+
+  const ctx: PageCtx = {
+    ym,
+    thisYm,
+    today,
+    entries,
+    monthEntries,
+    plans,
+    rounds,
+    badges,
+    open,
+    turnTo: (i) => !locked && turnTo(i),
+    pageOf: (key) => pages.findIndex((p) => p.key === key),
+    scrap,
+    onShare: setSharing,
+    editing,
+    uid,
+    close,
+    saved,
+    stickers: shown,
+    deco,
+    armed,
+    justStuck,
+    place,
+    moveSticker: (i, x, y) => draft && setDraft(draft.map((s, k) => (k === i ? { ...s, x: Math.round(Math.max(0, Math.min(100, x))), y: Math.round(Math.max(0, Math.min(100, y))) } : s))),
+    removeSticker: (i) => draft && setDraft(draft.filter((_, k) => k !== i)),
+  };
+
+  if (shelf) {
+    return (
+      <>
+        <Shelf
+          entries={entries}
+          plans={plans}
+          today={today}
+          current={ym}
+          onOpen={(m, key) => {
+            setShelf(false);
+            setYm(m);
+            setAt(0);
+            if (key) setFocus({ ym: m, key });
+          }}
+          onImport={() => setImporting(true)}
+        />
+        {importing && <ImportSheet entries={entries} today={today} onClose={() => setImporting(false)} />}
+      </>
+    );
+  }
+
+  // 펼친 면: 넓은 화면은 [왼쪽, 오른쪽], 폰은 [한 장]
+  const sides = (i: number): number[] => (wide ? [Math.floor(i / 2) * 2, Math.floor(i / 2) * 2 + 1] : [i]);
+  const view = sides(cur);
+  const pageNo = (i: number) => (i <= last ? i + 1 : null);
+  const range = wide ? `${view[0] + 1}${view[1] <= last ? `–${view[1] + 1}` : ""}` : `${cur + 1}`;
+
+  return (
+    <div {...(wide && { "data-wide": "" })} className="overflow-x-clip">
+      {/* 머리 줄: 책장으로 · 이 공책 이름 · 꾸미기 · 기록하기 */}
+      <div className="flex items-center gap-2">
+        <button
+          type="button"
+          onClick={() => setShelf(true)}
+          disabled={locked || deco}
+          className="flex h-11 shrink-0 items-center gap-1.5 rounded-xl border border-foreground/15 px-3 text-sm font-semibold hover:bg-foreground/[0.06] disabled:opacity-40"
+        >
+          <Library className="h-4 w-4" aria-hidden />
+          책장
+        </button>
+        <h1 className="min-w-0 flex-1 truncate text-center text-lg font-bold tracking-tight sm:text-xl">
+          {ymLabel(ym)} 공책{ym === thisYm && <span className="ml-1.5 align-middle text-xs font-semibold text-[#e0b75a]">이번 달</span>}
+        </h1>
+        <button
+          type="button"
+          onClick={deco ? () => endDeco(true) : startDeco}
+          disabled={locked}
+          aria-pressed={deco}
+          className={`flex h-11 shrink-0 items-center gap-1.5 rounded-xl px-3 text-sm font-semibold disabled:opacity-40 ${deco ? "bg-[#e0b75a] text-[#17130d]" : "border border-foreground/15 hover:bg-foreground/[0.06]"}`}
+        >
+          <Sticker className="h-4 w-4" aria-hidden />
+          {deco ? "다 붙였어요" : "꾸미기"}
+        </button>
+        <button
+          type="button"
+          onClick={() => open({})}
+          disabled={locked || deco}
+          className="hidden h-11 shrink-0 items-center gap-1.5 rounded-xl bg-accent px-4 font-semibold text-background hover:opacity-90 disabled:opacity-40 md:flex"
+        >
+          <Plus className="h-4 w-4" aria-hidden />
+          기록하기
+        </button>
+      </div>
+
+      {/* 스티커 판: 고르고 붙일 곳을 누른다 */}
+      {deco && (
+        <div className="mt-3 rounded-2xl border border-[#e0b75a]/30 bg-[#17130d] p-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="text-sm font-semibold" role="status">
+              {saveError ? "스티커를 저장하지 못했어요. 다시 눌러 주세요." : armed ? `‘${STICKER_NAME[armed]}’ 스티커를 붙일 곳을 공책에서 눌러요` : "붙일 스티커를 골라요. 붙인 스티커는 끌어서 옮기고 ×로 떼요."}
+            </p>
+            <button type="button" onClick={() => endDeco(false)} className="hit-44 text-sm font-semibold text-muted hover:text-foreground">
+              그만두기
+            </button>
+          </div>
+          <ul className="mt-2 flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none]" aria-label="스티커">
+            {STICKER_KINDS.map((k) => (
+              <li key={k} className="shrink-0">
+                <button
+                  type="button"
+                  aria-pressed={armed === k}
+                  aria-label={`${STICKER_NAME[k]} 스티커`}
+                  onClick={() => {
+                    // 키보드로 이미 고른 스티커를 한 번 더 누르면 지금 장 가운데에 붙인다
+                    if (armed === k) place(pages[view[0]].key, 50, 45);
+                    else setArmed(k);
+                  }}
+                  className={`flex h-14 min-w-14 items-center justify-center rounded-xl px-2 ${armed === k ? "bg-[#e0b75a]/20 ring-2 ring-[#e0b75a]" : "hover:bg-foreground/[0.06]"}`}
+                >
+                  <StickerArt kind={k} />
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
+      {/* 공책 */}
+      <div
+        className={`nb-book relative mx-auto mt-3 ${wide ? "grid grid-cols-2" : ""} ${
+          // 넘기기 줄까지 한 화면에 들어오게 (머리글·머리 줄·넘기기 줄을 뺀 높이). 스티커 판이 열리면 그만큼 줄인다
+          deco ? "h-[max(300px,calc(100dvh-27.5rem))] md:h-[max(300px,calc(100dvh-23.5rem))]" : "h-[max(380px,calc(100dvh-19.5rem))] md:h-[max(340px,calc(100dvh-16rem))]"
+        }`}
+        onPointerDown={onDown}
+        onPointerUp={onUp}
+        onPointerCancel={() => (swipe.current = null)}
+      >
+        {!flip ? (
+          view.map((i, k) => <PaperPage key={pages[i]?.key ?? `blank${k}`} page={pages[i]} no={pageNo(i)} side={wide ? (k === 0 ? "left" : "right") : "single"} ctx={ctx} />)
+        ) : (
+          <FlipLayer flip={flip} wide={wide} pages={pages} sides={sides} pageNo={pageNo} ctx={ctx} />
+        )}
+      </div>
+
+      {/* 넘기기 줄 */}
+      <nav aria-label="공책 넘기기" className="mt-2 flex items-center justify-center gap-3">
+        <button
+          type="button"
+          onClick={() => step(-1)}
+          disabled={locked || unit(cur) === 0}
+          aria-label="앞 장"
+          className="flex h-11 w-11 items-center justify-center rounded-full border border-foreground/15 hover:bg-foreground/[0.06] disabled:opacity-30"
+        >
+          <ChevronLeft className="h-5 w-5" aria-hidden />
+        </button>
+        <p className="min-w-24 text-center text-sm tabular-nums text-muted" aria-live="polite">
+          {range} / {pages.length}쪽
+        </p>
+        <button
+          type="button"
+          onClick={() => step(1)}
+          disabled={locked || unit(cur) === unit(last)}
+          aria-label="다음 장"
+          className="flex h-11 w-11 items-center justify-center rounded-full border border-foreground/15 hover:bg-foreground/[0.06] disabled:opacity-30"
+        >
+          <ChevronRight className="h-5 w-5" aria-hidden />
+        </button>
+      </nav>
+      {locked && <p className="mt-1 text-center text-xs text-muted">다 쓰면 저장하거나 닫아야 장을 넘길 수 있어요.</p>}
+
+      {sharing && <TicketShareSheet e={sharing} round={rounds.get(sharing.id) ?? 1} badge={badges.get(sharing.id)} no={bookNo(entries, sharing.id)} onClose={() => setSharing(null)} />}
+    </div>
+  );
+}
+
+// 넘어가는 종이 한 장: 아래에는 넘긴 뒤의 면을 깔고, 그 위로 넘어가는 장의 앞·뒤를 그린다 (넘기는 동안은 모두 읽기만 — 칸·버튼 없이)
+function FlipLayer({ flip, wide, pages, sides, pageNo, ctx }: { flip: Flip; wide: boolean; pages: Page[]; sides: (i: number) => number[]; pageNo: (i: number) => number | null; ctx: PageCtx }) {
+  const ghost = { ...ctx, ghost: true };
+  const P = (i: number, side: Side) => <PaperPage page={pages[i]} no={pageNo(i)} side={side} ctx={ghost} />;
+  const [fl, fr] = sides(flip.from);
+  const [tl, tr] = sides(flip.to);
+  if (!wide) {
+    return (
+      <>
+        {P(flip.dir === "next" ? flip.to : flip.from, "single")}
+        <div inert aria-hidden className={`nb-leaf inset-0 origin-left ${flip.dir === "next" ? "nb-turn-next" : "nb-turn-in"}`}>
+          <div className="nb-face">{P(flip.dir === "next" ? flip.from : flip.to, "single")}</div>
+          <div className="nb-face nb-face-back nb-paper rounded-2xl" />
+        </div>
+      </>
+    );
+  }
+  return (
+    <>
+      {flip.dir === "next" ? P(fl, "left") : P(tl, "left")}
+      {flip.dir === "next" ? P(tr, "right") : P(fr, "right")}
+      <div inert aria-hidden className={`nb-leaf top-0 bottom-0 w-1/2 ${flip.dir === "next" ? "left-1/2 origin-left nb-turn-next" : "left-0 origin-right nb-turn-prev"}`}>
+        <div className="nb-face">{flip.dir === "next" ? P(fr, "right") : P(fl, "left")}</div>
+        <div className="nb-face nb-face-back">{flip.dir === "next" ? P(tl, "left") : P(tr, "right")}</div>
+      </div>
+    </>
+  );
+}
+
+type Side = "left" | "right" | "single";
+interface PageCtx {
+  ym: string;
+  thisYm: string;
+  today: string;
+  entries: DiaryEntry[];
+  monthEntries: DiaryEntry[];
+  plans: DiaryPlan[];
+  rounds: Map<string, number>;
+  badges: Map<string, string>;
+  open: ReturnType<typeof useDiaryPage>["open"];
+  turnTo: (i: number) => void;
+  pageOf: (key: string) => number;
+  scrap: string | null;
+  onShare: (e: DiaryEntry) => void;
+  editing: ReturnType<typeof useDiaryPage>["editing"];
+  uid: string;
+  close: () => void;
+  saved: ReturnType<typeof useDiaryPage>["saved"];
+  stickers: PlacedSticker[];
+  deco: boolean;
+  armed: StickerKind | null;
+  justStuck: number | null;
+  place: (pageKey: string, x: number, y: number) => void;
+  moveSticker: (i: number, x: number, y: number) => void;
+  removeSticker: (i: number) => void;
+  ghost?: boolean; // 넘어가는 중인 종이: 읽기만
+}
+
+// 공책 한 장: 줄 공책 종이 + 장 번호 + 붙인 스티커
+function PaperPage({ page, no, side, ctx }: { page?: Page; no: number | null; side: Side; ctx: PageCtx }) {
+  const round = side === "left" ? "rounded-l-2xl" : side === "right" ? "rounded-r-2xl" : "rounded-2xl";
+  return (
+    <div className={`nb-paper nb-${side} relative h-full min-w-0 overflow-hidden ${round}`}>
+      {page && (
+        <div className={`h-full overflow-y-auto overscroll-contain px-4 pb-8 pt-4 [scrollbar-width:thin] sm:px-6 ${side === "left" ? "sm:pr-8" : side === "right" ? "sm:pl-8" : ""}`}>
+          {page.kind === "cal" && <CalendarPage ctx={ctx} />}
+          {page.kind === "entry" && page.entry && <EntryPage e={page.entry} ctx={ctx} />}
+          {page.kind === "write" && <WritePage ctx={ctx} />}
+          {page.kind === "back" && <BackPage ctx={ctx} />}
+        </div>
+      )}
+      {no && (
+        <span aria-hidden className={`pointer-events-none absolute bottom-2 text-[11px] tabular-nums text-muted ${side === "left" ? "left-4" : "right-4"}`}>
+          {no}
+        </span>
+      )}
+      {page && <StickerLayer pageKey={page.key} ctx={ctx} />}
+    </div>
+  );
+}
+
+// 붙인 스티커 층: 평소에는 꾸밈(누를 수 없음), 꾸미는 중에는 눌러서 붙이고 끌어서 옮기고 ×로 뗀다
+function StickerLayer({ pageKey, ctx }: { pageKey: string; ctx: PageCtx }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const drag = useRef<{ i: number; id: number } | null>(null);
+  const live = ctx.deco && !ctx.ghost;
+  const list = ctx.stickers.map((s, i) => ({ s, i })).filter((x) => x.s.p === pageKey);
+  const pos = (ev: { clientX: number; clientY: number }) => {
+    const r = ref.current!.getBoundingClientRect();
+    return { x: ((ev.clientX - r.left) / r.width) * 100, y: ((ev.clientY - r.top) / r.height) * 100 };
+  };
+  return (
+    <div
+      ref={ref}
+      // 스티커를 골라 둔 동안만 장 전체가 눌린다 (붙일 곳). 붙인 스티커 버튼은 꾸미는 동안 늘 눌린다 (pointer-events-auto)
+      className={`absolute inset-0 ${live && ctx.armed ? "cursor-copy" : "pointer-events-none"}`}
+      onClick={(ev) => {
+        if (!live || !ctx.armed || ev.target !== ev.currentTarget) return;
+        const p = pos(ev);
+        ctx.place(pageKey, p.x, p.y);
+      }}
+    >
+      {list.map(({ s, i }) => {
+        const style: CSSProperties = { left: `${s.x}%`, top: `${s.y}%`, transform: `translate(-50%, -50%) rotate(${s.r}deg)` };
+        if (!live) {
+          return (
+            <span key={i} aria-hidden className="absolute" style={style}>
+              <StickerArt kind={s.k} />
+            </span>
+          );
+        }
+        return (
+          <span key={i} className="pointer-events-auto absolute" style={style}>
+            <button
+              type="button"
+              data-sticker
+              aria-label={`${STICKER_NAME[s.k]} 스티커 — 화살표로 옮기고 Delete 로 떼요`}
+              className={`block touch-none cursor-grab rounded-lg outline-offset-2 active:cursor-grabbing ${ctx.justStuck === i ? "nb-stick" : ""}`}
+              onPointerDown={(ev) => {
+                ev.stopPropagation();
+                ev.currentTarget.setPointerCapture(ev.pointerId);
+                drag.current = { i, id: ev.pointerId };
+              }}
+              onPointerMove={(ev) => {
+                if (drag.current?.i !== i) return;
+                const p = pos(ev);
+                ctx.moveSticker(i, p.x, p.y);
+              }}
+              onPointerUp={() => (drag.current = null)}
+              onKeyDown={(ev) => {
+                const d = { ArrowLeft: [-2, 0], ArrowRight: [2, 0], ArrowUp: [0, -2], ArrowDown: [0, 2] }[ev.key];
+                if (d) {
+                  ev.preventDefault();
+                  ctx.moveSticker(i, s.x + d[0], s.y + d[1]);
+                } else if (ev.key === "Delete" || ev.key === "Backspace") {
+                  ev.preventDefault();
+                  ctx.removeSticker(i);
+                }
+              }}
+            >
+              <StickerArt kind={s.k} />
+            </button>
+            <button
+              type="button"
+              onClick={() => ctx.removeSticker(i)}
+              aria-label={`${STICKER_NAME[s.k]} 스티커 떼기`}
+              className="absolute -right-3 -top-3 flex h-6 w-6 items-center justify-center rounded-full bg-background text-foreground shadow ring-1 ring-foreground/20 pointer-coarse:h-8 pointer-coarse:w-8"
+            >
+              <X className="h-3.5 w-3.5" aria-hidden />
+            </button>
+          </span>
+        );
+      })}
+    </div>
+  );
+}
+
+// ── 첫 장: 이달 달력 ──
+function CalendarPage({ ctx }: { ctx: PageCtx }) {
+  const { ym, today, monthEntries, plans, badges } = ctx;
+  const [y, m] = ym.split("-").map(Number);
+  const cells = monthCells(y, m);
+  const days = useMemo(() => byDate(monthEntries), [monthEntries]);
+  const monthPlans = useMemo(() => sortPlans(plans.filter((p) => p.date.startsWith(ym)), today), [plans, ym, today]);
+  const planDays = useMemo(() => {
+    const map = new Map<string, DiaryPlan[]>();
+    for (const p of monthPlans) map.set(p.date, [...(map.get(p.date) ?? []), p]);
+    return map;
+  }, [monthPlans]);
+  const works = new Set(monthEntries.map(workKey)).size;
+  const rows = Math.ceil(cells.length / 7);
+  const ghost = ctx.ghost;
+  return (
+    <div className="flex h-full min-h-[380px] flex-col">
+      <div className="flex items-end justify-between gap-2">
+        <h2 className="flex items-baseline gap-2">
+          <span className="font-[family-name:var(--font-ticket)] text-5xl leading-none text-[#e0b75a]">{m}</span>
+          <span className="text-sm font-semibold text-muted">{y} · 이달의 달력</span>
+        </h2>
+        <p className="text-right text-sm text-muted">
+          {monthEntries.length ? (
+            <>
+              <span className="font-bold tabular-nums text-foreground">{monthEntries.length}</span>번 객석에 · 작품 {works}편
+            </>
+          ) : (
+            "아직 빈 달이에요"
+          )}
+        </p>
+      </div>
+      <div className="mt-3 grid grid-cols-7 text-center text-xs text-muted" aria-hidden>
+        {"일월화수목금토".split("").map((d, i) => (
+          <span key={d} className={i === 0 ? "text-[#d4949a]" : ""}>
+            {d}
+          </span>
+        ))}
+      </div>
+      <div className="mt-1 grid flex-1 grid-cols-7 border-t border-foreground/15" style={{ gridTemplateRows: `repeat(${rows}, minmax(3.25rem, 1fr))` }}>
+        {cells.map((date, i) => {
+          if (!date) return <span key={i} className="border-b border-foreground/10" />;
+          const list = days.get(date) ?? [];
+          const dayPlans = planDays.get(date) ?? [];
+          const d = Number(date.slice(8));
+          const top = list.some((e) => e.rating === 10);
+          const badge = list.map((e) => badges.get(e.id)).find(Boolean);
+          const titles = [...list.map((e) => ({ t: e.title, seen: true })), ...dayPlans.map((p) => ({ t: p.title, seen: false }))].slice(0, 2);
+          const label = `${date === today ? "오늘, " : ""}${dayLabel(date)}${list.length ? `, ${list.length}번 관람 · ${list.map((e) => e.title).join(", ")} — 눌러서 그 장으로` : ""}${dayPlans.length ? `, 예매 ${dayPlans.map((p) => p.title).join(", ")}` : ""}${list.length + dayPlans.length ? "" : date > today ? ", 눌러서 예매 남기기" : ", 눌러서 이 날로 기록"}`;
+          return (
+            <button
+              key={date}
+              type="button"
+              tabIndex={ghost ? -1 : undefined}
+              aria-label={label}
+              onClick={() => (list.length ? ctx.turnTo(ctx.pageOf(list[0].id)) : dayPlans.length ? ctx.open({ plan: dayPlans[0] }) : ctx.open({ date }))}
+              className="relative flex min-w-0 flex-col items-center gap-0.5 overflow-hidden border-b border-foreground/10 pt-1 hover:bg-foreground/[0.05]"
+            >
+              <span className={`relative text-xs tabular-nums ${date === today ? "font-extrabold text-[#e0b75a]" : list.length ? "font-semibold" : "text-muted"}`}>
+                {d}
+                {date === today && <TodayCircle className="pointer-events-none absolute left-1/2 top-1/2 h-[24px] w-[34px] -translate-x-1/2 -translate-y-1/2" />}
+              </span>
+              {list.length > 0 ? (
+                <span aria-hidden className="relative flex h-5 w-5 items-center justify-center rounded-full bg-[#e0b75a] text-[11px] font-extrabold text-[#17130d]">
+                  {list.length > 1 && list.length}
+                  {top && <StarSticker className="pointer-events-none absolute -right-3 -top-2.5 h-4 w-4 rotate-12" />}
+                  {badge && <HeartSticker className="pointer-events-none absolute -bottom-1.5 -left-3 h-4 w-4 -rotate-12" />}
+                </span>
+              ) : (
+                dayPlans.length > 0 && <span aria-hidden className="h-5 w-5 rounded-full border-[1.5px] border-dashed border-[#e0b75a]" />
+              )}
+              {titles.map((t, k) => (
+                <span key={k} aria-hidden className={`block w-full truncate px-0.5 text-[11px] leading-tight ${t.seen ? "font-semibold" : "text-muted"}`}>
+                  {t.t}
+                </span>
+              ))}
+            </button>
+          );
+        })}
+      </div>
+      {monthPlans.length > 0 && (
+        <div className="mt-3">
+          <h3 className="text-xs font-semibold text-muted">이달 예매 · {monthPlans.length}편</h3>
+          <ul className="mt-1 flex flex-wrap gap-1.5">
+            {monthPlans.slice(0, 4).map((p) => {
+              const left = daysUntil(p.date, today);
+              return (
+                <li key={p.id}>
+                  <button
+                    type="button"
+                    tabIndex={ghost ? -1 : undefined}
+                    onClick={() => ctx.open({ plan: p })}
+                    className="flex h-9 max-w-[14rem] items-center gap-1.5 rounded-full border border-dashed border-[#e0b75a]/60 px-3 text-xs pointer-coarse:h-11"
+                  >
+                    <span className="font-bold tabular-nums text-[#e0b75a]">{left > 0 ? `D-${left}` : left === 0 ? "오늘" : "기록하기"}</span>
+                    <span className="truncate">{p.title}</span>
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      )}
+      <p className="mt-2 text-xs text-muted">본 날을 누르면 그 장으로 넘어가고, 빈 날을 누르면 그 날짜로 새 장에 써요.</p>
+    </div>
+  );
+}
+
+// ── 기록 한 장: 티켓을 스크랩하고, 그날 메모를 줄에 적어 둔다. 고치기를 누르면 이 장이 그대로 쓰는 칸이 된다 ──
+function EntryPage({ e, ctx }: { e: DiaryEntry; ctx: PageCtx }) {
+  if (!ctx.ghost && ctx.editing?.entry?.id === e.id) return <Writer ctx={ctx} />;
+  const [y, m, d] = e.date.split("-").map(Number);
+  const dow = "일월화수목금토"[new Date(Date.UTC(y, m - 1, d)).getUTCDay()];
+  const grade = seatGrade(e.seat);
+  const round = ctx.rounds.get(e.id) ?? 1;
+  const fresh = !ctx.ghost && ctx.scrap === e.id;
+  return (
+    <article aria-label={`${dayLabel(e.date)} ${e.title} ${round}회차`}>
+      <header className="flex items-baseline justify-between gap-2">
+        <h2 className="font-bold">
+          {m}월 {d}일 <span className="font-normal text-muted">({dow}){e.time && ` ${e.time}`}</span>
+        </h2>
+        {!ctx.ghost && !ctx.deco && (
+          <span className="-mr-2 flex items-center">
+            <button type="button" onClick={() => ctx.onShare(e)} className="hit-44 flex items-center gap-1 rounded-lg px-2 py-1.5 text-sm text-muted hover:text-foreground">
+              <Share2 className="h-4 w-4" aria-hidden />
+              <span className="max-sm:sr-only">티켓 그림</span>
+            </button>
+            <button type="button" onClick={() => ctx.open({ entry: e })} className="hit-44 flex items-center gap-1 rounded-lg px-2 py-1.5 text-sm font-semibold hover:bg-foreground/[0.06]">
+              <Pencil className="h-4 w-4" aria-hidden />
+              고치기
+            </button>
+          </span>
+        )}
+      </header>
+      {/* 스크랩한 티켓: 살짝 비뚤게, 양 끝을 마스킹 테이프로 */}
+      <div className={`relative mx-1 mt-4 -rotate-[1.2deg] ${fresh ? "nb-scrap" : ""}`}>
+        <span aria-hidden className="nb-tape absolute -left-3 -top-2.5 z-10 h-5 w-14 -rotate-[24deg]" />
+        <span aria-hidden className="nb-tape absolute -right-3 -top-2.5 z-10 h-5 w-14 rotate-[20deg]" />
+        <div className="drop-shadow-[0_6px_10px_rgba(0,0,0,0.45)]">
+          <Ticket
+            kicker={[e.category, e.venue].filter(Boolean).join(" · ")}
+            title={e.title}
+            poster={<Poster e={e} />}
+            details={
+              <>
+                {e.cast.length > 0 && <span className="truncate text-foreground/85">{e.cast.join(" · ")}</span>}
+                {e.seat && (
+                  <span className="flex min-w-0 items-center gap-1 truncate">
+                    {grade && (
+                      <span aria-hidden className="shrink-0 rounded px-1 text-[11px] font-bold" style={{ backgroundColor: `${grade.color}26`, color: grade.color }}>
+                        {grade.label}
+                      </span>
+                    )}
+                    {e.seat}
+                  </span>
+                )}
+              </>
+            }
+            tags={e.tags}
+            badge={ctx.badges.get(e.id)}
+            round={round}
+            date={`${String(m).padStart(2, "0")}.${String(d).padStart(2, "0")}`}
+            when={[dow, e.time].filter(Boolean).join(" ")}
+          />
+        </div>
+      </div>
+      {/* 줄 위에 적은 것: 별점 · 티켓값 · 메모 */}
+      <dl className="nb-lines mt-6 text-[15px]">
+        {e.rating !== undefined && (
+          <div className="flex items-center gap-2">
+            <dt className="text-sm text-muted">별점</dt>
+            <dd>
+              <Stars rating={e.rating} className="" />
+            </dd>
+          </div>
+        )}
+        {e.price !== undefined && (
+          <div className="flex items-center gap-2">
+            <dt className="text-sm text-muted">티켓값</dt>
+            <dd className="tabular-nums">{won(e.price)}</dd>
+          </div>
+        )}
+        <div>
+          <dt className="sr-only">메모</dt>
+          <dd className={`whitespace-pre-wrap [overflow-wrap:anywhere] ${e.memo ? "" : "text-muted"}`}>{e.memo || "남긴 메모가 없어요. 고치기를 눌러 그날의 기억을 적어 보세요."}</dd>
+        </div>
+      </dl>
+    </article>
+  );
+}
+
+// ── 빈 장: 새 기록을 여기에 바로 쓴다 ──
+function WritePage({ ctx }: { ctx: PageCtx }) {
+  const e = ctx.editing;
+  if (!ctx.ghost && e && !e.entry) return <Writer ctx={ctx} />;
+  const future = ctx.ym > ctx.thisYm;
+  return (
+    <div className="flex h-full min-h-[300px] flex-col items-center justify-center text-center">
+      {/* eslint-disable-next-line @next/next/no-img-element -- 한 장짜리 정적 손그림 (글자는 화면 글로) */}
+      <img src="/diary/empty.webp" width={480} height={356} alt="" loading="lazy" className="h-auto w-[160px] opacity-90" />
+      <p className="mt-3 font-bold">{ctx.monthEntries.length ? "다음 장이 비어 있어요" : `${Number(ctx.ym.slice(5, 7))}월 첫 장을 채워 볼까요?`}</p>
+      <p className="mt-1 max-w-xs text-sm text-muted">작품 이름과 날짜만 적어도 티켓 한 장이 이 공책에 스크랩돼요. 같은 작품을 또 보면 회차가 올라가요.</p>
+      {!ctx.ghost && !ctx.deco && (
+        <button type="button" onClick={() => ctx.open({})} className="mt-4 inline-flex h-11 items-center gap-1.5 rounded-xl bg-accent px-5 font-semibold text-background hover:opacity-90">
+          <Pencil className="h-4 w-4" aria-hidden />
+          {future ? "예매 적어 두기" : "여기에 쓰기"}
+        </button>
+      )}
+    </div>
+  );
+}
+
+// 공책 장 안에 펼친 기록 칸 (기록하기·고치기·예매)
+function Writer({ ctx }: { ctx: PageCtx }) {
+  const e = ctx.editing!;
+  return (
+    <EntrySheet
+      inline
+      uid={ctx.uid}
+      entries={ctx.entries}
+      entry={e.entry}
+      round={e.entry && ctx.rounds.get(e.entry.id)}
+      badge={e.entry && ctx.badges.get(e.entry.id)}
+      plan={e.plan}
+      startWork={e.work}
+      startSearch={e.search}
+      defaultDate={e.date ?? notebookDefaultDate(ctx.ym, defaultEntryDate(ctx.today))}
+      today={ctx.today}
+      onClose={ctx.close}
+      onSaved={ctx.saved}
+    />
+  );
+}
+
+// ── 뒷장: 이달 작품별 · 이달 결산 (이번 달 공책에는 시즌 도전도) ──
+function BackPage({ ctx }: { ctx: PageCtx }) {
+  const { ym, monthEntries, entries } = ctx;
+  const s = summarize(monthEntries, ym);
+  const works = useMemo(() => perWork(monthEntries), [monthEntries]);
+  const total = useMemo(() => new Map(perWork(entries).map((w) => [w.key, w.count])), [entries]);
+  const year = ym.slice(0, 4);
+  return (
+    <div>
+      <h2 className="font-bold">{Number(ym.slice(5, 7))}월 결산</h2>
+      {s.count === 0 ? (
+        <p className="mt-2 text-sm text-muted">이달은 아직 본 공연이 없어요. 다 쓰고 나면 여기에 이달의 객석이 정리돼요.</p>
+      ) : (
+        <>
+          <p className="mt-2">
+            <span className="font-[family-name:var(--font-ticket)] text-[44px] leading-none tabular-nums text-[#e0b75a]">{s.count}</span>
+            <span className="ml-1 text-muted">번 객석에</span>
+          </p>
+          <ul className="mt-2 flex flex-wrap gap-2 text-sm">
+            {(["뮤지컬", "연극", "영화"] as const)
+              .filter((c) => s.byCategory[c] > 0)
+              .map((c) => (
+                <li key={c} className="flex items-center gap-1.5 rounded-full bg-foreground/[0.06] px-3 py-1">
+                  <span className="h-2 w-2 rounded-full" style={{ backgroundColor: DIARY_CATEGORY_COLOR[c] }} aria-hidden />
+                  {c} <span className="font-semibold tabular-nums">{s.byCategory[c]}</span>
+                </li>
+              ))}
+          </ul>
+          <dl className="mt-3 grid grid-cols-2 gap-2 text-sm">
+            <div>
+              <dt className="text-muted">작품</dt>
+              <dd className="font-semibold tabular-nums">{s.works}편</dd>
+            </div>
+            <div>
+              <dt className="text-muted">티켓값</dt>
+              <dd className="font-semibold tabular-nums">{s.spent ? won(s.spent) : "–"}</dd>
+            </div>
+          </dl>
+
+          <h3 className="mt-6 font-bold">이달 작품별</h3>
+          <ul className="mt-2 flex flex-col">
+            {works.map((w) => {
+              const all = total.get(w.key) ?? w.count;
+              return (
+                <li key={w.key} className="flex items-center gap-3 border-b border-foreground/10 py-2">
+                  <span className="h-12 w-8 shrink-0 overflow-hidden rounded">
+                    <Poster e={w.entries[0]} size="sm" />
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate font-semibold">{w.title}</span>
+                    <span className="block text-xs text-muted">
+                      이달 {w.count}번 · 지금까지 {all}회차{w.cast.length > 0 && ` · ${w.cast.slice(0, 2).map((c) => c.name).join(", ")}`}
+                    </span>
+                  </span>
+                  {/* 회전문 도장: 이달 본 만큼 금빛 동그라미 (5개까지) */}
+                  <span aria-hidden className="flex shrink-0 gap-0.5">
+                    {Array.from({ length: Math.min(5, w.count) }, (_, k) => (
+                      <span key={k} className="h-3 w-3 rounded-full bg-[#e0b75a]" />
+                    ))}
+                  </span>
+                </li>
+              );
+            })}
+          </ul>
+        </>
+      )}
+      {ym === ctx.thisYm && !ctx.ghost && entries.length > 0 && <SeasonChallenges entries={entries} today={ctx.today} />}
+      {!ctx.ghost && (
+        <Link href="/diary/recap" className="mt-5 flex h-11 items-center justify-center rounded-xl bg-foreground/[0.06] text-sm font-semibold hover:bg-foreground/[0.1]">
+          {year}년 결산 보기 · 그림으로 공유
+        </Link>
+      )}
+    </div>
+  );
+}
+
+// ── 책장: 달마다 한 권 (이번 달은 늘 맨 앞에). 지난 공책을 꺼내 읽고 고치고 꾸민다 ──
+function Shelf({
+  entries,
+  plans,
+  today,
+  current,
+  onOpen,
+  onImport,
+}: {
+  entries: DiaryEntry[];
+  plans: DiaryPlan[];
+  today: string;
+  current: string;
+  onOpen: (ym: string, key?: string) => void;
+  onImport: () => void;
+}) {
+  const items = useMemo(() => notebookShelf(entries, plans, today), [entries, plans, today]);
+  const [query, setQuery] = useState("");
+  const found = useMemo(() => searchEntries(entries, query), [entries, query]);
+  const searching = query.trim().length > 0;
+  const thisYm = today.slice(0, 7);
+  const years = [...new Set(items.map((x) => x.ym.slice(0, 4)))];
+  return (
+    <div>
+      <div className="flex items-center justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-bold tracking-tight">책장</h1>
+          <p className="mt-0.5 text-[15px] text-muted">한 달에 한 권씩 쌓여요. 지난 공책도 꺼내 읽고 고치고 꾸밀 수 있어요.</p>
+        </div>
+        <button type="button" onClick={() => onOpen(current)} className="flex h-11 shrink-0 items-center gap-1 rounded-xl border border-foreground/15 px-3 text-sm font-semibold hover:bg-foreground/[0.06]">
+          <ChevronLeft className="h-4 w-4" aria-hidden />
+          공책으로
+        </button>
+      </div>
+      {entries.length > 0 && <SearchBox query={query} setQuery={setQuery} count={searching ? found.length : null} />}
+      {searching ? (
+        <ul className="mt-4 flex flex-col">
+          {found.slice(0, 50).map((e) => (
+            <li key={e.id}>
+              <button type="button" onClick={() => onOpen(e.date.slice(0, 7), e.id)} className="flex min-h-11 w-full items-center gap-3 border-b border-foreground/10 py-2 text-left hover:bg-foreground/[0.04]">
+                <span className="w-24 shrink-0 text-sm tabular-nums text-muted">{e.date.replaceAll("-", ".")}</span>
+                <span className="min-w-0 flex-1 truncate font-semibold">{e.title}</span>
+                <span className="shrink-0 text-xs text-muted">{ymLabel(e.date.slice(0, 7))} 공책</span>
+              </button>
+            </li>
+          ))}
+          {!found.length && <li className="py-8 text-center text-sm text-muted">‘{query.trim()}’에 맞는 기록이 없어요.</li>}
+        </ul>
+      ) : (
+        years.map((y) => (
+          <section key={y} aria-label={`${y}년 공책`} className="mt-6">
+            <h2 className="text-sm font-semibold text-muted">{y}년</h2>
+            <ul className="mt-2 grid grid-cols-3 gap-3 sm:grid-cols-4 lg:grid-cols-6">
+              {items
+                .filter((x) => x.ym.startsWith(y))
+                .map((x) => {
+                  const mm = Number(x.ym.slice(5, 7));
+                  return (
+                    <li key={x.ym}>
+                      <button
+                        type="button"
+                        onClick={() => onOpen(x.ym)}
+                        aria-label={`${ymLabel(x.ym)} 공책, 기록 ${x.count}장${x.plans ? `, 예매 ${x.plans}편` : ""}${x.ym === thisYm ? ", 이번 달" : ""}`}
+                        className="nb-cover group relative block aspect-[3/4] w-full overflow-hidden rounded-r-xl rounded-l-md text-left transition-transform hover:-translate-y-1"
+                        style={{ backgroundColor: COVERS[(mm - 1) % COVERS.length] }}
+                      >
+                        <span aria-hidden className="absolute inset-y-0 left-0 w-2.5 bg-black/25" />
+                        <span aria-hidden className="absolute inset-x-3 top-3 rounded-sm bg-[#f4efe6] px-1.5 py-1 text-center text-[#17130d] shadow-sm sm:inset-x-4">
+                          <span className="block font-[family-name:var(--font-ticket)] text-2xl leading-none sm:text-3xl">{mm}월</span>
+                          <span className="mt-0.5 block text-[11px] font-semibold">{x.ym.slice(0, 4)}</span>
+                        </span>
+                        <span aria-hidden className="absolute inset-x-3 bottom-3 flex flex-col items-start gap-1 text-[11px] font-semibold text-[#f4efe6]/90 sm:inset-x-4">
+                          {x.ym === thisYm && <span className="rounded bg-[#e0b75a] px-1 text-[#17130d]">이번 달</span>}
+                          {x.count ? `티켓 ${x.count}장` : x.plans ? `예매 ${x.plans}편` : "새 공책"}
+                        </span>
+                      </button>
+                    </li>
+                  );
+                })}
+            </ul>
+          </section>
+        ))
+      )}
+      <Link href="/diary/recap" className="mt-8 flex h-11 items-center justify-center rounded-xl bg-foreground/[0.06] text-sm font-semibold hover:bg-foreground/[0.1]">
+        연말 결산 보기 · 그림으로 공유
+      </Link>
+      {entries.length > 0 ? (
+        <MoveRow entries={entries} today={today} onImport={onImport} />
+      ) : (
+        <button type="button" onClick={onImport} className="mx-auto mt-4 flex min-h-11 items-center text-sm font-semibold text-[#e0b75a] hover:underline">
+          다른 곳에 적어 둔 기록이 있다면 한꺼번에 가져오기
+        </button>
+      )}
+    </div>
+  );
+}
+

@@ -1,0 +1,52 @@
+// 한 달 공책 테스트 — `npm test`
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { cleanStickers, notebookDefaultDate, notebookEntries, notebookShelf, STICKERS_MAX } from "./notebook.ts";
+
+test("책장: 이번 달은 비어 있어도 있고, 기록·예매가 있는 달을 최근부터", () => {
+  const shelf = notebookShelf([{ date: "2026-10-03" }, { date: "2026-10-20" }, { date: "2025-12-31" }], [{ date: "2027-01-05" }], "2026-12-02");
+  assert.deepEqual(
+    shelf.map((s) => [s.ym, s.count, s.plans]),
+    [
+      ["2027-01", 0, 1],
+      ["2026-12", 0, 0],
+      ["2026-10", 2, 0],
+      ["2025-12", 1, 0],
+    ]
+  );
+});
+
+test("공책 기록 장: 그 달만, 날짜·시각·남긴 순서대로", () => {
+  const list = notebookEntries(
+    [
+      { id: "c", date: "2026-12-05", time: "19:30", at: 3 },
+      { id: "a", date: "2026-12-01", at: 9 },
+      { id: "x", date: "2026-11-30", at: 1 },
+      { id: "b", date: "2026-12-05", time: "14:00", at: 5 },
+    ],
+    "2026-12"
+  );
+  assert.deepEqual(list.map((e) => e.id), ["a", "b", "c"]);
+});
+
+test("새로 쓸 때 처음 날짜: 이번 달이면 평소 날짜, 다른 달 공책이면 그 달 1일", () => {
+  assert.equal(notebookDefaultDate("2026-12", "2026-12-02"), "2026-12-02");
+  assert.equal(notebookDefaultDate("2026-10", "2026-12-02"), "2026-10-01");
+});
+
+test("스티커: 모르는 종류·이상한 값은 버리고 범위 안으로, 최대 개수까지", () => {
+  const got = cleanStickers([
+    { k: "star", p: "cal", x: 120, y: -5, r: 90 },
+    { k: "bomb", p: "cal", x: 1, y: 1, r: 0 },
+    { k: "heart", p: "", x: 1, y: 1, r: 0 },
+    { k: "heart", p: "e1", x: "1", y: 1, r: 0 },
+    { k: "note", p: "e1", x: 33.4, y: 50.6 },
+    null,
+  ]);
+  assert.deepEqual(got, [
+    { k: "star", p: "cal", x: 100, y: 0, r: 30 },
+    { k: "note", p: "e1", x: 33, y: 51, r: 0 },
+  ]);
+  assert.deepEqual(cleanStickers("x"), []);
+  assert.equal(cleanStickers(Array.from({ length: 200 }, () => ({ k: "star", p: "cal", x: 1, y: 1, r: 0 }))).length, STICKERS_MAX);
+});

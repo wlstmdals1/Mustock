@@ -3,7 +3,7 @@
 import { Fragment, useEffect, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { BookOpen, CalendarDays, ChartNoAxesColumn, Gift, Headset, Home, Library, Megaphone, MoreHorizontal, Newspaper, NotebookPen, Plus, TrendingUp, Wallet, X, Flower2 } from "lucide-react";
+import { BookOpen, ChartNoAxesColumn, Gift, Headset, Home, Megaphone, MoreHorizontal, Newspaper, NotebookPen, Plus, TrendingUp, Wallet, X, Flower2 } from "lucide-react";
 import { Sheet } from "./Sheet";
 import { useCheckinDue } from "./Header";
 import { DIARY_NEW_EVENT, isNavOn, sectionOf } from "@/app/lib/section";
@@ -35,11 +35,10 @@ const HOME_TABS = [
   { href: "/diary", label: "다이어리", Icon: NotebookPen },
 ];
 
-// 다이어리 구역: 내 일지 · 달력 · (가운데) 기록 · 작품별 + 더보기
+// 다이어리 구역: 뮤즈닷컴 · 공책 · (오른쪽) 기록 + 더보기 — 다이어리는 한 달 공책 하나라 탭이 없다 (달력·작품별은 공책 안에)
 const DIARY_TABS = [
-  { href: "/diary", label: "내 일지", Icon: NotebookPen },
-  { href: "/diary/calendar", label: "달력", Icon: CalendarDays },
-  { href: "/diary/works", label: "작품별", Icon: Library },
+  { href: "/", label: "뮤즈닷컴", Icon: Home },
+  { href: "/diary", label: "공책", Icon: NotebookPen },
 ];
 
 // 폰 하단 탭 바: 엄지가 닿는 곳에 자주 가는 곳(증권 4곳·뮤즈닷컴 3곳·다이어리 4곳) + 더보기 (머리글의 가로 메뉴는 폰에서 숨긴다).
@@ -85,7 +84,7 @@ export function BottomNav() {
   );
   const tabs = diary ? DIARY_TABS : section === "home" ? HOME_TABS : TABS;
   // 다이어리 더보기: 연말 결산(하단 탭에 자리가 없어서) + 같이 쓰는 화면
-  const moreItems = section === "market" ? MORE : diary ? [{ href: "/diary/book", label: "티켓북", Icon: BookOpen }, { href: "/diary/recap", label: "연말 결산", Icon: ChartNoAxesColumn }, ...SHARED_MORE] : SHARED_MORE;
+  const moreItems = section === "market" ? MORE : diary ? [{ href: "/diary/recap", label: "연말 결산", Icon: ChartNoAxesColumn }, ...SHARED_MORE] : SHARED_MORE;
   const isOn = (href: string) => isNavOn(pathname, href);
   const moreOn = moreItems.some((m) => isOn(m.href));
   const moreDot = checkinDue && section === "market"; // 출석(이벤트)은 증권 구역 메뉴에만 있다
@@ -97,33 +96,32 @@ export function BottomNav() {
     <>
       <nav
         aria-label="주요 메뉴"
-        className={`intro-hide fixed inset-x-0 bottom-0 z-30 grid ${section === "home" ? "grid-cols-4" : "grid-cols-5"} border-t border-foreground/10 bg-background/95 backdrop-blur md:hidden`}
+        className={`intro-hide fixed inset-x-0 bottom-0 z-30 grid ${section === "market" ? "grid-cols-5" : "grid-cols-4"} border-t border-foreground/10 bg-background/95 backdrop-blur md:hidden`}
         style={{ paddingBottom: "env(safe-area-inset-bottom, 0px)" }}
       >
-        {tabs.map(({ href, label, Icon }, i) => {
+        {tabs.map(({ href, label, Icon }) => {
           const on = isOn(href);
           return (
-            <Fragment key={href}>
-              {diary && i === 2 &&
-                (inDiary ? (
-                  <button type="button" onClick={() => window.dispatchEvent(new Event(DIARY_NEW_EVENT))} className={tabClass(false)}>
-                    {recordIcon}
-                    기록
-                  </button>
-                ) : (
-                  // 기록 창은 /diary 화면들에만 있다 (다이어리 안내 글·공용 화면에서는 내 일지로 가서 시작)
-                  <Link href="/diary" className={tabClass(false)}>
-                    {recordIcon}
-                    기록
-                  </Link>
-                ))}
-              <Link href={href} aria-current={on ? "page" : undefined} className={tabClass(on)}>
-                <Icon className="h-5 w-5" strokeWidth={on ? 2.5 : 2} />
-                {label}
-              </Link>
-            </Fragment>
+            <Link key={href} href={href} aria-current={on ? "page" : undefined} className={tabClass(on)}>
+              <Icon className="h-5 w-5" strokeWidth={on ? 2.5 : 2} />
+              {label}
+            </Link>
           );
         })}
+        {diary &&
+          (inDiary ? (
+            // 공책의 빈 장에 바로 쓰기 (공책 밖 연말 결산 화면에서는 기록 창)
+            <button type="button" onClick={() => window.dispatchEvent(new Event(DIARY_NEW_EVENT))} className={tabClass(false)}>
+              {recordIcon}
+              기록
+            </button>
+          ) : (
+            // 기록 칸은 /diary 화면들에만 있다 (다이어리 안내 글·공용 화면에서는 공책으로 가서 시작)
+            <Link href="/diary" className={tabClass(false)}>
+              {recordIcon}
+              기록
+            </Link>
+          ))}
         <button type="button" onClick={() => setMore(true)} aria-haspopup="dialog" className={tabClass(moreOn)}>
           <span className="relative">
             <MoreHorizontal className="h-5 w-5" strokeWidth={moreOn ? 2.5 : 2} />

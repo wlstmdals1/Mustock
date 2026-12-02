@@ -16,7 +16,7 @@ const MUTED = "#a1a1aa";
 const PAPER = "#17130d";
 const HOLE = "#120f0a"; // 펀치 홈·도장 테두리 틈: 바탕 그러데이션의 그 높이쯤 색
 const BG = "linear-gradient(160deg, #2b2213 0%, #17130d 40%, #0a0a0a 100%)";
-const BOARD = "#1a1814"; // 티켓북 도화지 판 (화면 book/TicketBook.tsx 와 같은 색)
+const BOARD = "#1a1814"; // 도화지 판 (다이어리 공책 종이와 비슷한 짙은 색)
 
 // 손그림 포스터 (원본 assets/diary-doodle/posters.html → 화면용 public/diary/*.webp, 그림 도구용 jpg).
 // 파일 이름을 글자 그대로 적어 둬야 배포 묶음(파일 추적)에 들어간다
@@ -270,7 +270,7 @@ export async function renderStamps(card: StampCard): Promise<ImageResponse> {
   return image(<StampImage card={card} src={src} />);
 }
 
-// 도장 한 칸 (앱 works/DiaryWorks.tsx StampSection 과 같은 단계): 1~2번 금빛 고리 · 3~4번 꽉 찬 금빛 · 5번 이상 꽉 찬 금빛에 바깥 고리와 별
+// 도장 한 칸 (예전 작품별 화면의 도장판과 같은 단계): 1~2번 금빛 고리 · 3~4번 꽉 찬 금빛 · 5번 이상 꽉 찬 금빛에 바깥 고리와 별
 function Stamp({ name, count, size, tilt }: { name: string; count: number; size: number; tilt: number }) {
   const tier = stampTier(count);
   const filled = tier >= 2;
