@@ -61,6 +61,25 @@ function useMedia(q: string): boolean {
   );
 }
 
+// 책갈피: 다이어리마다 마지막으로 본 장 (이 기기에만 — 브라우저 저장소, 회원마다 따로). 첫 장(달력)이면 꽂지 않는다
+const markKey = (uid: string) => `mustock.diary.mark:${uid}`;
+function readMarks(uid: string): Record<string, string> {
+  try {
+    const v: unknown = JSON.parse(localStorage.getItem(markKey(uid)) ?? "{}");
+    return v && typeof v === "object" ? (v as Record<string, string>) : {};
+  } catch {
+    return {};
+  }
+}
+function writeMark(uid: string, ym: string, key: string | undefined) {
+  try {
+    const marks = readMarks(uid);
+    if (!key || key === "cal") delete marks[ym];
+    else marks[ym] = key;
+    localStorage.setItem(markKey(uid), JSON.stringify(marks));
+  } catch {}
+}
+
 const ymLabel = (ym: string) => `${ym.slice(0, 4)}년 ${Number(ym.slice(5, 7))}월`;
 
 export function Notebook() {
@@ -74,7 +93,11 @@ export function Notebook() {
   const [shelf, setShelf] = useState(() => typeof window === "undefined" || new URLSearchParams(window.location.search).get("open") !== "now");
   const [at, setAt] = useState(0); // 지금 보는 장 (넓은 화면은 이 장이 든 펼친 면)
   const [flip, setFlip] = useState<Flip | null>(null);
-  const [focus, setFocus] = useState<{ ym: string; key: string; scrap?: boolean } | null>(null); // 그 다이어리가 그려지면 펼칠 장
+  // 그 다이어리가 그려지면 펼칠 장 (연말 결산에서 '이번 달 다이어리'로 바로 왔으면 이번 달 책갈피 장)
+  const [focus, setFocus] = useState<{ ym: string; key: string; scrap?: boolean } | null>(() => {
+    const key = !shelf ? readMarks(uid)[thisYm] : undefined;
+    return key ? { ym: thisYm, key } : null;
+  });
   const [scrap, setScrap] = useState<string | null>(null); // 방금 스크랩한 기록 (티켓이 날아와 붙는다)
   const [sharing, setSharing] = useState<DiaryEntry | null>(null);
   const [importing, setImporting] = useState(false);
@@ -90,6 +113,10 @@ export function Notebook() {
   }, [monthEntries, wide]);
   const last = pages.length - 1;
   const cur = Math.min(at, last);
+  const curKey = pages[cur]?.key;
+  useEffect(() => {
+    if (!shelf && !flip) writeMark(uid, ym, curKey);
+  }, [shelf, flip, uid, ym, curKey]);
   const unit = (i: number) => (wide ? Math.floor(i / 2) : i); // 펼친 면 번호
 
   // 장 넘기기: 같은 면이면 그냥, 다른 면이면 종이가 넘어간다 (쓰는 중·넘기는 중에는 넘기지 않는다)
@@ -259,12 +286,14 @@ export function Notebook() {
           today={today}
           current={ym}
           books={books}
+          uid={uid}
           onOpen={(m, key) => {
             setShelf(false);
             setTitling(false);
             setYm(m);
             setAt(0);
-            if (key) setFocus({ ym: m, key });
+            const target = key ?? readMarks(uid)[m];
+            if (target) setFocus({ ym: m, key: target });
           }}
           onImport={() => setImporting(true)}
         />
@@ -1028,6 +1057,7 @@ function Shelf({
   today,
   current,
   books,
+  uid,
   onOpen,
   onImport,
 }: {
@@ -1036,6 +1066,7 @@ function Shelf({
   today: string;
   current: string;
   books: Map<string, NotebookDoc>;
+  uid: string;
   onOpen: (ym: string, key?: string) => void;
   onImport: () => void;
 }) {
@@ -1044,6 +1075,19 @@ function Shelf({
   const found = useMemo(() => searchEntries(entries, query), [entries, query]);
   const searching = query.trim().length > 0;
   const thisYm = today.slice(0, 7);
+  // 책장을 펼칠 때마다 이 기기의 책갈피를 읽는다 (책장 화면은 열 때마다 새로 그려진다)
+  const [marks] = useState(() => new Set(Object.keys(readMarks(uid))));
+  // 예매 띠지: 아직 오지 않은 예매가 있는 달의 책에 가장 가까운 예매의 D-n
+  const bands = useMemo(() => {
+    const near = new Map<string, number>();
+    for (const p of plans) {
+      const d = daysUntil(p.date, today);
+      if (d < 0) continue;
+      const ym = p.date.slice(0, 7);
+      near.set(ym, Math.min(d, near.get(ym) ?? Infinity));
+    }
+    return new Map([...near].map(([ym, d]) => [ym, d === 0 ? "오늘" : `D-${d}`]));
+  }, [plans, today]);
   return (
     <div>
       <div className="flex items-center justify-between gap-3">
@@ -1070,7 +1114,7 @@ function Shelf({
           {!found.length && <li className="py-8 text-center text-sm text-muted">‘{query.trim()}’에 맞는 기록이 없어요.</li>}
         </ul>
       ) : (
-        <BookShelf items={items} books={books} thisYm={thisYm} onPick={(ym) => onOpen(ym)} />
+        <BookShelf items={items} books={books} thisYm={thisYm} marks={marks} bands={bands} onPick={(ym) => onOpen(ym)} />
       )}
       <Link href="/diary/recap" className="mt-8 flex h-11 items-center justify-center rounded-xl bg-foreground/[0.06] text-sm font-semibold hover:bg-foreground/[0.1]">
         연말 결산 보기 · 그림으로 공유

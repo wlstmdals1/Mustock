@@ -26,6 +26,13 @@ export function inkOn(hex: string): string {
   return lum > 0.6 ? "#17130d" : "#f4efe6";
 }
 
+// 책등 이름표 글자 크기: 이름이 없으면 'M월'을 크게, 길수록 작게 (띠지가 있으면 이름표가 짧아 한 단계 더 작게, 가장 작아도 11px)
+function titleSize(title: string | undefined, banded: boolean): string {
+  if (!title) return banded ? "text-[15px]" : "text-[17px]";
+  const n = title.length + (banded ? 3 : 0);
+  return n <= 6 ? "text-[13px]" : n <= 9 ? "text-[12px]" : "text-[11px]";
+}
+
 // 책 높이는 달마다 조금씩 다르게 (늘 같은 달은 같은 높이), 두께는 티켓 수만큼
 const heightOf = (ym: string) => 200 + ((Number(ym.slice(0, 4)) * 7 + Number(ym.slice(5, 7)) * 13) % 5) * 9;
 const widthOf = (count: number) => 46 + Math.min(count, 24) * 1.25;
@@ -34,11 +41,15 @@ export function BookShelf({
   items,
   books,
   thisYm,
+  marks,
+  bands,
   onPick,
 }: {
   items: NotebookShelfItem[];
   books: Map<string, NotebookDoc>;
   thisYm: string;
+  marks: Set<string>; // 책갈피가 꽂힌 달 (리본이 책 위로 나온다)
+  bands: Map<string, string>; // 예매 띠지 ("D-12" · "오늘")
   onPick: (ym: string) => void;
 }) {
   const [pull, setPull] = useState<{ ym: string; rect: DOMRect } | null>(null);
@@ -72,21 +83,29 @@ export function BookShelf({
                     <button
                       type="button"
                       onClick={(e) => pick(x.ym, e.currentTarget)}
-                      aria-label={`${title}, ${ymLabel(x.ym)} 다이어리, 기록 ${x.count}장${x.plans ? `, 예매 ${x.plans}편` : ""}${x.ym === thisYm ? ", 이번 달" : ""}`}
+                      aria-label={`${title}, ${ymLabel(x.ym)} 다이어리, 기록 ${x.count}장${x.plans ? `, 예매 ${x.plans}편` : ""}${bands.get(x.ym) ? ` (가장 가까운 예매 ${bands.get(x.ym)})` : ""}${x.ym === thisYm ? ", 이번 달" : ""}${marks.has(x.ym) ? ", 책갈피 있음" : ""}`}
                       className={`nb-spine relative flex flex-col items-center rounded-[3px] px-[5px] pb-2 pt-2.5 transition-transform duration-200 hover:-translate-y-2 focus-visible:-translate-y-2 ${pull?.ym === x.ym ? "invisible" : ""}`}
                       style={style}
                     >
+                      {/* 책갈피 리본: 마지막으로 본 장이 있으면 책 위로 삐져나온다 */}
+                      {marks.has(x.ym) && <span aria-hidden className="nb-ribbon absolute -top-3 right-[24%] z-10 h-8 w-2.5" />}
                       {/* 위아래 금박 띠 */}
                       <span aria-hidden className="block h-[5px] w-full border-y border-[#e0b75a]/60" />
                       {/* 이름표: 꾸민 제목을 세로로, 이름이 없으면 'M월'만 크게 */}
                       <span aria-hidden className="my-2 flex min-h-0 w-full flex-1 items-center justify-center overflow-hidden rounded-[2px] bg-[#f4efe6] py-2 shadow-[inset_0_0_0_1px_rgb(0_0_0/0.08)]">
                         <TitleArt
                           cover={cover}
-                          text={cover.title ?? `${Number(x.ym.slice(5, 7))}월`}
+                          text={cover.title ? cover.title.replace(/ /g, "\u2009") : `${Number(x.ym.slice(5, 7))}월`}
                           onPaper
-                          className={`max-h-full overflow-hidden leading-tight [word-spacing:-0.4em] [text-orientation:upright] [writing-mode:vertical-rl] !px-0.5 !py-1.5 whitespace-nowrap ${!cover.title ? "text-[17px]" : cover.title.length <= 6 ? "text-[13px]" : cover.title.length <= 9 ? "text-[12px]" : "text-[11px]"}`}
+                          className={`max-h-full overflow-hidden leading-tight [text-orientation:upright] [writing-mode:vertical-rl] !px-0.5 !py-1.5 whitespace-nowrap ${titleSize(cover.title, Boolean(bands.get(x.ym)))}`}
                         />
                       </span>
+                      {/* 예매 띠지: 이름표 아래에 따로 자리를 내 책을 한 바퀴 두른 종이 띠 (이름표가 그만큼 짧아져 제목을 가리지 않는다) */}
+                      {bands.get(x.ym) && (
+                        <span aria-hidden className="-mx-[5px] mb-2 flex h-6 w-[calc(100%+10px)] shrink-0 items-center justify-center bg-[#f4efe6] text-[11px] font-extrabold tabular-nums text-[#b8483a] shadow-[0_2px_4px_rgb(0_0_0/0.35)]">
+                          {bands.get(x.ym)}
+                        </span>
+                      )}
                       <span aria-hidden className="block h-[5px] w-full border-y border-[#e0b75a]/60" />
                       {/* 연도는 책등 아래에 작게 (이번 달이면 금빛 점) */}
                       <span aria-hidden className="mt-1 flex items-center gap-1 text-[11px] font-semibold tabular-nums" style={{ color: inkOn(color) }}>
