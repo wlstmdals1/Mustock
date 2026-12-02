@@ -1,7 +1,7 @@
 // 한 달 다이어리 테스트 — `npm test`
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { cleanCover, cleanStickers, monthBest, notebookDefaultDate, notebookEntries, notebookShelf, STICKERS_MAX, TITLE_MAX } from "./notebook.ts";
+import { bookEntries, cleanBook, describeBook, hasRule, cleanCover, cleanStickers, monthBest, notebookDefaultDate, notebookEntries, notebookShelf, STICKERS_MAX, TITLE_MAX } from "./notebook.ts";
 
 test("책장: 이번 달은 비어 있어도 있고, 기록·예매가 있는 달을 최근부터", () => {
   const shelf = notebookShelf([{ date: "2026-10-03" }, { date: "2026-10-20" }, { date: "2025-12-31" }], [{ date: "2027-01-05" }], "2026-12-02");
@@ -67,4 +67,27 @@ test("이달의 한 편: 별점이 가장 높은 기록, 같으면 나중에 본
   assert.equal(monthBest([e("a", "2026-11-02", 10), e("b", "2026-11-20", 10)]), "b");
   assert.equal(monthBest([e("a", "2026-11-20", 10, 1), e("b", "2026-11-20", 10, 5)]), "b");
   assert.equal(monthBest([e("a", "2026-11-02"), e("b", "2026-11-03")]), undefined);
+});
+
+test("내가 만든 다이어리: 저장 값 정리 — 이름·방법이 없으면 버리고, 모르는 분야·날짜 모양은 뺀다", () => {
+  assert.equal(cleanBook("x", { mode: "rule" }), null);
+  assert.equal(cleanBook("x", { title: "회전문", mode: "spy" }), null);
+  const b = cleanBook("abc", { title: "  레미  회전문 ", mode: "rule", category: "콘서트", work: "뮤지컬|레미제라블", from: "2026-6-1", to: "2026-12-31", picks: ["a", 3] });
+  assert.deepEqual(b, { id: "b_abc", title: "레미 회전문", mode: "rule", category: undefined, work: "뮤지컬|레미제라블", actor: undefined, from: undefined, to: "2026-12-31", picks: ["a"], createdAt: 0 });
+});
+
+test("내가 만든 다이어리: 조건은 모두 만족하는 기록만, 직접 담기는 고른 기록만, 본 순서대로", () => {
+  const e = (id: string, date: string, title: string, cast: string[] = [], category: "뮤지컬" | "연극" | "영화" = "뮤지컬") => ({ id, date, title, cast, category, at: 1 });
+  const all = [e("1", "2026-07-02", "레미제라블", ["카이", "민우혁"]), e("2", "2026-05-01", "레미 제라블", ["카이"]), e("3", "2026-07-10", "햄릿", ["카이"], "연극"), e("4", "2026-06-15", "레미제라블", ["최재림"])];
+  const rule = cleanBook("r", { title: "레미 카이", mode: "rule", work: "뮤지컬|레미제라블", actor: "카 이" })!;
+  assert.deepEqual(bookEntries(all, rule).map((x) => x.id), ["2", "1"]); // 띄어쓰기가 달라도 같은 작품·같은 배우
+  const ranged = cleanBook("r", { title: "여름", mode: "rule", from: "2026-06-01", to: "2026-07-05" })!;
+  assert.deepEqual(bookEntries(all, ranged).map((x) => x.id), ["4", "1"]);
+  const pick = cleanBook("p", { title: "친구랑", mode: "pick", picks: ["3", "4", "없는 기록"] })!;
+  assert.deepEqual(bookEntries(all, pick).map((x) => x.id), ["4", "3"]);
+  const empty = cleanBook("e", { title: "빈 조건", mode: "rule" })!;
+  assert.equal(hasRule(empty), false);
+  assert.deepEqual(bookEntries(all, empty), []); // 조건이 없으면 모든 기록이 아니라 아무것도
+  assert.equal(describeBook(ranged), "2026.06.01 ~ 2026.07.05");
+  assert.equal(describeBook(rule, "레미제라블"), "레미제라블 · 카 이"); // 배우 이름은 적은 그대로 보여 준다 (찾을 때만 빈칸을 무시)
 });

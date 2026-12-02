@@ -9,6 +9,8 @@
 
 import { useEffect, useState } from "react";
 import {
+  arrayRemove,
+  arrayUnion,
   collection,
   deleteDoc,
   getCountFromServer,
@@ -33,7 +35,7 @@ import { firebaseAuth, firebaseConfigured, firestore, USERS } from "./firebase";
 import { DIARY_COLORS, diaryColor, EMOTION_TAGS, TAGS_MAX, sortRecent, type DiaryCategory, type DiaryEntry, type DiaryPlan } from "./diary-stats";
 import { POSTER_URL } from "./diary-recap";
 import { IMAGE_MAX_CHARS } from "./social";
-import { cleanCover, cleanStickers, type NotebookCover, type PlacedSticker } from "./notebook";
+import { cleanBook, cleanCover, cleanStickers, PICKS_MAX, type CustomBook, type NotebookCover, type PlacedSticker } from "./notebook";
 
 // 직접 올린 사진: posts 의 사진과 같은 꼴(줄인 JPEG data URL, firestore.rules 도 같은 정규식)
 const PHOTO_RE = /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/;
@@ -426,4 +428,107 @@ export function useNotebooks(uid: string): {
       );
     },
   };
+}
+
+// ── 내가 만든 다이어리 ──
+// users/{uid}/diaryBooks/{id}  { title, mode, category?, work?, actor?, from?, to?, picks?, stickers?, titleStyle?, titleColor?, bookColor?, createdAt, updatedAt } — 본인만 (firestore.rules okBook)
+// 기록은 복사하지 않는다: 조건 다이어리는 기록에서 바로 고르고, 직접 담기는 기록 id 목록만 (notebook.ts bookEntries)
+const BOOKS = "diaryBooks";
+const BOOKS_LOAD_MAX = 60;
+
+export interface CustomBookDoc {
+  book: CustomBook;
+  doc: NotebookDoc; // 스티커·꾸민 제목(이름)·책 색 — 달 다이어리와 같은 모양
+}
+export type BookInput = Pick<CustomBook, "title" | "mode" | "category" | "work" | "actor" | "from" | "to" | "picks"> & { bookColor?: string };
+
+// 내가 만든 다이어리들 (실시간, 'b_' + 문서 id → 다이어리). 못 불러오면(규칙 게시 전 등) 없는 것으로
+export function useCustomBooks(uid: string): { books: Map<string, CustomBookDoc>; loaded: boolean } {
+  const [got, setGot] = useState<{ uid: string; books: Map<string, CustomBookDoc> } | null>(null);
+  useEffect(
+    () =>
+      onSnapshot(
+        query(collection(firestore(), USERS, uid, BOOKS), limit(BOOKS_LOAD_MAX)),
+        (snap) => {
+          const books = new Map<string, CustomBookDoc>();
+          for (const d of snap.docs) {
+            const at = d.get("createdAt", { serverTimestamps: "estimate" });
+            const book = cleanBook(d.id, d.data(), at ? at.toMillis() : Date.now());
+            if (book) books.set(book.id, { book, doc: { stickers: cleanStickers(d.get("stickers")), cover: cleanCover(d.data()) } });
+          }
+          setGot({ uid, books });
+        },
+        () => setGot({ uid, books: new Map() })
+      ),
+    [uid]
+  );
+  return { books: got?.uid === uid ? got.books : new Map(), loaded: got?.uid === uid };
+}
+
+const docIdOf = (id: string) => id.replace(/^b_/, "");
+// 조건·담기 값: 빈 값은 칸째로 지운다 (규칙이 빈 글자를 받지 않게)
+function bookFields(b: BookInput) {
+  const opt = (v: string | undefined) => (v && v.trim() ? v.trim() : deleteField());
+  return {
+    title: b.title.trim().slice(0, 20),
+    mode: b.mode,
+    category: b.mode === "rule" && b.category ? b.category : deleteField(),
+    work: b.mode === "rule" ? opt(b.work) : deleteField(),
+    actor: b.mode === "rule" ? opt(b.actor?.slice(0, 30)) : deleteField(),
+    from: b.mode === "rule" ? opt(b.from) : deleteField(),
+    to: b.mode === "rule" ? opt(b.to) : deleteField(),
+    picks: b.mode === "pick" ? [...new Set(b.picks)].slice(0, PICKS_MAX) : deleteField(),
+    bookColor: b.bookColor ?? deleteField(),
+    updatedAt: serverTimestamp(),
+  };
+}
+
+// 새 다이어리: 'b_' + 새 문서 id 를 돌려준다 (만들자마자 펼칠 수 있게)
+export async function createBook(uid: string, b: BookInput): Promise<string> {
+  const ref = doc(collection(firestore(), USERS, uid, BOOKS));
+  // 새 문서는 빈 칸을 아예 넣지 않는다 (고칠 때의 bookFields 는 빈 칸을 지우는 deleteField 를 쓰는데, 새 문서에는 못 쓴다)
+  const rule = b.mode === "rule";
+  const t = (v?: string) => v?.trim() || undefined;
+  await setDoc(ref, {
+    title: b.title.trim().slice(0, 20),
+    mode: b.mode,
+    ...(rule && b.category && { category: b.category }),
+    ...(rule && t(b.work) && { work: t(b.work) }),
+    ...(rule && t(b.actor) && { actor: t(b.actor)!.slice(0, 30) }),
+    ...(rule && b.from && { from: b.from }),
+    ...(rule && b.to && { to: b.to }),
+    ...(!rule && { picks: [...new Set(b.picks)].slice(0, PICKS_MAX) }),
+    ...(b.bookColor && { bookColor: b.bookColor }),
+    createdAt: serverTimestamp(),
+    updatedAt: serverTimestamp(),
+  });
+  return `b_${ref.id}`;
+}
+export async function updateBook(uid: string, id: string, b: BookInput): Promise<void> {
+  await setDoc(doc(firestore(), USERS, uid, BOOKS, docIdOf(id)), bookFields(b), { merge: true });
+}
+export async function deleteBook(uid: string, id: string): Promise<void> {
+  await deleteDoc(doc(firestore(), USERS, uid, BOOKS, docIdOf(id)));
+}
+// 직접 담기: 기록 하나를 넣거나 뺀다
+export async function setBookPick(uid: string, id: string, entryId: string, on: boolean): Promise<void> {
+  await updateDoc(doc(firestore(), USERS, uid, BOOKS, docIdOf(id)), { picks: on ? arrayUnion(entryId) : arrayRemove(entryId), updatedAt: serverTimestamp() });
+}
+// 내가 만든 다이어리의 스티커·꾸민 제목(= 이름)·책 색 (달 다이어리의 useNotebooks 와 같은 칸)
+export async function saveBookStickers(uid: string, id: string, list: PlacedSticker[]): Promise<void> {
+  await setDoc(doc(firestore(), USERS, uid, BOOKS, docIdOf(id)), { stickers: cleanStickers(list), updatedAt: serverTimestamp() }, { merge: true });
+}
+export async function saveBookCover(uid: string, id: string, cover: NotebookCover): Promise<void> {
+  const c = cleanCover({ title: cover.title, titleStyle: cover.style, titleColor: cover.color, bookColor: cover.book });
+  await setDoc(
+    doc(firestore(), USERS, uid, BOOKS, docIdOf(id)),
+    {
+      ...(c.title && { title: c.title }), // 이름은 지우지 않는다 (비우면 그대로)
+      titleStyle: c.style === "plain" ? deleteField() : c.style,
+      titleColor: c.color ?? deleteField(),
+      bookColor: c.book ?? deleteField(),
+      updatedAt: serverTimestamp(),
+    },
+    { merge: true }
+  );
 }

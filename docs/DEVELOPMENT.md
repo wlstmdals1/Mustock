@@ -75,6 +75,7 @@ npm run build   # 배포와 같은 빌드
 | `posts`, `talks`, `rankings` | **없앤 기능**(피드·관객 토론·수익률 랭킹)의 예전 기록 | 새로 쓰기 막힘. 글은 읽기·지우기만(관리자 글 관리), 랭킹은 지우기만 |
 | `users/{uid}/diary/{id}` | **관람 기록** (작품·날짜·회차·공연장·좌석·캐스트·티켓값·별점·메모) | **본인만 / 본인만 — 관리자도 못 봐요** (약관·개인정보처리방침에 약속) |
 | `users/{uid}/diaryNotebooks/{YYYY-MM}` | 한 달 다이어리에 붙인 스티커 (종류·장·위치·기울기, 최대 80개)와 꾸민 제목 (`title` 20자 · `titleStyle` plain·serif·tape·stamp · `titleColor` 다이어리 색). 둘은 합쳐 쓰기(merge)라 서로 지우지 않아요. 다이어리 자체는 기록 날짜로 정해져 저장하지 않아요 (`notebook.ts`, `diary.ts useNotebooks`) | 본인만 / 본인만 |
+| `users/{uid}/diaryBooks/{id}` | 내가 만든 다이어리: 이름 · 채우는 방법(rule 조건 / pick 직접 담기) · 조건(분야·작품 workKey·배우·기간) · 담은 기록 id(최대 500) · 꾸밈(스티커·제목 모양·색·책 색). 기록은 복사하지 않아요 (`notebook.ts` cleanBook·bookEntries, `diary.ts` useCustomBooks) | 본인만 / 본인만 |
 | `users/{uid}/diaryMeta/started` | 다이어리를 시작했다는 빈 표시 (회원 수를 한 번만 세려고) | 본인 / 본인이 한 번만 만들고, 지울 수 없음 |
 | `diaryStats/global` | 익명 누적 통계: 남긴 기록 수·시작한 회원 수 | 관리자 / 새 기록을 만드는 같은 묶음에서만 +1 |
 | `diaryWorks/{분야_빈칸과 /를 뺀 제목}` | 작품별 익명 누적 기록 수 | 관리자 / 새 기록의 제목·분야와 같을 때만 +1 |
@@ -118,7 +119,7 @@ npm run build   # 배포와 같은 빌드
   - 관람 일지: 저장·불러오기·통계(`diary.ts`), 계산(`diary-stats.ts` — n회차·요약·작품별·캐스트 조합·연말 결산), CSV(`diary-export.ts`), 결산 그림 값(`diary-recap.ts`)·그리기(`recap-image.tsx`)
 - `app/api/` — 작품 목록, 뉴스, 흥행 예측 문제, 관리자 API, 수익 자랑 그림(`api/stock/`), 다이어리 출연진·결산 그림(`api/diary/`)
 - `app/listing/[id]/` — 작품 화면 (머리글 `ListingShell.tsx`, 차트·주문 `page.tsx`, 왜 이 가치? `WhyCard.tsx`)
-- `app/diary/` — 뮤즈다이어리 화면 (한 달 다이어리·책장 `Notebook.tsx`, 스티커 그림 `stickers.tsx`, 제목 꾸미기 `cover.tsx`, 나무 책장·책 뽑기 `bookshelf.tsx`, 뒷장 캐스트 조합·회전문 도장판 `work-cast.tsx`, 연말 결산, 기록 칸 `EntrySheet.tsx`). 다이어리 계산(달마다 묶기·스티커 걸러 내기)은 `app/lib/notebook.ts`
+- `app/diary/` — 뮤즈다이어리 화면 (한 달 다이어리·책장 `Notebook.tsx`, 스티커 그림 `stickers.tsx`, 제목 꾸미기 `cover.tsx`, 나무 책장·책 뽑기 `bookshelf.tsx`, 내가 만든 다이어리 만들기·설정 `book-sheet.tsx`, 뒷장 캐스트 조합·회전문 도장판 `work-cast.tsx`, 연말 결산, 기록 칸 `EntrySheet.tsx`). 다이어리 계산(달마다 묶기·스티커 걸러 내기)은 `app/lib/notebook.ts`
 - `app/admin/` — 관리자 화면 (회원·예전 글·공시·상장·고객센터·다이어리 익명 통계)
 - `assets/og/` — 링크 미리보기 그림용 로고, `assets/recap/` — 결산 그림용 Pretendard 글꼴 (SIL OFL, `OFL.txt`)
 - `brand/` — 뮤즈닷컴 로고 원본·사용 안내 (`brand/사용안내.md`)

@@ -107,6 +107,16 @@ try {
   check("책 색 아무거나", await commit(A, [set(NB, { bookColor: s("#000000") }, "updatedAt")]), 403);
   check("정상 책 색 (하늘)", await commit(A, [set(NB, { bookColor: s("#7fa7c9") }, "updatedAt")]), 200);
   check("정상 제목 꾸미기 (스티커와 같이)", await commit(A, [set(NB, { stickers: stickers(1), title: s("나의 회전문"), titleStyle: s("tape"), titleColor: s("#d4949a") }, "updatedAt")]), 200);
+  // 내가 만든 다이어리
+  const BK = `${U}/diaryBooks/rulecheck${stamp}`;
+  const bothTimes = [{ fieldPath: "createdAt", setToServerValue: "REQUEST_TIME" }, { fieldPath: "updatedAt", setToServerValue: "REQUEST_TIME" }];
+  const book = (fields) => ({ update: { name: name(BK), fields }, updateTransforms: bothTimes });
+  check("이름 없는 다이어리", await commit(A, [book({ mode: s("rule"), category: s("뮤지컬") })]), 403);
+  check("채우는 방법 'spy'", await commit(A, [book({ title: s("회전문"), mode: s("spy") })]), 403);
+  check("남의 계정에 다이어리", await commit(B, [book({ title: s("회전문"), mode: s("rule"), category: s("뮤지컬") })]), 403);
+  check("정상 다이어리 만들기 (조건)", await commit(A, [book({ title: s("레미 회전문"), mode: s("rule"), work: s("뮤지컬|레미제라블"), bookColor: s("#7fa7c9") })]), 200);
+  check("남의 다이어리 읽기 (만든 것)", await fetch(`${base}/${BK}`, { headers: B.H }).then((r) => r.status), 403);
+  check("내 다이어리 지우기 (만든 것)", await remove(A, BK), 200);
   check("남의 다이어리 읽기", await fetch(`${base}/${NB}`, { headers: B.H }).then((r) => r.status), 403);
   check("내 다이어리 스티커 지우기", await remove(A, NB), 200);
 

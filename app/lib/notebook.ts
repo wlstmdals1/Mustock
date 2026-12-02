@@ -1,7 +1,7 @@
 // 한 달 다이어리 (순수 함수, 서버·브라우저 공용): 관람 기록을 달마다 다이어리 한 권으로 묶는다.
 // 다이어리는 따로 저장하지 않는다 — 기록 날짜로 정해진다 (그 달 기록·예매가 그 달 다이어리). 저장하는 것은 다이어리에 붙인 스티커와 꾸민 제목뿐
 // (users/{uid}/diaryNotebooks/{YYYY-MM}, diary.ts useNotebooks · firestore.rules)
-import { DIARY_COLORS, type DiaryEntry, type DiaryPlan } from "./diary-stats.ts";
+import { DIARY_COLORS, workKey, type DiaryCategory, type DiaryEntry, type DiaryPlan } from "./diary-stats.ts";
 
 // 스티커 종류 (그림은 app/diary/stickers.tsx). 저장된 값은 이 목록에 있는 것만 받는다
 export const STICKER_KINDS = ["star", "heart", "bravo", "encore", "best", "again", "mask", "note", "crown", "flower"] as const;
@@ -104,4 +104,79 @@ export function monthBest<T extends Pick<DiaryEntry, "id" | "date" | "rating" | 
     if (!best || e.rating > best.rating! || (e.rating === best.rating && (e.date > best.date || (e.date === best.date && e.at > best.at)))) best = e;
   }
   return best?.id;
+}
+
+// ── 내가 만든 다이어리 ── (users/{uid}/diaryBooks/{id}, diary.ts useCustomBooks · firestore.rules okBook)
+// 기록은 하나, 책은 여러 권: 조건(분야·작품·배우·기간)으로 저절로 채우거나, 기록을 직접 골라 담는다. 기록을 복사하지 않는다.
+// 화면에서는 달 다이어리('YYYY-MM')와 구별하려고 다이어리 id 앞에 'b_' 를 붙인다
+export const BOOKS_MAX = 30; // 만들 수 있는 다이어리 수 (화면에서 막는다)
+export const PICKS_MAX = 500; // 직접 담는 다이어리 한 권에 담는 기록 (firestore.rules 와 같은 값)
+export const ACTOR_MAX = 30;
+export const isCustomId = (id: string) => id.startsWith("b_");
+
+export interface CustomBook {
+  id: string; // 'b_' + 문서 id
+  title: string; // 다이어리 이름 (1~20자)
+  mode: "rule" | "pick"; // 조건으로 채우기 · 직접 골라 담기
+  category?: DiaryCategory;
+  work?: string; // 작품 (diary-stats workKey)
+  actor?: string;
+  from?: string; // 기간 'YYYY-MM-DD' (둘 다 포함)
+  to?: string;
+  picks: string[]; // 직접 담은 기록 id
+  createdAt: number;
+}
+
+const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+const CATEGORIES: DiaryCategory[] = ["뮤지컬", "연극", "영화"];
+
+// 저장된 값(믿을 수 없는 값)을 화면이 쓸 모양으로. 이름이 없거나 모양이 틀리면 버린다
+export function cleanBook(docId: string, raw: unknown, createdAt = 0): CustomBook | null {
+  if (!raw || typeof raw !== "object") return null;
+  const v = raw as Record<string, unknown>;
+  const title = typeof v.title === "string" ? v.title.replace(/\s+/g, " ").trim().slice(0, TITLE_MAX) : "";
+  if (!title || (v.mode !== "rule" && v.mode !== "pick")) return null;
+  const str = (x: unknown, max: number) => (typeof x === "string" && x.trim() ? x.trim().slice(0, max) : undefined);
+  const date = (x: unknown) => (typeof x === "string" && DATE_RE.test(x) ? x : undefined);
+  return {
+    id: `b_${docId}`,
+    title,
+    mode: v.mode,
+    category: CATEGORIES.includes(v.category as DiaryCategory) ? (v.category as DiaryCategory) : undefined,
+    work: str(v.work, 120),
+    actor: str(v.actor, ACTOR_MAX),
+    from: date(v.from),
+    to: date(v.to),
+    picks: Array.isArray(v.picks) ? v.picks.filter((x): x is string => typeof x === "string").slice(0, PICKS_MAX) : [],
+    createdAt,
+  };
+}
+
+// 조건 다이어리에 조건이 하나도 없으면 모든 기록이라 만들지 않는다
+export const hasRule = (b: Pick<CustomBook, "category" | "work" | "actor" | "from" | "to">) => Boolean(b.category || b.work || b.actor || b.from || b.to);
+
+// 그 다이어리에 담긴 기록: 조건이면 모든 조건을 만족하는 기록, 직접 담기면 고른 기록. 본 순서대로
+export function bookEntries<T extends Pick<DiaryEntry, "id" | "date" | "time" | "at" | "category" | "title" | "cast">>(entries: T[], b: CustomBook): T[] {
+  const picked = new Set(b.picks);
+  const actor = b.actor?.replace(/\s+/g, "");
+  return entries
+    .filter((e) =>
+      b.mode === "pick"
+        ? picked.has(e.id)
+        : hasRule(b) &&
+          (!b.category || e.category === b.category) &&
+          (!b.work || workKey(e) === b.work) &&
+          (!actor || e.cast.some((c) => c.replace(/\s+/g, "") === actor)) &&
+          (!b.from || e.date >= b.from) &&
+          (!b.to || e.date <= b.to)
+    )
+    .sort((a, b2) => a.date.localeCompare(b2.date) || (a.time ?? "").localeCompare(b2.time ?? "") || a.at - b2.at);
+}
+
+// 조건을 말로: "레미제라블 · 카이 · 2026.06.01 ~ 2026.08.31" (작품은 이름으로 — 화면이 workTitle 을 알려 준다)
+export function describeBook(b: CustomBook, workTitle?: string): string {
+  if (b.mode === "pick") return "직접 골라 담은 기록";
+  const dot = (d: string) => d.replaceAll("-", ".");
+  const range = b.from || b.to ? `${b.from ? dot(b.from) : ""} ~ ${b.to ? dot(b.to) : ""}`.trim() : "";
+  return [b.work ? (workTitle ?? "작품 하나") : "", b.category ?? "", b.actor ?? "", range].filter(Boolean).join(" · ");
 }
