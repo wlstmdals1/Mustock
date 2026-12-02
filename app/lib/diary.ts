@@ -33,7 +33,7 @@ import { firebaseAuth, firebaseConfigured, firestore, USERS } from "./firebase";
 import { DIARY_COLORS, diaryColor, EMOTION_TAGS, TAGS_MAX, sortRecent, type DiaryCategory, type DiaryEntry, type DiaryPlan } from "./diary-stats";
 import { POSTER_URL } from "./diary-recap";
 import { IMAGE_MAX_CHARS } from "./social";
-import { cleanStickers, type PlacedSticker } from "./notebook";
+import { cleanCover, cleanStickers, type NotebookCover, type PlacedSticker } from "./notebook";
 
 // 직접 올린 사진: posts 의 사진과 같은 꼴(줄인 JPEG data URL, firestore.rules 도 같은 정규식)
 const PHOTO_RE = /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/;
@@ -379,27 +379,45 @@ export async function makeShareImage(kind: "recap" | "ticket" | "stamps", card: 
   return res.blob();
 }
 
-// ── 한 달 공책의 스티커 ──
-// users/{uid}/diaryNotebooks/{YYYY-MM}  { stickers: [{ k, p, x, y, r }], updatedAt } — 본인만 (firestore.rules). 공책 자체는 기록 날짜로 정해져 저장하지 않는다 (notebook.ts)
+// ── 한 달 공책: 붙인 스티커 · 꾸민 제목 ──
+// users/{uid}/diaryNotebooks/{YYYY-MM}  { stickers?: [{ k, p, x, y, r }], title?, titleStyle?, titleColor?, updatedAt } — 본인만 (firestore.rules).
+// 공책 자체는 기록 날짜로 정해져 저장하지 않는다 (notebook.ts). 스티커와 제목은 서로 지우지 않게 합쳐서(merge) 쓴다
 const NOTEBOOKS = "diaryNotebooks";
+const NOTEBOOK_LOAD_MAX = 600; // 50년치
 
-// 그 달 공책에 붙인 스티커. 못 불러오면(규칙 게시 전 등) 빈 공책 — 기록은 그대로 보인다
-export function useNotebookStickers(uid: string, ym: string): { stickers: PlacedSticker[]; loaded: boolean; save: (list: PlacedSticker[]) => Promise<void> } {
-  const [got, setGot] = useState<{ key: string; list: PlacedSticker[] } | null>(null);
-  const key = `${uid}/${ym}`;
-  useEffect(() => {
-    let alive = true;
-    getDoc(doc(firestore(), USERS, uid, NOTEBOOKS, ym))
-      .then((s) => alive && setGot({ key, list: cleanStickers(s.data()?.stickers) }))
-      .catch(() => alive && setGot({ key, list: [] }));
-    return () => {
-      alive = false;
-    };
-  }, [uid, ym, key]);
-  const save = async (list: PlacedSticker[]) => {
-    const clean = cleanStickers(list);
-    setGot({ key, list: clean });
-    await setDoc(doc(firestore(), USERS, uid, NOTEBOOKS, ym), { stickers: clean, updatedAt: serverTimestamp() });
+export interface NotebookDoc {
+  stickers: PlacedSticker[];
+  cover: NotebookCover;
+}
+
+// 내 공책들 (실시간, 달 → 스티커·제목). 책장 표지에도 제목이 보여서 한 번에 받는다. 못 불러오면(규칙 게시 전 등) 꾸밈 없는 공책
+export function useNotebooks(uid: string): {
+  books: Map<string, NotebookDoc>;
+  saveStickers: (ym: string, list: PlacedSticker[]) => Promise<void>;
+  saveCover: (ym: string, cover: NotebookCover) => Promise<void>;
+} {
+  const [got, setGot] = useState<{ uid: string; books: Map<string, NotebookDoc> } | null>(null);
+  useEffect(
+    () =>
+      onSnapshot(
+        query(collection(firestore(), USERS, uid, NOTEBOOKS), limit(NOTEBOOK_LOAD_MAX)),
+        (snap) => setGot({ uid, books: new Map(snap.docs.map((d) => [d.id, { stickers: cleanStickers(d.get("stickers")), cover: cleanCover(d.data()) }])) }),
+        () => setGot({ uid, books: new Map() })
+      ),
+    [uid]
+  );
+  const ref = (ym: string) => doc(firestore(), USERS, uid, NOTEBOOKS, ym);
+  return {
+    books: got?.uid === uid ? got.books : new Map(),
+    saveStickers: (ym, list) => setDoc(ref(ym), { stickers: cleanStickers(list), updatedAt: serverTimestamp() }, { merge: true }),
+    // 비운 값은 지운다 (제목을 지우면 다시 "2026년 12월 공책")
+    saveCover: (ym, cover) => {
+      const c = cleanCover({ title: cover.title, titleStyle: cover.style, titleColor: cover.color });
+      return setDoc(
+        ref(ym),
+        { title: c.title ?? deleteField(), titleStyle: c.style === "plain" ? deleteField() : c.style, titleColor: c.color ?? deleteField(), updatedAt: serverTimestamp() },
+        { merge: true }
+      );
+    },
   };
-  return { stickers: got?.key === key ? got.list : [], loaded: got?.key === key, save };
 }

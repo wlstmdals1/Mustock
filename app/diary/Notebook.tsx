@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type PointerEvent as ReactPointerEvent } from "react";
 import Link from "next/link";
 import { ChevronLeft, ChevronRight, Library, Pencil, Plus, Share2, Sticker, X } from "lucide-react";
-import { useNotebookStickers } from "@/app/lib/diary";
+import { useNotebooks, type NotebookDoc } from "@/app/lib/diary";
 import {
   bookNo,
   byDate,
@@ -20,7 +20,7 @@ import {
   type DiaryEntry,
   type DiaryPlan,
 } from "@/app/lib/diary-stats";
-import { notebookDefaultDate, notebookEntries, notebookShelf, STICKER_KINDS, type PlacedSticker, type StickerKind } from "@/app/lib/notebook";
+import { DEFAULT_COVER, notebookDefaultDate, notebookEntries, notebookShelf, STICKER_KINDS, type PlacedSticker, type StickerKind } from "@/app/lib/notebook";
 import { won } from "@/app/lib/format";
 import { Ticket } from "@/app/components/Ticket";
 import { useDiaryPage } from "./DiaryShell";
@@ -29,6 +29,7 @@ import { TicketShareSheet } from "./ShareImage";
 import { dayLabel, Poster, Stars } from "./parts";
 import { HeartSticker, StarSticker, TodayCircle } from "./doodles";
 import { StickerArt, STICKER_NAME } from "./stickers";
+import { TitleArt, TitleEditor } from "./cover";
 import { MoveRow, SearchBox, SeasonChallenges } from "./shelf-parts";
 import { ImportSheet } from "./ImportSheet";
 
@@ -165,8 +166,12 @@ export function Notebook() {
     return () => window.removeEventListener("keydown", onKey);
   }, [shelf]);
 
+  // 내 공책들의 스티커·꾸민 제목 (책장 표지에도 제목이 보여서 한 번에)
+  const { books, saveStickers, saveCover } = useNotebooks(uid);
+  const stickers = books.get(ym)?.stickers ?? [];
+  const cover = books.get(ym)?.cover ?? DEFAULT_COVER;
+  const [titling, setTitling] = useState(false); // 제목 꾸미기 판
   // 스티커: 꾸미기를 켜면 고칠 사본(draft)을 만들고, '다 붙였어요'에 저장한다
-  const { stickers, save } = useNotebookStickers(uid, ym);
   const [draft, setDraft] = useState<PlacedSticker[] | null>(null);
   const [armed, setArmed] = useState<StickerKind | null>(null);
   const [justStuck, setJustStuck] = useState<number | null>(null);
@@ -181,7 +186,7 @@ export function Notebook() {
   const endDeco = async (keep: boolean) => {
     if (keep && draft) {
       try {
-        await save(draft);
+        await saveStickers(ym, draft);
       } catch {
         setSaveError(true);
         return;
@@ -245,8 +250,10 @@ export function Notebook() {
           plans={plans}
           today={today}
           current={ym}
+          books={books}
           onOpen={(m, key) => {
             setShelf(false);
+            setTitling(false);
             setYm(m);
             setAt(0);
             if (key) setFocus({ ym: m, key });
@@ -277,12 +284,32 @@ export function Notebook() {
           <Library className="h-4 w-4" aria-hidden />
           책장
         </button>
-        <h1 className="min-w-0 flex-1 truncate text-center text-lg font-bold tracking-tight sm:text-xl">
-          {ymLabel(ym)} 공책{ym === thisYm && <span className="ml-1.5 align-middle text-xs font-semibold text-[#e0b75a]">이번 달</span>}
+        {/* 공책 제목: 누르면 제목 꾸미기 (글·모양·색). 꾸민 제목이면 아래에 몇 년 몇 월인지 작게 */}
+        <h1 className="min-w-0 flex-1 text-center tracking-tight">
+          <button
+            type="button"
+            onClick={() => setTitling(!titling)}
+            disabled={locked || deco}
+            aria-expanded={titling}
+            aria-label={`${cover.title ?? `${ymLabel(ym)} 공책`} — 제목 꾸미기`}
+            className="group mx-auto flex max-w-full flex-col items-center rounded-xl px-2 py-1 hover:bg-foreground/[0.05] disabled:hover:bg-transparent"
+          >
+            <span className="flex max-w-full items-center gap-1.5 text-lg sm:text-xl">
+              <TitleArt cover={cover} text={cover.title ?? `${ymLabel(ym)} 공책`} className="truncate" />
+              {ym === thisYm && !cover.title && <span className="shrink-0 text-xs font-semibold text-[#e0b75a]">이번 달</span>}
+              <Pencil aria-hidden className="h-3.5 w-3.5 shrink-0 text-muted opacity-70 group-hover:opacity-100" />
+            </span>
+            {cover.title && (
+              <span className="text-xs font-medium text-muted">
+                {ymLabel(ym)}
+                {ym === thisYm && <span className="ml-1 font-semibold text-[#e0b75a]">이번 달</span>}
+              </span>
+            )}
+          </button>
         </h1>
         <button
           type="button"
-          onClick={deco ? () => endDeco(true) : startDeco}
+          onClick={deco ? () => endDeco(true) : () => (setTitling(false), startDeco())}
           disabled={locked}
           aria-pressed={deco}
           className={`flex h-11 shrink-0 items-center gap-1.5 rounded-xl px-3 text-sm font-semibold disabled:opacity-40 ${deco ? "bg-[#e0b75a] text-[#17130d]" : "border border-foreground/15 hover:bg-foreground/[0.06]"}`}
@@ -300,6 +327,19 @@ export function Notebook() {
           기록하기
         </button>
       </div>
+
+      {titling && !deco && !locked && (
+        <TitleEditor
+          key={ym}
+          cover={cover}
+          fallback={`${ymLabel(ym)} 공책`}
+          onCancel={() => setTitling(false)}
+          onSave={async (c) => {
+            await saveCover(ym, c);
+            setTitling(false);
+          }}
+        />
+      )}
 
       {/* 스티커 판: 고르고 붙일 곳을 누른다 */}
       {deco && (
@@ -856,6 +896,7 @@ function Shelf({
   plans,
   today,
   current,
+  books,
   onOpen,
   onImport,
 }: {
@@ -863,6 +904,7 @@ function Shelf({
   plans: DiaryPlan[];
   today: string;
   current: string;
+  books: Map<string, NotebookDoc>;
   onOpen: (ym: string, key?: string) => void;
   onImport: () => void;
 }) {
@@ -907,21 +949,28 @@ function Shelf({
                 .filter((x) => x.ym.startsWith(y))
                 .map((x) => {
                   const mm = Number(x.ym.slice(5, 7));
+                  const cv = books.get(x.ym)?.cover;
                   return (
                     <li key={x.ym}>
                       <button
                         type="button"
                         onClick={() => onOpen(x.ym)}
-                        aria-label={`${ymLabel(x.ym)} 공책, 기록 ${x.count}장${x.plans ? `, 예매 ${x.plans}편` : ""}${x.ym === thisYm ? ", 이번 달" : ""}`}
-                        className="nb-cover group relative block aspect-[3/4] w-full overflow-hidden rounded-r-xl rounded-l-md text-left transition-transform hover:-translate-y-1"
+                        aria-label={`${cv?.title ? `${cv.title}, ` : ""}${ymLabel(x.ym)} 공책, 기록 ${x.count}장${x.plans ? `, 예매 ${x.plans}편` : ""}${x.ym === thisYm ? ", 이번 달" : ""}`}
+                        className="nb-cover group relative flex aspect-[3/4] w-full flex-col justify-between gap-1 overflow-hidden rounded-r-xl rounded-l-md py-3 pl-4 pr-3 text-left transition-transform hover:-translate-y-1 sm:pl-5 sm:pr-4"
                         style={{ backgroundColor: COVERS[(mm - 1) % COVERS.length] }}
                       >
                         <span aria-hidden className="absolute inset-y-0 left-0 w-2.5 bg-black/25" />
-                        <span aria-hidden className="absolute inset-x-3 top-3 rounded-sm bg-[#f4efe6] px-1.5 py-1 text-center text-[#17130d] shadow-sm sm:inset-x-4">
+                        <span aria-hidden className="relative block min-w-0 rounded-sm bg-[#f4efe6] px-1.5 py-1 text-center text-[#17130d] shadow-sm">
                           <span className="block font-[family-name:var(--font-ticket)] text-2xl leading-none sm:text-3xl">{mm}월</span>
                           <span className="mt-0.5 block text-[11px] font-semibold">{x.ym.slice(0, 4)}</span>
+                          {/* 꾸민 제목: 표지 이름표 아래에 한 줄 (넘치면 말줄임, 다 읽는 이름은 버튼 이름에) */}
+                          {cv?.title && (
+                            <span className="mt-1.5 block border-t border-dashed border-[#17130d]/25 pb-0.5 pt-1.5 text-[12px] leading-snug">
+                              <TitleArt cover={cv} text={cv.title} onPaper className="inline-block max-w-full truncate align-middle !px-1.5 !py-0" />
+                            </span>
+                          )}
                         </span>
-                        <span aria-hidden className="absolute inset-x-3 bottom-3 flex flex-col items-start gap-1 text-[11px] font-semibold text-[#f4efe6]/90 sm:inset-x-4">
+                        <span aria-hidden className="relative flex flex-col items-start gap-1 text-[11px] font-semibold text-[#f4efe6]/90">
                           {x.ym === thisYm && <span className="rounded bg-[#e0b75a] px-1 text-[#17130d]">이번 달</span>}
                           {x.count ? `티켓 ${x.count}장` : x.plans ? `예매 ${x.plans}편` : "새 공책"}
                         </span>

@@ -1,7 +1,7 @@
 // 한 달 공책 (순수 함수, 서버·브라우저 공용): 관람 기록을 달마다 공책 한 권으로 묶는다.
-// 공책은 따로 저장하지 않는다 — 기록 날짜로 정해진다 (그 달 기록·예매가 그 달 공책). 저장하는 것은 공책에 붙인 스티커뿐
-// (users/{uid}/diaryNotebooks/{YYYY-MM}, diary.ts useNotebookStickers · firestore.rules)
-import type { DiaryEntry, DiaryPlan } from "./diary-stats.ts";
+// 공책은 따로 저장하지 않는다 — 기록 날짜로 정해진다 (그 달 기록·예매가 그 달 공책). 저장하는 것은 공책에 붙인 스티커와 꾸민 제목뿐
+// (users/{uid}/diaryNotebooks/{YYYY-MM}, diary.ts useNotebooks · firestore.rules)
+import { DIARY_COLORS, type DiaryEntry, type DiaryPlan } from "./diary-stats.ts";
 
 // 스티커 종류 (그림은 app/diary/stickers.tsx). 저장된 값은 이 목록에 있는 것만 받는다
 export const STICKER_KINDS = ["star", "heart", "bravo", "encore", "best", "again", "mask", "note", "crown", "flower"] as const;
@@ -58,3 +58,23 @@ export function notebookEntries<T extends Pick<DiaryEntry, "date" | "time" | "at
 
 // 그 달 공책에 새로 쓸 때 처음 날짜: 이번 달이면 평소처럼(오늘·밤늦게는 어제는 화면이 정한다), 지난·다음 달이면 그 달 1일
 export const notebookDefaultDate = (ym: string, todayDefault: string) => (todayDefault.startsWith(ym) ? todayDefault : `${ym}-01`);
+
+// ── 공책 제목 꾸미기 ── (같은 문서 users/{uid}/diaryNotebooks/{YYYY-MM} 의 title·titleStyle·titleColor, firestore.rules 와 같은 한도·목록)
+export const TITLE_MAX = 20;
+export const TITLE_STYLES = ["plain", "serif", "tape", "stamp"] as const; // 기본 · 명조 · 마스킹 테이프 라벨 · 도장
+export type TitleStyle = (typeof TITLE_STYLES)[number];
+export interface NotebookCover {
+  title?: string; // 없으면 "2026년 12월 공책"
+  style: TitleStyle;
+  color?: string; // DIARY_COLORS 중 하나. 없으면 글자색 그대로(테이프는 금빛)
+}
+export const DEFAULT_COVER: NotebookCover = { style: "plain" };
+
+// 저장된 값을 화면이 쓸 모양으로: 모르는 모양·색은 기본으로, 제목은 앞뒤 빈칸을 빼고 한도까지
+export function cleanCover(raw: unknown): NotebookCover {
+  const v = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>;
+  const title = typeof v.title === "string" ? v.title.replace(/\s+/g, " ").trim().slice(0, TITLE_MAX) : "";
+  const style = TITLE_STYLES.includes(v.titleStyle as TitleStyle) ? (v.titleStyle as TitleStyle) : "plain";
+  const color = DIARY_COLORS.some((c) => c.value === v.titleColor) ? (v.titleColor as string) : undefined;
+  return { ...(title && { title }), style, ...(color && { color }) };
+}

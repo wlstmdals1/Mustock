@@ -101,6 +101,10 @@ try {
   check("스티커 81개", await commit(A, [set(NB, { stickers: stickers(81) }, "updatedAt")]), 403);
   check("문서 id 가 달이 아님", await commit(A, [set(`${U}/diaryNotebooks/x`, { stickers: stickers(1) }, "updatedAt")]), 403);
   check("정상 스티커 붙이기", await commit(A, [set(NB, { stickers: stickers(2) }, "updatedAt")]), 200);
+  check("공책 제목 21자", await commit(A, [set(NB, { title: s("가".repeat(21)) }, "updatedAt")]), 403);
+  check("공책 제목 모양 'neon'", await commit(A, [set(NB, { title: s("나의 공책"), titleStyle: s("neon") }, "updatedAt")]), 403);
+  check("공책 제목 색 아무거나", await commit(A, [set(NB, { title: s("나의 공책"), titleColor: s("#ff0000") }, "updatedAt")]), 403);
+  check("정상 제목 꾸미기 (스티커와 같이)", await commit(A, [set(NB, { stickers: stickers(1), title: s("나의 회전문"), titleStyle: s("tape"), titleColor: s("#d4949a") }, "updatedAt")]), 200);
   check("남의 공책 읽기", await fetch(`${base}/${NB}`, { headers: B.H }).then((r) => r.status), 403);
   check("내 공책 스티커 지우기", await remove(A, NB), 200);
 

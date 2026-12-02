@@ -181,15 +181,19 @@ service cloud.firestore {
 
     // 내가 다이어리를 시작했다는 표시 (본인만 — 회원 수를 한 번만 세려고). 아무 내용 없는 빈 문서이고 지울 수 없다
     // (지웠다 다시 만들어 회원 수를 계속 올리지 못하게. 계정을 지우면 내용 없는 이 문서만 남는다)
-    // 한 달 공책에 붙인 스티커 (문서 id = 'YYYY-MM'). 본인만, 스티커 목록만 (최대 80개 — 화면 notebook.ts STICKERS_MAX 와 같은 값)
-    // 하나하나의 모양(종류·위치)은 화면이 읽을 때 걸러 낸다 (notebook.ts cleanStickers)
+    // 한 달 공책 (문서 id = 'YYYY-MM'): 붙인 스티커(최대 80개)와 꾸민 제목(20자 · 정해진 모양 · 다이어리 색). 본인만
+    // 화면 notebook.ts 의 STICKERS_MAX·TITLE_MAX·TITLE_STYLES·DIARY_COLORS 와 같은 값. 스티커 하나하나(종류·위치)는 화면이 읽을 때 걸러 낸다 (cleanStickers)
+    function okNotebook(d) {
+      return d.keys().hasOnly(['stickers', 'title', 'titleStyle', 'titleColor', 'updatedAt'])
+        && (!('stickers' in d) || (d.stickers is list && d.stickers.size() <= 80))
+        && (!('title' in d) || (d.title is string && d.title.size() > 0 && d.title.size() <= 20))
+        && (!('titleStyle' in d) || d.titleStyle in ['plain', 'serif', 'tape', 'stamp'])
+        && (!('titleColor' in d) || d.titleColor in ['#e0b75a', '#e8a87c', '#d4949a', '#b5b26a', '#8fb39a', '#c9b79c', '#b08463'])
+        && d.updatedAt == request.time;
+    }
     match /users/{uid}/diaryNotebooks/{ym} {
       allow read, delete: if isOwner(uid);
-      allow create, update: if isOwner(uid)
-        && ym.matches('[0-9]{4}-[0-9]{2}')
-        && request.resource.data.keys().hasOnly(['stickers', 'updatedAt'])
-        && request.resource.data.stickers is list && request.resource.data.stickers.size() <= 80
-        && request.resource.data.updatedAt == request.time;
+      allow create, update: if isOwner(uid) && ym.matches('[0-9]{4}-[0-9]{2}') && okNotebook(request.resource.data);
     }
 
     match /users/{uid}/diaryMeta/{docId} {
