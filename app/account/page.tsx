@@ -252,7 +252,7 @@ function DeleteAccount() {
   if (!user) return null;
 
   async function onDelete() {
-    if (!window.confirm(`정말 계정을 삭제할까요?\n${user!.name}님의 투자 기록·랭킹·관람 일지·글이 모두 지워지고 되돌릴 수 없어요.`)) return;
+    if (!window.confirm(`정말 계정을 삭제할까요?\n${user!.name}님의 투자 기록·관람 일지(다이어리)·응원 화환이 모두 지워지고 되돌릴 수 없어요.`)) return;
     setBusy(true);
     setError(null);
     const r = await deleteAccount();
@@ -268,8 +268,9 @@ function DeleteAccount() {
     <section className="rounded-xl border border-red-600/25 p-4">
       <h2 className="font-semibold">계정 삭제</h2>
       <p className="mt-1 text-sm text-muted">
-        투자 기록·랭킹·회원 정보, 관람 일지, 내가 쓴 피드 글(달린 댓글 포함)·토론 글·고객센터 문의가 지워지고 되돌릴 수 없어요. 이름 없이 작품과 수량만 담긴
-        거래 기록·흥행 예측 선택과, 다른 사람 글에 단 댓글은 남아요. Google 계정은 지우기 전에 본인 확인 창이 한 번 떠요.
+        내 계좌(투자 기록)·회원 정보, 관람 일지(기록·예매·올린 사진·다이어리 꾸밈·내가 만든 다이어리), 보낸 응원 화환, 공모주 청약, 고객센터 문의가 지워지고
+        되돌릴 수 없어요. 예전 피드·토론 글과 랭킹 기록이 있으면 함께 지워져요. 이름 없이 작품과 수량만 담긴 거래 기록·흥행 예측 선택과, 예전에 다른 사람 글에 단
+        댓글은 남아요. Google 계정은 지우기 전에 본인 확인 창이 한 번 떠요.
       </p>
       {error && (
         <p role="alert" className="mt-2 text-sm text-danger">
