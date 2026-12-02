@@ -150,7 +150,7 @@ export default function MovieDashboard() {
       {/* 실시간 작품 순위가 첫 화면의 주인공: 맨 위에. 본문이 넓으면(1290px~) 오른쪽 칸에 지수·응원 화환·봇 몰린 작품 (빈 오른쪽 자리를 채운다),
           좁으면 순위표 아래로 */}
       <div className="@page-split:grid @page-split:grid-cols-[minmax(0,1fr)_340px] @page-split:items-start @page-split:gap-6">
-      <div className="min-w-0 max-w-6xl">
+      <div className="@container min-w-0 max-w-6xl">
         {/* 작품 리스트 — 넓은 화면에서도 6xl 까지만 (더 넓으면 작품명과 숫자 사이가 600px 가까이 비었다) */}
         {/* 폰(본문 768px 미만): 작품명 옆에 현재가·등락률만 (토스처럼 등락률은 현재가 아래), 나머지 열은 숨긴다 */}
         <section className="rounded-2xl border border-foreground/10 p-4 @3xl:p-6">
@@ -202,7 +202,8 @@ export default function MovieDashboard() {
           </div>
 
           <div className="mt-2 overflow-x-auto [scrollbar-width:thin] @3xl:mt-4">
-            <table className="w-full text-[15px] @3xl:min-w-[860px]">
+            {/* 순위표 폭은 이 칸 기준: 56rem 보다 좁으면(오른쪽 칸이 있는 1366 등) '누적 매출' 열을 숨겨 가로로 넘치지 않게 */}
+            <table className="w-full text-[15px] @3xl:min-w-[740px] @4xl:min-w-[860px]">
               <thead>
                 <tr className="border-b border-foreground/10 text-xs text-muted">
                   {/* 하트 칸은 조금 넓게: 바로 옆 순위·포스터(행 전체가 작품 링크)와 붙어 있어 잘못 누르기 쉬웠다 */}
@@ -215,7 +216,7 @@ export default function MovieDashboard() {
                   <ColHead main="현재 가치" />
                   <ColHead main="흥행 등락" wide />
                   <ColHead main="예매율" wide />
-                  {hasRevenue && <ColHead main="누적 매출" wide />}
+                  {hasRevenue && <ColHead main="누적 매출" wide xwide />}
                   <th className="hidden whitespace-nowrap py-3 pr-2 text-right font-medium @3xl:table-cell @3xl:w-[14%]">흐름</th>
                 </tr>
               </thead>
@@ -290,7 +291,7 @@ export default function MovieDashboard() {
                         {l.info.booking !== undefined ? `${l.info.booking.toFixed(1)}%` : "-"}
                       </td>
                       {hasRevenue && (
-                        <td className="hidden py-3 text-right tabular-nums @3xl:table-cell">{revenueText(revenueOf(l))}</td>
+                        <td className="hidden py-3 text-right tabular-nums @4xl:table-cell">{revenueText(revenueOf(l))}</td>
                       )}
                       <td className="hidden rounded-r-xl py-3 pr-2 @3xl:table-cell">
                         <div className="flex justify-end">
@@ -339,9 +340,10 @@ export default function MovieDashboard() {
 }
 
 // wide: 폰에서는 숨기는 열. 넓은 화면에서는 숫자 칸을 비율(14%)로 나눠 작품명 뒤에 큰 빈칸이 생기지 않게
-function ColHead({ main, wide = false }: { main: string; wide?: boolean }) {
+// xwide: 순위표 칸이 넉넉할 때(56rem~)만 보이는 열 (누적 매출)
+function ColHead({ main, wide = false, xwide = false }: { main: string; wide?: boolean; xwide?: boolean }) {
   return (
-    <th className={`whitespace-nowrap py-3 text-right font-medium @3xl:w-[14%] ${wide ? "hidden @3xl:table-cell" : ""}`}>
+    <th className={`whitespace-nowrap py-3 text-right font-medium @3xl:w-[14%] ${xwide ? "hidden @4xl:table-cell" : wide ? "hidden @3xl:table-cell" : ""}`}>
       {main}
     </th>
   );
