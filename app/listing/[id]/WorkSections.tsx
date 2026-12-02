@@ -9,7 +9,7 @@ import type { Listing } from "@/app/lib/data";
 import { useMarket, type Live } from "@/app/lib/market";
 import { openLabel, RATING_LABEL, TEN_MILLION } from "@/app/lib/explore";
 import { agoText, IMPACT_LABEL, kindLabel, newsFor, newsLinkItems, noticeItems, type Impact } from "@/app/lib/feed";
-import { FLOW_CAP, FLOW_FADE_HOURS, flowFactor, mergeFlows, SHOCK_FADE_HOURS } from "@/app/lib/impact";
+import { FLOW_CAP, FLOW_FADE_HOURS, FLOW_MEMBER_CAP, flowFactor, mergeFlows, SHOCK_FADE_HOURS } from "@/app/lib/impact";
 import { subscribeNotices, type Notice } from "@/app/lib/notices";
 import { firebaseConfigured } from "@/app/lib/firebase";
 import type { NewsLink } from "@/app/lib/naver-news";
@@ -290,8 +290,8 @@ function MemberFlow({ l }: { l: Listing }) {
         </div>
       </dl>
       <p className="mt-3 text-xs text-muted">
-        회원이 사면 오르고 팔면 내려요. 발행 지분의 1%(1,000주)만큼 투자가 회수보다 많으면 약 +2%이고, 효과는 {FLOW_FADE_HOURS}시간에 걸쳐
-        사라져요. 회원 거래로 움직이는 폭은 모두 합쳐 ±{FLOW_CAP * 100}%까지예요.
+        회원이 사면 오르고 팔면 내려요. 발행 지분의 0.1%(대개 100주)만큼 투자가 회수보다 많으면 약 +1%이고, 효과는 {FLOW_FADE_HOURS}시간에 걸쳐
+        사라져요. 한 사람은 ±{FLOW_MEMBER_CAP * 100}%, 회원 거래로 움직이는 폭은 모두 합쳐 ±{FLOW_CAP * 100}%까지예요.
       </p>
     </div>
   );

@@ -64,15 +64,16 @@ export function kstDayStart(now: number): number {
 }
 
 // ── 회원 거래 ─────────────────────────────────────────
-// 회원이 사면 오르고 팔면 내린다: 발행 지분의 1% 를 순매수하면 +2% (100주 = 0.1% → +0.2%).
+// 회원이 사면 오르고 팔면 내린다: 발행 지분의 0.1% 를 순매수하면 +1% (발행 10만 주면 100주 → +1%, 시작 잔고를 다 쓰면 대략 이만큼).
 // 체결 순간 바로 움직이고, 그 효과가 FLOW_FADE_HOURS 동안 서서히 사라진다.
-// 한 건은 FLOW_MAX_QTY 주까지만 세고, 한 회원은 ±3% 까지, 회원 거래 효과는 모두 합쳐 ±10% 까지
+// 한 건은 FLOW_MAX_QTY 주까지만 세고, 한 회원은 ±5% 까지, 회원 거래 효과는 모두 합쳐 ±15% 까지
+// (처음엔 1% → +2%·±3%·±10% 였는데 혼자 사고팔아도 차트에 거의 안 보여 12월 2일 5배로 키웠다)
 // (거래 기록은 회원이 직접 쓰므로, 한 사람이 가짜 체결을 쌓아 시세를 끌고 가지 못하게)
 export const FLOW_FADE_HOURS = 24;
-const FLOW_IMPACT = 2;
+const FLOW_IMPACT = 10;
 const FLOW_MAX_QTY = 2000;
-export const FLOW_CAP = 0.1;
-export const FLOW_MEMBER_CAP = 0.03;
+export const FLOW_CAP = 0.15;
+export const FLOW_MEMBER_CAP = 0.05;
 
 // 체결 한 건이 그 순간 가치에 주는 충격
 export function flowShock(t: TradeFlow, sharesTotal: number): number {
