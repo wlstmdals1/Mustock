@@ -103,6 +103,7 @@ npm run build   # 배포와 같은 빌드
 - **체결**(`market.tsx` `placeOrder`): 시장가 주문은 가까운 칸부터 먹은 평균 가격(`walk`)으로 원장에 정산해요. 첫 칸이 지금 가치라 작은 주문은 그대로예요. 먹은 물량은 그 틱 동안 호가에서 빠져요(`bookUseRef`) — 나눠서 연달아 사도 호가를 피하지 못하게.
 - **상한가·하한가**(`sim.ts` `limitBand`): 어제 마감 대비 ±30%. 시세 계산 세 곳(`simulateToday`·`advance`·`priceNow`)에서 같이 막고, 호가도 그 밖에는 놓지 않아요.
 - **단타비용**(`orders.ts` `shortFee`): 마지막으로 산 시각(`Holding.boughtAt`)부터 1시간 안에 회수하면 회수 금액의 0.5%. 지정가·예약 회수도 같은 정산(`settle`)을 거쳐요.
+- **봇 투자자**(`bots.ts`, 화면은 `components/BotFlow.tsx`): '봇'이라고 밝힌 모의 투자자 8명. 거래는 오늘 분봉의 분마다 35% 확률로 한 건씩, 화환은 날마다 봇마다 반쯤 — 모두 '작품(또는 날) + 시각'으로 정해져 모든 화면이 같고 서버에 저장하지 않아요. 가치·최종 막 판단·회원 거래 소식·회원 화환 순위에는 넣지 않아요. 봇 소식(`bot-` id)은 서버 소식 목록에서 빼요(`news.ts`).
 - **회원 거래 소식**(`trade-news.ts`): 서버가 작품 목록을 만들 때(`live.ts`) 최근 회원 체결로 '큰손 매수·매도'·'회원 거래 급증' 공시를 붙여요. 가치 영향은 0(`impact.ts` `KIND_SHOCK`).
 
 ## 배포
@@ -112,7 +113,7 @@ npm run build   # 배포와 같은 빌드
 
 ## 폴더
 
-- `app/lib/` — 시세 계산(`sim.ts`, 상한가·하한가 ±30% 포함), 호가와 호가를 먹는 체결(`book.ts`), 계좌 원장(`orders.ts`, 단타비용 포함), 회원 거래 소식(`trade-news.ts`), 작품 목록(`live*.ts`), 회원 거래·공시 효과(`impact.ts`), 오늘의 미션(`game.ts`), 포스터 카드(`cards.ts`), 응원 화환(`wreath-core.ts`·`wreaths.ts`), 구역(`section.ts`), Firebase 연동
+- `app/lib/` — 시세 계산(`sim.ts`, 상한가·하한가 ±30% 포함), 호가와 호가를 먹는 체결(`book.ts`), 계좌 원장(`orders.ts`, 단타비용 포함), 회원 거래 소식(`trade-news.ts`), 봇 투자자(`bots.ts`), 작품 목록(`live*.ts`), 회원 거래·공시 효과(`impact.ts`), 오늘의 미션(`game.ts`), 포스터 카드(`cards.ts`), 응원 화환(`wreath-core.ts`·`wreaths.ts`), 구역(`section.ts`), Firebase 연동
   - 관람 일지: 저장·불러오기·통계(`diary.ts`), 계산(`diary-stats.ts` — n회차·요약·작품별·캐스트 조합·연말 결산), CSV(`diary-export.ts`), 결산 그림 값(`diary-recap.ts`)·그리기(`recap-image.tsx`)
 - `app/api/` — 작품 목록, 뉴스, 흥행 예측 문제, 관리자 API, 수익 자랑 그림(`api/stock/`), 다이어리 출연진·결산 그림(`api/diary/`)
 - `app/listing/[id]/` — 작품 화면 (머리글 `ListingShell.tsx`, 차트·주문 `page.tsx`, 왜 이 가치? `WhyCard.tsx`)

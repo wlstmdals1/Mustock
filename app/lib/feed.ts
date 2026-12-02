@@ -8,6 +8,7 @@ import type { Notice } from "./data";
 import { shockOf } from "./impact";
 import { dividendOf } from "./dividends";
 import { HIGH_DAYS, highBreak } from "./series";
+import { botTrades } from "./bots";
 
 // ── 뉴스·공시 ──────────────────────────────────────────
 
@@ -99,6 +100,22 @@ export function newsFor(l: Listing, live: Live): NewsItem[] {
     });
   }
   // 신고가 돌파: 오늘 가치가 최근 30일 최고가를 넘었다 (서버 소식 목록에서는 뺀다 — news.ts EXCLUDE)
+  // 봇 큰손: 오늘 한 번에 500만 원 넘게 사고판 봇 거래 최근 2건 (모의 시장의 봇 — 가치에는 영향 없음, bots.ts)
+  const bigBots = botTrades(l.id, live.minutes ?? [], live.since ?? 0, Infinity)
+    .filter((t) => t.qty * t.price >= 5_000_000)
+    .slice(-2);
+  for (const t of bigBots) {
+    const buy = t.side === "buy";
+    items.push({
+      id: `bot-${t.at}`,
+      kind: "흥행",
+      title: `봇 큰손 ${buy ? "매수" : "매도"} · 한 번에 ${t.qty.toLocaleString("ko-KR")}주`,
+      body: `'${t.bot}'이 한 번에 ${t.qty.toLocaleString("ko-KR")}주(약 ${Math.round((t.qty * t.price) / 10_000).toLocaleString("ko-KR")}만 원)를 ${buy ? "샀어요" : "팔았어요"}. 모의 시장의 봇 거래라 실제 회원 거래가 아니고, 가치에는 영향이 없어요.`,
+      impact: "중립",
+      hoursAgo: Math.max(0, Math.floor((Date.now() - t.at) / 3600000)),
+      at: t.at,
+    });
+  }
   const hb = highBreak(l, live);
   if (hb) {
     items.push({

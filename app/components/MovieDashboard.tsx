@@ -20,6 +20,7 @@ import { PosterThumb } from "./PosterThumb";
 import { Sparkline } from "./Sparkline";
 import { ChangeBadge } from "./ChangeBadge";
 import { useWreathRanking, WreathIcon, WreathRanking } from "./Wreath";
+import { BotHot } from "./BotFlow";
 
 // 홈 순위표는 앞부분만 (전체는 작품 둘러보기에서 필터와 함께)
 const HOME_ROWS = 10;
@@ -148,6 +149,8 @@ export default function MovieDashboard() {
       <StartStrip />
       {/* 이번 주 응원 화환 순위 (화환이 없으면 숨김) */}
       <WreathRanking ranking={wreaths} listings={tradable} lives={lives} />
+      {/* 지금 봇이 몰린 작품 (모의 시장의 봇 거래 — 가치에는 영향 없음, bots.ts) */}
+      <BotHot listings={tradable} lives={lives} />
 
       {/* 상단 마켓 지표 (아래 순위표와 같은 폭까지 — 넓은 화면에서 오른쪽 끝이 어긋나지 않게) */}
       <section className="mt-8 grid max-w-6xl grid-cols-2 gap-3 @page-xl:grid-cols-4">

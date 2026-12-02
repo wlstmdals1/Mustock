@@ -12,6 +12,7 @@ import { changeRate } from "@/app/lib/explore";
 import { useMoney } from "@/app/lib/currency";
 import { useRecent, useWatchlist } from "@/app/lib/lists";
 import { sectionOf } from "@/app/lib/section";
+import { BotTape } from "./BotFlow";
 
 type DockTab = "invest" | "watch" | "recent" | "live";
 
@@ -321,11 +322,12 @@ function RecentTab() {
 
 // ── 실시간 ────────────────────────────────────────────
 
-type LiveSort = "up" | "down" | "volume";
+type LiveSort = "up" | "down" | "volume" | "bot";
 const LIVE_SORTS: { key: LiveSort; label: string }[] = [
   { key: "up", label: "급상승" },
   { key: "down", label: "급하락" },
   { key: "volume", label: "거래 많은" },
+  { key: "bot", label: "봇 매매" }, // 모의 시장의 봇 체결 (bots.ts)
 ];
 
 // 시세가 4초마다 바뀌므로 순위도 실시간으로 바뀐다
@@ -357,12 +359,21 @@ function LiveTab() {
           </button>
         ))}
       </div>
-      <ol>
-        {rows.map((l, i) => (
-          <StockRow key={l.id} l={l} rank={i + 1} showVolume={sort === "volume"} />
-        ))}
-      </ol>
-      <p className="mt-2 px-1 text-xs text-muted">모의 가치가 4초마다 바뀌어 순위도 실시간으로 바뀌어요.</p>
+      {sort === "bot" ? (
+        <>
+          <BotTape listings={listings} lives={lives} />
+          <p className="mt-2 px-1 text-xs text-muted">모의 시장의 봇 거래예요. 실제 회원 거래가 아니고, 가치에는 영향이 없어요.</p>
+        </>
+      ) : (
+        <>
+          <ol>
+            {rows.map((l, i) => (
+              <StockRow key={l.id} l={l} rank={i + 1} showVolume={sort === "volume"} />
+            ))}
+          </ol>
+          <p className="mt-2 px-1 text-xs text-muted">모의 가치가 4초마다 바뀌어 순위도 실시간으로 바뀌어요.</p>
+        </>
+      )}
     </div>
   );
 }

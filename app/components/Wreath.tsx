@@ -12,6 +12,7 @@ import { createWreath, loadWreathRanking, loadWreaths, type Wreath } from "@/app
 import { countWatched } from "@/app/lib/diary";
 import { RIBBON_MAX, RIBBON_PRESETS, WREATH, WREATH_DAYS, WREATH_TIERS, type WreathRank, type WreathTier } from "@/app/lib/wreath-core";
 import { PosterThumb } from "./PosterThumb";
+import { botWreaths } from "@/app/lib/bots";
 import { Sheet } from "./Sheet";
 
 // 화환 그림: 꽃 원 + 가운데 + 리본 + 받침대 (직접 그린 SVG)
@@ -39,6 +40,7 @@ const SHOWN_ON_STAGE = 6;
 // 작품 화면 '응원 화환' 탭: 이 작품에 놓인 화환 · 이번 주 화환 순위 · 화환 보내기. 화환이 없으면 한 줄만
 export function WreathBox({ listing }: { listing: Listing }) {
   const { user, ready } = useAuth();
+  const { listings } = useMarket();
   const { spendable } = usePortfolioTotals();
   const [list, setList] = useState<Wreath[] | null>(null);
   const [rank, setRank] = useState<number>();
@@ -135,6 +137,7 @@ export function WreathBox({ listing }: { listing: Listing }) {
           </ul>
         </>
       )}
+      <BotWreathList listingId={listing.id} listings={listings} now={now} />
       {open && (
         <SendWreath
           listing={listing}
@@ -298,6 +301,31 @@ function SendWreath({ listing, onClose, onSent }: { listing: Listing; onClose: (
 // 작품 머리글 배지: 놓인 화환이 있으면 '화환 n개' → 응원 화환 탭 (없거나 불러오는 중이면 숨긴다)
 // shortcut: 응원 화환 탭에서는 WreathBox 와 한 번씩 따로 읽는다 — 읽기가 많아지면 둘이 같은 값을 쓰게
 const WREATH_SENT = "mustock:wreath-sent"; // 이 화면에서 화환을 보냈다 → 배지 다시 읽기
+// 봇 화환: 모의 시장의 봇이 보낸 화환 (bots.ts) — 회원 화환과 따로 보이고, 회원 화환 순위에는 넣지 않는다
+function BotWreathList({ listingId, listings, now }: { listingId: string; listings: Listing[]; now: number }) {
+  const list = botWreaths(listings, now).filter((w) => w.listingId === listingId);
+  if (!list.length) return null;
+  return (
+    <div className="mt-5">
+      <h3 className="text-sm font-semibold">
+        봇 화환 <span className="ml-1 text-xs font-normal tabular-nums text-muted">{list.length}개 · 모의 시장의 봇이 보낸 화환이에요</span>
+      </h3>
+      <ul className="mt-1.5 text-sm">
+        {list.slice(0, 5).map((w) => (
+          <li key={w.id} className="flex items-center gap-2 border-t border-foreground/5 py-1.5">
+            <WreathIcon tier={w.tier} size={22} />
+            <span className="shrink-0 font-semibold">{WREATH[w.tier].name}</span>
+            <span className="min-w-0 truncate text-muted">
+              · {w.bot} “{w.text}”
+            </span>
+            <span className="ml-auto shrink-0 text-xs text-muted">{timeAgo(w.at, now)}</span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
 export function WreathChip({ listingId }: { listingId: string }) {
   const [list, setList] = useState<Wreath[]>([]);
   useEffect(() => {

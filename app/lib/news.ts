@@ -88,7 +88,7 @@ function articlesFor(listings: Listing[], notices: Notice[] = []): Article[] {
       };
       const anchor = (l.source ? liveAnchor : SEED_PUBLISHED) - staggerHours(l.id) * 3600_000;
       return newsFor(l, live)
-        .filter((n) => !EXCLUDE.has(n.id))
+        .filter((n) => !EXCLUDE.has(n.id) && !n.id.startsWith("bot-")) // 봇 소식은 오늘 분봉으로 만들어 서버는 모른다
         .map((n) => ({
           id: `${l.id}-${n.id}`,
           listing: l,

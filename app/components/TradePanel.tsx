@@ -13,6 +13,7 @@ import { Term } from "./Term";
 import { signClass } from "./ChangeBadge";
 import { PendingTicket, TearOverlay } from "./FillTicket";
 import { Sheet } from "./Sheet";
+import { BotFlowBars } from "./BotFlow";
 
 type Unit = "qty" | "amount";
 
@@ -222,6 +223,7 @@ export function TradePanel({
         )}
 
         <BookBalance book={book} />
+        <BotFlowBars listingId={id} live={live} />
 
         {/* 몇 주 */}
         <div>

@@ -6,7 +6,8 @@ import { useMarket } from "@/app/lib/market";
 import { useAuth } from "@/app/lib/auth-context";
 import { won } from "@/app/lib/format";
 import { loadWreathRanking } from "@/app/lib/wreaths";
-import { WREATH_DAYS, type WreathRank } from "@/app/lib/wreath-core";
+import { rankWreaths, WREATH_DAYS, type WreathRank } from "@/app/lib/wreath-core";
+import { botWreaths } from "@/app/lib/bots";
 import { PosterThumb } from "@/app/components/PosterThumb";
 import { SentWreaths, WreathIcon } from "@/app/components/Wreath";
 
@@ -17,6 +18,7 @@ export function WreathBoard() {
   const { user } = useAuth();
   const [ranking, setRanking] = useState<WreathRank[] | null>(null);
   const [failed, setFailed] = useState(false);
+  const [now] = useState(() => Date.now()); // 봇 화환 기준 시각 (그리는 중에 시계를 읽지 않게)
 
   useEffect(() => {
     let alive = true;
@@ -82,6 +84,47 @@ export function WreathBoard() {
           })}
         </ol>
       )}
+
+      {/* 봇 화환 순위: 모의 시장의 봇이 보낸 화환 (bots.ts) — 회원 순위와 따로 */}
+      {(() => {
+        const bots = rankWreaths(botWreaths(listings, now)).filter((r) => byId.has(r.listingId)).slice(0, 10);
+        if (!bots.length) return null;
+        return (
+          <section aria-labelledby="bot-wreaths" className="mt-8">
+            <h2 id="bot-wreaths" className="font-semibold">
+              봇 화환 순위
+            </h2>
+            <p className="mt-0.5 text-sm text-muted">모의 시장의 봇이 이번 주 보낸 화환이에요. 회원 화환 순위와 따로 세요.</p>
+            <ol className="mt-3 flex flex-col divide-y divide-foreground/5 rounded-2xl border border-foreground/10 px-3">
+              {bots.map((r, i) => {
+                const l = byId.get(r.listingId)!;
+                return (
+                  <li key={r.listingId}>
+                    <Link href={`/listing/${l.id}/wreath`} className="flex items-center gap-3 py-2.5 hover:underline">
+                      <span aria-hidden className="w-6 shrink-0 text-center font-bold tabular-nums text-muted">
+                        {i + 1}
+                      </span>
+                      <PosterThumb l={l} />
+                      <span className="min-w-0 flex-1">
+                        <span className="sr-only">{i + 1}위 </span>
+                        <span className="block truncate text-sm font-semibold">{l.title}</span>
+                        <span className="block text-xs tabular-nums text-muted">
+                          봇 화환 {r.count}개 · {won(r.amount)}어치
+                        </span>
+                      </span>
+                      <span aria-hidden className="flex shrink-0 items-end">
+                        {r.tiers.slice(0, 3).map((t, k) => (
+                          <WreathIcon key={k} tier={t} size={24} />
+                        ))}
+                      </span>
+                    </Link>
+                  </li>
+                );
+              })}
+            </ol>
+          </section>
+        );
+      })()}
 
       {user && <SentWreaths />}
     </>
