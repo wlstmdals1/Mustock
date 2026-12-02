@@ -6,8 +6,8 @@ import { priceStep } from "./orders.ts";
 import { hash, seedOf } from "./sim.ts";
 
 export const BOOK_LEVELS = 10;
-// 한 칸 물량의 크기(원): 1,000만 원으로 시작한 회원이 한 번에 다 사면 서너 칸을 먹는다 (평균 체결가가 0.1~0.3% 불리)
-const LEVEL_WON = 3_000_000;
+// 한 칸 물량의 크기(원): 1,000만 원으로 시작한 회원이 한 번에 다 사면 7~8칸을 먹는다 (평균 체결가가 0.25~0.6% 불리 — 가격대마다 호가 단위 비율이 달라서)
+const LEVEL_WON = 1_200_000;
 
 export interface Level {
   price: number;

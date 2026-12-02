@@ -240,7 +240,6 @@ export function ValueChart({
   kind = "candle",
   indicators = DEFAULT_INDICATORS,
   height = 320,
-  zoomable = true,
   fill = false,
   simpleTools = false,
 }: {
@@ -252,7 +251,6 @@ export function ValueChart({
   kind?: ChartKind;
   indicators?: Indicators;
   height?: number;
-  zoomable?: boolean;
   simpleTools?: boolean; // 좁은 본문(폰)에서는 확대·축소 버튼을 숨긴다 (두 손가락·휠 확대는 그대로, 버튼은 크게 보기에서)
   fill?: boolean; // 부모 높이를 다 채움: 위 정보 줄을 뺀 나머지 높이를 재서 차트가 쓴다 (height 는 첫 렌더 값)
 }) {
@@ -356,7 +354,7 @@ export function ValueChart({
   // React 의 onWheel 은 passive 라 기본 스크롤을 막을 수 없어 직접 등록한다
   useEffect(() => {
     const el = box.current;
-    if (!el || !zoomable) return;
+    if (!el) return;
     const onWheel = (e: WheelEvent) => {
       if (e.deltaY === 0) return;
       const rect = el.getBoundingClientRect();
@@ -366,11 +364,11 @@ export function ValueChart({
     };
     el.addEventListener("wheel", onWheel, { passive: false });
     return () => el.removeEventListener("wheel", onWheel);
-  }, [zoomable, zoomStep]);
+  }, [zoomStep]);
 
   // 드래그로 이동: 오른쪽으로 끌면 과거 쪽이 보인다
   const drag = useRef<{ x: number; offset: number } | null>(null);
-  const canPan = zoomable && span < total;
+  const canPan = span < total;
   function onPointerDown(e: React.PointerEvent<HTMLDivElement>) {
     if (!canPan || e.button !== 0) return;
     drag.current = { x: e.clientX, offset };
@@ -482,41 +480,39 @@ export function ValueChart({
       onPointerMove={onPointerMove}
       onPointerUp={onPointerUp}
       onPointerCancel={onPointerUp}
-      onDoubleClick={() => zoomable && setView(null)}
+      onDoubleClick={() => setView(null)}
     >
-      {(showInfo || zoomable) && (
-        <div
-          ref={infoBox}
-          style={{ minHeight: infoMin || undefined }}
-          className="mb-1 flex min-h-6 shrink-0 items-start justify-between gap-3"
-          onPointerDown={(e) => e.stopPropagation()}
-          onDoubleClick={(e) => e.stopPropagation()}
-        >
-          {showInfo ? (
-            <InfoBar p={rows[shown]} prev={rows[shown - 1]} bars={bars} ind={ind} hovering={hoverIdx !== null} />
-          ) : (
-            <span />
-          )}
-          {zoomable && rows.length > 0 && (
-            <div className={`shrink-0 items-center gap-1 text-xs transition-opacity ${simpleTools ? "hidden @min-[34rem]:flex" : "flex"} ${zoomed ? "" : "focus-within:opacity-100 pointer-fine:opacity-0 pointer-fine:group-hover/chart:opacity-100"}`}>
-              <span className="mr-1 tabular-nums text-muted">
-                {span}/{total}개
-              </span>
-              <ZoomButton label="축소" onClick={() => zoomStep(1, 1)} disabled={span >= total}>
-                <Minus className="h-3.5 w-3.5" />
+      <div
+        ref={infoBox}
+        style={{ minHeight: infoMin || undefined }}
+        className="mb-1 flex min-h-6 shrink-0 items-start justify-between gap-3"
+        onPointerDown={(e) => e.stopPropagation()}
+        onDoubleClick={(e) => e.stopPropagation()}
+      >
+        {showInfo ? (
+          <InfoBar p={rows[shown]} prev={rows[shown - 1]} bars={bars} ind={ind} hovering={hoverIdx !== null} />
+        ) : (
+          <span />
+        )}
+        {rows.length > 0 && (
+          <div className={`shrink-0 items-center gap-1 text-xs transition-opacity ${simpleTools ? "hidden @min-[34rem]:flex" : "flex"} ${zoomed ? "" : "focus-within:opacity-100 pointer-fine:opacity-0 pointer-fine:group-hover/chart:opacity-100"}`}>
+            <span className="mr-1 tabular-nums text-muted">
+              {span}/{total}개
+            </span>
+            <ZoomButton label="축소" onClick={() => zoomStep(1, 1)} disabled={span >= total}>
+              <Minus className="h-3.5 w-3.5" />
+            </ZoomButton>
+            <ZoomButton label="확대" onClick={() => zoomStep(-1, 1)} disabled={span <= minSpan}>
+              <Plus className="h-3.5 w-3.5" />
+            </ZoomButton>
+            {zoomed && (
+              <ZoomButton label="원래대로" onClick={() => setView(null)}>
+                <RotateCcw className="h-3.5 w-3.5" />
               </ZoomButton>
-              <ZoomButton label="확대" onClick={() => zoomStep(-1, 1)} disabled={span <= minSpan}>
-                <Plus className="h-3.5 w-3.5" />
-              </ZoomButton>
-              {zoomed && (
-                <ZoomButton label="원래대로" onClick={() => setView(null)}>
-                  <RotateCcw className="h-3.5 w-3.5" />
-                </ZoomButton>
-              )}
-            </div>
-          )}
-        </div>
-      )}
+            )}
+          </div>
+        )}
+      </div>
       <div ref={plotBox} className={fill ? "min-h-0 flex-1 overflow-hidden" : undefined}>
         <svg
           width={W || "100%"}

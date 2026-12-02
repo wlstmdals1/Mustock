@@ -95,6 +95,16 @@ npm run build   # 배포와 같은 빌드
 - 저장하거나 서버로 보내는 정보가 바뀌면 `app/privacy/page.tsx`(처리하는 정보·보유·위탁)와 `app/terms/page.tsx` 를 같이 고쳐요.
 - 내용을 바꾸면 시행일(`app/lib/legal.ts` 의 `EFFECTIVE_DATE` = 이용약관, `PRIVACY_EFFECTIVE_DATE` = 개인정보처리방침)과 문서 끝 '바뀐 점'을 고치고, 관리자 화면에서 **공지사항**으로 알려요.
 
+## 주문 체결
+
+회원끼리 주문을 맞붙이지 않는 모의 시장이에요. 가치는 시세 계산식(`sim.ts`)이 정하고, 주문은 그 가치 둘레의 호가를 먹으며 바로 체결돼요.
+
+- **호가**(`book.ts`): 지금 가치를 가운데 두고 위로 팔려는 물량, 아래로 사려는 물량을 호가 단위(`orders.ts` `priceStep`) 간격으로 10칸씩 놓아요. 칸마다 물량은 '작품 + 4초 틱 번호'로 정해져 모든 화면이 같은 호가를 봐요. 한 칸 물량 크기는 `LEVEL_WON`(지금 120만 원)으로 정해요.
+- **체결**(`market.tsx` `placeOrder`): 시장가 주문은 가까운 칸부터 먹은 평균 가격(`walk`)으로 원장에 정산해요. 첫 칸이 지금 가치라 작은 주문은 그대로예요. 먹은 물량은 그 틱 동안 호가에서 빠져요(`bookUseRef`) — 나눠서 연달아 사도 호가를 피하지 못하게.
+- **상한가·하한가**(`sim.ts` `limitBand`): 어제 마감 대비 ±30%. 시세 계산 세 곳(`simulateToday`·`advance`·`priceNow`)에서 같이 막고, 호가도 그 밖에는 놓지 않아요.
+- **단타비용**(`orders.ts` `shortFee`): 마지막으로 산 시각(`Holding.boughtAt`)부터 1시간 안에 회수하면 회수 금액의 0.5%. 지정가·예약 회수도 같은 정산(`settle`)을 거쳐요.
+- **회원 거래 소식**(`trade-news.ts`): 서버가 작품 목록을 만들 때(`live.ts`) 최근 회원 체결로 '큰손 매수·매도'·'회원 거래 급증' 공시를 붙여요. 가치 영향은 0(`impact.ts` `KIND_SHOCK`).
+
 ## 배포
 
 `main` 에 푸시하면 Vercel 이 배포해요. 빌드 중에는 외부 API 를 부르지 않아요. 작품 목록은 첫 요청 때 만들어 1시간 저장해요.
@@ -102,7 +112,7 @@ npm run build   # 배포와 같은 빌드
 
 ## 폴더
 
-- `app/lib/` — 시세 계산(`sim.ts`), 계좌 원장(`orders.ts`), 작품 목록(`live*.ts`), 회원 거래·공시 효과(`impact.ts`), 오늘의 미션(`game.ts`), 포스터 카드(`cards.ts`), 응원 화환(`wreath-core.ts`·`wreaths.ts`), 구역(`section.ts`), Firebase 연동
+- `app/lib/` — 시세 계산(`sim.ts`, 상한가·하한가 ±30% 포함), 호가와 호가를 먹는 체결(`book.ts`), 계좌 원장(`orders.ts`, 단타비용 포함), 회원 거래 소식(`trade-news.ts`), 작품 목록(`live*.ts`), 회원 거래·공시 효과(`impact.ts`), 오늘의 미션(`game.ts`), 포스터 카드(`cards.ts`), 응원 화환(`wreath-core.ts`·`wreaths.ts`), 구역(`section.ts`), Firebase 연동
   - 관람 일지: 저장·불러오기·통계(`diary.ts`), 계산(`diary-stats.ts` — n회차·요약·작품별·캐스트 조합·연말 결산), CSV(`diary-export.ts`), 결산 그림 값(`diary-recap.ts`)·그리기(`recap-image.tsx`)
 - `app/api/` — 작품 목록, 뉴스, 흥행 예측 문제, 관리자 API, 수익 자랑 그림(`api/stock/`), 다이어리 출연진·결산 그림(`api/diary/`)
 - `app/listing/[id]/` — 작품 화면 (머리글 `ListingShell.tsx`, 차트·주문 `page.tsx`, 왜 이 가치? `WhyCard.tsx`)

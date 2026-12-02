@@ -54,7 +54,7 @@ export function TradePanel({
   const [qty, setQty] = useState(1);
   const [amountText, setAmountText] = useState("");
   const [confirming, setConfirming] = useState(false);
-  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [msg, setMsg] = useState<string | null>(null); // 주문이 안 된 까닭 (완료 글씨는 띄우지 않는다)
   const [torn, setTorn] = useState<Order | null>(null); // 방금 회수 체결된 표 (전체 화면으로 꼬리표가 뜯긴다)
   const [showBook, setShowBook] = useState(false); // 호가창 펼치기
 
@@ -121,7 +121,7 @@ export function TradePanel({
     const r = placeOrder({ listingId: id, side, type: "market", qty });
     setConfirming(false);
     if (!r.ok || !r.order) {
-      setMsg({ ok: false, text: r.error ?? "주문하지 못했어요. 잠시 후 다시 시도해 주세요." });
+      setMsg(r.error ?? "주문하지 못했어요. 잠시 후 다시 시도해 주세요.");
       return;
     }
     const o = r.order;
@@ -329,9 +329,9 @@ export function TradePanel({
         </div>
 
         {msg && (
-          // 주문 결과는 글 한 줄 (회수는 그 위에 전체 화면으로 표가 뜯긴다). 주문이 안 됐으면 바로 읽어 주고(alert) 오류 색으로
-          <p role={msg.ok ? "status" : "alert"} className={`text-center text-sm ${msg.ok ? `font-semibold ${st.text}` : "font-medium text-danger"}`}>
-            {msg.text}
+          // 주문이 안 됐으면 바로 읽어 주고(alert) 오류 색으로
+          <p role="alert" className="text-center text-sm font-medium text-danger">
+            {msg}
           </p>
         )}
         {torn && (
