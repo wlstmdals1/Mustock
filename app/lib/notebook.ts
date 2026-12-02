@@ -61,9 +61,24 @@ export const notebookDefaultDate = (ym: string, todayDefault: string) => (todayD
 
 // ── 다이어리 제목 꾸미기 ── (같은 문서 users/{uid}/diaryNotebooks/{YYYY-MM} 의 title·titleStyle·titleColor, firestore.rules 와 같은 한도·목록)
 export const TITLE_MAX = 20;
-export const TITLE_STYLES = ["plain", "serif", "tape", "stamp"] as const; // 기본 · 명조 · 마스킹 테이프 라벨 · 도장
+export const TITLE_STYLES = ["plain", "serif", "hand", "tape", "stamp"] as const; // 기본 · 명조(고운바탕) · 손글씨(나눔손글씨 펜) · 마스킹 테이프 라벨 · 도장
 export type TitleStyle = (typeof TITLE_STYLES)[number];
+// 책장의 책 색 (firestore.rules 와 같은 목록). 어두운 책장에서도 밝게 보이는 색
+export const BOOK_COLORS = [
+  { value: "#c9604f", label: "다홍" },
+  { value: "#e8a87c", label: "살구" },
+  { value: "#e0b75a", label: "금빛" },
+  { value: "#f0dfb4", label: "크림" },
+  { value: "#b5b26a", label: "올리브" },
+  { value: "#8fb39a", label: "세이지" },
+  { value: "#5f9e94", label: "청록" },
+  { value: "#7fa7c9", label: "하늘" },
+  { value: "#a493cf", label: "라벤더" },
+  { value: "#d4949a", label: "장미" },
+] as const;
+
 export interface NotebookCover {
+  book?: string; // 책 색 (BOOK_COLORS 중 하나). 없으면 제목 색, 그것도 없으면 달마다 정해진 색
   title?: string; // 없으면 "2026년 12월 다이어리"
   style: TitleStyle;
   color?: string; // DIARY_COLORS 중 하나. 없으면 글자색 그대로(테이프는 금빛)
@@ -76,7 +91,8 @@ export function cleanCover(raw: unknown): NotebookCover {
   const title = typeof v.title === "string" ? v.title.replace(/\s+/g, " ").trim().slice(0, TITLE_MAX) : "";
   const style = TITLE_STYLES.includes(v.titleStyle as TitleStyle) ? (v.titleStyle as TitleStyle) : "plain";
   const color = DIARY_COLORS.some((c) => c.value === v.titleColor) ? (v.titleColor as string) : undefined;
-  return { ...(title && { title }), style, ...(color && { color }) };
+  const book = BOOK_COLORS.some((c) => c.value === v.bookColor) ? (v.bookColor as string) : undefined;
+  return { ...(title && { title }), style, ...(color && { color }), ...(book && { book }) };
 }
 
 // 자동 스티커 '이달의 한 편': 끝난 달의 다이어리에서 별점이 가장 높은 기록 (같으면 나중에 본 것). 별점이 하나도 없으면 없다.

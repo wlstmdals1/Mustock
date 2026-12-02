@@ -69,7 +69,9 @@ export function Notebook() {
   const reduce = useMedia(REDUCE);
   const thisYm = today.slice(0, 7);
   const [ym, setYm] = useState(thisYm);
-  const [shelf, setShelf] = useState(false);
+  // 첫 화면은 책장. /diary?open=now (연말 결산의 '이번 달 다이어리')면 이번 달 다이어리를 바로 펼친다.
+  // 기록하기·고치기로 오면 그 다이어리로 바로. 이 화면은 로그인 확인 뒤 브라우저에서만 그려져 주소를 바로 읽어도 된다
+  const [shelf, setShelf] = useState(() => typeof window === "undefined" || new URLSearchParams(window.location.search).get("open") !== "now");
   const [at, setAt] = useState(0); // 지금 보는 장 (넓은 화면은 이 장이 든 펼친 면)
   const [flip, setFlip] = useState<Flip | null>(null);
   const [focus, setFocus] = useState<{ ym: string; key: string; scrap?: boolean } | null>(null); // 그 다이어리가 그려지면 펼칠 장
@@ -272,7 +274,6 @@ export function Notebook() {
   // 펼친 면: 넓은 화면은 [왼쪽, 오른쪽], 폰은 [한 장]
   const sides = (i: number): number[] => (wide ? [Math.floor(i / 2) * 2, Math.floor(i / 2) * 2 + 1] : [i]);
   const view = sides(cur);
-  const pageNo = (i: number) => (i <= last ? i + 1 : null);
   const range = wide ? `${view[0] + 1}${view[1] <= last ? `–${view[1] + 1}` : ""}` : `${cur + 1}`;
 
   return (
@@ -295,7 +296,7 @@ export function Notebook() {
             onClick={() => setTitling(!titling)}
             disabled={locked || deco}
             aria-expanded={titling}
-            aria-label={`${cover.title ?? `${ymLabel(ym)} 다이어리`} — 제목 꾸미기`}
+            aria-label={`${cover.title ?? `${ymLabel(ym)} 다이어리`} — 제목·책 색 꾸미기`}
             className="group mx-auto flex max-w-full flex-col items-center rounded-xl px-2 py-1 hover:bg-foreground/[0.05] disabled:hover:bg-transparent"
           >
             <span className="flex max-w-full items-center gap-1.5 text-lg sm:text-xl">
@@ -332,94 +333,98 @@ export function Notebook() {
         </button>
       </div>
 
-      {titling && !deco && !locked && (
-        <TitleEditor
-          key={ym}
-          cover={cover}
-          fallback={`${ymLabel(ym)} 다이어리`}
-          onCancel={() => setTitling(false)}
-          onSave={async (c) => {
-            await saveCover(ym, c);
-            setTitling(false);
-          }}
-        />
-      )}
-
-      {/* 스티커 판: 고르고 붙일 곳을 누른다 */}
-      {deco && (
-        <div className="mt-3 rounded-2xl border border-[#e0b75a]/30 bg-[#17130d] p-3">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <p className="text-sm font-semibold" role="status">
-              {saveError ? "스티커를 저장하지 못했어요. 다시 눌러 주세요." : armed ? `‘${STICKER_NAME[armed]}’ 스티커를 붙일 곳을 다이어리에서 눌러요` : "붙일 스티커를 골라요. 붙인 스티커는 끌어서 옮기고 ×로 떼요."}
-            </p>
-            <button type="button" onClick={() => endDeco(false)} className="hit-44 text-sm font-semibold text-muted hover:text-foreground">
-              그만두기
-            </button>
-          </div>
-          <ul className="mt-2 flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none]" aria-label="스티커">
-            {STICKER_KINDS.map((k) => (
-              <li key={k} className="shrink-0">
-                <button
-                  type="button"
-                  aria-pressed={armed === k}
-                  aria-label={`${STICKER_NAME[k]} 스티커`}
-                  onClick={() => {
-                    // 키보드로 이미 고른 스티커를 한 번 더 누르면 지금 장 가운데에 붙인다
-                    if (armed === k) place(pages[view[0]].key, 50, 45);
-                    else setArmed(k);
-                  }}
-                  className={`flex h-14 min-w-14 items-center justify-center rounded-xl px-2 ${armed === k ? "bg-[#e0b75a]/20 ring-2 ring-[#e0b75a]" : "hover:bg-foreground/[0.06]"}`}
-                >
-                  <StickerArt kind={k} />
-                </button>
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
-
-      {/* 다이어리 */}
+      {/* 다이어리: 화면 높이에 맞춘 책 한 권 (머리글·머리 줄만 빼고). 넘기기 버튼·쪽수는 책 아래 여백 안에,
+          제목 꾸미기·스티커 판은 책 위에 떠 있다 — 판을 열어도 책이 화면 밖으로 밀리지 않게 */}
       <div
-        className={`nb-book relative mx-auto mt-3 ${wide ? "grid grid-cols-2" : ""} ${
-          // 넘기기 줄까지 한 화면에 들어오게 (머리글·머리 줄·넘기기 줄을 뺀 높이). 스티커 판이 열리면 그만큼 줄인다
-          deco ? "h-[max(300px,calc(100dvh-27.5rem))] md:h-[max(300px,calc(100dvh-23.5rem))]" : "h-[max(380px,calc(100dvh-19.5rem))] md:h-[max(340px,calc(100dvh-16rem))]"
-        }`}
+        className={`nb-book relative mx-auto mt-3 ${wide ? "grid grid-cols-2" : ""} h-[max(400px,calc(100dvh-17rem))] md:h-[max(360px,calc(100dvh-14.5rem))]`}
         onPointerDown={onDown}
         onPointerUp={onUp}
         onPointerCancel={() => (swipe.current = null)}
       >
         {!flip ? (
-          view.map((i, k) => <PaperPage key={pages[i]?.key ?? `blank${k}`} page={pages[i]} no={pageNo(i)} side={wide ? (k === 0 ? "left" : "right") : "single"} ctx={ctx} />)
+          view.map((i, k) => <PaperPage key={pages[i]?.key ?? `blank${k}`} page={pages[i]} side={wide ? (k === 0 ? "left" : "right") : "single"} ctx={ctx} />)
         ) : (
-          <FlipLayer flip={flip} wide={wide} pages={pages} sides={sides} pageNo={pageNo} ctx={ctx} />
+          <FlipLayer flip={flip} wide={wide} pages={pages} sides={sides} ctx={ctx} />
+        )}
+
+        {/* 제목·책 색 꾸미기 판: 책 위 오른쪽(폰은 위쪽 전체)에 떠 있다 */}
+        {titling && !deco && !locked && (
+          <div className="absolute inset-x-2 top-2 z-30 max-h-[calc(100%-1rem)] overflow-y-auto overscroll-contain rounded-2xl shadow-[0_16px_40px_rgb(0_0_0/0.6)] sm:left-auto sm:right-3 sm:w-[26rem] [&>section]:mt-0">
+            <TitleEditor
+              key={ym}
+              cover={cover}
+              ym={ym}
+              fallback={`${ymLabel(ym)} 다이어리`}
+              onCancel={() => setTitling(false)}
+              onSave={async (c) => {
+                await saveCover(ym, c);
+                setTitling(false);
+              }}
+            />
+          </div>
+        )}
+
+        {/* 스티커 판: 책 아래쪽에 떠 있다. 고르고 붙일 곳을 누른다 */}
+        {deco && (
+          <div className="absolute inset-x-2 bottom-2 z-30 rounded-2xl border border-[#e0b75a]/30 bg-[#17130d]/95 p-3 shadow-[0_-8px_30px_rgb(0_0_0/0.5)] backdrop-blur">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="text-sm font-semibold" role="status">
+                {saveError ? "스티커를 저장하지 못했어요. 다시 눌러 주세요." : armed ? `‘${STICKER_NAME[armed]}’ 스티커를 붙일 곳을 다이어리에서 눌러요` : "붙일 스티커를 골라요. 붙인 스티커는 끌어서 옮기고 ×로 떼요."}
+              </p>
+              <button type="button" onClick={() => endDeco(false)} className="hit-44 text-sm font-semibold text-muted hover:text-foreground">
+                그만두기
+              </button>
+            </div>
+            <ul className="mt-2 flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none]" aria-label="스티커">
+              {STICKER_KINDS.map((k) => (
+                <li key={k} className="shrink-0">
+                  <button
+                    type="button"
+                    aria-pressed={armed === k}
+                    aria-label={`${STICKER_NAME[k]} 스티커`}
+                    onClick={() => {
+                      // 키보드로 이미 고른 스티커를 한 번 더 누르면 지금 장 가운데에 붙인다
+                      if (armed === k) place(pages[view[0]].key, 50, 45);
+                      else setArmed(k);
+                    }}
+                    className={`flex h-14 min-w-14 items-center justify-center rounded-xl px-2 ${armed === k ? "bg-[#e0b75a]/20 ring-2 ring-[#e0b75a]" : "hover:bg-foreground/[0.06]"}`}
+                  >
+                    <StickerArt kind={k} />
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </div>
+
+        )}
+
+        {/* 넘기기: 책 아래 여백 안의 앞·뒤 버튼과 쪽수 (쓰는 중·꾸미는 중에는 숨긴다 — 쓰는 칸의 저장 줄을 가리지 않게) */}
+        {!deco && !locked && (
+          <nav aria-label="다이어리 넘기기" className="pointer-events-none absolute inset-x-0 bottom-0 z-20 flex items-center justify-between gap-2 px-2 pb-2">
+            <button
+              type="button"
+              onClick={() => step(-1)}
+              disabled={unit(cur) === 0}
+              aria-label="앞 장"
+              className="pointer-events-auto flex h-10 items-center gap-0.5 rounded-full bg-black/40 pl-2 pr-3 text-sm font-semibold backdrop-blur hover:bg-black/60 disabled:invisible pointer-coarse:h-11"
+            >
+              <ChevronLeft className="h-5 w-5" aria-hidden />앞 장
+            </button>
+            <p aria-live="polite" className="rounded-full bg-black/40 px-3 py-1 text-xs tabular-nums text-muted backdrop-blur">
+              {range} / {pages.length}쪽
+            </p>
+            <button
+              type="button"
+              onClick={() => step(1)}
+              disabled={unit(cur) === unit(last)}
+              aria-label="다음 장"
+              className="pointer-events-auto flex h-10 items-center gap-0.5 rounded-full bg-black/40 pl-3 pr-2 text-sm font-semibold backdrop-blur hover:bg-black/60 disabled:invisible pointer-coarse:h-11"
+            >
+              다음 장<ChevronRight className="h-5 w-5" aria-hidden />
+            </button>
+          </nav>
         )}
       </div>
-
-      {/* 넘기기 줄 */}
-      <nav aria-label="다이어리 넘기기" className="mt-2 flex items-center justify-center gap-3">
-        <button
-          type="button"
-          onClick={() => step(-1)}
-          disabled={locked || unit(cur) === 0}
-          aria-label="앞 장"
-          className="flex h-11 w-11 items-center justify-center rounded-full border border-foreground/15 hover:bg-foreground/[0.06] disabled:opacity-30"
-        >
-          <ChevronLeft className="h-5 w-5" aria-hidden />
-        </button>
-        <p className="min-w-24 text-center text-sm tabular-nums text-muted" aria-live="polite">
-          {range} / {pages.length}쪽
-        </p>
-        <button
-          type="button"
-          onClick={() => step(1)}
-          disabled={locked || unit(cur) === unit(last)}
-          aria-label="다음 장"
-          className="flex h-11 w-11 items-center justify-center rounded-full border border-foreground/15 hover:bg-foreground/[0.06] disabled:opacity-30"
-        >
-          <ChevronRight className="h-5 w-5" aria-hidden />
-        </button>
-      </nav>
-      {locked && <p className="mt-1 text-center text-xs text-muted">다 쓰면 저장하거나 닫아야 장을 넘길 수 있어요.</p>}
 
       {sharing && <TicketShareSheet e={sharing} round={rounds.get(sharing.id) ?? 1} badge={badges.get(sharing.id)} no={bookNo(entries, sharing.id)} onClose={() => setSharing(null)} />}
     </div>
@@ -427,9 +432,9 @@ export function Notebook() {
 }
 
 // 넘어가는 종이 한 장: 아래에는 넘긴 뒤의 면을 깔고, 그 위로 넘어가는 장의 앞·뒤를 그린다 (넘기는 동안은 모두 읽기만 — 칸·버튼 없이)
-function FlipLayer({ flip, wide, pages, sides, pageNo, ctx }: { flip: Flip; wide: boolean; pages: Page[]; sides: (i: number) => number[]; pageNo: (i: number) => number | null; ctx: PageCtx }) {
+function FlipLayer({ flip, wide, pages, sides, ctx }: { flip: Flip; wide: boolean; pages: Page[]; sides: (i: number) => number[]; ctx: PageCtx }) {
   const ghost = { ...ctx, ghost: true };
-  const P = (i: number, side: Side) => <PaperPage page={pages[i]} no={pageNo(i)} side={side} ctx={ghost} />;
+  const P = (i: number, side: Side) => <PaperPage page={pages[i]} side={side} ctx={ghost} />;
   const [fl, fr] = sides(flip.from);
   const [tl, tr] = sides(flip.to);
   if (!wide) {
@@ -486,22 +491,17 @@ interface PageCtx {
 }
 
 // 다이어리 한 장: 줄 노트 종이 + 장 번호 + 붙인 스티커
-function PaperPage({ page, no, side, ctx }: { page?: Page; no: number | null; side: Side; ctx: PageCtx }) {
+function PaperPage({ page, side, ctx }: { page?: Page; side: Side; ctx: PageCtx }) {
   const round = side === "left" ? "rounded-l-2xl" : side === "right" ? "rounded-r-2xl" : "rounded-2xl";
   return (
     <div className={`nb-paper nb-${side} relative h-full min-w-0 overflow-hidden ${round}`}>
       {page && (
-        <div className={`h-full overflow-y-auto overscroll-contain px-4 pb-8 pt-4 [scrollbar-width:thin] sm:px-6 ${side === "left" ? "sm:pr-8" : side === "right" ? "sm:pl-8" : ""}`}>
+        <div className={`h-full overflow-y-auto overscroll-contain px-4 pt-4 [scrollbar-width:thin] sm:px-6 ${ctx.editing && !ctx.ghost ? "pb-4" : "pb-14"} ${side === "left" ? "sm:pr-8" : side === "right" ? "sm:pl-8" : ""}`}>
           {page.kind === "cal" && <CalendarPage ctx={ctx} />}
           {page.kind === "entry" && page.entry && <EntryPage e={page.entry} ctx={ctx} />}
           {page.kind === "write" && <WritePage ctx={ctx} />}
           {page.kind === "back" && <BackPage ctx={ctx} />}
         </div>
-      )}
-      {no && (
-        <span aria-hidden className={`pointer-events-none absolute bottom-2 text-[11px] tabular-nums text-muted ${side === "left" ? "left-4" : "right-4"}`}>
-          {no}
-        </span>
       )}
       {page && <StickerLayer pageKey={page.key} ctx={ctx} />}
     </div>
@@ -600,7 +600,7 @@ function CalendarPage({ ctx }: { ctx: PageCtx }) {
   const rows = Math.ceil(cells.length / 7);
   const ghost = ctx.ghost;
   return (
-    <div className="flex h-full min-h-[380px] flex-col">
+    <div className="flex h-full min-h-[320px] flex-col">
       <div className="flex items-end justify-between gap-2">
         <h2 className="flex items-baseline gap-2">
           <span className="font-[family-name:var(--font-ticket)] text-5xl leading-none text-[#e0b75a]">{m}</span>
@@ -623,7 +623,7 @@ function CalendarPage({ ctx }: { ctx: PageCtx }) {
           </span>
         ))}
       </div>
-      <div className="mt-1 grid flex-1 grid-cols-7 border-t border-foreground/15" style={{ gridTemplateRows: `repeat(${rows}, minmax(3.25rem, 1fr))` }}>
+      <div className="mt-1 grid flex-1 grid-cols-7 border-t border-foreground/15" style={{ gridTemplateRows: `repeat(${rows}, minmax(2.75rem, 1fr))` }}>
         {cells.map((date, i) => {
           if (!date) return <span key={i} className="border-b border-foreground/10" />;
           const list = days.get(date) ?? [];
@@ -687,7 +687,7 @@ function CalendarPage({ ctx }: { ctx: PageCtx }) {
           </ul>
         </div>
       )}
-      <p className="mt-2 text-xs text-muted">본 날을 누르면 그 장으로 넘어가고, 빈 날을 누르면 그 날짜로 새 장에 써요.</p>
+      <p className="mt-2 text-xs text-muted [@media(max-height:760px)]:hidden">본 날을 누르면 그 장으로 넘어가고, 빈 날을 누르면 그 날짜로 새 장에 써요.</p>
     </div>
   );
 }
@@ -783,7 +783,9 @@ function EntryPage({ e, ctx }: { e: DiaryEntry; ctx: PageCtx }) {
         )}
         <div>
           <dt className="sr-only">메모</dt>
-          <dd className={`whitespace-pre-wrap [overflow-wrap:anywhere] ${e.memo ? "" : "text-muted"}`}>{e.memo || "남긴 메모가 없어요. 고치기를 눌러 그날의 기억을 적어 보세요."}</dd>
+          <dd className={`whitespace-pre-wrap [overflow-wrap:anywhere] ${e.memo ? "font-[family-name:var(--font-hand)] text-[22px] leading-[1.45] text-foreground/95" : "text-muted"}`}>
+            {e.memo || "남긴 메모가 없어요. 고치기를 눌러 그날의 기억을 적어 보세요."}
+          </dd>
         </div>
       </dl>
     </article>
@@ -1004,8 +1006,7 @@ function Shelf({
           <p className="mt-0.5 text-[15px] text-muted">한 달에 한 권씩 쌓여요. 지난 다이어리도 꺼내 읽고 고치고 꾸밀 수 있어요.</p>
         </div>
         <button type="button" onClick={() => onOpen(current)} className="flex h-11 shrink-0 items-center gap-1 rounded-xl border border-foreground/15 px-3 text-sm font-semibold hover:bg-foreground/[0.06]">
-          <ChevronLeft className="h-4 w-4" aria-hidden />
-          다이어리로
+          이번 달 펼치기
         </button>
       </div>
       {entries.length > 0 && <SearchBox query={query} setQuery={setQuery} count={searching ? found.length : null} />}

@@ -1,7 +1,8 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { ChevronLeft, ChevronRight, ImageIcon } from "lucide-react";
+import Link from "next/link";
+import { ChevronLeft, ChevronRight, ImageIcon, Library, NotebookPen } from "lucide-react";
 import { DIARY_CATEGORY_COLOR, recapYear, yearRecap, type DiaryEntry, type YearRecap } from "@/app/lib/diary-stats";
 import { monthsLabel, toCard } from "@/app/lib/diary-recap";
 import { won } from "@/app/lib/format";
@@ -22,6 +23,17 @@ export function DiaryRecap() {
   return (
     <>
       <PageHead title="연말 결산" desc="한 해 동안 객석에서 보낸 시간을 돌아봐요." />
+      {/* 다이어리로 돌아가기: 이번 달 다이어리를 바로 펼치거나, 책장으로 */}
+      <nav aria-label="다이어리로 가기" className="mt-3 flex flex-wrap gap-2">
+        <Link href="/diary?open=now" className="flex h-11 items-center gap-1.5 rounded-xl border border-foreground/15 px-4 text-sm font-semibold hover:bg-foreground/[0.06]">
+          <NotebookPen className="h-4 w-4 text-[#e0b75a]" aria-hidden />
+          이번 달 다이어리
+        </Link>
+        <Link href="/diary" className="flex h-11 items-center gap-1.5 rounded-xl border border-foreground/15 px-4 text-sm font-semibold hover:bg-foreground/[0.06]">
+          <Library className="h-4 w-4 text-[#e0b75a]" aria-hidden />
+          책장
+        </Link>
+      </nav>
 
       <div className="mt-6 flex items-center justify-center gap-3">
         <button

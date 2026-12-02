@@ -412,10 +412,16 @@ export function useNotebooks(uid: string): {
     saveStickers: (ym, list) => setDoc(ref(ym), { stickers: cleanStickers(list), updatedAt: serverTimestamp() }, { merge: true }),
     // 비운 값은 지운다 (제목을 지우면 다시 "2026년 12월 다이어리")
     saveCover: (ym, cover) => {
-      const c = cleanCover({ title: cover.title, titleStyle: cover.style, titleColor: cover.color });
+      const c = cleanCover({ title: cover.title, titleStyle: cover.style, titleColor: cover.color, bookColor: cover.book });
       return setDoc(
         ref(ym),
-        { title: c.title ?? deleteField(), titleStyle: c.style === "plain" ? deleteField() : c.style, titleColor: c.color ?? deleteField(), updatedAt: serverTimestamp() },
+        {
+          title: c.title ?? deleteField(),
+          titleStyle: c.style === "plain" ? deleteField() : c.style,
+          titleColor: c.color ?? deleteField(),
+          bookColor: c.book ?? deleteField(),
+          updatedAt: serverTimestamp(),
+        },
         { merge: true }
       );
     },

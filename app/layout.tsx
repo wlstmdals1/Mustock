@@ -11,7 +11,7 @@ import { SideDock } from "./components/SideDock";
 import { BottomNav } from "./components/BottomNav";
 import { SectionBar } from "./components/SectionBar";
 import { PORTAL_NAME, SITE_DESCRIPTION, SITE_HOME, SITE_TITLE } from "./lib/site";
-import { ticketFont } from "./lib/fonts";
+import { batangFont, handFont, ticketFont } from "./lib/fonts";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -58,7 +58,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       </head>
       {/* 넓은 화면: 오른쪽 사이드 탭만큼 비워 둔다 (아이콘 줄 3.5rem, 펼치면 + 창 20rem — SideDock 이 data-dock 을 바꾼다.
           다이어리 구역은 사이드 탭이 없어 비우지 않는다: data-dock="none") */}
-      <body className={`${ticketFont.variable} min-h-full flex flex-col lg:pr-14 lg:data-[dock=open]:pr-[23.5rem] lg:data-[dock=none]:pr-0`}>
+      <body className={`${ticketFont.variable} ${handFont.variable} ${batangFont.variable} min-h-full flex flex-col lg:pr-14 lg:data-[dock=open]:pr-[23.5rem] lg:data-[dock=none]:pr-0`}>
         {/* Google 태그 관리자(GTM) noscript */}
         <noscript>
           <iframe

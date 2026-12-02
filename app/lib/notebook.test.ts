@@ -56,6 +56,9 @@ test("다이어리 제목: 빈칸 정리·20자까지, 모르는 모양·색은 
   assert.deepEqual(cleanCover({ title: "가".repeat(30), titleStyle: "neon", titleColor: "#ff0000" }), { title: "가".repeat(TITLE_MAX), style: "plain" });
   assert.deepEqual(cleanCover({ title: "   " }), { style: "plain" });
   assert.deepEqual(cleanCover(null), { style: "plain" });
+  assert.deepEqual(cleanCover({ bookColor: "#7fa7c9" }), { style: "plain", book: "#7fa7c9" });
+  assert.deepEqual(cleanCover({ titleStyle: "hand" }), { style: "hand" });
+  assert.deepEqual(cleanCover({ bookColor: "#000000" }), { style: "plain" });
 });
 
 test("이달의 한 편: 별점이 가장 높은 기록, 같으면 나중에 본 것, 별점이 없으면 없다", () => {

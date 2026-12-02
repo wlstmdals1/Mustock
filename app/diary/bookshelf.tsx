@@ -2,22 +2,28 @@
 
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import type { NotebookDoc } from "@/app/lib/diary";
-import { DEFAULT_COVER, type NotebookCover, type NotebookShelfItem } from "@/app/lib/notebook";
+import { BOOK_COLORS, DEFAULT_COVER, type NotebookCover, type NotebookShelfItem } from "@/app/lib/notebook";
 import { TitleArt } from "./cover";
 
 // 다이어리 책장: 나무 선반에 달마다 한 권씩 책등이 꽂혀 있다. 책 색 = 제목 꾸미기에서 고른 색(없으면 달마다 정해진 색),
-// 책등 이름표 = 다이어리 머리와 같은 제목. 티켓이 많은 달일수록 책이 두껍다.
+// 책등 이름표 = 꾸민 제목(같은 글씨 모양), 이름을 안 정했으면 짧게 'M월'만 크게 (연도는 책등 아래에). 티켓이 많은 달일수록 책이 두껍다.
+// 세로 글씨의 숫자는 눕지 않게 똑바로 세운다 (text-orientation: upright)
 // 누르면 책이 선반에서 들려 나와 앞표지를 보이며 가운데로 오고, 표지가 열린 뒤 그 다이어리로 들어간다 (동작 줄이기면 바로)
 
-const MONTH_COLORS = ["#8a5a3c", "#5f6b4e", "#7a4d55", "#4f5d6b", "#6b5a3a", "#5a4a6b", "#3f5e57", "#704c3b", "#5d5d42", "#6b4040", "#45566b", "#6a5b4a"];
+// 책 색을 고르지 않은 책: 책 색 목록을 달마다 돌려 쓴다 (어두운 책장에서도 밝게)
+const MONTH_COLORS = BOOK_COLORS.map((c) => c.value);
 const ymLabel = (ym: string) => `${ym.slice(0, 4)}년 ${Number(ym.slice(5, 7))}월`;
 
 // 다이어리 머리에 보이는 제목과 같은 글 · 같은 색의 책
 export const bookTitle = (cover: NotebookCover, ym: string) => cover.title ?? `${ymLabel(ym)} 다이어리`;
 export function bookColor(cover: NotebookCover, ym: string): string {
-  const base = cover.color ?? MONTH_COLORS[(Number(ym.slice(5, 7)) - 1) % MONTH_COLORS.length];
-  // 고른 색 그대로면 어두운 책장에서 너무 밝아서, 짙은 갈색을 섞어 가죽 표지처럼
-  return cover.color ? `color-mix(in srgb, ${base} 68%, #1a120b)` : base;
+  return cover.book ?? cover.color ?? MONTH_COLORS[(Number(ym.slice(5, 7)) - 1) % MONTH_COLORS.length];
+}
+// 책 위 글자색: 밝은 책이면 짙게, 어두운 책이면 밝게 (#rrggbb 만)
+export function inkOn(hex: string): string {
+  const n = parseInt(hex.slice(1), 16);
+  const lum = (0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) / 255;
+  return lum > 0.6 ? "#17130d" : "#f4efe6";
 }
 
 // 책 높이는 달마다 조금씩 다르게 (늘 같은 달은 같은 높이), 두께는 티켓 수만큼
@@ -59,7 +65,8 @@ export function BookShelf({
               .map((x) => {
                 const cover = books.get(x.ym)?.cover ?? DEFAULT_COVER;
                 const title = bookTitle(cover, x.ym);
-                const style: CSSProperties = { width: widthOf(x.count), height: heightOf(x.ym), backgroundColor: bookColor(cover, x.ym) };
+                const color = bookColor(cover, x.ym);
+                const style: CSSProperties = { width: widthOf(x.count), height: heightOf(x.ym), backgroundColor: color };
                 return (
                   <li key={x.ym} className="flex h-[268px] items-end pb-[22px]">
                     <button
@@ -71,12 +78,21 @@ export function BookShelf({
                     >
                       {/* 위아래 금박 띠 */}
                       <span aria-hidden className="block h-[5px] w-full border-y border-[#e0b75a]/60" />
-                      {/* 이름표: 다이어리 머리와 같은 제목을 세로로 */}
+                      {/* 이름표: 꾸민 제목을 세로로, 이름이 없으면 'M월'만 크게 */}
                       <span aria-hidden className="my-2 flex min-h-0 w-full flex-1 items-center justify-center overflow-hidden rounded-[2px] bg-[#f4efe6] py-2 shadow-[inset_0_0_0_1px_rgb(0_0_0/0.08)]">
-                        <TitleArt cover={cover} text={title} onPaper className="max-h-full overflow-hidden text-[12px] leading-tight [writing-mode:vertical-rl] !px-0.5 !py-1.5" />
+                        <TitleArt
+                          cover={cover}
+                          text={cover.title ?? `${Number(x.ym.slice(5, 7))}월`}
+                          onPaper
+                          className={`max-h-full overflow-hidden leading-tight [word-spacing:-0.4em] [text-orientation:upright] [writing-mode:vertical-rl] !px-0.5 !py-1.5 whitespace-nowrap ${!cover.title ? "text-[17px]" : cover.title.length <= 6 ? "text-[13px]" : cover.title.length <= 9 ? "text-[12px]" : "text-[11px]"}`}
+                        />
                       </span>
                       <span aria-hidden className="block h-[5px] w-full border-y border-[#e0b75a]/60" />
-                      {x.ym === thisYm && <span aria-hidden className="mt-1.5 h-2 w-2 rounded-full bg-[#e0b75a] shadow-[0_0_6px_#e0b75a]" />}
+                      {/* 연도는 책등 아래에 작게 (이번 달이면 금빛 점) */}
+                      <span aria-hidden className="mt-1 flex items-center gap-1 text-[11px] font-semibold tabular-nums" style={{ color: inkOn(color) }}>
+                        {x.ym.slice(0, 4)}
+                        {x.ym === thisYm && <span className="h-1.5 w-1.5 rounded-full bg-[#e0b75a] shadow-[0_0_6px_#e0b75a]" />}
+                      </span>
                     </button>
                   </li>
                 );

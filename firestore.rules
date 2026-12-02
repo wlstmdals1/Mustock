@@ -181,14 +181,16 @@ service cloud.firestore {
 
     // 내가 다이어리를 시작했다는 표시 (본인만 — 회원 수를 한 번만 세려고). 아무 내용 없는 빈 문서이고 지울 수 없다
     // (지웠다 다시 만들어 회원 수를 계속 올리지 못하게. 계정을 지우면 내용 없는 이 문서만 남는다)
-    // 한 달 다이어리 (문서 id = 'YYYY-MM'): 붙인 스티커(최대 80개)와 꾸민 제목(20자 · 정해진 모양 · 다이어리 색). 본인만
+    // 한 달 다이어리 (문서 id = 'YYYY-MM'): 붙인 스티커(최대 80개), 꾸민 제목(20자 · 정해진 모양 · 다이어리 색), 책장의 책 색. 본인만
     // 화면 notebook.ts 의 STICKERS_MAX·TITLE_MAX·TITLE_STYLES·DIARY_COLORS 와 같은 값. 스티커 하나하나(종류·위치)는 화면이 읽을 때 걸러 낸다 (cleanStickers)
     function okNotebook(d) {
-      return d.keys().hasOnly(['stickers', 'title', 'titleStyle', 'titleColor', 'updatedAt'])
+      return d.keys().hasOnly(['stickers', 'title', 'titleStyle', 'titleColor', 'bookColor', 'updatedAt'])
         && (!('stickers' in d) || (d.stickers is list && d.stickers.size() <= 80))
         && (!('title' in d) || (d.title is string && d.title.size() > 0 && d.title.size() <= 20))
-        && (!('titleStyle' in d) || d.titleStyle in ['plain', 'serif', 'tape', 'stamp'])
+        && (!('titleStyle' in d) || d.titleStyle in ['plain', 'serif', 'hand', 'tape', 'stamp'])
         && (!('titleColor' in d) || d.titleColor in ['#e0b75a', '#e8a87c', '#d4949a', '#b5b26a', '#8fb39a', '#c9b79c', '#b08463'])
+        // 책 색: 화면 notebook.ts BOOK_COLORS 와 같은 목록
+        && (!('bookColor' in d) || d.bookColor in ['#c9604f', '#e8a87c', '#e0b75a', '#f0dfb4', '#b5b26a', '#8fb39a', '#5f9e94', '#7fa7c9', '#a493cf', '#d4949a'])
         && d.updatedAt == request.time;
     }
     match /users/{uid}/diaryNotebooks/{ym} {
