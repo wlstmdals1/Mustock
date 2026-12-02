@@ -19,14 +19,32 @@ export interface Book {
   bids: Level[];
 }
 
-export function bookOf(listingId: string, price: number, tick: number): Book {
+// 객석 반응(체결강도): 최근 틱 중 오른 틱 / 내린 틱 × 100 (100 보다 크면 사려는 힘이 강함). '왜 이 가치?'와 호가 기울기가 같이 쓴다
+export function pressureOf(history: number[]): number {
+  let up = 0;
+  let down = 0;
+  // 최근 틱 전부(최대 90틱 ≈ 6분): 21틱(80초)만 보면 몇 분 사이에 53% → 122% 로 출렁여 읽을 수가 없다
+  for (let i = 1; i < history.length; i++) {
+    if (history[i] > history[i - 1]) up++;
+    else if (history[i] < history[i - 1]) down++;
+  }
+  return down === 0 ? (up === 0 ? 100 : 200) : Math.min(500, (up / down) * 100);
+}
+
+// 호가 기울기: 객석 반응이 사려는 쪽이면 사려는 물량을 두껍게·팔려는 물량을 얇게 (최대 약 1.3배) — 판매·구매 대기 막대가 분위기를 보이고,
+// 살 사람이 몰릴 때 사면 조금 더 불리하다
+export function tiltOf(pressure: number): number {
+  return Math.min(1.33, Math.max(0.75, Math.sqrt(pressure / 100)));
+}
+
+export function bookOf(listingId: string, price: number, tick: number, tilt = 1): Book {
   const step = priceStep(price);
   const base = Math.max(1, LEVEL_WON / price);
   const seed = seedOf(listingId);
-  // 지금 가치에서 멀수록 물량이 조금 두껍다 (+ 틱마다 달라지는 흔들림)
+  // 지금 가치에서 멀수록 물량이 조금 두껍다 (+ 틱마다 달라지는 흔들림). 팔려는 쪽(0)은 ÷기울기, 사려는 쪽(1)은 ×기울기
   const level = (k: number, side: 0 | 1, p: number): Level => ({
     price: p,
-    qty: Math.max(1, Math.round(base * (0.5 + 0.1 * k + 0.6 * (hash(seed, tick, k * 2 + side) / 2 ** 32)))),
+    qty: Math.max(1, Math.round(base * (side ? tilt : 1 / tilt) * (0.5 + 0.1 * k + 0.6 * (hash(seed, tick, k * 2 + side) / 2 ** 32)))),
   });
   const up = Math.floor(price / step) * step; // 지금 가치가 호가 단위 사이에 있어도 다음 칸은 단위에 맞춘다
   const down = Math.ceil(price / step) * step;

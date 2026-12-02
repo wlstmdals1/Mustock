@@ -59,7 +59,7 @@ import { DIVIDEND_DAYS, dividendOf } from "./dividends";
 import { claimMissions as claimMissionsInLedger, EMPTY_GAME, markNews, type Game } from "./game";
 import { addCards, cardsFromFills, cardsFromStatus, seedCards, type Card, type NewCard } from "./cards";
 import { spendable, spendOnWreath as spendOnWreathInLedger, type SentWreath, type WreathTier } from "./wreath-core";
-import { bookOf, consume, walk, type Book } from "./book";
+import { bookOf, consume, pressureOf, tiltOf, walk, type Book } from "./book";
 
 export type { Holding, Order, OrderRequest } from "./orders";
 
@@ -703,7 +703,7 @@ export function MarketProvider({ children }: { children: ReactNode }) {
     const tick = simRef.current[id]?.n ?? 0;
     // 상한가 위·하한가 아래에는 호가가 놓이지 않는다 (첫 칸 = 지금 가치는 늘 남긴다)
     const { lo, hi } = limitBand(live.prevClose);
-    const all = bookOf(id, live.price, tick);
+    const all = bookOf(id, live.price, tick, tiltOf(pressureOf(live.history))); // 객석 반응을 따라 사려는·팔려는 물량이 기운다
     const b = { asks: all.asks.filter((l, i) => i === 0 || l.price <= hi), bids: all.bids.filter((l, i) => i === 0 || l.price >= lo) };
     const u = bookUseRef.current[id];
     return u && u.tick === tick ? { asks: consume(b.asks, u.buy), bids: consume(b.bids, u.sell) } : b;

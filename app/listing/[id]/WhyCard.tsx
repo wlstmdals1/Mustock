@@ -12,6 +12,7 @@ import { pct, won } from "@/app/lib/format";
 import { explainMove, flowFactor, kstDayStart, mergeFlows, newsFactor } from "@/app/lib/impact";
 import { DRIFT_PER_BIAS } from "@/app/lib/sim";
 import { HIGH_DAYS, highBreak } from "@/app/lib/series";
+import { pressureOf } from "@/app/lib/book";
 import type { Disclosure } from "@/app/lib/data";
 
 // 가장 최근 소식: 공시·실제 뉴스 + 오늘 가치로 만드는 신고가 돌파 (series.ts highBreak)
@@ -28,7 +29,7 @@ export function WhyCard({ listing, side = false }: { listing: Listing; side?: bo
   const live = lives[listing.id];
   if (!live) return null;
   const fund = fundamentals[listing.id];
-  const pressure = buyPressure(live.history);
+  const pressure = pressureOf(live.history);
   const latest = latestNews(listing, live);
   const booking = listing.info.booking;
   // 개봉·개막 전에는 거래가 없어 거래 규모(0원)·오늘 범위·객석 반응(100%)가 틀린 신호가 된다 → 숨긴다
@@ -105,19 +106,6 @@ export function WhyCard({ listing, side = false }: { listing: Listing; side?: bo
       {body}
     </section>
   );
-}
-
-// 체결강도: 최근 20틱 중 오른 틱 / 내린 틱 × 100 (100 이상이면 사려는 힘이 강함)
-function buyPressure(history: number[]): number {
-  let up = 0;
-  let down = 0;
-  // 최근 틱 전부(최대 90틱 ≈ 6분): 21틱(80초)만 보면 몇 분 사이에 53% → 122% 로 출렁여 읽을 수가 없다
-  const h = history;
-  for (let i = 1; i < h.length; i++) {
-    if (h[i] > h[i - 1]) up++;
-    else if (h[i] < h[i - 1]) down++;
-  }
-  return down === 0 ? (up === 0 ? 100 : 200) : Math.min(500, (up / down) * 100);
 }
 
 const MD = new Intl.DateTimeFormat("ko-KR", { timeZone: "Asia/Seoul", month: "numeric", day: "numeric" });

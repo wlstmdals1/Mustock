@@ -6,7 +6,7 @@ import { X } from "lucide-react";
 import { useMarket, type Order } from "@/app/lib/market";
 import { useAuth } from "@/app/lib/auth-context";
 import { groupDigits, signed, won } from "@/app/lib/format";
-import { shortFee, type Side } from "@/app/lib/orders";
+import { SHORT_MS, shortFee, type Side } from "@/app/lib/orders";
 import { maxBuy, walk, type Book, type Level } from "@/app/lib/book";
 import { TERMS } from "@/app/lib/terms";
 import { Term } from "./Term";
@@ -74,7 +74,10 @@ export function TradePanel({
   const slideMax = Math.max(buyMax, sellMax);
   const total = buyFill.total;
   // 단타비용: 마지막으로 산 지 1시간 안에 회수하면 회수 금액의 0.5% (orders.ts). '지금'은 마지막 체결 시각으로 (그리는 중에 시계를 읽지 않게)
-  const sellFee = shortFee(holding, sellFill.total, live.trades[live.trades.length - 1]?.at ?? live.since ?? 0);
+  const nowish = live.trades[live.trades.length - 1]?.at ?? live.since ?? 0;
+  const sellFee = shortFee(holding, sellFill.total, nowish);
+  // 산 지 1시간이 안 됐으면 회수하기 버튼에 '단타비용' 딱지 (누르기 전에 알 수 있게)
+  const shortWindow = holding?.boughtAt !== undefined && nowish - holding.boughtAt < SHORT_MS;
   const sellPl = holding ? (sellFill.avg - holding.avg) * qty - sellFee : 0;
   // 버튼마다 지금 못 누르는 까닭 (로그인 전에는 누르면 로그인으로 가서 없다)
   const why = (s: Side): string | null =>
@@ -160,6 +163,8 @@ export function TradePanel({
             <Term k="price" align="left" /> <span className="font-semibold tabular-nums text-foreground">{won(price)}</span>부터 바로 거래돼요 · 많이 사고팔면 호가를 따라 값이 달라져요
           </p>
         )}
+
+        <BookBalance book={book} />
 
         {/* 몇 주 */}
         <div>
@@ -312,8 +317,14 @@ export function TradePanel({
                     onClick={() => review(s)}
                     disabled={Boolean(reason)}
                     aria-describedby={reason ? `why-${s}-${id}` : undefined}
-                    className={`rounded-xl font-bold text-white transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40 ${embedded ? "py-3 roomy:py-4 roomy:text-lg" : "py-3.5"} ${SIDE_STYLE[s].bg}`}
+                    title={s === "sell" && shortWindow ? "산 지 1시간이 안 돼서 지금 회수하면 회수 금액의 0.5%가 단타비용으로 빠져요" : undefined}
+                    className={`relative rounded-xl font-bold text-white transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40 ${embedded ? "py-3 roomy:py-4 roomy:text-lg" : "py-3.5"} ${SIDE_STYLE[s].bg}`}
                   >
+                    {s === "sell" && shortWindow && (
+                      <span className="absolute -top-2 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-amber-400 px-1.5 py-px text-[10px] font-bold text-black">
+                        단타비용<span className="sr-only"> 0.5% (산 지 1시간 안)</span>
+                      </span>
+                    )}
                     {s === "buy" ? "투자하기" : "회수하기"}
                   </button>
                   {reason && qty > 0 && (
@@ -438,6 +449,29 @@ export function TradePanel({
   );
 }
 
+// 판매·구매 대기: 호가에 쌓인 팔려는 물량(파랑)과 사려는 물량(빨강)의 합계와 비율. 객석 반응을 따라 기운다 (book.ts tiltOf)
+function BookBalance({ book }: { book: Book }) {
+  const sell = book.asks.reduce((n, l) => n + l.qty, 0);
+  const buy = book.bids.reduce((n, l) => n + l.qty, 0);
+  const share = sell + buy > 0 ? (sell / (sell + buy)) * 100 : 50;
+  return (
+    <div className="text-[11px] tabular-nums">
+      <div aria-hidden className="flex h-1.5 overflow-hidden rounded-full bg-foreground/10">
+        <span className="bg-blue-600" style={{ width: `${share}%` }} />
+        <span className="flex-1 bg-red-600" />
+      </div>
+      <p className="mt-1 flex justify-between text-muted">
+        <span>
+          판매 대기 <b className="font-semibold text-down">{groupDigits(sell)}주</b>
+        </span>
+        <span>
+          구매 대기 <b className="font-semibold text-up">{groupDigits(buy)}주</b>
+        </span>
+      </p>
+    </div>
+  );
+}
+
 // 호가창: 위는 팔려는 물량(투자하면 아래 칸부터 산다), 아래는 사려는 물량(회수하면 위 칸부터 판다). 가운데 줄이 지금 가치.
 // 지금 수량으로 투자·회수하면 먹을 칸을 옅게 칠한다 (투자는 빨강, 회수는 파랑)
 const SHOW_LEVELS = 5;
@@ -469,7 +503,7 @@ function BookLadder({ book, qty }: { book: Book; qty: number }) {
       <tbody>
         {asks.map((l) => (
           <tr key={`a${l.price}`} className={l.hit ? "bg-red-600/10" : ""}>
-            <td className="py-0.5 pl-1 text-left text-up">{groupDigits(l.qty)}</td>
+            <td className="py-0.5 pl-1 text-left text-down">{groupDigits(l.qty)}</td>
             <td className="py-0.5 text-center">{won(l.price)}</td>
             <td />
           </tr>
@@ -478,7 +512,7 @@ function BookLadder({ book, qty }: { book: Book; qty: number }) {
           <tr key={`b${l.price}`} className={`${l.hit ? "bg-blue-600/10" : ""} ${l === bids[0] ? "border-t border-foreground/20" : ""}`}>
             <td />
             <td className="py-0.5 text-center">{won(l.price)}</td>
-            <td className="py-0.5 pr-1 text-right text-down">{groupDigits(l.qty)}</td>
+            <td className="py-0.5 pr-1 text-right text-up">{groupDigits(l.qty)}</td>
           </tr>
         ))}
       </tbody>

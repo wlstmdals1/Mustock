@@ -1,7 +1,7 @@
 // 호가·호가를 먹는 체결 테스트 — `npm test`
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { bookOf, consume, maxBuy, walk, BOOK_LEVELS } from "./book.ts";
+import { bookOf, consume, maxBuy, pressureOf, tiltOf, walk, BOOK_LEVELS } from "./book.ts";
 
 test("호가: 첫 칸은 지금 가치, 위는 비싸지고 아래는 싸지며, 같은 틱이면 늘 같다", () => {
   const b = bookOf("pst", 105_262, 1000);
@@ -44,4 +44,14 @@ test("살 수 있는 최대 수량: 그 수량의 체결 금액이 투자 가능
   assert.ok(walk(asks, q + 1).total > cash);
   assert.ok(q < cash / 100_000); // 호가를 먹으니 단순 나눗셈(100주)보다 적다
   assert.equal(maxBuy(asks, 50_000), 0);
+});
+
+test("호가 기울기: 사려는 쪽이 많으면 사려는 물량이 두껍고 팔려는 물량이 얇다", () => {
+  const sum = (ls: { qty: number }[]) => ls.reduce((n, l) => n + l.qty, 0);
+  const even = bookOf("pst", 100_000, 7);
+  const bull = bookOf("pst", 100_000, 7, tiltOf(pressureOf([1, 2, 3, 4, 5, 4, 5, 6]))); // 오른 틱이 많다
+  assert.ok(sum(bull.bids) > sum(even.bids) && sum(bull.asks) < sum(even.asks));
+  assert.equal(tiltOf(100), 1);
+  assert.equal(tiltOf(500), 1.33); // 한쪽으로 크게 쏠려도 1.3배 남짓까지
+  assert.equal(pressureOf([5, 5, 5]), 100); // 움직임이 없으면 반반
 });
