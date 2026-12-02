@@ -131,7 +131,7 @@ interface MarketState {
   markNewsRead: () => void; // 작품 소식 기사를 열었을 때 (예측 문제가 없는 날의 미션)
   cards: Record<string, Card>; // 포스터 카드 (cards.ts)
   lastCards: NewCard[]; // 이번 접속에서 새로 받은 카드 (카드 창)
-  checkIn: () => { ok: true; reward: number; streak: number } | { ok: false; error: string };
+  checkIn: () => { ok: true; reward: number; daily: number; streak: number } | { ok: false; error: string };
   predict: (p: Omit<Prediction, "at" | "result" | "answer" | "settledAt">, deadline: number) => TradeResult;
   settlePredictions: (resultOf: (qid: string) => { winner: string; answer: string } | undefined) => void;
   subscribeIpo: (listingId: string, qty: number) => TradeResult;
@@ -837,7 +837,7 @@ export function MarketProvider({ children }: { children: ReactNode }) {
     const r = checkInLedger(ledgerRef.current);
     if (!r.ok) return r;
     commitPlay(r.ledger);
-    return { ok: true as const, reward: r.reward, streak: r.streak };
+    return { ok: true as const, reward: r.reward, daily: r.daily, streak: r.streak };
   }, [commitPlay]);
 
   // 응원 화환: 화환 값만큼 현금에서 빼고 '응원에 쓴 돈'에 더한다 (화환 글은 부르는 쪽이 먼저 Firestore 에 쓴다)

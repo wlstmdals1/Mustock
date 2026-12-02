@@ -90,7 +90,7 @@ export default function GuidePage() {
             ))}
           </ol>
           <p className="mt-auto pt-2 text-sm text-muted">
-            셋을 다 하면 {compactWon(MISSION_REWARD)} 원. 매일 자정에 새로 시작해요.
+            셋을 다 하면 {compactWon(MISSION_REWARD)} 원. 매일 자정에 새로 시작해요. 처음 온 사람은 출석·미션 보상이 받을 때마다 두 배씩 커져요(×2부터 여섯 번째 ×64까지).
           </p>
         </section>
 

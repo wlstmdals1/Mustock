@@ -11,9 +11,10 @@ import { movieDayChart } from "./live-movies";
 import { showDayChart } from "./live-shows";
 import { OTHER, type PredictCategory, type Question } from "./predict-types";
 
-const REWARDS = [10_000, 30_000, 50_000, 80_000, 100_000]; // 후보 순위 1~5위
+// 상금: 처음의 3배 (12월 2일). 이미 고른 예측은 고를 때 상금 그대로
+const REWARDS = [30_000, 90_000, 150_000, 240_000, 300_000]; // 후보 순위 1~5위
 const CANDIDATES = REWARDS.length;
-const OTHER_REWARD = 150_000;
+const OTHER_REWARD = 450_000;
 const PAST_DAYS = 6; // 지난 문제는 이만큼 (결과 확인·채점용)
 
 // "20261030" → "2026-10-30"

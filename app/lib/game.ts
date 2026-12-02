@@ -2,12 +2,13 @@
 // 관객 레벨·경험치·칭호·업적은 뺐다(11월 30일) — 이미 저장된 xp·level·title·sets 값은 지우지 않고 그대로 둔다 (더는 읽거나 쌓지 않는다).
 // 보상 투자금은 출석·예측 보상처럼 수익이 아니라 원금(bonus)으로 본다
 
-import { kstDate, type Ledger } from "./orders.ts";
+import { kstDate, newbieBoost, type Ledger } from "./orders.ts";
 
 export interface Game {
   xp: number; // (예전 관객 레벨 경험치 — 더는 쌓지 않는다. 원장 꼴을 맞추려고 남긴다)
   level: number; // (예전 관객 레벨)
   mission?: string; // 오늘의 미션 보상을 받은 날 ("2026-11-07")
+  missions?: number; // 오늘의 미션 보상을 받은 횟수 (처음 온 사람 배수 — orders.ts newbieBoost. 이 값이 생기기 전에 받은 횟수는 세지 않았다)
   tradeDay?: string; // (예전) 거래 경험치를 센 날
   tradeXp?: number; // (예전) 그날 받은 거래 경험치
   newsDay?: string; // 예측 문제가 없는 동안 작품 소식을 읽은 날 (그날 세 번째 미션)
@@ -16,6 +17,8 @@ export interface Game {
 }
 
 export const MISSION_REWARD = 30_000;
+// 다음에 받을 미션 보상 (처음 6번은 ×2 … ×64)
+export const nextMissionReward = (g?: Game) => MISSION_REWARD * newbieBoost((g?.missions ?? 0) + 1);
 export const EMPTY_GAME: Game = { xp: 0, level: 1 };
 
 // ── 오늘의 미션 (한국 날짜 기준, 자정에 새로) ──
@@ -56,6 +59,8 @@ export function claimMissions(l: Ledger, now = Date.now(), predictOpen = true): 
   const m = missionsOf(l, now, predictOpen);
   if (m.claimed) return { ok: false, error: "오늘 보상은 이미 받았어요." };
   if (!m.all) return { ok: false, error: "미션을 모두 마치면 받을 수 있어요." };
-  const paid = { ...l, cash: l.cash + MISSION_REWARD, bonus: (l.bonus ?? 0) + MISSION_REWARD };
-  return { ok: true, ledger: { ...paid, game: { ...(l.game ?? EMPTY_GAME), mission: kstDate(now) } } };
+  const g = l.game ?? EMPTY_GAME;
+  const reward = nextMissionReward(g);
+  const paid = { ...l, cash: l.cash + reward, bonus: (l.bonus ?? 0) + reward };
+  return { ok: true, ledger: { ...paid, game: { ...g, mission: kstDate(now), missions: (g.missions ?? 0) + 1 } } };
 }

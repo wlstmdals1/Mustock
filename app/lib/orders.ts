@@ -514,10 +514,16 @@ export function reconcileHoldings(
 }
 
 // ── 출석 체크 ──────────────────────────────────────────
-// 하루 한 번 (한국 시간 기준). 매일 1만 원, 7일 연속마다 5만 원 더
-export const CHECKIN_REWARD = 10_000;
+// 하루 한 번 (한국 시간 기준). 매일 3만 원, 7일 연속마다 15만 원 더 (처음 1만·5만 원에서 12월 2일 3배로 — 한 주 꼬박 나오면 36만 원)
+export const CHECKIN_REWARD = 30_000;
 export const STREAK_DAYS = 7;
-export const STREAK_BONUS = 50_000;
+export const STREAK_BONUS = 150_000;
+// 처음 온 사람 배수: 출석·오늘의 미션 보상을 n번째 받을 때 2^n 배 (×2, ×4, ×8, ×16, ×32, ×64). 7번째부터는 원래대로.
+// 출석은 모두 몇 번 했는지(checkin.days, 연속 아니어도 됨), 미션은 몇 번 받았는지(game.missions)로 센다. 연속 보너스에는 곱하지 않는다
+export const NEWBIE_MAX = 64;
+export const newbieBoost = (nth: number) => (nth >= 1 && 2 ** nth <= NEWBIE_MAX ? 2 ** nth : 1);
+// 다음 출석에 받을 날마다 보상 (배수 포함, 연속 보너스 빼고)
+export const nextCheckinReward = (days = 0) => CHECKIN_REWARD * newbieBoost(days + 1);
 
 // 한국 시간 날짜 "2026-10-29"
 export function kstDate(now = Date.now()): string {
@@ -527,15 +533,17 @@ export function kstDate(now = Date.now()): string {
 export function checkIn(
   l: Ledger,
   now = Date.now()
-): { ok: true; ledger: Ledger; reward: number; streak: number } | { ok: false; error: string } {
+): { ok: true; ledger: Ledger; reward: number; daily: number; streak: number } | { ok: false; error: string } {
   const today = kstDate(now);
   const c = l.checkin;
   if (c?.last === today) return { ok: false, error: "오늘은 이미 출석했어요." };
   const streak = c?.last === kstDate(now - 86400000) ? c.streak + 1 : 1;
-  const reward = CHECKIN_REWARD + (streak % STREAK_DAYS === 0 ? STREAK_BONUS : 0);
+  const daily = nextCheckinReward(c?.days);
+  const reward = daily + (streak % STREAK_DAYS === 0 ? STREAK_BONUS : 0);
   return {
     ok: true,
     reward,
+    daily,
     streak,
     ledger: { ...l, cash: l.cash + reward, bonus: (l.bonus ?? 0) + reward, checkin: { last: today, streak, days: (c?.days ?? 0) + 1 } },
   };

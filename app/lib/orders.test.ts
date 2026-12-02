@@ -4,6 +4,8 @@ import assert from "node:assert/strict";
 import {
   allotSubscription,
   checkIn,
+  CHECKIN_REWARD,
+  newbieBoost,
   DELIST_GRACE_MS,
   matchOrders,
   payDividends,
@@ -123,7 +125,8 @@ test("출석 체크: 하루 한 번, 7일째 보너스, 보상은 원금(bonus)�
   const t0 = Date.parse("2026-10-29T03:00:00Z");
   let l = fresh(0);
   for (let i = 0; i < 7; i++) l = ok(checkIn(l, t0 + i * day)).ledger;
-  assert.deepEqual([l.cash, l.bonus, l.checkin?.streak], [120_000, 120_000, 7]);
+  // 처음 온 사람: 3만 원 × (2+4+8+16+32+64) + 일곱 번째는 원래대로 3만 원 + 7일째 연속 보너스 15만 원(배수 없음)
+  assert.deepEqual([l.cash, l.bonus, l.checkin?.streak], [30_000 * 127 + 150_000, 30_000 * 127 + 150_000, 7]);
   assert.equal(checkIn(l, t0 + 6 * day + 3_600_000).ok, false);
   assert.equal(ok(checkIn(l, t0 + 8 * day)).streak, 1); // 하루 건너뛰면 처음부터
 });
@@ -150,4 +153,17 @@ test("단타비용: 마지막으로 산 지 1시간 안에 회수하면 회수 �
   // 다시 사면 그때부터 1시간
   l = ok(placeOrder(later.ledger, { listingId: "a", side: "buy", type: "market", qty: 1 }, 10_000, t0 + 2 * SHORT_MS)).ledger;
   assert.equal(ok(placeOrder(l, { listingId: "a", side: "sell", type: "market", qty: 1 }, 10_000, t0 + 2 * SHORT_MS + 1)).order.fee, 10); // 10,000원의 0.1%
+});
+
+test("처음 온 사람 배수: n번째에 2^n 배, 64배까지만, 그 뒤는 원래대로", () => {
+  assert.deepEqual([1, 2, 3, 4, 5, 6, 7, 30].map(newbieBoost), [2, 4, 8, 16, 32, 64, 1, 1]);
+  assert.equal(newbieBoost(0), 1);
+  const day = 86_400_000;
+  const t0 = Date.parse("2026-10-29T03:00:00Z");
+  // 하루 건너뛰어도(연속이 끊겨도) 출석 횟수로 세서 배수는 이어진다
+  let l = ok(checkIn(fresh(0), t0)).ledger;
+  const r = ok(checkIn(l, t0 + 3 * day));
+  assert.deepEqual([r.daily, r.streak], [CHECKIN_REWARD * 4, 1]);
+  l = { ...fresh(0), checkin: { last: "2026-10-01", streak: 1, days: 6 } };
+  assert.equal(ok(checkIn(l, t0)).daily, CHECKIN_REWARD); // 이미 여섯 번 했으면 원래대로
 });

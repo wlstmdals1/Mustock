@@ -22,7 +22,13 @@ test("오늘의 미션: 셋 다 하면 하루 한 번 보상", () => {
   const r = claimMissions(l, NOW);
   assert.ok(r.ok);
   if (!r.ok) return;
-  assert.equal(r.ledger.cash, l.cash + MISSION_REWARD);
+  assert.equal(r.ledger.cash, l.cash + MISSION_REWARD * 2); // 처음 받는 미션 보상은 ×2
+  assert.equal(r.ledger.game!.missions, 1);
+  // 여섯 번째는 ×64, 일곱 번째부터 원래대로
+  const sixth = claimMissions({ ...l, game: { xp: 0, level: 1, missions: 5 } }, NOW);
+  assert.ok(sixth.ok && sixth.ledger.cash === l.cash + MISSION_REWARD * 64);
+  const seventh = claimMissions({ ...l, game: { xp: 0, level: 1, missions: 6 } }, NOW);
+  assert.ok(seventh.ok && seventh.ledger.cash === l.cash + MISSION_REWARD);
   assert.equal(r.ledger.game!.mission, "2026-11-07"); // 받은 날만 남긴다 (경험치는 없다)
   assert.equal(claimMissions(r.ledger, NOW).ok, false); // 같은 날 두 번은 안 된다
   assert.equal(missionsOf(r.ledger, NOW + 86400000).count, 0); // 자정이 지나면 새 미션

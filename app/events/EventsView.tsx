@@ -7,7 +7,7 @@ import { CalendarCheck, Check, Drama, Film, Gift, Sparkles } from "lucide-react"
 import { useAuth } from "@/app/lib/auth-context";
 import { useMarket } from "@/app/lib/market";
 import { PosterThumb } from "@/app/components/PosterThumb";
-import { CHECKIN_REWARD, kstDate, STREAK_BONUS, STREAK_DAYS, type Prediction } from "@/app/lib/orders";
+import { CHECKIN_REWARD, kstDate, newbieBoost, nextCheckinReward, STREAK_BONUS, STREAK_DAYS, type Prediction } from "@/app/lib/orders";
 import { useKstToday } from "@/app/lib/today";
 import { OTHER, putPick, useCrowd, useQuestions, type Question } from "@/app/lib/predict";
 import { compactWon, won } from "@/app/lib/format";
@@ -73,11 +73,15 @@ function CheckinCard({ signedIn, loginHref }: { signedIn: boolean; loginHref: st
   // 이번 7일 묶음에서 채운 칸 (어제 7일째를 채웠으면 오늘은 새 묶음)
   const filled = done ? ((streak - 1) % STREAK_DAYS) + 1 : streak % STREAK_DAYS;
 
+  // 다음 출석(오늘 했으면 내일) 배수: 처음 6번은 ×2 … ×64
+  const boost = newbieBoost((checkin?.days ?? 0) + 1);
+  const next = nextCheckinReward(checkin?.days);
+
   function onCheckIn() {
     const r = checkIn();
     setMsg(
       r.ok
-        ? { ok: true, text: `${won(r.reward)}을 받았어요! ${r.streak}일 연속 출석${r.reward > CHECKIN_REWARD ? " · 연속 보너스 포함" : ""}` }
+        ? { ok: true, text: `${won(r.reward)}을 받았어요! ${r.streak}일 연속 출석${r.daily > CHECKIN_REWARD ? ` · 처음 온 사람 ×${r.daily / CHECKIN_REWARD}` : ""}${r.reward > r.daily ? " · 연속 보너스 포함" : ""}` }
         : { ok: false, text: r.error }
     );
   }
@@ -93,6 +97,10 @@ function CheckinCard({ signedIn, loginHref }: { signedIn: boolean; loginHref: st
           매일 {compactWon(CHECKIN_REWARD)}원 · {STREAK_DAYS}일 연속마다 {compactWon(STREAK_BONUS)}원 더
         </span>
       </div>
+      <p className="mt-1 text-xs text-muted">
+        처음 온 사람은 출석할 때마다 보상이 두 배씩 커져요: 첫 출석 ×2, 두 번째 ×4 … 여섯 번째 ×64
+        {boost > 1 && <b className="ml-1 font-semibold text-warn">· {done ? "다음" : "이번"} 출석 ×{boost}</b>}
+      </p>
 
       <ol className="mt-4 grid grid-cols-7 gap-1.5" aria-label={`${STREAK_DAYS}일 연속 출석 진행`}>
         {Array.from({ length: STREAK_DAYS }, (_, i) => {
@@ -120,7 +128,7 @@ function CheckinCard({ signedIn, loginHref }: { signedIn: boolean; loginHref: st
             disabled={done}
             className="rounded-xl bg-foreground px-5 py-2.5 font-semibold text-background hover:opacity-90 disabled:bg-foreground/10 disabled:text-muted"
           >
-            {done ? "오늘 출석 완료 · 내일 또 만나요" : `출석하고 ${compactWon(CHECKIN_REWARD)}원 받기`}
+            {done ? "오늘 출석 완료 · 내일 또 만나요" : `출석하고 ${compactWon(next)}원 받기`}
           </button>
         ) : (
           <Link href={loginHref} className="rounded-xl bg-foreground px-5 py-2.5 font-semibold text-background">
