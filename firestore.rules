@@ -181,7 +181,7 @@ service cloud.firestore {
 
     // 내가 다이어리를 시작했다는 표시 (본인만 — 회원 수를 한 번만 세려고). 아무 내용 없는 빈 문서이고 지울 수 없다
     // (지웠다 다시 만들어 회원 수를 계속 올리지 못하게. 계정을 지우면 내용 없는 이 문서만 남는다)
-    // 한 달 공책 (문서 id = 'YYYY-MM'): 붙인 스티커(최대 80개)와 꾸민 제목(20자 · 정해진 모양 · 다이어리 색). 본인만
+    // 한 달 다이어리 (문서 id = 'YYYY-MM'): 붙인 스티커(최대 80개)와 꾸민 제목(20자 · 정해진 모양 · 다이어리 색). 본인만
     // 화면 notebook.ts 의 STICKERS_MAX·TITLE_MAX·TITLE_STYLES·DIARY_COLORS 와 같은 값. 스티커 하나하나(종류·위치)는 화면이 읽을 때 걸러 낸다 (cleanStickers)
     function okNotebook(d) {
       return d.keys().hasOnly(['stickers', 'title', 'titleStyle', 'titleColor', 'updatedAt'])

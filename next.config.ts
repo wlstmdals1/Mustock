@@ -27,7 +27,7 @@ const nextConfig: NextConfig = {
       { source: "/ranking", destination: "/wreaths", permanent: true },
       // 비교 차트(멀티 차트)를 뺐다 (12월 1일)
       { source: "/compare", destination: "/stock", permanent: true },
-      // 다이어리를 한 달 공책 하나로 (12월 2일): 달력은 공책 첫 장, 작품별은 뒷장, 티켓북은 공책 장들이 대신한다
+      // 다이어리를 한 달에 한 권으로 (12월 2일): 달력은 다이어리 첫 장, 작품별은 뒷장, 티켓북은 다이어리 장들이 대신한다
       { source: "/diary/:page(calendar|works|book)", destination: "/diary", permanent: true },
       {
         source: "/:path*",

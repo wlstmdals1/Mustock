@@ -4,7 +4,7 @@ import { useState, type CSSProperties } from "react";
 import { DIARY_COLORS } from "@/app/lib/diary-stats";
 import { TITLE_MAX, TITLE_STYLES, type NotebookCover, type TitleStyle } from "@/app/lib/notebook";
 
-// 공책 제목 꾸미기 (한 달 공책 머리 · 책장 표지). 값은 users/{uid}/diaryNotebooks/{YYYY-MM} 의 title·titleStyle·titleColor (diary.ts useNotebooks)
+// 다이어리 제목 꾸미기 (한 달 다이어리 머리 · 책장 표지). 값은 users/{uid}/diaryNotebooks/{YYYY-MM} 의 title·titleStyle·titleColor (diary.ts useNotebooks)
 export const TITLE_STYLE_NAME: Record<TitleStyle, string> = { plain: "기본", serif: "명조", tape: "테이프", stamp: "도장" };
 const GOLD = "#e0b75a";
 // 명조: 티켓 숫자 글꼴(영문·숫자) 뒤에 기기의 한글 명조 (사이트는 한글 명조 글꼴을 따로 받지 않는다)
@@ -64,10 +64,10 @@ export function TitleEditor({ cover, fallback, onSave, onCancel }: { cover: Note
     }
   };
   return (
-    <section aria-label="공책 제목 꾸미기" className="mt-3 rounded-2xl border border-[#e0b75a]/30 bg-[#17130d] p-3">
+    <section aria-label="다이어리 제목 꾸미기" className="mt-3 rounded-2xl border border-[#e0b75a]/30 bg-[#17130d] p-3">
       <label className="block">
         <span className="flex items-baseline justify-between text-sm font-semibold">
-          공책 제목
+          다이어리 제목
           <span className="text-xs font-normal tabular-nums text-muted">
             {title.length}/{TITLE_MAX}
           </span>

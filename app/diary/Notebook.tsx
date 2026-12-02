@@ -33,11 +33,11 @@ import { TitleArt, TitleEditor } from "./cover";
 import { MoveRow, SearchBox, SeasonChallenges } from "./shelf-parts";
 import { ImportSheet } from "./ImportSheet";
 
-// 뮤즈다이어리 = 한 달짜리 공책. 달마다 한 권 (그 달 기록·예매로 정해져 따로 저장하지 않는다 — app/lib/notebook.ts)
+// 뮤즈다이어리 = 한 달짜리 다이어리. 달마다 한 권 (그 달 기록·예매로 정해져 따로 저장하지 않는다 — app/lib/notebook.ts)
 //   첫 장: 그 달 달력 → 기록마다 한 장(티켓을 스크랩하고 메모를 적은 장) → 빈 장(새 기록을 여기에 바로 쓴다) → 뒷장(이달 작품별·이달 결산)
-// 한 달이 지나면 새 공책이 생기고, 지난 공책은 책장에서 꺼내 읽고 고치고 꾸민다.
+// 한 달이 지나면 새 다이어리가 생기고, 지난 다이어리는 책장에서 꺼내 읽고 고치고 꾸민다.
 // 넓은 화면(1024px~)은 두 장을 펼쳐 놓고, 폰은 한 장씩. 장을 넘기면 종이가 등을 축으로 넘어간다 (globals.css nb-turn-*, 동작 줄이기면 그냥 바뀐다)
-// 기록하기·고치기는 시트를 띄우지 않고 공책 장 안에 직접 펼친다 (EntrySheet inline). 쓰는 동안에는 장을 넘기지 않는다 (쓰던 내용이 사라지지 않게)
+// 기록하기·고치기는 시트를 띄우지 않고 다이어리 장 안에 직접 펼친다 (EntrySheet inline). 쓰는 동안에는 장을 넘기지 않는다 (쓰던 내용이 사라지지 않게)
 
 type PageKind = "cal" | "entry" | "write" | "back";
 type Page = { key: string; kind: PageKind; entry?: DiaryEntry };
@@ -71,7 +71,7 @@ export function Notebook() {
   const [shelf, setShelf] = useState(false);
   const [at, setAt] = useState(0); // 지금 보는 장 (넓은 화면은 이 장이 든 펼친 면)
   const [flip, setFlip] = useState<Flip | null>(null);
-  const [focus, setFocus] = useState<{ ym: string; key: string; scrap?: boolean } | null>(null); // 그 공책이 그려지면 펼칠 장
+  const [focus, setFocus] = useState<{ ym: string; key: string; scrap?: boolean } | null>(null); // 그 다이어리가 그려지면 펼칠 장
   const [scrap, setScrap] = useState<string | null>(null); // 방금 스크랩한 기록 (티켓이 날아와 붙는다)
   const [sharing, setSharing] = useState<DiaryEntry | null>(null);
   const [importing, setImporting] = useState(false);
@@ -102,7 +102,7 @@ export function Notebook() {
     turnTo(wide ? (unit(cur) + d) * 2 : cur + d);
   };
 
-  // 기록하기·고치기가 열리면: 그 기록이 든 공책의 그 장(고치기) 또는 빈 장(새 기록·예매)으로
+  // 기록하기·고치기가 열리면: 그 기록이 든 다이어리의 그 장(고치기) 또는 빈 장(새 기록·예매)으로
   const [seenEditing, setSeenEditing] = useState(editing);
   if (editing !== seenEditing) {
     setSeenEditing(editing);
@@ -117,7 +117,7 @@ export function Notebook() {
       }
     }
   }
-  // 방금 남긴 기록: 그 공책의 그 장을 펼치고 티켓을 스크랩한다 (저장 직후 아직 목록에 없으면 들어올 때까지 기다린다)
+  // 방금 남긴 기록: 그 다이어리의 그 장을 펼치고 티켓을 스크랩한다 (저장 직후 아직 목록에 없으면 들어올 때까지 기다린다)
   const [pendingFresh, setPendingFresh] = useState<string | null>(null);
   const [seenFresh, setSeenFresh] = useState(fresh);
   if (fresh !== seenFresh) {
@@ -166,7 +166,7 @@ export function Notebook() {
     return () => window.removeEventListener("keydown", onKey);
   }, [shelf]);
 
-  // 내 공책들의 스티커·꾸민 제목 (책장 표지에도 제목이 보여서 한 번에)
+  // 내 다이어리들의 스티커·꾸민 제목 (책장 표지에도 제목이 보여서 한 번에)
   const { books, saveStickers, saveCover } = useNotebooks(uid);
   const stickers = books.get(ym)?.stickers ?? [];
   const cover = books.get(ym)?.cover ?? DEFAULT_COVER;
@@ -273,7 +273,7 @@ export function Notebook() {
 
   return (
     <div {...(wide && { "data-wide": "" })} className="overflow-x-clip">
-      {/* 머리 줄: 책장으로 · 이 공책 이름 · 꾸미기 · 기록하기 */}
+      {/* 머리 줄: 책장으로 · 이 다이어리 이름 · 꾸미기 · 기록하기 */}
       <div className="flex items-center gap-2">
         <button
           type="button"
@@ -284,18 +284,18 @@ export function Notebook() {
           <Library className="h-4 w-4" aria-hidden />
           책장
         </button>
-        {/* 공책 제목: 누르면 제목 꾸미기 (글·모양·색). 꾸민 제목이면 아래에 몇 년 몇 월인지 작게 */}
+        {/* 다이어리 제목: 누르면 제목 꾸미기 (글·모양·색). 꾸민 제목이면 아래에 몇 년 몇 월인지 작게 */}
         <h1 className="min-w-0 flex-1 text-center tracking-tight">
           <button
             type="button"
             onClick={() => setTitling(!titling)}
             disabled={locked || deco}
             aria-expanded={titling}
-            aria-label={`${cover.title ?? `${ymLabel(ym)} 공책`} — 제목 꾸미기`}
+            aria-label={`${cover.title ?? `${ymLabel(ym)} 다이어리`} — 제목 꾸미기`}
             className="group mx-auto flex max-w-full flex-col items-center rounded-xl px-2 py-1 hover:bg-foreground/[0.05] disabled:hover:bg-transparent"
           >
             <span className="flex max-w-full items-center gap-1.5 text-lg sm:text-xl">
-              <TitleArt cover={cover} text={cover.title ?? `${ymLabel(ym)} 공책`} className="truncate" />
+              <TitleArt cover={cover} text={cover.title ?? `${ymLabel(ym)} 다이어리`} className="truncate" />
               {ym === thisYm && !cover.title && <span className="shrink-0 text-xs font-semibold text-[#e0b75a]">이번 달</span>}
               <Pencil aria-hidden className="h-3.5 w-3.5 shrink-0 text-muted opacity-70 group-hover:opacity-100" />
             </span>
@@ -332,7 +332,7 @@ export function Notebook() {
         <TitleEditor
           key={ym}
           cover={cover}
-          fallback={`${ymLabel(ym)} 공책`}
+          fallback={`${ymLabel(ym)} 다이어리`}
           onCancel={() => setTitling(false)}
           onSave={async (c) => {
             await saveCover(ym, c);
@@ -346,7 +346,7 @@ export function Notebook() {
         <div className="mt-3 rounded-2xl border border-[#e0b75a]/30 bg-[#17130d] p-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <p className="text-sm font-semibold" role="status">
-              {saveError ? "스티커를 저장하지 못했어요. 다시 눌러 주세요." : armed ? `‘${STICKER_NAME[armed]}’ 스티커를 붙일 곳을 공책에서 눌러요` : "붙일 스티커를 골라요. 붙인 스티커는 끌어서 옮기고 ×로 떼요."}
+              {saveError ? "스티커를 저장하지 못했어요. 다시 눌러 주세요." : armed ? `‘${STICKER_NAME[armed]}’ 스티커를 붙일 곳을 다이어리에서 눌러요` : "붙일 스티커를 골라요. 붙인 스티커는 끌어서 옮기고 ×로 떼요."}
             </p>
             <button type="button" onClick={() => endDeco(false)} className="hit-44 text-sm font-semibold text-muted hover:text-foreground">
               그만두기
@@ -374,7 +374,7 @@ export function Notebook() {
         </div>
       )}
 
-      {/* 공책 */}
+      {/* 다이어리 */}
       <div
         className={`nb-book relative mx-auto mt-3 ${wide ? "grid grid-cols-2" : ""} ${
           // 넘기기 줄까지 한 화면에 들어오게 (머리글·머리 줄·넘기기 줄을 뺀 높이). 스티커 판이 열리면 그만큼 줄인다
@@ -392,7 +392,7 @@ export function Notebook() {
       </div>
 
       {/* 넘기기 줄 */}
-      <nav aria-label="공책 넘기기" className="mt-2 flex items-center justify-center gap-3">
+      <nav aria-label="다이어리 넘기기" className="mt-2 flex items-center justify-center gap-3">
         <button
           type="button"
           onClick={() => step(-1)}
@@ -480,7 +480,7 @@ interface PageCtx {
   ghost?: boolean; // 넘어가는 중인 종이: 읽기만
 }
 
-// 공책 한 장: 줄 공책 종이 + 장 번호 + 붙인 스티커
+// 다이어리 한 장: 줄 노트 종이 + 장 번호 + 붙인 스티커
 function PaperPage({ page, no, side, ctx }: { page?: Page; no: number | null; side: Side; ctx: PageCtx }) {
   const round = side === "left" ? "rounded-l-2xl" : side === "right" ? "rounded-r-2xl" : "rounded-2xl";
   return (
@@ -781,7 +781,7 @@ function WritePage({ ctx }: { ctx: PageCtx }) {
       {/* eslint-disable-next-line @next/next/no-img-element -- 한 장짜리 정적 손그림 (글자는 화면 글로) */}
       <img src="/diary/empty.webp" width={480} height={356} alt="" loading="lazy" className="h-auto w-[160px] opacity-90" />
       <p className="mt-3 font-bold">{ctx.monthEntries.length ? "다음 장이 비어 있어요" : `${Number(ctx.ym.slice(5, 7))}월 첫 장을 채워 볼까요?`}</p>
-      <p className="mt-1 max-w-xs text-sm text-muted">작품 이름과 날짜만 적어도 티켓 한 장이 이 공책에 스크랩돼요. 같은 작품을 또 보면 회차가 올라가요.</p>
+      <p className="mt-1 max-w-xs text-sm text-muted">작품 이름과 날짜만 적어도 티켓 한 장이 이 다이어리에 스크랩돼요. 같은 작품을 또 보면 회차가 올라가요.</p>
       {!ctx.ghost && !ctx.deco && (
         <button type="button" onClick={() => ctx.open({})} className="mt-4 inline-flex h-11 items-center gap-1.5 rounded-xl bg-accent px-5 font-semibold text-background hover:opacity-90">
           <Pencil className="h-4 w-4" aria-hidden />
@@ -792,7 +792,7 @@ function WritePage({ ctx }: { ctx: PageCtx }) {
   );
 }
 
-// 공책 장 안에 펼친 기록 칸 (기록하기·고치기·예매)
+// 다이어리 장 안에 펼친 기록 칸 (기록하기·고치기·예매)
 function Writer({ ctx }: { ctx: PageCtx }) {
   const e = ctx.editing!;
   return (
@@ -814,7 +814,7 @@ function Writer({ ctx }: { ctx: PageCtx }) {
   );
 }
 
-// ── 뒷장: 이달 작품별 · 이달 결산 (이번 달 공책에는 시즌 도전도) ──
+// ── 뒷장: 이달 작품별 · 이달 결산 (이번 달 다이어리에는 시즌 도전도) ──
 function BackPage({ ctx }: { ctx: PageCtx }) {
   const { ym, monthEntries, entries } = ctx;
   const s = summarize(monthEntries, ym);
@@ -890,7 +890,7 @@ function BackPage({ ctx }: { ctx: PageCtx }) {
   );
 }
 
-// ── 책장: 달마다 한 권 (이번 달은 늘 맨 앞에). 지난 공책을 꺼내 읽고 고치고 꾸민다 ──
+// ── 책장: 달마다 한 권 (이번 달은 늘 맨 앞에). 지난 다이어리를 꺼내 읽고 고치고 꾸민다 ──
 function Shelf({
   entries,
   plans,
@@ -919,11 +919,11 @@ function Shelf({
       <div className="flex items-center justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold tracking-tight">책장</h1>
-          <p className="mt-0.5 text-[15px] text-muted">한 달에 한 권씩 쌓여요. 지난 공책도 꺼내 읽고 고치고 꾸밀 수 있어요.</p>
+          <p className="mt-0.5 text-[15px] text-muted">한 달에 한 권씩 쌓여요. 지난 다이어리도 꺼내 읽고 고치고 꾸밀 수 있어요.</p>
         </div>
         <button type="button" onClick={() => onOpen(current)} className="flex h-11 shrink-0 items-center gap-1 rounded-xl border border-foreground/15 px-3 text-sm font-semibold hover:bg-foreground/[0.06]">
           <ChevronLeft className="h-4 w-4" aria-hidden />
-          공책으로
+          다이어리로
         </button>
       </div>
       {entries.length > 0 && <SearchBox query={query} setQuery={setQuery} count={searching ? found.length : null} />}
@@ -934,7 +934,7 @@ function Shelf({
               <button type="button" onClick={() => onOpen(e.date.slice(0, 7), e.id)} className="flex min-h-11 w-full items-center gap-3 border-b border-foreground/10 py-2 text-left hover:bg-foreground/[0.04]">
                 <span className="w-24 shrink-0 text-sm tabular-nums text-muted">{e.date.replaceAll("-", ".")}</span>
                 <span className="min-w-0 flex-1 truncate font-semibold">{e.title}</span>
-                <span className="shrink-0 text-xs text-muted">{ymLabel(e.date.slice(0, 7))} 공책</span>
+                <span className="shrink-0 text-xs text-muted">{ymLabel(e.date.slice(0, 7))} 다이어리</span>
               </button>
             </li>
           ))}
@@ -942,7 +942,7 @@ function Shelf({
         </ul>
       ) : (
         years.map((y) => (
-          <section key={y} aria-label={`${y}년 공책`} className="mt-6">
+          <section key={y} aria-label={`${y}년 다이어리`} className="mt-6">
             <h2 className="text-sm font-semibold text-muted">{y}년</h2>
             <ul className="mt-2 grid grid-cols-3 gap-3 sm:grid-cols-4 lg:grid-cols-6">
               {items
@@ -955,7 +955,7 @@ function Shelf({
                       <button
                         type="button"
                         onClick={() => onOpen(x.ym)}
-                        aria-label={`${cv?.title ? `${cv.title}, ` : ""}${ymLabel(x.ym)} 공책, 기록 ${x.count}장${x.plans ? `, 예매 ${x.plans}편` : ""}${x.ym === thisYm ? ", 이번 달" : ""}`}
+                        aria-label={`${cv?.title ? `${cv.title}, ` : ""}${ymLabel(x.ym)} 다이어리, 기록 ${x.count}장${x.plans ? `, 예매 ${x.plans}편` : ""}${x.ym === thisYm ? ", 이번 달" : ""}`}
                         className="nb-cover group relative flex aspect-[3/4] w-full flex-col justify-between gap-1 overflow-hidden rounded-r-xl rounded-l-md py-3 pl-4 pr-3 text-left transition-transform hover:-translate-y-1 sm:pl-5 sm:pr-4"
                         style={{ backgroundColor: COVERS[(mm - 1) % COVERS.length] }}
                       >
@@ -972,7 +972,7 @@ function Shelf({
                         </span>
                         <span aria-hidden className="relative flex flex-col items-start gap-1 text-[11px] font-semibold text-[#f4efe6]/90">
                           {x.ym === thisYm && <span className="rounded bg-[#e0b75a] px-1 text-[#17130d]">이번 달</span>}
-                          {x.count ? `티켓 ${x.count}장` : x.plans ? `예매 ${x.plans}편` : "새 공책"}
+                          {x.count ? `티켓 ${x.count}장` : x.plans ? `예매 ${x.plans}편` : "새 다이어리"}
                         </span>
                       </button>
                     </li>

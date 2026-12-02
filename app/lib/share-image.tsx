@@ -16,7 +16,7 @@ const MUTED = "#a1a1aa";
 const PAPER = "#17130d";
 const HOLE = "#120f0a"; // 펀치 홈·도장 테두리 틈: 바탕 그러데이션의 그 높이쯤 색
 const BG = "linear-gradient(160deg, #2b2213 0%, #17130d 40%, #0a0a0a 100%)";
-const BOARD = "#1a1814"; // 도화지 판 (다이어리 공책 종이와 비슷한 짙은 색)
+const BOARD = "#1a1814"; // 도화지 판 (다이어리 종이와 비슷한 짙은 색)
 
 // 손그림 포스터 (원본 assets/diary-doodle/posters.html → 화면용 public/diary/*.webp, 그림 도구용 jpg).
 // 파일 이름을 글자 그대로 적어 둬야 배포 묶음(파일 추적)에 들어간다

@@ -51,7 +51,7 @@ interface DiaryPage {
   plans: DiaryPlan[]; // 예매한 공연
   today: string;
   open: (e: Editing) => void;
-  // 한 달 공책(/diary)은 기록 창을 시트로 띄우지 않고 공책 장 안에 직접 펼친다 (Notebook.tsx) — 그때 쓰는 값
+  // 한 달 다이어리(/diary)은 기록 창을 시트로 띄우지 않고 다이어리 장 안에 직접 펼친다 (Notebook.tsx) — 그때 쓰는 값
   uid: string;
   editing: Editing | null;
   close: () => void;
@@ -133,7 +133,7 @@ export function DiaryShell({ children }: { children: ReactNode }) {
 function Loaded({ editing, setEditing, children }: { editing: Editing | null; setEditing: (e: Editing | null) => void; children: ReactNode }) {
   const { user } = useAuth();
   const pathname = usePathname();
-  const notebook = pathname === "/diary"; // 한 달 공책: 기록 창·방금 남긴 티켓을 공책이 직접 그린다
+  const notebook = pathname === "/diary"; // 한 달 다이어리: 기록 창·방금 남긴 티켓을 다이어리가 직접 그린다
   const { entries, error, retry } = useDiary(user?.id);
   const plans = usePlans(user?.id);
   const today = useKstToday();
@@ -203,7 +203,7 @@ const CHEER = "/diary/cheer.webp"; // 티켓을 흔들며 폴짝 뛰는 아이 (
 
 // 방금 남긴 기록: 티켓이 올라오고 절취선이 그어진 뒤 회차 숫자가 도장처럼 찍힌다 (globals.css ticket-stamp).
 // 화면 읽기 프로그램에는 늘 붙어 있는 알림 칸으로 '3회차 기록을 남겼어요'. 연결이 느리면 '연결되면 저장돼요'
-// quiet: 한 달 공책은 방금 남긴 티켓을 공책 장에 스크랩하는 모습으로 보여 주므로 떠 있는 티켓은 그리지 않는다 (알림 글은 그대로)
+// quiet: 한 달 다이어리는 방금 남긴 티켓을 다이어리 장에 스크랩하는 모습으로 보여 주므로 떠 있는 티켓은 그리지 않는다 (알림 글은 그대로)
 function SavedStamp({ saved, value, quiet, onDone, onShare }: { saved: Saved | null; value: DiaryPage | null; quiet: boolean; onDone: () => void; onShare: (e: DiaryEntry) => void }) {
   const e = saved && value?.entries.find((x) => x.id === saved.id);
   const plan = saved && !e ? value?.plans.find((x) => x.id === saved.id) : undefined;
@@ -349,7 +349,7 @@ function Intro() {
   const points = [
     { title: "n회차 자동 계산", desc: "같은 작품을 다시 보면 몇 번째 관람인지 세어 드려요. 회전문 관객이라면 시즌·지역 공연이 달라도 한 작품으로 이어져요." },
     { title: "그날의 캐스트·좌석·감정", desc: "그날 본 배우와 좌석, 별점, 감정 태그, 한 줄 메모, 내 사진까지 티켓 한 장에 남겨요. 뮤즈증권에서 넘어온 작품은 출연진 목록에서 골라, 캐스트 조합별 관람 횟수와 아직 못 본 캐스트까지 알려 드려요." },
-    { title: "한 달짜리 공책", desc: "첫 장의 달력에 본 날마다 금빛 펀치가 찍히고, 본 공연마다 티켓이 공책에 스크랩돼요. 장을 넘기며 읽고, 스티커로 꾸미고, 맨 뒷장에서 이달 작품별 횟수를 봐요. 한 달이 지나면 새 공책이 생기고 지난 공책은 책장에 꽂혀요." },
+    { title: "한 달짜리 다이어리", desc: "첫 장의 달력에 본 날마다 금빛 펀치가 찍히고, 본 공연마다 티켓이 다이어리에 스크랩돼요. 장을 넘기며 읽고, 스티커로 꾸미고, 맨 뒷장에서 이달 작품별 횟수를 봐요. 한 달이 지나면 새 다이어리가 생기고 지난 다이어리는 책장에 꽂혀요." },
     { title: "연말 결산", desc: "올해 몇 번 봤는지, 티켓값은 얼마였는지, 가장 많이 본 작품·배우는 누구인지 정리해 스토리용 결산 그림으로 만들어 드려요." },
   ];
   // 연말 결산 화면에서는 결산 설명을 맨 위로

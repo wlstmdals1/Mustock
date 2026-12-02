@@ -5,7 +5,7 @@ import { Check, Download, FileUp, Search, X } from "lucide-react";
 import { challenges, type Challenge, type DiaryEntry } from "@/app/lib/diary-stats";
 import { csvFileName, diaryCsv } from "@/app/lib/diary-export";
 
-// 한 달 공책(Notebook.tsx)의 책장·뒷장이 쓰는 조각: 내 기록 찾기 · 시즌 도전 · 기록 옮기기
+// 한 달 다이어리(Notebook.tsx)의 책장·뒷장이 쓰는 조각: 내 기록 찾기 · 시즌 도전 · 기록 옮기기
 
 // 내 기록 찾기: 작품 이름·배우·공연장·좌석·메모 (모든 해). 찾은 개수는 화면 읽기 프로그램에도 알린다
 export function SearchBox({ query, setQuery, count }: { query: string; setQuery: (q: string) => void; count: number | null }) {

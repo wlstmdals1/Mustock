@@ -379,9 +379,9 @@ export async function makeShareImage(kind: "recap" | "ticket" | "stamps", card: 
   return res.blob();
 }
 
-// ── 한 달 공책: 붙인 스티커 · 꾸민 제목 ──
+// ── 한 달 다이어리: 붙인 스티커 · 꾸민 제목 ──
 // users/{uid}/diaryNotebooks/{YYYY-MM}  { stickers?: [{ k, p, x, y, r }], title?, titleStyle?, titleColor?, updatedAt } — 본인만 (firestore.rules).
-// 공책 자체는 기록 날짜로 정해져 저장하지 않는다 (notebook.ts). 스티커와 제목은 서로 지우지 않게 합쳐서(merge) 쓴다
+// 다이어리 자체는 기록 날짜로 정해져 저장하지 않는다 (notebook.ts). 스티커와 제목은 서로 지우지 않게 합쳐서(merge) 쓴다
 const NOTEBOOKS = "diaryNotebooks";
 const NOTEBOOK_LOAD_MAX = 600; // 50년치
 
@@ -390,7 +390,7 @@ export interface NotebookDoc {
   cover: NotebookCover;
 }
 
-// 내 공책들 (실시간, 달 → 스티커·제목). 책장 표지에도 제목이 보여서 한 번에 받는다. 못 불러오면(규칙 게시 전 등) 꾸밈 없는 공책
+// 내 다이어리들 (실시간, 달 → 스티커·제목). 책장 표지에도 제목이 보여서 한 번에 받는다. 못 불러오면(규칙 게시 전 등) 꾸밈 없는 다이어리
 export function useNotebooks(uid: string): {
   books: Map<string, NotebookDoc>;
   saveStickers: (ym: string, list: PlacedSticker[]) => Promise<void>;
@@ -410,7 +410,7 @@ export function useNotebooks(uid: string): {
   return {
     books: got?.uid === uid ? got.books : new Map(),
     saveStickers: (ym, list) => setDoc(ref(ym), { stickers: cleanStickers(list), updatedAt: serverTimestamp() }, { merge: true }),
-    // 비운 값은 지운다 (제목을 지우면 다시 "2026년 12월 공책")
+    // 비운 값은 지운다 (제목을 지우면 다시 "2026년 12월 다이어리")
     saveCover: (ym, cover) => {
       const c = cleanCover({ title: cover.title, titleStyle: cover.style, titleColor: cover.color });
       return setDoc(

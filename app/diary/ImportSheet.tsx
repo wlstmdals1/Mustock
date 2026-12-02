@@ -139,7 +139,7 @@ export function ImportSheet({ entries, today, onClose }: { entries: DiaryEntry[]
             <div className="mt-5 flex flex-wrap justify-center gap-2">
               <Link href="/diary" onClick={onClose} className="inline-flex h-11 items-center gap-1.5 rounded-xl bg-accent px-5 font-semibold text-background hover:opacity-90">
                 <BookOpen className="h-4 w-4" aria-hidden />
-                공책에서 보기
+                다이어리에서 보기
               </Link>
               <button type="button" onClick={onClose} className="inline-flex h-11 items-center rounded-xl border border-foreground/15 px-5 font-semibold hover:bg-foreground/[0.06]">
                 일지 보기

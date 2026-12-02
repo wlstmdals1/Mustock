@@ -35,10 +35,10 @@ const HOME_TABS = [
   { href: "/diary", label: "다이어리", Icon: NotebookPen },
 ];
 
-// 다이어리 구역: 뮤즈닷컴 · 공책 · (오른쪽) 기록 + 더보기 — 다이어리는 한 달 공책 하나라 탭이 없다 (달력·작품별은 공책 안에)
+// 다이어리 구역: 뮤즈닷컴 · 다이어리 · (오른쪽) 기록 + 더보기 — 다이어리는 한 달에 한 권이라 탭이 없다 (달력·작품별은 다이어리 안에)
 const DIARY_TABS = [
   { href: "/", label: "뮤즈닷컴", Icon: Home },
-  { href: "/diary", label: "공책", Icon: NotebookPen },
+  { href: "/diary", label: "다이어리", Icon: NotebookPen },
 ];
 
 // 폰 하단 탭 바: 엄지가 닿는 곳에 자주 가는 곳(증권 4곳·뮤즈닷컴 3곳·다이어리 4곳) + 더보기 (머리글의 가로 메뉴는 폰에서 숨긴다).
@@ -110,13 +110,13 @@ export function BottomNav() {
         })}
         {diary &&
           (inDiary ? (
-            // 공책의 빈 장에 바로 쓰기 (공책 밖 연말 결산 화면에서는 기록 창)
+            // 다이어리의 빈 장에 바로 쓰기 (다이어리 밖 연말 결산 화면에서는 기록 창)
             <button type="button" onClick={() => window.dispatchEvent(new Event(DIARY_NEW_EVENT))} className={tabClass(false)}>
               {recordIcon}
               기록
             </button>
           ) : (
-            // 기록 칸은 /diary 화면들에만 있다 (다이어리 안내 글·공용 화면에서는 공책으로 가서 시작)
+            // 기록 칸은 /diary 화면들에만 있다 (다이어리 안내 글·공용 화면에서는 다이어리로 가서 시작)
             <Link href="/diary" className={tabClass(false)}>
               {recordIcon}
               기록

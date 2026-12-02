@@ -1,4 +1,4 @@
-// 한 달 공책 테스트 — `npm test`
+// 한 달 다이어리 테스트 — `npm test`
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { cleanCover, cleanStickers, notebookDefaultDate, notebookEntries, notebookShelf, STICKERS_MAX, TITLE_MAX } from "./notebook.ts";
@@ -16,7 +16,7 @@ test("책장: 이번 달은 비어 있어도 있고, 기록·예매가 있는 �
   );
 });
 
-test("공책 기록 장: 그 달만, 날짜·시각·남긴 순서대로", () => {
+test("다이어리 기록 장: 그 달만, 날짜·시각·남긴 순서대로", () => {
   const list = notebookEntries(
     [
       { id: "c", date: "2026-12-05", time: "19:30", at: 3 },
@@ -29,7 +29,7 @@ test("공책 기록 장: 그 달만, 날짜·시각·남긴 순서대로", () =>
   assert.deepEqual(list.map((e) => e.id), ["a", "b", "c"]);
 });
 
-test("새로 쓸 때 처음 날짜: 이번 달이면 평소 날짜, 다른 달 공책이면 그 달 1일", () => {
+test("새로 쓸 때 처음 날짜: 이번 달이면 평소 날짜, 다른 달 다이어리면 그 달 1일", () => {
   assert.equal(notebookDefaultDate("2026-12", "2026-12-02"), "2026-12-02");
   assert.equal(notebookDefaultDate("2026-10", "2026-12-02"), "2026-10-01");
 });
@@ -51,7 +51,7 @@ test("스티커: 모르는 종류·이상한 값은 버리고 범위 안으로, 
   assert.equal(cleanStickers(Array.from({ length: 200 }, () => ({ k: "star", p: "cal", x: 1, y: 1, r: 0 }))).length, STICKERS_MAX);
 });
 
-test("공책 제목: 빈칸 정리·20자까지, 모르는 모양·색은 기본으로", () => {
+test("다이어리 제목: 빈칸 정리·20자까지, 모르는 모양·색은 기본으로", () => {
   assert.deepEqual(cleanCover({ title: "  나의   회전문  12월 ", titleStyle: "tape", titleColor: "#d4949a" }), { title: "나의 회전문 12월", style: "tape", color: "#d4949a" });
   assert.deepEqual(cleanCover({ title: "가".repeat(30), titleStyle: "neon", titleColor: "#ff0000" }), { title: "가".repeat(TITLE_MAX), style: "plain" });
   assert.deepEqual(cleanCover({ title: "   " }), { style: "plain" });

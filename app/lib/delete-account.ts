@@ -21,7 +21,7 @@ export async function deleteMyData(uid: string): Promise<void> {
     getDocs(collection(db, USERS, uid, "diary")), // 회원 정보 문서를 지워도 그 아래 일지는 따로 남아서 먼저 지운다
     getDocs(collection(db, USERS, uid, "diaryPhotos")).catch(() => null), // 일지에 올린 큰 사진 (규칙 게시 전이면 읽지 못한다)
     getDocs(collection(db, USERS, uid, "diaryPlans")).catch(() => null), // 예매한 공연
-    getDocs(collection(db, USERS, uid, "diaryNotebooks")).catch(() => null), // 한 달 공책에 붙인 스티커
+    getDocs(collection(db, USERS, uid, "diaryNotebooks")).catch(() => null), // 한 달 다이어리에 붙인 스티커
   ]);
   for (const p of posts.docs) await deleteFeedPost(p.id);
   await Promise.all([...talks.docs, ...tickets.docs, ...ipos.docs, ...wreaths.docs].map((d) => deleteDoc(d.ref)));

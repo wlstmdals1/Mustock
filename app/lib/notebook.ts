@@ -1,12 +1,12 @@
-// 한 달 공책 (순수 함수, 서버·브라우저 공용): 관람 기록을 달마다 공책 한 권으로 묶는다.
-// 공책은 따로 저장하지 않는다 — 기록 날짜로 정해진다 (그 달 기록·예매가 그 달 공책). 저장하는 것은 공책에 붙인 스티커와 꾸민 제목뿐
+// 한 달 다이어리 (순수 함수, 서버·브라우저 공용): 관람 기록을 달마다 다이어리 한 권으로 묶는다.
+// 다이어리는 따로 저장하지 않는다 — 기록 날짜로 정해진다 (그 달 기록·예매가 그 달 다이어리). 저장하는 것은 다이어리에 붙인 스티커와 꾸민 제목뿐
 // (users/{uid}/diaryNotebooks/{YYYY-MM}, diary.ts useNotebooks · firestore.rules)
 import { DIARY_COLORS, type DiaryEntry, type DiaryPlan } from "./diary-stats.ts";
 
 // 스티커 종류 (그림은 app/diary/stickers.tsx). 저장된 값은 이 목록에 있는 것만 받는다
 export const STICKER_KINDS = ["star", "heart", "bravo", "encore", "best", "again", "mask", "note", "crown", "flower"] as const;
 export type StickerKind = (typeof STICKER_KINDS)[number];
-export const STICKERS_MAX = 80; // 공책 한 권에 붙일 수 있는 스티커 (firestore.rules 와 같은 값)
+export const STICKERS_MAX = 80; // 다이어리 한 권에 붙일 수 있는 스티커 (firestore.rules 와 같은 값)
 
 // 붙인 스티커 하나: 어느 장(p: "cal" 달력 장 · 기록 id · "back" 뒷장)의 어디에(x·y: 장 크기의 %), 얼마나 기울여(r: 도)
 export interface PlacedSticker {
@@ -39,7 +39,7 @@ export interface NotebookShelfItem {
   plans: number; // 그 달 예매 수
 }
 
-// 책장: 기록이나 예매가 있는 달 + 이번 달 (최근 달부터). 이번 달 공책은 비어 있어도 늘 있다 — 한 달이 지나면 새 공책이 생긴다
+// 책장: 기록이나 예매가 있는 달 + 이번 달 (최근 달부터). 이번 달 다이어리는 비어 있어도 늘 있다 — 한 달이 지나면 새 다이어리가 생긴다
 export function notebookShelf(entries: Pick<DiaryEntry, "date">[], plans: Pick<DiaryPlan, "date">[], today: string): NotebookShelfItem[] {
   const map = new Map<string, NotebookShelfItem>();
   const get = (ym: string) => map.get(ym) ?? map.set(ym, { ym, count: 0, plans: 0 }).get(ym)!;
@@ -49,22 +49,22 @@ export function notebookShelf(entries: Pick<DiaryEntry, "date">[], plans: Pick<D
   return [...map.values()].sort((a, b) => b.ym.localeCompare(a.ym));
 }
 
-// 그 달 공책의 기록 장: 본 순서대로 (같은 날은 시각, 그다음 남긴 순서)
+// 그 달 다이어리의 기록 장: 본 순서대로 (같은 날은 시각, 그다음 남긴 순서)
 export function notebookEntries<T extends Pick<DiaryEntry, "date" | "time" | "at">>(entries: T[], ym: string): T[] {
   return entries
     .filter((e) => e.date.startsWith(ym))
     .sort((a, b) => a.date.localeCompare(b.date) || (a.time ?? "").localeCompare(b.time ?? "") || a.at - b.at);
 }
 
-// 그 달 공책에 새로 쓸 때 처음 날짜: 이번 달이면 평소처럼(오늘·밤늦게는 어제는 화면이 정한다), 지난·다음 달이면 그 달 1일
+// 그 달 다이어리에 새로 쓸 때 처음 날짜: 이번 달이면 평소처럼(오늘·밤늦게는 어제는 화면이 정한다), 지난·다음 달이면 그 달 1일
 export const notebookDefaultDate = (ym: string, todayDefault: string) => (todayDefault.startsWith(ym) ? todayDefault : `${ym}-01`);
 
-// ── 공책 제목 꾸미기 ── (같은 문서 users/{uid}/diaryNotebooks/{YYYY-MM} 의 title·titleStyle·titleColor, firestore.rules 와 같은 한도·목록)
+// ── 다이어리 제목 꾸미기 ── (같은 문서 users/{uid}/diaryNotebooks/{YYYY-MM} 의 title·titleStyle·titleColor, firestore.rules 와 같은 한도·목록)
 export const TITLE_MAX = 20;
 export const TITLE_STYLES = ["plain", "serif", "tape", "stamp"] as const; // 기본 · 명조 · 마스킹 테이프 라벨 · 도장
 export type TitleStyle = (typeof TITLE_STYLES)[number];
 export interface NotebookCover {
-  title?: string; // 없으면 "2026년 12월 공책"
+  title?: string; // 없으면 "2026년 12월 다이어리"
   style: TitleStyle;
   color?: string; // DIARY_COLORS 중 하나. 없으면 글자색 그대로(테이프는 금빛)
 }

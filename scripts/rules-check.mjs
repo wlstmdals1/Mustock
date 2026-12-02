@@ -92,21 +92,21 @@ try {
   check("시작함 표시에 내용 넣기", await commit(A, [{ update: { name: name(META), fields: { at: s("x") } } }]), 403);
   check("시작함 표시 만들기 (빈 문서)", await commit(A, [{ update: { name: name(META), fields: {} } }]), 200);
   check("시작함 표시 지우기", await remove(A, META), 403);
-  // 한 달 공책 스티커: 본인만, 스티커 목록만, 80개까지
+  // 한 달 다이어리 스티커: 본인만, 스티커 목록만, 80개까지
   const NB = `${U}/diaryNotebooks/2026-11`;
   const sticker = { mapValue: { fields: { k: s("star"), p: s("cal"), x: i(10), y: i(20), r: i(5) } } };
   const stickers = (n) => ({ arrayValue: { values: Array.from({ length: n }, () => sticker) } });
-  check("남의 공책에 스티커", await commit(B, [set(NB, { stickers: stickers(1) }, "updatedAt")]), 403);
-  check("공책에 다른 칸", await commit(A, [set(NB, { stickers: stickers(1), memo: s("x") }, "updatedAt")]), 403);
+  check("남의 다이어리에 스티커", await commit(B, [set(NB, { stickers: stickers(1) }, "updatedAt")]), 403);
+  check("다이어리에 다른 칸", await commit(A, [set(NB, { stickers: stickers(1), memo: s("x") }, "updatedAt")]), 403);
   check("스티커 81개", await commit(A, [set(NB, { stickers: stickers(81) }, "updatedAt")]), 403);
   check("문서 id 가 달이 아님", await commit(A, [set(`${U}/diaryNotebooks/x`, { stickers: stickers(1) }, "updatedAt")]), 403);
   check("정상 스티커 붙이기", await commit(A, [set(NB, { stickers: stickers(2) }, "updatedAt")]), 200);
-  check("공책 제목 21자", await commit(A, [set(NB, { title: s("가".repeat(21)) }, "updatedAt")]), 403);
-  check("공책 제목 모양 'neon'", await commit(A, [set(NB, { title: s("나의 공책"), titleStyle: s("neon") }, "updatedAt")]), 403);
-  check("공책 제목 색 아무거나", await commit(A, [set(NB, { title: s("나의 공책"), titleColor: s("#ff0000") }, "updatedAt")]), 403);
+  check("다이어리 제목 21자", await commit(A, [set(NB, { title: s("가".repeat(21)) }, "updatedAt")]), 403);
+  check("다이어리 제목 모양 'neon'", await commit(A, [set(NB, { title: s("나의 다이어리"), titleStyle: s("neon") }, "updatedAt")]), 403);
+  check("다이어리 제목 색 아무거나", await commit(A, [set(NB, { title: s("나의 다이어리"), titleColor: s("#ff0000") }, "updatedAt")]), 403);
   check("정상 제목 꾸미기 (스티커와 같이)", await commit(A, [set(NB, { stickers: stickers(1), title: s("나의 회전문"), titleStyle: s("tape"), titleColor: s("#d4949a") }, "updatedAt")]), 200);
-  check("남의 공책 읽기", await fetch(`${base}/${NB}`, { headers: B.H }).then((r) => r.status), 403);
-  check("내 공책 스티커 지우기", await remove(A, NB), 200);
+  check("남의 다이어리 읽기", await fetch(`${base}/${NB}`, { headers: B.H }).then((r) => r.status), 403);
+  check("내 다이어리 스티커 지우기", await remove(A, NB), 200);
 
   console.log("— 고객센터 (1분에 한 번)");
   const ticket = (title) => {

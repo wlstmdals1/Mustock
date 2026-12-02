@@ -381,7 +381,7 @@ html:not([data-member]):not([data-intro-seen]) body:has(.home-intro) {
   .card-sweep, .card-twinkle { display: none; }
 }
 
-/* ── 뮤즈다이어리 한 달 공책 (app/diary/Notebook.tsx) ──
+/* ── 뮤즈다이어리 한 달 다이어리 (app/diary/Notebook.tsx) ──
    어두운 객석에 맞춘 짙은 갱지에 옅은 줄. 펼친 두 장은 가운데 제본 쪽이 그늘지고, 한 장(폰)은 왼쪽이 제본 */
 .nb-paper {
   --nb-edge: inset 0 0 0 1px rgb(237 237 237 / 0.08);
@@ -395,7 +395,7 @@ html:not([data-member]):not([data-intro-seen]) body:has(.home-intro) {
 .nb-single { box-shadow: inset 16px 0 20px -16px rgb(0 0 0 / 0.75), var(--nb-edge); }
 .nb-lines > div { border-bottom: 1px dashed rgb(237 237 237 / 0.14); padding-block: 7px; line-height: 1.85; }
 
-/* 공책 장 안에 펼친 기록 칸: 네모 칸 대신 줄 위에 쓰는 것처럼 (EntrySheet inline) */
+/* 다이어리 장 안에 펼친 기록 칸: 네모 칸 대신 줄 위에 쓰는 것처럼 (EntrySheet inline) */
 .nb-write input:not([type="checkbox"], [type="radio"], [type="file"], [type="range"]),
 .nb-write textarea,
 .nb-write select {

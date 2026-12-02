@@ -84,7 +84,7 @@ const ago = (at: number) => {
 };
 
 // 기록하기·고치기 시트: 바로 자세히(작품 찾기 없이 직접 입력, 또는 뮤즈증권에서 넘어온 작품으로).
-// inline: 시트로 띄우지 않고 공책 장 안에 그대로 펼친다 (한 달 공책 Notebook.tsx — 공책에 바로 쓰는 것처럼, 칸은 globals.css .nb-write 가 줄 공책 모양으로)
+// inline: 시트로 띄우지 않고 다이어리 장 안에 그대로 펼친다 (한 달 다이어리 Notebook.tsx — 다이어리에 바로 쓰는 것처럼, 칸은 globals.css .nb-write 가 줄 노트 모양으로)
 export function EntrySheet({
   inline = false,
   uid,

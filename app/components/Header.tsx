@@ -52,7 +52,7 @@ export function Header() {
   const diary = section !== "market"; // 증권 기능을 숨기는 구역 (뮤즈닷컴 첫 화면 · 다이어리)
   const home = SECTIONS.find((s) => s.key === section)!;
   // 뮤즈닷컴 화면: 서비스 링크는 맨 위 구역 탭에 있으니 머리글에는 같이 쓰는 화면(공지·이용 안내·고객센터)을 바로 (더보기 없이)
-  // 다이어리는 한 달 공책 하나라 다이어리 메뉴가 없다 (달력·작품별·결산은 공책 안과 책장에) — 뮤즈닷컴 화면처럼 같이 쓰는 화면만
+  // 다이어리는 한 달에 한 권이라 다이어리 메뉴가 없다 (달력·작품별·결산은 다이어리 안과 책장에) — 뮤즈닷컴 화면처럼 같이 쓰는 화면만
   const nav = section === "market" ? NAV : SHARED_MORE;
   const more = section === "market" ? MORE : [];
   // 좁은 헤더에서 펼친 검색창 (다른 화면으로 가면 닫는다)

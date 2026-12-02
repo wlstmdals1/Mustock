@@ -9,7 +9,7 @@ const COLUMNS: { title: string; links: { href: string; label: string; external?:
   {
     title: "뮤즈다이어리",
     links: [
-      { href: "/diary", label: "한 달 공책" },
+      { href: "/diary", label: "한 달 다이어리" },
       { href: "/diary/recap", label: "연말 결산" },
       { href: "/diary-guide", label: "관극 일지 안내" },
     ],
