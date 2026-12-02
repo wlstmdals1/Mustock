@@ -7,6 +7,7 @@ import { useMarket, type Order } from "@/app/lib/market";
 import { useAuth } from "@/app/lib/auth-context";
 import { groupDigits, signed, won } from "@/app/lib/format";
 import type { Side } from "@/app/lib/orders";
+import { maxBuy, walk, type Book, type Level } from "@/app/lib/book";
 import { TERMS } from "@/app/lib/terms";
 import { Term } from "./Term";
 import { signClass } from "./ChangeBadge";
@@ -45,7 +46,7 @@ export function TradePanel({
 }) {
   const router = useRouter();
   const pathname = usePathname();
-  const { listings, lives, cash, holdings, orders, sellable, placeOrder, cancelOrder } = useMarket();
+  const { listings, lives, cash, holdings, orders, sellable, placeOrder, cancelOrder, bookFor } = useMarket();
   const { user, requestUnlock } = useAuth();
 
   const [side, setSide] = useState<Side>(initialSide);
@@ -55,6 +56,7 @@ export function TradePanel({
   const [confirming, setConfirming] = useState(false);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [torn, setTorn] = useState<Order | null>(null); // 방금 회수 체결된 표 (전체 화면으로 꼬리표가 뜯긴다)
+  const [showBook, setShowBook] = useState(false); // 호가창 펼치기
 
   const listing = listings.find((l) => l.id === id);
   const live = lives[id];
@@ -63,11 +65,14 @@ export function TradePanel({
   const price = live.price;
   const holding = holdings[id];
   const st = SIDE_STYLE[side]; // 확인 창·결과 문구는 누른 쪽으로
-  const execPrice = price;
-  const buyMax = user && execPrice > 0 ? Math.floor(cash / execPrice) : 0;
+  // 호가: 투자는 팔려는 쪽(asks)을, 회수는 사려는 쪽(bids)을 가까운 칸부터 먹는다 (book.ts) — 작은 주문은 지금 가치 그대로, 큰 주문은 평균 가격이 불리
+  const book = bookFor(id) ?? { asks: [{ price, qty: 0 }], bids: [{ price, qty: 0 }] };
+  const buyFill = walk(book.asks, qty);
+  const sellFill = walk(book.bids, qty);
+  const buyMax = user ? maxBuy(book.asks, cash) : 0;
   const sellMax = user ? sellable(id) : 0;
   const slideMax = Math.max(buyMax, sellMax);
-  const total = execPrice * qty;
+  const total = buyFill.total;
   // 버튼마다 지금 못 누르는 까닭 (로그인 전에는 누르면 로그인으로 가서 없다)
   const why = (s: Side): string | null =>
     !user
@@ -91,7 +96,7 @@ export function TradePanel({
   function changeQty(n: number) {
     const q = Math.max(0, Math.floor(n));
     setQty(q);
-    if (unit === "amount") setAmountText(q ? groupDigits(q * execPrice) : "");
+    if (unit === "amount") setAmountText(q ? groupDigits(walk(book.asks, q).total) : "");
     setMsg(null);
   }
 
@@ -153,7 +158,7 @@ export function TradePanel({
         {/* 얼마에: 한 줄 (지금 가치로만 거래한다). 넓은 화면은 제목 줄에 */}
         {!embedded && (
           <p className="text-sm text-muted">
-            <Term k="price" align="left" /> <span className="font-semibold tabular-nums text-foreground">{won(price)}</span>으로 바로 거래돼요
+            <Term k="price" align="left" /> <span className="font-semibold tabular-nums text-foreground">{won(price)}</span>부터 바로 거래돼요 · 많이 사고팔면 호가를 따라 값이 달라져요
           </p>
         )}
 
@@ -161,6 +166,15 @@ export function TradePanel({
         <div>
           <div className={`mb-1 flex items-center justify-between text-sm ${embedded ? "roomy:mb-2 roomy:text-base" : ""}`}>
             <span className="font-semibold">몇 주</span>
+            <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => setShowBook((v) => !v)}
+              aria-expanded={showBook}
+              className={`hit-44 rounded-lg px-2.5 py-1.5 text-xs ${showBook ? "bg-foreground/[0.12] font-semibold" : "bg-foreground/[0.05] text-muted hover:text-foreground"} ${embedded ? "roomy:text-sm" : ""}`}
+            >
+              호가
+            </button>
             <div className={`flex rounded-lg bg-foreground/[0.05] p-0.5 text-xs ${simple ? "hidden" : ""} ${embedded ? "roomy:text-sm" : ""}`}>
               {(["qty", "amount"] as Unit[]).map((u) => (
                 <button
@@ -168,13 +182,14 @@ export function TradePanel({
                   type="button"
                   onClick={() => {
                     setUnit(u);
-                    setAmountText(qty ? groupDigits(qty * execPrice) : "");
+                    setAmountText(qty ? groupDigits(buyFill.total) : "");
                   }}
                   className={`hit-44 rounded-md px-2.5 py-1.5 ${unit === u ? "bg-background font-semibold shadow-sm ring-1 ring-foreground/25" : "text-muted"}`}
                 >
                   {u === "qty" ? "수량" : "금액"}
                 </button>
               ))}
+            </div>
             </div>
           </div>
           {unit === "qty" ? (
@@ -204,7 +219,7 @@ export function TradePanel({
                 onChange={(e) => {
                   const a = parseNum(e.target.value);
                   setAmountText(a ? groupDigits(a) : "");
-                  setQty(execPrice > 0 ? Math.floor(a / execPrice) : 0);
+                  setQty(maxBuy(book.asks, a));
                   setMsg(null);
                 }}
                 aria-label="금액"
@@ -229,6 +244,22 @@ export function TradePanel({
               className={`mt-2 h-6 w-full accent-foreground ${embedded ? "[@media(max-height:699px)]:mt-1 [@media(max-height:699px)]:h-5 roomy:mt-3" : ""}`}
             />
           )}
+          {/* 빠른 수량: 슬라이더와 같은 범위(투자 최대와 회수 가능 중 큰 쪽)의 10·25·50%·최대 */}
+          {slideMax >= 1 && (
+            <div className="mt-1.5 grid grid-cols-4 gap-1.5">
+              {[10, 25, 50, 100].map((pct) => (
+                <button
+                  key={pct}
+                  type="button"
+                  onClick={() => changeQty(Math.max(1, Math.floor((slideMax * pct) / 100)))}
+                  aria-label={pct === 100 ? `최대 ${slideMax}주` : `가능한 수량의 ${pct}%`}
+                  className={`h-8 rounded-lg bg-foreground/[0.06] text-xs font-semibold tabular-nums hover:bg-foreground/[0.1] pointer-coarse:h-10 ${embedded ? "roomy:h-9 roomy:text-sm" : ""}`}
+                >
+                  {pct === 100 ? "최대" : `${pct}%`}
+                </button>
+              ))}
+            </div>
+          )}
           {user && (
             <p className={`mt-1 text-xs text-muted ${embedded ? "roomy:mt-2 roomy:text-sm" : ""}`}>
               투자 가능 <span className="tabular-nums text-foreground">{won(cash)}</span> · 최대{" "}
@@ -236,6 +267,7 @@ export function TradePanel({
               <span className="tabular-nums text-foreground">{groupDigits(sellMax)}주</span>
             </p>
           )}
+          {showBook && <BookLadder book={book} qty={qty} />}
         </div>
 
         {/* 요약 (수수료는 모의투자라 0원 — 폰 주문 창에서만 알린다) */}
@@ -243,10 +275,16 @@ export function TradePanel({
           <Row label="예상 금액">
             <span className="font-bold">{won(total)}</span>
           </Row>
+          {/* 호가를 여러 칸 먹는 큰 주문: 평균 가격이 지금 가치보다 불리해진다는 걸 숫자로 */}
+          {buyFill.used > 1 && (
+            <Row label={`투자 평균 · 호가 ${buyFill.used}칸`}>
+              1주 {won(buyFill.avg)} <span className="text-xs text-up">(+{(((buyFill.avg - price) / price) * 100).toFixed(2)}%)</span>
+            </Row>
+          )}
           {holding && qty > 0 && (
             <Row label={`회수하면 ${TERMS.pl.label}`}>
-              <span className={signClass((execPrice - holding.avg) * qty)}>
-                {signed((execPrice - holding.avg) * qty)}원
+              <span className={signClass((sellFill.avg - holding.avg) * qty)}>
+                {signed((sellFill.avg - holding.avg) * qty)}원
               </span>
             </Row>
           )}
@@ -358,19 +396,22 @@ export function TradePanel({
             <h3 className="text-xl font-bold">{side === "sell" ? "이 표로 회수할까요?" : `${listing.title} ${qty}주 투자할까요?`}</h3>
             {side === "sell" && (
               <div className="mt-4">
-                <PendingTicket listing={listing} buy={false} qty={qty} unit={price} approx />
+                <PendingTicket listing={listing} buy={false} qty={qty} unit={sellFill.avg} approx />
               </div>
             )}
             <dl className="mt-4 flex flex-col gap-2 text-sm">
               {side === "buy" && <Row label="예상 투자금">{won(total)}</Row>}
               {side === "sell" && holding && (
                 <Row label={TERMS.pl.label}>
-                  <span className={signClass((execPrice - holding.avg) * qty)}>{signed((execPrice - holding.avg) * qty)}원</span>
+                  <span className={signClass((sellFill.avg - holding.avg) * qty)}>{signed((sellFill.avg - holding.avg) * qty)}원</span>
                 </Row>
               )}
-              <Row label={`${st.verb} 후 투자 가능 금액`}>{won(side === "buy" ? cash - total : cash + total)}</Row>
+              {(side === "buy" ? buyFill : sellFill).used > 1 && (
+                <Row label={`평균 1주 · 호가 ${(side === "buy" ? buyFill : sellFill).used}칸`}>{won((side === "buy" ? buyFill : sellFill).avg)}</Row>
+              )}
+              <Row label={`${st.verb} 후 투자 가능 금액`}>{won(side === "buy" ? cash - buyFill.total : cash + sellFill.total)}</Row>
             </dl>
-            <p className="mt-2 text-xs text-muted">가치가 계속 움직여서 실제 거래 가격은 조금 다를 수 있어요.</p>
+            <p className="mt-2 text-xs text-muted">가치와 호가가 계속 움직여서 실제 거래 가격은 조금 다를 수 있어요.</p>
             <div className="mt-5 grid grid-cols-2 gap-2">
               <button type="button" onClick={() => setConfirming(false)} className="rounded-xl bg-foreground/[0.06] py-3 font-semibold">
                 취소
@@ -383,6 +424,54 @@ export function TradePanel({
         </Sheet>
       )}
     </div>
+  );
+}
+
+// 호가창: 위는 팔려는 물량(투자하면 아래 칸부터 산다), 아래는 사려는 물량(회수하면 위 칸부터 판다). 가운데 줄이 지금 가치.
+// 지금 수량으로 투자·회수하면 먹을 칸을 옅게 칠한다 (투자는 빨강, 회수는 파랑)
+const SHOW_LEVELS = 5;
+function BookLadder({ book, qty }: { book: Book; qty: number }) {
+  const reach = (levels: Level[]) => {
+    let left = qty;
+    let n = 0;
+    for (const l of levels) {
+      if (left <= 0) break;
+      left -= l.qty;
+      n++;
+    }
+    return n;
+  };
+  const buyN = reach(book.asks);
+  const sellN = reach(book.bids);
+  const asks = book.asks.slice(0, SHOW_LEVELS).map((l, i) => ({ ...l, hit: i < buyN })).reverse();
+  const bids = book.bids.slice(0, SHOW_LEVELS).map((l, i) => ({ ...l, hit: i < sellN }));
+  return (
+    <table className="mt-2 w-full table-fixed text-xs tabular-nums">
+      <caption className="sr-only">호가 (위: 팔려는 물량, 아래: 사려는 물량)</caption>
+      <thead>
+        <tr className="text-[11px] text-muted">
+          <th scope="col" className="pb-1 text-left font-normal">팔려는 물량</th>
+          <th scope="col" className="pb-1 font-normal">가격</th>
+          <th scope="col" className="pb-1 text-right font-normal">사려는 물량</th>
+        </tr>
+      </thead>
+      <tbody>
+        {asks.map((l) => (
+          <tr key={`a${l.price}`} className={l.hit ? "bg-red-600/10" : ""}>
+            <td className="py-0.5 pl-1 text-left text-up">{groupDigits(l.qty)}</td>
+            <td className="py-0.5 text-center">{won(l.price)}</td>
+            <td />
+          </tr>
+        ))}
+        {bids.map((l) => (
+          <tr key={`b${l.price}`} className={`${l.hit ? "bg-blue-600/10" : ""} ${l === bids[0] ? "border-t border-foreground/20" : ""}`}>
+            <td />
+            <td className="py-0.5 text-center">{won(l.price)}</td>
+            <td className="py-0.5 pr-1 text-right text-down">{groupDigits(l.qty)}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
   );
 }
 

@@ -32,7 +32,7 @@ export function seedOf(id: string): number {
 }
 
 // "작품 + 틱 번호 + 몇 번째 값" → 32비트 정수 (같은 입력이면 늘 같은 값)
-function hash(seed: number, n: number, k: number): number {
+export function hash(seed: number, n: number, k: number): number {
   let a = (seed ^ Math.imul(n, 0x9e3779b1) ^ Math.imul(k + 1, 0x85ebca6b)) | 0;
   a = (a + 0x6d2b79f5) | 0;
   let t = Math.imul(a ^ (a >>> 15), 1 | a);

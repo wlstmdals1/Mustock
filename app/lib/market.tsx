@@ -58,6 +58,7 @@ import { DIVIDEND_DAYS, dividendOf } from "./dividends";
 import { claimMissions as claimMissionsInLedger, EMPTY_GAME, markNews, type Game } from "./game";
 import { addCards, cardsFromFills, cardsFromStatus, seedCards, type Card, type NewCard } from "./cards";
 import { spendable, spendOnWreath as spendOnWreathInLedger, type SentWreath, type WreathTier } from "./wreath-core";
+import { bookOf, consume, walk, type Book } from "./book";
 
 export type { Holding, Order, OrderRequest } from "./orders";
 
@@ -144,6 +145,7 @@ interface MarketState {
   sellable: (id: string) => number;
   placeOrder: (req: OrderRequest) => TradeResult;
   cancelOrder: (orderId: string) => void;
+  bookFor: (listingId: string) => Book | undefined; // 지금 호가 (이 틱에 내가 먹은 물량은 빠진 것, book.ts)
 }
 
 const MarketContext = createContext<MarketState | null>(null);
@@ -312,6 +314,8 @@ export function MarketProvider({ children }: { children: ReactNode }) {
 
   // 시세 계산 (sim.ts): 작품마다 마지막으로 계산한 틱. 계산은 늘 서버에서 받은 그대로의 작품(raw)으로 한다
   const simRef = useRef<Record<string, SimState>>({});
+  // 호가: 이 틱에 내가 먹은 물량 (작품마다 · 틱이 바뀌면 호가가 새로 놓여 다시 0). 작게 나눠 연달아 사도 호가를 피하지 못하게
+  const bookUseRef = useRef<Record<string, { tick: number; buy: number; sell: number }>>({});
   const dayRef = useRef(0); // 지금 시세가 어느 날(한국 시간 0시) 것인지
   const rawOf = useCallback((id: string) => (rawListingsRef.current ?? LISTINGS).find((l) => l.id === id), []);
   const simInputs = useCallback(
@@ -691,22 +695,40 @@ export function MarketProvider({ children }: { children: ReactNode }) {
     return () => clearInterval(timer);
   }, [applyListings, commitLedger, commitLives, commitPlay, myFlow, simInputs]);
 
+  // 지금 호가: 지금 가치·틱으로 놓인 호가에서 이 틱에 내가 먹은 물량을 뺀다 (시세가 바뀌면 화면이 다시 그려지며 새로 읽는다)
+  const bookFor = useCallback((id: string): Book | undefined => {
+    const price = livesRef.current[id]?.price;
+    if (!price) return undefined;
+    const tick = simRef.current[id]?.n ?? 0;
+    const b = bookOf(id, price, tick);
+    const u = bookUseRef.current[id];
+    return u && u.tick === tick ? { asks: consume(b.asks, u.buy), bids: consume(b.bids, u.sell) } : b;
+  }, []);
+
   const placeOrder = useCallback(
     (req: OrderRequest): TradeResult => {
       const l = listingsRef.current.find((x) => x.id === req.listingId);
       const dday = l && daysToListing(l);
       if (dday !== undefined) return { ok: false, error: `${l?.category === "영화" ? "개봉" : "개막"} 전이라 아직 거래할 수 없어요 (D-${dday})` };
-      const price = livesRef.current[req.listingId]?.price ?? 0;
+      // 지금 가치로 바로 사고파는 주문은 호가를 가까운 칸부터 먹은 평균 가격으로 체결한다 (작은 주문은 지금 가치 그대로)
+      const book = req.type === "market" ? bookFor(req.listingId) : undefined;
+      const price = book ? walk(req.side === "buy" ? book.asks : book.bids, req.qty).avg : (livesRef.current[req.listingId]?.price ?? 0);
       const r = placeInLedger(ledgerRef.current, { ...req, title: l?.title, poster: l?.poster }, price);
       if (!r.ok) return { ok: false, error: r.error };
       commitPlay(r.ledger);
+      if (r.order.status === "filled" && book) {
+        const tick = simRef.current[req.listingId]?.n ?? 0;
+        const u = bookUseRef.current[req.listingId];
+        const cur = u && u.tick === tick ? u : { tick, buy: 0, sell: 0 };
+        bookUseRef.current = { ...bookUseRef.current, [req.listingId]: { ...cur, [req.side]: cur[req.side] + req.qty } };
+      }
       if (r.order.status === "filled") {
         // 실거래 기록도 남긴다 (사고판 수량만큼 가치가 움직이고, 거래가 활발하면 상장 폐지하지 않는다)
         commitLives(myFlow(withMyFill(livesRef.current, req.listingId, r.order.fillPrice!, r.order.qty), r.order));
       }
       return { ok: true, order: r.order };
     },
-    [commitPlay, commitLives, myFlow]
+    [commitPlay, commitLives, myFlow, bookFor]
   );
 
   const cancelOrder = useCallback(
@@ -910,6 +932,7 @@ export function MarketProvider({ children }: { children: ReactNode }) {
         sellable,
         placeOrder,
         cancelOrder,
+        bookFor,
       }}
     >
       {children}
