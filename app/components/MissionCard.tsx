@@ -81,7 +81,7 @@ export function MissionCard({ className = "" }: { className?: string }) {
             aria-valuenow={m.count}
             className="h-1.5 flex-1 overflow-hidden rounded-full bg-foreground/[0.12]"
           >
-            <span className="block h-full rounded-full bg-gradient-to-r from-red-900 to-red-500" style={{ width: `${(m.count / MISSION_COUNT) * 100}%` }} />
+            <span className="block h-full rounded-full bg-warn" style={{ width: `${(m.count / MISSION_COUNT) * 100}%` }} />
           </div>
           <b className="text-sm tabular-nums">
             {m.count} / {MISSION_COUNT}
