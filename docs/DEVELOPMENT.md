@@ -118,7 +118,7 @@ npm run build   # 배포와 같은 빌드
   - 관람 일지: 저장·불러오기·통계(`diary.ts`), 계산(`diary-stats.ts` — n회차·요약·작품별·캐스트 조합·연말 결산), CSV(`diary-export.ts`), 결산 그림 값(`diary-recap.ts`)·그리기(`recap-image.tsx`)
 - `app/api/` — 작품 목록, 뉴스, 흥행 예측 문제, 관리자 API, 수익 자랑 그림(`api/stock/`), 다이어리 출연진·결산 그림(`api/diary/`)
 - `app/listing/[id]/` — 작품 화면 (머리글 `ListingShell.tsx`, 차트·주문 `page.tsx`, 왜 이 가치? `WhyCard.tsx`)
-- `app/diary/` — 뮤즈다이어리 화면 (한 달 다이어리·책장 `Notebook.tsx`, 스티커 그림 `stickers.tsx`, 제목 꾸미기 `cover.tsx`, 뒷장 캐스트 조합·회전문 도장판 `work-cast.tsx`, 연말 결산, 기록 칸 `EntrySheet.tsx`). 다이어리 계산(달마다 묶기·스티커 걸러 내기)은 `app/lib/notebook.ts`
+- `app/diary/` — 뮤즈다이어리 화면 (한 달 다이어리·책장 `Notebook.tsx`, 스티커 그림 `stickers.tsx`, 제목 꾸미기 `cover.tsx`, 나무 책장·책 뽑기 `bookshelf.tsx`, 뒷장 캐스트 조합·회전문 도장판 `work-cast.tsx`, 연말 결산, 기록 칸 `EntrySheet.tsx`). 다이어리 계산(달마다 묶기·스티커 걸러 내기)은 `app/lib/notebook.ts`
 - `app/admin/` — 관리자 화면 (회원·예전 글·공시·상장·고객센터·다이어리 익명 통계)
 - `assets/og/` — 링크 미리보기 그림용 로고, `assets/recap/` — 결산 그림용 Pretendard 글꼴 (SIL OFL, `OFL.txt`)
 - `brand/` — 뮤즈닷컴 로고 원본·사용 안내 (`brand/사용안내.md`)

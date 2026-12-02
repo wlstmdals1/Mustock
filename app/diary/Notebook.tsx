@@ -30,6 +30,7 @@ import { dayLabel, Poster, Stars } from "./parts";
 import { HeartSticker, StarSticker, TodayCircle } from "./doodles";
 import { StickerArt, STICKER_NAME } from "./stickers";
 import { TitleArt, TitleEditor } from "./cover";
+import { BookShelf } from "./bookshelf";
 import { WorkCast } from "./work-cast";
 import { Sheet } from "@/app/components/Sheet";
 import { MoveRow, SearchBox, SeasonChallenges } from "./shelf-parts";
@@ -61,8 +62,6 @@ function useMedia(q: string): boolean {
 }
 
 const ymLabel = (ym: string) => `${ym.slice(0, 4)}년 ${Number(ym.slice(5, 7))}월`;
-// 표지 색: 달마다 돌아가며 (내 색 목록에서 고른 차분한 색)
-const COVERS = ["#8a5a3c", "#5f6b4e", "#7a4d55", "#4f5d6b", "#6b5a3a", "#5a4a6b", "#3f5e57", "#704c3b", "#5d5d42", "#6b4040", "#45566b", "#6a5b4a"];
 
 export function Notebook() {
   const { entries, rounds, badges, fresh, plans, today, open, uid, editing, close, saved } = useDiaryPage();
@@ -997,7 +996,6 @@ function Shelf({
   const found = useMemo(() => searchEntries(entries, query), [entries, query]);
   const searching = query.trim().length > 0;
   const thisYm = today.slice(0, 7);
-  const years = [...new Set(items.map((x) => x.ym.slice(0, 4)))];
   return (
     <div>
       <div className="flex items-center justify-between gap-3">
@@ -1025,46 +1023,7 @@ function Shelf({
           {!found.length && <li className="py-8 text-center text-sm text-muted">‘{query.trim()}’에 맞는 기록이 없어요.</li>}
         </ul>
       ) : (
-        years.map((y) => (
-          <section key={y} aria-label={`${y}년 다이어리`} className="mt-6">
-            <h2 className="text-sm font-semibold text-muted">{y}년</h2>
-            <ul className="mt-2 grid grid-cols-3 gap-3 sm:grid-cols-4 lg:grid-cols-6">
-              {items
-                .filter((x) => x.ym.startsWith(y))
-                .map((x) => {
-                  const mm = Number(x.ym.slice(5, 7));
-                  const cv = books.get(x.ym)?.cover;
-                  return (
-                    <li key={x.ym}>
-                      <button
-                        type="button"
-                        onClick={() => onOpen(x.ym)}
-                        aria-label={`${cv?.title ? `${cv.title}, ` : ""}${ymLabel(x.ym)} 다이어리, 기록 ${x.count}장${x.plans ? `, 예매 ${x.plans}편` : ""}${x.ym === thisYm ? ", 이번 달" : ""}`}
-                        className="nb-cover group relative flex aspect-[3/4] w-full flex-col justify-between gap-1 overflow-hidden rounded-r-xl rounded-l-md py-3 pl-4 pr-3 text-left transition-transform hover:-translate-y-1 sm:pl-5 sm:pr-4"
-                        style={{ backgroundColor: COVERS[(mm - 1) % COVERS.length] }}
-                      >
-                        <span aria-hidden className="absolute inset-y-0 left-0 w-2.5 bg-black/25" />
-                        <span aria-hidden className="relative block min-w-0 rounded-sm bg-[#f4efe6] px-1.5 py-1 text-center text-[#17130d] shadow-sm">
-                          <span className="block font-[family-name:var(--font-ticket)] text-2xl leading-none sm:text-3xl">{mm}월</span>
-                          <span className="mt-0.5 block text-[11px] font-semibold">{x.ym.slice(0, 4)}</span>
-                          {/* 꾸민 제목: 표지 이름표 아래에 한 줄 (넘치면 말줄임, 다 읽는 이름은 버튼 이름에) */}
-                          {cv?.title && (
-                            <span className="mt-1.5 block border-t border-dashed border-[#17130d]/25 pb-0.5 pt-1.5 text-[12px] leading-snug">
-                              <TitleArt cover={cv} text={cv.title} onPaper className="inline-block max-w-full truncate align-middle !px-1.5 !py-0" />
-                            </span>
-                          )}
-                        </span>
-                        <span aria-hidden className="relative flex flex-col items-start gap-1 text-[11px] font-semibold text-[#f4efe6]/90">
-                          {x.ym === thisYm && <span className="rounded bg-[#e0b75a] px-1 text-[#17130d]">이번 달</span>}
-                          {x.count ? `티켓 ${x.count}장` : x.plans ? `예매 ${x.plans}편` : "새 다이어리"}
-                        </span>
-                      </button>
-                    </li>
-                  );
-                })}
-            </ul>
-          </section>
-        ))
+        <BookShelf items={items} books={books} thisYm={thisYm} onPick={(ym) => onOpen(ym)} />
       )}
       <Link href="/diary/recap" className="mt-8 flex h-11 items-center justify-center rounded-xl bg-foreground/[0.06] text-sm font-semibold hover:bg-foreground/[0.1]">
         연말 결산 보기 · 그림으로 공유
