@@ -32,7 +32,7 @@ function todayKst9(): number {
 // 기사로 내보내는 소식: 작품 소식, 관람평 요약, 개봉·개막 예정 공시, 박스오피스·상장 공시
 // (변동성 공시는 시세에 따라 매 순간 바뀌고, 제작비 공시는 작품마다 같은 문구라 뺀다.
 //  상장 예정·상장 폐지 예고는 D-day 가 매일 바뀌는 안내라 기사로는 내보내지 않는다)
-const EXCLUDE = new Set(["d-vol", "d-budget", "d-prelist", "d-delist-warn"]);
+const EXCLUDE = new Set(["d-vol", "d-high", "d-budget", "d-prelist", "d-delist-warn"]); // d-vol·d-high: 오늘 가치로 만드는 소식이라 서버는 모른다
 
 // 작품마다 발행 시각을 0~47시간 엇갈려 피드에 여러 작품·종류의 소식이 섞이게 한다
 function staggerHours(id: string): number {

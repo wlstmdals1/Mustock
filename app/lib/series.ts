@@ -1,7 +1,7 @@
 // 차트·투자 지표용 시계열. 과거 일별 시세는 작품 id 로 시드한 결정적 난수라
 // 서버/클라이언트에서 같고, 오늘(마지막) 값만 실시간 시세(Live)를 따른다.
 
-import { daysToListing, KST_MS, mulberry32, type Listing } from "./data";
+import { daysToListing, KST_MS, mulberry32, type Listing } from "./data.ts";
 import type { Live, MinuteBar } from "./market";
 
 export type Range = "live" | "1w" | "1m" | "3m" | "1y";
@@ -101,6 +101,20 @@ export function dailySeries(l: Listing, live: Live, days: number): Point[] {
     label: dayLabel(shown.length - 1 - i),
     t: dayStart(shown.length - 1 - i),
   }));
+}
+
+// 신고가: 오늘 가치가 지난 HIGH_DAYS 일(오늘 빼고) 최고가를 넘었으면 처음 넘은 시각·오늘 최고가·이전 최고가.
+// 차트와 같은 일봉(dailySeries)으로 보니 차트에서 보이는 최고가와 같은 기준. 거래한 지 HIGH_DAYS 일이 안 되면 신고가라 하지 않는다.
+// 오늘 가치는 브라우저마다 같은 계산이라 누가 봐도 같다 (서버는 오늘 가치를 모른다 — 서버 소식 목록에는 넣지 않는다, news.ts)
+export const HIGH_DAYS = 30;
+export function highBreak(l: Listing, live: Live): { at: number; high: number; prev: number } | undefined {
+  const days = dailySeries(l, live, HIGH_DAYS + 1);
+  if (days.length < HIGH_DAYS + 1) return undefined;
+  const prev = Math.max(...days.slice(0, -1).map((p) => p.high));
+  const high = days[days.length - 1].high;
+  if (high <= prev) return undefined;
+  const cross = (live.minutes ?? []).find((b) => b.high > prev);
+  return { at: cross?.t ?? live.since ?? 0, high, prev };
 }
 
 // 오늘 실시간 틱 (4초 간격): 라인 차트용

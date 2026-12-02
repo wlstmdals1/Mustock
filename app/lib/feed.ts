@@ -7,6 +7,7 @@ import type { NewsLink } from "./naver-news";
 import type { Notice } from "./data";
 import { shockOf } from "./impact";
 import { dividendOf } from "./dividends";
+import { HIGH_DAYS, highBreak } from "./series";
 
 // ── 뉴스·공시 ──────────────────────────────────────────
 
@@ -95,6 +96,19 @@ export function newsFor(l: Listing, live: Live): NewsItem[] {
       body: "오늘 가치가 크게 움직이고 있어요. 투자 전 관람평과 일정을 함께 확인하세요.",
       impact: rate > 0 ? "호재" : "악재",
       hoursAgo: 0,
+    });
+  }
+  // 신고가 돌파: 오늘 가치가 최근 30일 최고가를 넘었다 (서버 소식 목록에서는 뺀다 — news.ts EXCLUDE)
+  const hb = highBreak(l, live);
+  if (hb) {
+    items.push({
+      id: "d-high",
+      kind: "공시",
+      title: `${HIGH_DAYS}일 신고가 돌파`,
+      body: `오늘 ${hb.high.toLocaleString("ko-KR")}원까지 올라 최근 ${HIGH_DAYS}일 최고가(${hb.prev.toLocaleString("ko-KR")}원)를 넘었어요.`,
+      impact: "호재",
+      hoursAgo: Math.max(0, Math.floor((Date.now() - hb.at) / 3600000)),
+      at: hb.at,
     });
   }
   const d = l.info.openDay;

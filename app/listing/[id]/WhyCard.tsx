@@ -11,6 +11,15 @@ import { IMPACT_LABEL } from "@/app/lib/feed";
 import { pct, won } from "@/app/lib/format";
 import { explainMove, flowFactor, kstDayStart, mergeFlows, newsFactor } from "@/app/lib/impact";
 import { DRIFT_PER_BIAS } from "@/app/lib/sim";
+import { HIGH_DAYS, highBreak } from "@/app/lib/series";
+import type { Disclosure } from "@/app/lib/data";
+
+// 가장 최근 소식: 공시·실제 뉴스 + 오늘 가치로 만드는 신고가 돌파 (series.ts highBreak)
+function latestNews(listing: Listing, live: Live): Disclosure | undefined {
+  const hb = highBreak(listing, live);
+  const high: Disclosure[] = hb ? [{ id: "d-high", at: hb.at, title: `${HIGH_DAYS}일 신고가 돌파 · ${won(hb.high)}`, impact: "호재" }] : [];
+  return [...(listing.disclosures ?? []), ...(listing.newsImpacts ?? []), ...high].sort((a, b) => b.at - a.at)[0];
+}
 
 // 가치가 왜 이렇게 움직이는지 (실제 순위·예매율 · 객석 반응 · 최근 공시·소식). 폰은 차트 아래, 넓은 화면은 주문 창 위에 펼친 채로
 // side: 주문 열(좁은 열)에 (두 칸으로)
@@ -20,7 +29,7 @@ export function WhyCard({ listing, side = false }: { listing: Listing; side?: bo
   if (!live) return null;
   const fund = fundamentals[listing.id];
   const pressure = buyPressure(live.history);
-  const latest = [...(listing.disclosures ?? []), ...(listing.newsImpacts ?? [])].sort((a, b) => b.at - a.at)[0];
+  const latest = latestNews(listing, live);
   const booking = listing.info.booking;
   // 개봉·개막 전에는 거래가 없어 거래 규모(0원)·오늘 범위·객석 반응(100%)가 틀린 신호가 된다 → 숨긴다
   const trading = daysToListing(listing) === undefined;
@@ -208,7 +217,7 @@ export function WhyHead({ listing }: { listing: Listing }) {
   const live = lives[listing.id];
   if (!live) return null;
   const fund = fundamentals[listing.id];
-  const latest = [...(listing.disclosures ?? []), ...(listing.newsImpacts ?? [])].sort((a, b) => b.at - a.at)[0];
+  const latest = latestNews(listing, live);
   const trading = daysToListing(listing) === undefined;
   return (
     <section aria-labelledby="why-head" className="min-w-0 max-w-lg border-l border-foreground/10 pl-5">
