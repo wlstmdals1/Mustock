@@ -1,7 +1,7 @@
 // 서버 전용: 공개 거래 기록(trades)을 Firestore REST 로 읽는다.
 // - activity: 최근 ACTIVE_TRADING.days 일 실거래가 활발한 작품 (상장 폐지 유예)
 // - flows: 최근 FLOW_FADE_HOURS 시간 회원 체결 (사고판 수량만큼 가치가 움직인다, impact.ts)
-// 30분 동안 저장해 두고 다시 쓴다 (Firestore 는 읽은 문서 수만큼 요금이 들어서 자주 읽지 않는다).
+// 1시간 동안 저장해 두고 다시 쓴다 (Firestore 는 읽은 문서 수만큼 센다 — 최근 7일치를 최대 3,000건 읽어서, 12월 2일 30분에서 늘렸다).
 // 그 사이 체결은 화면이 실시간으로 받아 반영한다 (market.tsx). 규칙을 아직 게시하지 않았으면 403 → 빈 결과
 
 import { ACTIVE_TRADING, type TradeActivity, type TradeFlow } from "./data";
@@ -41,7 +41,7 @@ export async function loadTrades(): Promise<{ activity: Map<string, TradeActivit
         ["listingId", "uid", "side", "qty", "createdAt"].map((f) => `&mask.fieldPaths=${f}`).join("") +
         (pageToken ? `&pageToken=${encodeURIComponent(pageToken)}` : "") +
         (apiKey ? `&key=${apiKey}` : "");
-      const res = await fetch(url, { next: { revalidate: 1800 } });
+      const res = await fetch(url, { next: { revalidate: 3600 } });
       if (!res.ok) break;
       const json = (await res.json()) as { documents?: TradeDoc[]; nextPageToken?: string };
       let old = false;

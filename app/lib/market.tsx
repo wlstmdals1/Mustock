@@ -437,9 +437,9 @@ export function MarketProvider({ children }: { children: ReactNode }) {
   }, [applyListings, commitLives, reprice]);
 
   // 회원 체결 (실시간): 다른 회원이 사거나 팔면 그 자리에서 가치가 움직인다.
-  // 서버 목록은 최대 1시간 저장 + 그 안의 거래 기록은 30분 저장이라 2시간 전 체결부터 받고, 서버에 이미 있던 체결은 건너뛴다
+  // 서버 목록은 최대 1시간 저장 + 그 안의 거래 기록도 최대 1시간 저장이라 3시간 전 체결부터 받고(여유 1시간), 서버에 이미 있던 체결은 건너뛴다
   useEffect(() => {
-    return subscribeTrades(Date.now() - 2 * 3600000, (listingId, t) => {
+    return subscribeTrades(Date.now() - 3 * 3600000, (listingId, t) => {
       if (!registerFlow(listingId, t)) return;
       if (!rawListingsRef.current) return; // 실데이터를 받을 때 같이 반영된다
       commitLives(reprice(withOtherFill(livesRef.current, listingId, t), listingId));

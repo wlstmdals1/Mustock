@@ -57,6 +57,7 @@ export function subscribeNotices(
 
 // 작품을 고른 최근 공시 전체 (실시간) — 시세에 공시 효과를 반영하는 데 쓴다
 export function subscribeRecentNotices(onData: (notices: Notice[]) => void): () => void {
+  if (!firebaseConfigured) return () => {}; // Firebase 설정 없이 띄운 로컬 서버
   const q = query(collection(firestore(), NOTICES), orderBy("createdAt", "desc"), limit(50));
   return onSnapshot(
     q,
