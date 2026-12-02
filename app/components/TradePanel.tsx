@@ -1,9 +1,9 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useState, useSyncExternalStore, type ReactNode } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { X } from "lucide-react";
-import { useMarket, type Order } from "@/app/lib/market";
+import { useBeginner, useMarket, type Order } from "@/app/lib/market";
 import { useAuth } from "@/app/lib/auth-context";
 import { groupDigits, signed, won } from "@/app/lib/format";
 import { SHORT_MS, shortFee, type Side } from "@/app/lib/orders";
@@ -15,6 +15,33 @@ import { PendingTicket, TearOverlay } from "./FillTicket";
 import { Sheet } from "./Sheet";
 
 type Unit = "qty" | "amount";
+
+// 첫 주문 안내: 처음 온 사람(로그인 전·첫 주문 전)에게 이 브라우저에서 한 번만 (건너뛰거나 끝까지 보면 다시 안 나온다)
+const GUIDE_KEY = "mustock.order-guide";
+const GUIDE_EVENT = "mustock:order-guide";
+function useGuideSeen(): [boolean, () => void] {
+  const seen = useSyncExternalStore(
+    (cb) => {
+      window.addEventListener(GUIDE_EVENT, cb);
+      return () => window.removeEventListener(GUIDE_EVENT, cb);
+    },
+    () => {
+      try {
+        return localStorage.getItem(GUIDE_KEY) !== null;
+      } catch {
+        return true; // 저장소를 못 쓰면 안내를 띄우지 않는다 (닫아도 다시 나오지 않게)
+      }
+    },
+    () => true
+  );
+  const done = () => {
+    try {
+      localStorage.setItem(GUIDE_KEY, "1");
+    } catch {}
+    window.dispatchEvent(new Event(GUIDE_EVENT));
+  };
+  return [seen, done];
+}
 
 const SIDE_STYLE: Record<Side, { text: string; bg: string; label: string; verb: string }> = {
   buy: { text: "text-up", bg: "bg-red-600", label: TERMS.buy.label, verb: "투자" },
@@ -57,6 +84,9 @@ export function TradePanel({
   const [msg, setMsg] = useState<string | null>(null); // 주문이 안 된 까닭 (완료 글씨는 띄우지 않는다)
   const [torn, setTorn] = useState<Order | null>(null); // 방금 회수 체결된 표 (전체 화면으로 꼬리표가 뜯긴다)
   const [showBook, setShowBook] = useState(false); // 호가창 펼치기
+  const beginner = useBeginner();
+  const [guideSeen, guideDone] = useGuideSeen();
+  const [guideStep, setGuideStep] = useState(0);
 
   const listing = listings.find((l) => l.id === id);
   const live = lives[id];
@@ -64,6 +94,7 @@ export function TradePanel({
 
   const price = live.price;
   const holding = holdings[id];
+  const guide = beginner && !guideSeen ? guideStep : -1; // 첫 주문 안내 단계 (0: 수량, 1: 버튼, -1: 없음)
   const st = SIDE_STYLE[side]; // 확인 창·결과 문구는 누른 쪽으로
   // 호가: 투자는 팔려는 쪽(asks)을, 회수는 사려는 쪽(bids)을 가까운 칸부터 먹는다 (book.ts) — 작은 주문은 지금 가치 그대로, 큰 주문은 평균 가격이 불리
   const book = bookFor(id) ?? { asks: [{ price, qty: 0 }], bids: [{ price, qty: 0 }] };
@@ -164,6 +195,32 @@ export function TradePanel({
           </p>
         )}
 
+        {guide >= 0 && (
+          <div role="dialog" aria-label="처음 주문 안내" className="rounded-xl border border-amber-400/50 bg-amber-400/10 p-3 text-sm">
+            <p className="text-xs font-semibold tabular-nums text-amber-400">{guide + 1} / 2</p>
+            <p className="mt-0.5 font-bold">{guide === 0 ? "몇 주 할지 정해요" : "투자하기 · 회수하기를 눌러요"}</p>
+            <p className="mt-1 text-xs leading-relaxed text-muted">
+              {guide === 0
+                ? "숫자를 넣거나 −·+, 슬라이더, 10%~최대 버튼으로 정해요. '호가'를 누르면 칸마다 쌓인 물량을 볼 수 있어요."
+                : "투자하기는 사고 회수하기는 팔아요. 누르면 확인 창이 떠요. 지금 가치로 바로 거래되고, 한 번에 많이 사면 호가를 따라 조금 비싸져요. 산 지 1시간 안에 회수하면 단타비용 0.5%가 빠져요."}
+            </p>
+            <div className="mt-2 flex justify-end gap-1">
+              {guide === 0 && (
+                <button type="button" onClick={guideDone} className="hit-44 h-9 rounded-lg px-3 text-xs text-muted hover:text-foreground">
+                  건너뛰기
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => (guide === 0 ? setGuideStep(1) : guideDone())}
+                className="hit-44 h-9 rounded-lg bg-amber-400 px-3 text-xs font-bold text-black hover:opacity-90"
+              >
+                {guide === 0 ? "다음" : "알겠어요"}
+              </button>
+            </div>
+          </div>
+        )}
+
         <BookBalance book={book} />
 
         {/* 몇 주 */}
@@ -196,8 +253,12 @@ export function TradePanel({
             </div>
             </div>
           </div>
+          {/* 입력칸: 수량(또는 금액) 줄 + 테두리 안 아래에 투자 가능·최대·회수 가능 */}
+          <div
+            className={`rounded-xl border border-foreground/15 has-[input:focus]:outline-2 has-[input:focus]:outline-offset-2 has-[input:focus]:outline-accent ${guide === 0 ? "ring-2 ring-amber-400" : ""}`}
+          >
           {unit === "qty" ? (
-            <div className="flex items-center rounded-xl border border-foreground/15 has-[input:focus]:outline-2 has-[input:focus]:outline-offset-2 has-[input:focus]:outline-accent">
+            <div className="flex items-center">
               <button type="button" onClick={() => changeQty(qty - 1)} aria-label="수량 감소" className={`hit-44 px-3 py-2 text-muted hover:text-foreground ${embedded ? "roomy:px-5 roomy:text-xl" : ""}`}>
                 −
               </button>
@@ -215,7 +276,7 @@ export function TradePanel({
               </button>
             </div>
           ) : (
-            <div className="flex items-center rounded-xl border border-foreground/15 has-[input:focus]:outline-2 has-[input:focus]:outline-offset-2 has-[input:focus]:outline-accent px-3">
+            <div className="flex items-center px-3">
               <input
                 inputMode="numeric"
                 value={amountText}
@@ -233,6 +294,17 @@ export function TradePanel({
               <span className="ml-2 shrink-0 text-sm tabular-nums text-muted">→ {qty}주</span>
             </div>
           )}
+          {user && (
+            <p className={`flex flex-wrap justify-between gap-x-3 px-3 pb-1.5 text-[11px] text-muted ${embedded ? "roomy:pb-2 roomy:text-xs" : ""}`}>
+              <span>
+                투자 가능 <span className="tabular-nums text-foreground">{won(cash)}</span> · 최대 <span className="tabular-nums text-foreground">{groupDigits(buyMax)}주</span>
+              </span>
+              <span>
+                회수 가능 <span className="tabular-nums text-foreground">{groupDigits(sellMax)}주</span>
+              </span>
+            </p>
+          )}
+          </div>
 
           {/* 수량 슬라이더: 투자 최대와 회수 가능 중 큰 쪽까지 (두 버튼이 같은 수량을 쓴다 — 넘친 쪽 버튼은 까닭과 함께 꺼진다) */}
           {slideMax >= 1 && (
@@ -263,13 +335,6 @@ export function TradePanel({
                 </button>
               ))}
             </div>
-          )}
-          {user && (
-            <p className={`mt-1 text-xs text-muted ${embedded ? "roomy:mt-2 roomy:text-sm" : ""}`}>
-              투자 가능 <span className="tabular-nums text-foreground">{won(cash)}</span> · 최대{" "}
-              <span className="tabular-nums text-foreground">{groupDigits(buyMax)}주</span> · 회수 가능{" "}
-              <span className="tabular-nums text-foreground">{groupDigits(sellMax)}주</span>
-            </p>
           )}
           {showBook && <BookLadder book={book} qty={qty} />}
         </div>
@@ -307,7 +372,7 @@ export function TradePanel({
           }
         >
           {/* 투자하기 | 회수하기 나란히 (폰 아래 주문 막대와 같은 순서·색). 못 누르면 까닭을 버튼 아래에 */}
-          <div className="grid grid-cols-2 gap-2">
+          <div className={`grid grid-cols-2 gap-2 rounded-xl ${guide === 1 ? "ring-2 ring-amber-400 ring-offset-2 ring-offset-background" : ""}`}>
             {(["buy", "sell"] as Side[]).map((s) => {
               const reason = why(s);
               return (
