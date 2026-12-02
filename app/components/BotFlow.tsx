@@ -1,6 +1,8 @@
 "use client";
 
+import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import type { Listing } from "@/app/lib/data";
 import type { Live } from "@/app/lib/market";
 import { botNet, botTrades, type BotTrade } from "@/app/lib/bots";
@@ -25,15 +27,18 @@ export function BotHot({ listings, lives }: { listings: Listing[]; lives: Record
   if (!rows.length) return null;
   return (
     <section aria-labelledby="bot-hot">
-      <div className="mb-3 flex flex-wrap items-baseline justify-between gap-x-3">
-        <h2 id="bot-hot" className="text-lg font-bold">
-          지금 봇이 몰린 작품
-        </h2>
-        <p className="text-xs text-muted">최근 1시간 · 모의 시장의 봇 거래예요 (가치에는 영향이 없어요)</p>
-      </div>
-      <ol className="flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none]">
+      <Slider
+        head={
+          <div className="min-w-0">
+            <h2 id="bot-hot" className="text-lg font-bold">
+              지금 봇이 몰린 작품
+            </h2>
+            <p className="text-xs text-muted">최근 1시간 · 모의 시장의 봇 거래예요 (가치에는 영향이 없어요)</p>
+          </div>
+        }
+      >
         {rows.map(({ l, net }, i) => (
-          <li key={l.id} className="w-44 shrink-0">
+          <li key={l.id} className="w-44 shrink-0 snap-start">
             <Link href={`/listing/${l.id}`} className="block rounded-xl border border-foreground/10 p-3 hover:bg-foreground/[0.04]">
               <span className="text-xs font-semibold tabular-nums text-muted">{i + 1}</span>
               <span className="mt-0.5 block truncate text-sm font-semibold">{l.title}</span>
@@ -44,8 +49,51 @@ export function BotHot({ listings, lives }: { listings: Listing[]; lives: Record
             </Link>
           </li>
         ))}
-      </ol>
+      </Slider>
     </section>
+  );
+}
+
+// 옆으로 넘기는 카드 줄 + 제목 줄 오른쪽의 ‹ › (좁은 오른쪽 칸에서는 두 장만 보여서). 카드 위에 겹치지 않게 제목 줄에 두고,
+// 처음·끝에 닿으면 그쪽 버튼을 흐리게 한다. 손가락으로 밀어도 된다
+function Slider({ head, children }: { head: React.ReactNode; children: React.ReactNode }) {
+  const ref = useRef<HTMLOListElement>(null);
+  const [edge, setEdge] = useState({ prev: false, next: false });
+  const update = useCallback(() => {
+    const el = ref.current;
+    if (!el) return;
+    setEdge({ prev: el.scrollLeft > 4, next: el.scrollLeft + el.clientWidth < el.scrollWidth - 4 });
+  }, []);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    update();
+    const ro = new ResizeObserver(update);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [update]);
+  // 한 번에 카드 한 장(176px + 간격 8px)씩
+  const move = (dir: 1 | -1) => ref.current?.scrollBy({ left: dir * 184, behavior: "smooth" });
+  const arrow = "flex h-9 w-9 items-center justify-center rounded-full border border-foreground/15 hover:bg-foreground/[0.08] disabled:opacity-30 disabled:hover:bg-transparent pointer-coarse:h-11 pointer-coarse:w-11";
+  return (
+    <>
+      <div className="mb-3 flex items-end justify-between gap-3">
+        {head}
+        {(edge.prev || edge.next) && (
+          <div className="flex shrink-0 gap-1.5">
+            <button type="button" onClick={() => move(-1)} disabled={!edge.prev} aria-label="앞 작품 보기" className={arrow}>
+              <ChevronLeft className="h-5 w-5" aria-hidden />
+            </button>
+            <button type="button" onClick={() => move(1)} disabled={!edge.next} aria-label="다음 작품 보기" className={arrow}>
+              <ChevronRight className="h-5 w-5" aria-hidden />
+            </button>
+          </div>
+        )}
+      </div>
+      <ol ref={ref} onScroll={update} className="flex snap-x gap-2 overflow-x-auto pb-1 [scrollbar-width:none]">
+        {children}
+      </ol>
+    </>
   );
 }
 
