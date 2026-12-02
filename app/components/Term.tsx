@@ -53,7 +53,7 @@ export function Term({
       onFocus={on}
       onBlur={off}
       // 키보드 포커스 테두리는 브라우저 기본 그대로 (Esc 로 설명을 닫아도 어디 있는지 보이게)
-      className={`group/term relative inline-block cursor-help rounded-sm ${bare ? "" : "underline decoration-muted/50 decoration-dotted underline-offset-4"}`}
+      className={`group/term hit-44 relative inline-block cursor-help rounded-sm ${bare ? "" : "underline decoration-muted/50 decoration-dotted underline-offset-4"}`}
     >
       {children ?? t?.label}
       <span

@@ -171,7 +171,7 @@ function DiaryPeek() {
     return (
       <div className="flex flex-col gap-2">
         <DiarySample compact />
-        <p className="px-1 text-xs text-muted">일지는 나만 볼 수 있어요. Google 계정이나 게스트로 바로 시작해요.</p>
+        <p className="px-1 text-xs text-muted">다이어리는 나만 볼 수 있어요. Google 계정이나 게스트로 바로 시작해요.</p>
       </div>
     );
   }

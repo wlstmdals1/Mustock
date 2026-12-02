@@ -111,7 +111,7 @@ export function Footer() {
             <dd>
               <span className="block sm:inline">
                 <span className="whitespace-nowrap">영화진흥위원회 통합전산망 오픈 API</span>(
-                <a href="https://www.kobis.or.kr" target="_blank" rel="noopener noreferrer" className="underline-offset-2 hover:underline">
+                <a href="https://www.kobis.or.kr" target="_blank" rel="noopener noreferrer" className="hit-44 relative underline-offset-2 hover:underline">
                   www.kobis.or.kr
                 </a>
                 )
@@ -119,7 +119,7 @@ export function Footer() {
               <span className="hidden sm:inline"> · </span>
               <span className="block sm:inline">
                 <span className="whitespace-nowrap">(재)예술경영지원센터</span> <span className="whitespace-nowrap">공연예술통합전산망</span>(
-                <a href="https://www.kopis.or.kr" target="_blank" rel="noopener noreferrer" className="underline-offset-2 hover:underline">
+                <a href="https://www.kopis.or.kr" target="_blank" rel="noopener noreferrer" className="hit-44 relative underline-offset-2 hover:underline">
                   www.kopis.or.kr
                 </a>
                 )

@@ -42,7 +42,7 @@ import { ImportSheet } from "./ImportSheet";
 // 넓은 화면(1024px~)은 두 장을 펼쳐 놓고, 폰은 한 장씩. 장을 넘기면 종이가 등을 축으로 넘어간다 (globals.css nb-turn-*, 동작 줄이기면 그냥 바뀐다)
 // 기록하기·고치기는 시트를 띄우지 않고 다이어리 장 안에 직접 펼친다 (EntrySheet inline). 쓰는 동안에는 장을 넘기지 않는다 (쓰던 내용이 사라지지 않게)
 
-type PageKind = "cal" | "entry" | "write" | "back";
+type PageKind = "cal" | "entry" | "write" | "back" | "end";
 type Page = { key: string; kind: PageKind; entry?: DiaryEntry };
 type Flip = { dir: "next" | "prev"; from: number; to: number };
 
@@ -82,10 +82,12 @@ export function Notebook() {
   const monthEntries = useMemo(() => notebookEntries(entries, ym), [entries, ym]);
   // 자동 스티커 '이달의 한 편': 끝난 달에만 (이번 달은 아직 정해지지 않았다)
   const bestId = useMemo(() => (ym < thisYm ? monthBest(monthEntries) : undefined), [ym, thisYm, monthEntries]);
-  const pages: Page[] = useMemo(
-    () => [{ key: "cal", kind: "cal" }, ...monthEntries.map((e) => ({ key: e.id, kind: "entry" as const, entry: e })), { key: "write", kind: "write" }, { key: "back", kind: "back" }],
-    [monthEntries]
-  );
+  // 넓은 화면에서 결산 장(뒷장)이 펼친 면 왼쪽에 혼자 남으면 오른쪽에 '한 달 마무리' 장을 붙인다 (마지막 펼친 면이 반쯤 비지 않게)
+  const pages: Page[] = useMemo(() => {
+    const list: Page[] = [{ key: "cal", kind: "cal" }, ...monthEntries.map((e) => ({ key: e.id, kind: "entry" as const, entry: e })), { key: "write", kind: "write" }, { key: "back", kind: "back" }];
+    if (wide && (list.length - 1) % 2 === 0) list.push({ key: "end", kind: "end" });
+    return list;
+  }, [monthEntries, wide]);
   const last = pages.length - 1;
   const cur = Math.min(at, last);
   const unit = (i: number) => (wide ? Math.floor(i / 2) : i); // 펼친 면 번호
@@ -371,7 +373,7 @@ export function Notebook() {
               <p className="text-sm font-semibold" role="status">
                 {saveError ? "스티커를 저장하지 못했어요. 다시 눌러 주세요." : armed ? `‘${STICKER_NAME[armed]}’ 스티커를 붙일 곳을 다이어리에서 눌러요` : "붙일 스티커를 골라요. 붙인 스티커는 끌어서 옮기고 ×로 떼요."}
               </p>
-              <button type="button" onClick={() => endDeco(false)} className="hit-44 text-sm font-semibold text-muted hover:text-foreground">
+              <button type="button" onClick={() => endDeco(false)} className="flex h-9 items-center rounded-lg border border-foreground/15 px-3 text-sm font-semibold text-muted hover:text-foreground pointer-coarse:h-11">
                 그만두기
               </button>
             </div>
@@ -501,6 +503,7 @@ function PaperPage({ page, side, ctx }: { page?: Page; side: Side; ctx: PageCtx 
           {page.kind === "entry" && page.entry && <EntryPage e={page.entry} ctx={ctx} />}
           {page.kind === "write" && <WritePage ctx={ctx} />}
           {page.kind === "back" && <BackPage ctx={ctx} />}
+          {page.kind === "end" && <EndPage ctx={ctx} />}
         </div>
       )}
       {page && <StickerLayer pageKey={page.key} ctx={ctx} />}
@@ -882,6 +885,49 @@ function Writer({ ctx }: { ctx: PageCtx }) {
       onClose={ctx.close}
       onSaved={ctx.saved}
     />
+  );
+}
+
+// ── 한 달 마무리 (넓은 화면에서 뒷장 옆에): 이달의 한 편 포스터 · 티켓·스티커 수 · 손글씨 맺음말 ──
+function EndPage({ ctx }: { ctx: PageCtx }) {
+  const { ym, thisYm, monthEntries } = ctx;
+  const m = Number(ym.slice(5, 7));
+  // 끝난 달은 '이달의 한 편', 이번 달은 지금까지 별점이 가장 높은 기록
+  const bestId = ctx.bestId ?? monthBest(monthEntries);
+  const best = monthEntries.find((e) => e.id === bestId);
+  const stickerCount = ctx.stickers.length;
+  const ongoing = ym >= thisYm;
+  return (
+    <div className="flex h-full min-h-[320px] flex-col items-center justify-center text-center">
+      <p className="text-sm font-semibold text-muted">{ongoing ? `${m}월, 아직 쓰는 중` : `${m}월을 닫으며`}</p>
+      {best ? (
+        <>
+          <div className="relative mt-4 h-[180px] w-[120px] rotate-[2deg] bg-[#f4efe6] p-1.5 pb-6 shadow-[0_10px_20px_rgb(0_0_0/0.5)]">
+            <span aria-hidden className="nb-tape absolute -top-2.5 left-1/2 z-10 h-5 w-12 -translate-x-1/2 -rotate-3" />
+            <span className="block h-full w-full overflow-hidden">
+              <Poster e={best} size="lg" />
+            </span>
+            <span aria-hidden className="nb-sticker absolute -bottom-4 -right-6 rotate-[-10deg]">
+              <span className="flex h-[52px] w-[52px] flex-col items-center justify-center rounded-full border-2 border-dashed border-[#17130d]/40 bg-[#e0b75a] font-extrabold leading-[1.05] text-[#17130d]">
+                <span className="text-[11px]">이달의</span>
+                <span className="text-[13px]">한 편</span>
+              </span>
+            </span>
+          </div>
+          <p className="mt-6 max-w-[16rem] truncate text-lg font-bold">{best.title}</p>
+          {best.rating !== undefined && <Stars rating={best.rating} className="mt-1 justify-center" />}
+        </>
+      ) : (
+        // eslint-disable-next-line @next/next/no-img-element -- 작은 정적 손그림 (글자는 화면 글로)
+        <img src="/diary/empty-month.webp" width={440} height={195} alt="" loading="lazy" className="mt-4 h-auto w-[200px] opacity-90" />
+      )}
+      <p className="mt-4 text-sm tabular-nums text-muted">
+        티켓 {monthEntries.length}장{stickerCount > 0 && ` · 스티커 ${stickerCount}개`}
+      </p>
+      <p className="mt-3 font-[family-name:var(--font-hand)] text-[24px] leading-snug text-foreground/90">
+        {best ? (ongoing ? "이번 달도 객석에서 만나요" : "다음 달 다이어리에서 또 만나요") : "다 쓰고 나면 여기에 이달의 한 편이 남아요"}
+      </p>
+    </div>
   );
 }
 

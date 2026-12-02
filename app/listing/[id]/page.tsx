@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import { CircleHelp, Maximize2, Minimize2 } from "lucide-react";
 import { useParams } from "next/navigation";
@@ -24,7 +25,7 @@ import { WhyCard } from "./WhyCard";
 export default function ListingPage() {
   const { id } = useParams<{ id: string }>();
   const { listings } = useMarket();
-  const { user } = useAuth();
+  const { user, ready } = useAuth();
   const listing = listings.find((l) => l.id === id);
   if (!listing) return null;
   const upcoming = daysToListing(listing) !== undefined;
@@ -64,8 +65,31 @@ export default function ListingPage() {
             <MyWorkPanel id={id} />
           </div>
         )}
+        {/* 로그인 전: 같은 빈자리에 모의투자 안심 안내 (투자하기를 누르기 직전, 진짜 돈이 아니라는 걸 여기서 알게) */}
+        {ready && !user && !upcoming && (
+          <div className="hidden @min-[960px]:[@media(min-height:860px)]:block">
+            <GuestNote id={id} />
+          </div>
+        )}
       </div>
     </div>
+  );
+}
+
+// 로그인 전 주문 칸 아래: 모의투자라 진짜 돈이 들지 않는다는 것과 시작 방법 (값은 orders.ts·시작 잔고와 같다)
+function GuestNote({ id }: { id: string }) {
+  return (
+    <section aria-label="모의투자 안내" className="rounded-2xl border border-foreground/10 p-4">
+      <p className="font-semibold">모의투자예요 · 진짜 돈은 들지 않아요</p>
+      <ul className="mt-2 flex list-disc flex-col gap-1 pl-5 text-sm text-muted marker:text-foreground/30">
+        <li>로그인하면 가상 투자금 1,000만 원으로 바로 시작해요.</li>
+        <li>작품이 흥행할수록 가치가 오르고, 번 돈으로 응원 화환을 보낼 수 있어요.</li>
+        <li>산 지 1시간 안에 회수하면 단타비용 0.5%가 붙어요.</li>
+      </ul>
+      <Link href={`/login?next=${encodeURIComponent(`/listing/${id}`)}`} className="mt-3 flex h-11 items-center justify-center rounded-xl bg-foreground/[0.06] text-sm font-semibold hover:bg-foreground/[0.1]">
+        로그인하고 시작하기
+      </Link>
+    </section>
   );
 }
 

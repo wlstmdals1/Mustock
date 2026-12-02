@@ -262,7 +262,7 @@ function EntryForm({
 }) {
   const manual = !work.code;
   // 쓰던 기록: 새 기록을 빈 창으로 열었을 때만 불러오고 이어 저장한다
-  // (뮤즈증권 '일지에 기록'·'또 기록하기'로 작품을 정해 열었으면 그 작품이 먼저 — 쓰던 기록은 건드리지 않는다)
+  // (뮤즈증권 '다이어리에 기록'·'또 기록하기'로 작품을 정해 열었으면 그 작품이 먼저 — 쓰던 기록은 건드리지 않는다)
   const draftKey = !entry && !plan && !work.code && !work.title ? `${DRAFT_KEY}:${uid}` : null;
   const src: Partial<DiaryPlan> | undefined = entry ?? plan ?? shared; // 처음 값 (기록 고치기 · 예매 고치기·기록으로 바꾸기 · 친구 링크)
   const [draft] = useState(() => (draftKey ? readDraft(draftKey) : null));

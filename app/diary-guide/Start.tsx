@@ -13,7 +13,7 @@ export function Start() {
         <Link href="/diary" className="inline-block rounded-xl bg-accent px-5 py-2.5 font-semibold text-background hover:opacity-90">
           기록 시작하기
         </Link>
-        <p className="text-sm text-muted">무료 · 일지는 나만 봐요 · Google 계정이나 게스트로 바로 시작</p>
+        <p className="text-sm text-muted">무료 · 다이어리는 나만 봐요 · Google 계정이나 게스트로 바로 시작</p>
       </div>
     </section>
   );

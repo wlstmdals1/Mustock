@@ -119,7 +119,7 @@ export function ImportSheet({ entries, today, onClose }: { entries: DiaryEntry[]
         {undo === "done" ? (
           <div role="status" className="py-8 text-center">
             <p className="text-lg font-bold">방금 가져온 {count}건을 되돌렸어요</p>
-            <p className="mt-1 text-sm text-muted">일지는 가져오기 전 그대로예요.</p>
+            <p className="mt-1 text-sm text-muted">다이어리는 가져오기 전 그대로예요.</p>
             <button type="button" onClick={onClose} className="mt-5 inline-flex h-11 items-center rounded-xl bg-accent px-6 font-semibold text-background hover:opacity-90">
               닫기
             </button>
@@ -128,7 +128,7 @@ export function ImportSheet({ entries, today, onClose }: { entries: DiaryEntry[]
           // 몇 년 치 관극이 한꺼번에 붙는 순간: 영수증 한 줄 대신, 언제부터 무엇을 많이 봤는지와 티켓북으로
           <div role="status" className="py-6 text-center">
             <p className="font-[family-name:var(--font-ticket)] text-5xl leading-none tabular-nums text-[#e0b75a]">{count}</p>
-            <p className="mt-2 text-lg font-bold">장의 티켓을 일지에 붙였어요</p>
+            <p className="mt-2 text-lg font-bold">장의 티켓을 다이어리에 붙였어요</p>
             <p className="mt-1 text-sm text-muted">
               {dot(batch.summary.first)}부터
               {batch.summary.top && ` · 가장 많이 본 작품 ${batch.summary.top.title} ${batch.summary.top.n}번`}
@@ -142,7 +142,7 @@ export function ImportSheet({ entries, today, onClose }: { entries: DiaryEntry[]
                 다이어리에서 보기
               </Link>
               <button type="button" onClick={onClose} className="inline-flex h-11 items-center rounded-xl border border-foreground/15 px-5 font-semibold hover:bg-foreground/[0.06]">
-                일지 보기
+                다이어리 보기
               </button>
             </div>
             <button
@@ -227,7 +227,7 @@ export function ImportSheet({ entries, today, onClose }: { entries: DiaryEntry[]
 
             <div role="status" className="mt-4">
               {room === 0 ? (
-                <p className="text-sm text-muted">일지에 기록이 {LOAD_MAX.toLocaleString()}건 넘게 있어 더 가져올 수 없어요.</p>
+                <p className="text-sm text-muted">다이어리에 기록이 {LOAD_MAX.toLocaleString()}건 넘게 있어 더 가져올 수 없어요.</p>
               ) : result ? (
                 <>
                   <p className="font-semibold">{result.rows.length ? `${result.rows.length}건을 가져올 수 있어요` : "가져올 수 있는 기록이 없어요"}</p>
@@ -271,7 +271,7 @@ export function ImportSheet({ entries, today, onClose }: { entries: DiaryEntry[]
             </div>
             {state === "error" && (
               <p role="alert" className="mt-3 text-sm text-danger">
-                가져오지 못했어요. 일지에는 아무것도 들어가지 않았어요. 네트워크를 확인하고 다시 눌러 주세요.
+                가져오지 못했어요. 다이어리에는 아무것도 들어가지 않았어요. 네트워크를 확인하고 다시 눌러 주세요.
               </p>
             )}
 
@@ -283,7 +283,7 @@ export function ImportSheet({ entries, today, onClose }: { entries: DiaryEntry[]
             >
               {busy ? "가져오는 중…" : result?.rows.length ? `${result.rows.length}건 가져오기` : "가져오기"}
             </button>
-            <p className="mt-2 text-xs text-muted">붙여 넣은 글은 이 기기에서 읽고, 기록으로 바뀐 것만 내 일지에 저장돼요. 한 번에 {IMPORT_MAX}건까지.</p>
+            <p className="mt-2 text-xs text-muted">붙여 넣은 글은 이 기기에서 읽고, 기록으로 바뀐 것만 내 다이어리에 저장돼요. 한 번에 {IMPORT_MAX}건까지.</p>
           </>
         )}
       </div>

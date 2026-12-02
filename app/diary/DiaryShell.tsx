@@ -15,13 +15,14 @@ import { readRecordParams, type RecordParams } from "@/app/lib/diary-share";
 import { EntrySheet, type Saved } from "./EntrySheet";
 import { TicketShareSheet } from "./ShareImage";
 import { Poster } from "./parts";
-import { DiarySample, RecapSample } from "@/app/components/DiarySample";
+import { RecapSample } from "@/app/components/DiarySample";
+import { DiaryPreview } from "./intro-preview";
 
 // 다이어리 구역의 모든 화면(내 일지·달력·작품별)이 같이 쓰는 틀:
 // 로그인 확인 → 내 기록을 한 번만 불러와 나눠 주고, 기록하기·고치기 시트를 연다 (폰 하단 탭 바의 '기록' 버튼도 여기로)
 
 // entry: 고치기 · date: 그날로 새 기록 · work: 이 작품으로 새 기록, 이름·분야를 다시 적지 않는다 (회전문 관객의 '또 보러 감')
-// search: 이 이름·분야를 미리 채워 둔다 (뮤즈증권 작품 화면의 '일지에 기록' → /diary?record=제목&kind=show|movie&category=연극&code=작품코드).
+// search: 이 이름·분야를 미리 채워 둔다 (뮤즈증권 작품 화면의 '다이어리에 기록' → /diary?record=제목&kind=show|movie&category=연극&code=작품코드).
 // 같이 본 친구가 보낸 링크면 날짜·시각·공연장·캐스트도 (diary-share.ts shareRecordPath)
 // 작품 코드가 있으면 그 작품으로 기록한다 (출연진 목록·포스터·공연장을 받아 오고, 작품별 화면에 아직 못 본 캐스트가 나온다)
 export type StartWork = { code: string; title: string; category: DiaryEntry["category"]; poster?: string; venue?: string };
@@ -73,7 +74,7 @@ export function DiaryShell({ children }: { children: ReactNode }) {
   const [editing, setEditing] = useState<Editing | null>(null);
   const [pendingRecord, setPendingRecord] = useState<StartSearch | null>(null);
 
-  // 뮤즈증권에서 '일지에 기록'으로 왔으면: 로그인·잠금이 풀린 뒤 그 작품 이름·분야를 채운 기록하기 시트를 연다.
+  // 뮤즈증권에서 '다이어리에 기록'으로 왔으면: 로그인·잠금이 풀린 뒤 그 작품 이름·분야를 채운 기록하기 시트를 연다.
   // 주소의 ?record= 는 지운다 (새로고침해도 또 열리지 않게)
   useEffect(() => {
     if (!pendingRecord || !ready || !user || !unlocked) return;
@@ -337,14 +338,11 @@ function Intro() {
   // 로그인하고 돌아올 주소 (뮤즈증권에서 온 ?record= 도 그대로 — 서버 화면과 어긋나지 않게 그린 뒤에 붙인다)
   const [next, setNext] = useState(pathname);
   const [fromFriend, setFromFriend] = useState<StartSearch | null>(null); // 같이 본 친구가 보낸 링크로 왔으면
-  // 주소를 확인했는지: 친구 링크면 그림일기를 쓰지 않으므로, 확인 전에는 그림을 그리지 않는다 (안 쓸 그림 213KB 를 받고 잠깐 보였다 사라졌다)
-  const [checked, setChecked] = useState(false);
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- 주소의 검색어는 브라우저에서만 안다
     setNext(window.location.pathname + window.location.search);
     const s = readRecordParams(new URLSearchParams(window.location.search));
     if (s?.shared) setFromFriend(s);
-    setChecked(true);
   }, []);
   const points = [
     { title: "n회차 자동 계산", desc: "같은 작품을 다시 보면 몇 번째 관람인지 세어 드려요. 회전문 관객이라면 시즌·지역 공연이 달라도 한 작품으로 이어져요." },
@@ -364,7 +362,7 @@ function Intro() {
       >
         {fromFriend?.shared ? "로그인하고 이 기록 받기" : "기록 시작하기"}
       </Link>
-      <p className="text-sm text-muted">무료 · 일지는 나만 봐요 · Google 계정이나 게스트로 바로 시작</p>
+      <p className="text-sm text-muted">무료 · 다이어리는 나만 봐요 · Google 계정이나 게스트로 바로 시작</p>
     </div>
   );
   return (
@@ -375,7 +373,7 @@ function Intro() {
         </span>
         <div>
           <h1 className="text-2xl font-bold tracking-tight">뮤즈다이어리</h1>
-          <p className="mt-0.5 text-[15px] text-muted">뮤지컬·연극 관극 일지와 영화 관람 기록을 한곳에 남기는 나만의 일지예요.</p>
+          <p className="mt-0.5 text-[15px] text-muted">뮤지컬·연극 관극 일지와 영화 관람 기록을 한곳에 남기는 나만의 다이어리예요.</p>
         </div>
       </div>
       {fromFriend?.shared ? (
@@ -405,27 +403,8 @@ function Intro() {
       {cta}
       {!fromFriend?.shared && !recap && (
         <>
-          {/* 이렇게 남아요: 무엇을 받는지 먼저 (예시 티켓) */}
-          <div className="mt-6 max-w-md">
-            <DiarySample />
-          </div>
-          {/* 그림일기: 관람 일지의 분위기를 보태는 작은 보조 그림 (예시보다 앞서지 않게).
-              원본은 Rough.js·개구 글꼴로 그린 뒤 한 장(public/diary/doodle.webp)으로 구웠다 — 사이트는 라이브러리·글꼴을 받지 않는다.
-              lazy: 이미 로그인한 회원에게는 이 소개가 숨겨져 그려지므로(globals.css diary-intro) 그림을 받지 않게 */}
-          {checked && (
-            <figure className="mt-6 flex justify-center">
-              {/* eslint-disable-next-line @next/next/no-img-element -- 한 장짜리 정적 그림, 크기를 정해 두어 자리가 밀리지 않는다 */}
-              <img
-                src="/diary/doodle.webp"
-                width={960}
-                height={1266}
-                loading="lazy"
-                decoding="async"
-                alt="크레용으로 그린 관극 그림일기: 붉은 막이 열린 무대에서 노래하는 배우와 티켓을 든 관객, 아래에 '벌써 세 번째 봤다! 또 보고 싶다.' 손글씨"
-                className="h-auto w-full max-w-[240px]"
-              />
-            </figure>
-          )}
+          {/* 이렇게 생겼어요: 책장과 다이어리 한 장 (지금 다이어리 모습 그대로) */}
+          <DiaryPreview />
         </>
       )}
       <div className="mt-6 rounded-2xl border border-foreground/10 p-6">

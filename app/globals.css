@@ -420,7 +420,7 @@ html:not([data-member]):not([data-intro-seen]) body:has(.home-intro) {
 /* 책장: 짙은 나무 뒤판에, 한 줄(268px)마다 아래 22px 에 선반 판(윗면 밝은 모서리 · 앞면 · 아래 그림자). 양옆은 나무 기둥 */
 .nb-shelf {
   border: 10px solid #3d2a1b;
-  border-radius: 6px;
+  border-radius: 8px;
   background-color: #1f1610;
   background-image:
     repeating-linear-gradient(to bottom, transparent 0 246px, #9a6d48 246px 249px, #6b4a2f 249px 262px, rgb(0 0 0 / 0.55) 262px 268px),

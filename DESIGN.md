@@ -14,6 +14,11 @@ colors:
   live-green: "#22c55e"
   diary-gold: "#e0b75a"
   ticket-paper: "#17130d"
+  diary-paper: "#1b1814"
+  shelf-back: "#1f1610"
+  shelf-frame: "#3d2a1b"
+  shelf-plank: "#9a6d48"
+  shelf-plank-face: "#6b4a2f"
   curtain-red: "#991b1b"
   stage-floor: "rgba(120,80,50,0.28)"
   musical-violet: "#9333ea"
@@ -143,6 +148,9 @@ components:
 ### Secondary
 - **Diary Gold** (`diary-gold`): 뮤즈다이어리 전용. 티켓의 분야·공연장 글자, 절취선, 허브의 다이어리 카드 아이콘, 결산 그림 바탕 빛.
 - **Ticket Paper** (`ticket-paper`): 다이어리 티켓 한 장의 따뜻한 검정 종이.
+- **Diary Paper** (`diary-paper`): 한 달 다이어리의 짙은 갱지(옅은 줄 rgba(237,237,237,0.055)). 티켓 종이보다 한 톤 밝아서 붙인 티켓이 종이 위에 떠 보여요.
+- **Shelf Wood** (`shelf-back`·`shelf-frame`·`shelf-plank`·`shelf-plank-face`): 다이어리 책장의 뒤판·기둥·선반 윗모서리·선반 앞면. 책장에만 써요.
+- **Book Colors**: 책장의 책 색 10개(다홍 #c9604f · 살구 #e8a87c · 금빛 #e0b75a · 크림 #f0dfb4 · 올리브 #b5b26a · 세이지 #8fb39a · 청록 #5f9e94 · 하늘 #7fa7c9 · 라벤더 #a493cf · 장미 #d4949a). 어두운 책장에서도 밝게 보이는 색. 책등 이름표는 늘 크림 종이(#f4efe6)에 짙은 글자라 어떤 책 색에서도 읽혀요. 스티커 테두리 음영(#d49a1c·#a96a71)은 별·하트 손그림 획에만.
 - **Diary Personal Colors**: 기록마다 고르는 점 색 7개(금빛 #e0b75a · 살구 #e8a87c · 장미 #d4949a · 올리브 #b5b26a · 세이지 #8fb39a · 모래 #c9b79c · 밤색 #b08463). 금빛과 어울리는 차분한 따뜻한 색만 — 시세 빨강·파랑과 분야 색은 넣지 않아요. 달력·목록의 점에만 쓰고 제목 글자는 늘 stage-light.
 
 ### Tertiary

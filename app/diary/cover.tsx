@@ -32,7 +32,7 @@ export function TitleArt({ cover, text, onPaper = false, className = "" }: { cov
       );
     case "tape":
       return (
-        <span className={`nb-tape inline-block -rotate-2 px-3 py-0.5 font-bold text-[#17130d] ${className}`} style={{ backgroundColor: `${c ?? GOLD}d9` }}>
+        <span className={`nb-tape inline-block -rotate-2 px-3 py-0.5 font-bold text-[#17130d] ${className}`} style={{ backgroundColor: c ?? GOLD }}>
           {text}
         </span>
       );

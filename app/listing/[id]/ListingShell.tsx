@@ -148,9 +148,9 @@ export function ListingShell({ children, preview }: { children: React.ReactNode;
 }
 
 // 머리글 (토스증권 배치)
-//  1행: [← 포스터 · 제목 · 칩 · 가격]   [왜 이 가치? (본문 960px~)]   [관심] [일지에 기록]
+//  1행: [← 포스터 · 제목 · 칩 · 가격]   [왜 이 가치? (본문 960px~)]   [관심] [다이어리에 기록]
 //  2행: [차트·주문 기본 정보 투자 지표 뉴스·공시 응원 화환]
-// 내가 이 작품을 다이어리에 기록했으면 '내 일지 · n회차 관람' (다이어리 → 증권 연결). 내 화면에만 보이고 공개하지 않는다.
+// 내가 이 작품을 다이어리에 기록했으면 '내 다이어리 · n회차 관람' (다이어리 → 증권 연결). 내 화면에만 보이고 공개하지 않는다.
 // 기록 수만 센다(문서를 읽지 않는다). 다이어리 잠금(간편 인증)이 풀려 있을 때만 — 잠근 일지의 내용이 다른 화면에 새지 않게
 function MyDiaryChip({ listing }: { listing: Listing }) {
   const { user, unlocked } = useAuth();
@@ -175,7 +175,7 @@ function MyDiaryChip({ listing }: { listing: Listing }) {
       title="뮤즈다이어리에 남긴 내 관람 기록 (나만 보여요)"
       className="hit-44 flex items-center gap-1 rounded-full border border-[#e0b75a]/40 py-0.5 pl-1.5 pr-2 text-xs font-medium text-[#e0b75a] hover:bg-[#e0b75a]/10"
     >
-      <NotebookPen className="h-3.5 w-3.5" aria-hidden />내 일지 · {n}회차 관람
+      <NotebookPen className="h-3.5 w-3.5" aria-hidden />내 다이어리 · {n}회차 관람
     </Link>
   );
 }
@@ -333,12 +333,12 @@ function ListingHeader({ listing, live, segment }: { listing: Listing; live: Liv
             {dday === undefined && (
               <Link
                 href={`/diary?record=${encodeURIComponent(listing.title)}&kind=${kindOf(listing.category)}&category=${encodeURIComponent(listing.category)}${listing.code ? `&code=${encodeURIComponent(listing.code)}` : ""}`}
-                aria-label="뮤즈다이어리 관람 일지에 기록하기"
-                title="관람 일지에 기록하기"
+                aria-label="뮤즈다이어리에 기록하기"
+                title="다이어리에 기록하기"
                 className="hit-44 flex h-9 items-center justify-center gap-1.5 rounded-xl bg-foreground/[0.06] px-3 text-muted hover:bg-foreground/[0.1] hover:text-foreground"
               >
                 <NotebookPen className="h-4 w-4" aria-hidden />
-                <span className="text-xs font-medium">일지에 기록</span>
+                <span className="text-xs font-medium">다이어리에 기록</span>
               </Link>
             )}
           </div>
