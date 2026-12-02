@@ -17,6 +17,11 @@ import { BotFlowBars } from "./BotFlow";
 
 type Unit = "qty" | "amount";
 
+// 폰 주문 창 숫자 키패드 (넓은 화면 주문 열에는 없다)
+const KEYPAD = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "00", "0", "⌫"];
+const QTY_CAP = 1_000_000; // 키패드로 넣을 수 있는 최대 수량
+const AMOUNT_CAP = 10_000_000_000; // 최대 금액(원)
+
 // 첫 주문 안내: 처음 온 사람(로그인 전·첫 주문 전)에게 이 브라우저에서 한 번만 (건너뛰거나 끝까지 보면 다시 안 나온다)
 const GUIDE_KEY = "mustock.order-guide";
 const GUIDE_EVENT = "mustock:order-guide";
@@ -79,7 +84,7 @@ export function TradePanel({
 
   const [side, setSide] = useState<Side>(initialSide);
   const [unit, setUnit] = useState<Unit>("qty");
-  const [qty, setQty] = useState(1);
+  const [qty, setQty] = useState(embedded ? 1 : 0); // 폰 주문 창은 비워 두고 키패드로 넣는다
   const [amountText, setAmountText] = useState("");
   const [confirming, setConfirming] = useState(false);
   const [msg, setMsg] = useState<string | null>(null); // 주문이 안 된 까닭 (완료 글씨는 띄우지 않는다)
@@ -135,6 +140,16 @@ export function TradePanel({
     const q = Math.max(0, Math.floor(n));
     setQty(q);
     if (unit === "amount") setAmountText(q ? groupDigits(walk(book.asks, q).total) : "");
+    setMsg(null);
+  }
+
+  // 폰 주문 창의 숫자 키패드: 수량(또는 금액) 끝에 숫자를 붙이거나 한 자리 지운다
+  function press(key: string) {
+    const cur = unit === "qty" ? qty : parseNum(amountText);
+    const next = Math.min(key === "⌫" ? Math.floor(cur / 10) : Number(`${cur || ""}${key}`), unit === "qty" ? QTY_CAP : AMOUNT_CAP);
+    if (unit === "qty") return changeQty(next);
+    setAmountText(next ? groupDigits(next) : "");
+    setQty(maxBuy(book.asks, next));
     setMsg(null);
   }
 
@@ -265,7 +280,7 @@ export function TradePanel({
                 −
               </button>
               <input
-                inputMode="numeric"
+                inputMode={embedded ? "numeric" : "none"}
                 value={qty || ""}
                 placeholder="0"
                 onChange={(e) => changeQty(parseNum(e.target.value))}
@@ -280,7 +295,7 @@ export function TradePanel({
           ) : (
             <div className="flex items-center px-3">
               <input
-                inputMode="numeric"
+                inputMode={embedded ? "numeric" : "none"}
                 value={amountText}
                 placeholder="0"
                 onChange={(e) => {
@@ -308,8 +323,9 @@ export function TradePanel({
           )}
           </div>
 
-          {/* 수량 슬라이더: 투자 최대와 회수 가능 중 큰 쪽까지 (두 버튼이 같은 수량을 쓴다 — 넘친 쪽 버튼은 까닭과 함께 꺼진다) */}
-          {slideMax >= 1 && (
+          {/* 수량 슬라이더: 투자 최대와 회수 가능 중 큰 쪽까지 (두 버튼이 같은 수량을 쓴다 — 넘친 쪽 버튼은 까닭과 함께 꺼진다).
+              폰 주문 창은 키패드와 10%~최대 버튼이 대신한다 (주문 버튼이 화면 아래로 밀리지 않게) */}
+          {embedded && slideMax >= 1 && (
             <input
               type="range"
               min={0}
@@ -334,6 +350,21 @@ export function TradePanel({
                   className={`h-8 rounded-lg bg-foreground/[0.06] text-xs font-semibold tabular-nums hover:bg-foreground/[0.1] pointer-coarse:h-10 ${embedded ? "roomy:h-9 roomy:text-sm" : ""}`}
                 >
                   {pct === 100 ? "최대" : `${pct}%`}
+                </button>
+              ))}
+            </div>
+          )}
+          {!embedded && (
+            <div className="mt-2 grid grid-cols-3 gap-1" role="group" aria-label="숫자 키패드">
+              {KEYPAD.map((k) => (
+                <button
+                  key={k}
+                  type="button"
+                  onClick={() => press(k)}
+                  aria-label={k === "⌫" ? "한 자리 지우기" : undefined}
+                  className="h-11 rounded-xl text-lg font-semibold tabular-nums hover:bg-foreground/[0.06] active:bg-foreground/[0.1]"
+                >
+                  {k}
                 </button>
               ))}
             </div>
