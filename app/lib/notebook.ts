@@ -78,3 +78,14 @@ export function cleanCover(raw: unknown): NotebookCover {
   const color = DIARY_COLORS.some((c) => c.value === v.titleColor) ? (v.titleColor as string) : undefined;
   return { ...(title && { title }), style, ...(color && { color }) };
 }
+
+// 자동 스티커 '이달의 한 편': 끝난 달의 다이어리에서 별점이 가장 높은 기록 (같으면 나중에 본 것). 별점이 하나도 없으면 없다.
+// 저장하지 않고 기록에서 바로 센다 — 별점을 고치면 도장도 옮겨 간다
+export function monthBest<T extends Pick<DiaryEntry, "id" | "date" | "rating" | "at">>(monthEntries: T[]): string | undefined {
+  let best: T | undefined;
+  for (const e of monthEntries) {
+    if (e.rating === undefined) continue;
+    if (!best || e.rating > best.rating! || (e.rating === best.rating && (e.date > best.date || (e.date === best.date && e.at > best.at)))) best = e;
+  }
+  return best?.id;
+}

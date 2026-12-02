@@ -2,8 +2,8 @@
 
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type PointerEvent as ReactPointerEvent } from "react";
 import Link from "next/link";
-import { ChevronLeft, ChevronRight, Library, Pencil, Plus, Share2, Sticker, X } from "lucide-react";
-import { useNotebooks, type NotebookDoc } from "@/app/lib/diary";
+import { ChevronDown, ChevronLeft, ChevronRight, Library, Pencil, Plus, Share2, Sticker, X } from "lucide-react";
+import { loadEntryPhoto, useNotebooks, type NotebookDoc } from "@/app/lib/diary";
 import {
   bookNo,
   byDate,
@@ -20,7 +20,7 @@ import {
   type DiaryEntry,
   type DiaryPlan,
 } from "@/app/lib/diary-stats";
-import { DEFAULT_COVER, notebookDefaultDate, notebookEntries, notebookShelf, STICKER_KINDS, type PlacedSticker, type StickerKind } from "@/app/lib/notebook";
+import { DEFAULT_COVER, monthBest, notebookDefaultDate, notebookEntries, notebookShelf, STICKER_KINDS, type PlacedSticker, type StickerKind } from "@/app/lib/notebook";
 import { won } from "@/app/lib/format";
 import { Ticket } from "@/app/components/Ticket";
 import { useDiaryPage } from "./DiaryShell";
@@ -30,6 +30,8 @@ import { dayLabel, Poster, Stars } from "./parts";
 import { HeartSticker, StarSticker, TodayCircle } from "./doodles";
 import { StickerArt, STICKER_NAME } from "./stickers";
 import { TitleArt, TitleEditor } from "./cover";
+import { WorkCast } from "./work-cast";
+import { Sheet } from "@/app/components/Sheet";
 import { MoveRow, SearchBox, SeasonChallenges } from "./shelf-parts";
 import { ImportSheet } from "./ImportSheet";
 
@@ -77,6 +79,8 @@ export function Notebook() {
   const [importing, setImporting] = useState(false);
 
   const monthEntries = useMemo(() => notebookEntries(entries, ym), [entries, ym]);
+  // 자동 스티커 '이달의 한 편': 끝난 달에만 (이번 달은 아직 정해지지 않았다)
+  const bestId = useMemo(() => (ym < thisYm ? monthBest(monthEntries) : undefined), [ym, thisYm, monthEntries]);
   const pages: Page[] = useMemo(
     () => [{ key: "cal", kind: "cal" }, ...monthEntries.map((e) => ({ key: e.id, kind: "entry" as const, entry: e })), { key: "write", kind: "write" }, { key: "back", kind: "back" }],
     [monthEntries]
@@ -228,6 +232,7 @@ export function Notebook() {
     turnTo: (i) => !locked && turnTo(i),
     pageOf: (key) => pages.findIndex((p) => p.key === key),
     scrap,
+    bestId,
     onShare: setSharing,
     editing,
     uid,
@@ -465,6 +470,7 @@ interface PageCtx {
   turnTo: (i: number) => void;
   pageOf: (key: string) => number;
   scrap: string | null;
+  bestId?: string; // 이달의 한 편 (끝난 달)
   onShare: (e: DiaryEntry) => void;
   editing: ReturnType<typeof useDiaryPage>["editing"];
   uid: string;
@@ -695,8 +701,10 @@ function EntryPage({ e, ctx }: { e: DiaryEntry; ctx: PageCtx }) {
   const grade = seatGrade(e.seat);
   const round = ctx.rounds.get(e.id) ?? 1;
   const fresh = !ctx.ghost && ctx.scrap === e.id;
+  const best = ctx.bestId === e.id;
+  const badge = ctx.badges.get(e.id);
   return (
-    <article aria-label={`${dayLabel(e.date)} ${e.title} ${round}회차`}>
+    <article aria-label={`${dayLabel(e.date)} ${e.title} ${round}회차${best ? ", 이달의 한 편" : ""}`}>
       <header className="flex items-baseline justify-between gap-2">
         <h2 className="font-bold">
           {m}월 {d}일 <span className="font-normal text-muted">({dow}){e.time && ` ${e.time}`}</span>
@@ -718,6 +726,16 @@ function EntryPage({ e, ctx }: { e: DiaryEntry; ctx: PageCtx }) {
       <div className={`relative mx-1 mt-4 -rotate-[1.2deg] ${fresh ? "nb-scrap" : ""}`}>
         <span aria-hidden className="nb-tape absolute -left-3 -top-2.5 z-10 h-5 w-14 -rotate-[24deg]" />
         <span aria-hidden className="nb-tape absolute -right-3 -top-2.5 z-10 h-5 w-14 rotate-[20deg]" />
+        {/* 자동 스티커 (저장하지 않고 기록에서 센다): 끝난 달의 이달의 한 편 금빛 도장 · 기념 도장이 찍힌 장의 하트 */}
+        {best && (
+          <span aria-hidden className="nb-sticker pointer-events-none absolute -bottom-11 right-0 z-20 rotate-[-10deg]">
+            <span className="flex h-[58px] w-[58px] flex-col items-center justify-center rounded-full border-2 border-dashed border-[#17130d]/40 bg-[#e0b75a] text-center font-extrabold leading-[1.05] text-[#17130d]">
+              <span className="text-[11px]">이달의</span>
+              <span className="text-[15px]">한 편</span>
+            </span>
+          </span>
+        )}
+        {badge && <HeartSticker className="nb-sticker pointer-events-none absolute -bottom-3 left-3 z-20 h-9 w-9 -rotate-12" />}
         <div className="drop-shadow-[0_6px_10px_rgba(0,0,0,0.45)]">
           <Ticket
             kicker={[e.category, e.venue].filter(Boolean).join(" · ")}
@@ -739,13 +757,15 @@ function EntryPage({ e, ctx }: { e: DiaryEntry; ctx: PageCtx }) {
               </>
             }
             tags={e.tags}
-            badge={ctx.badges.get(e.id)}
+            badge={badge}
             round={round}
             date={`${String(m).padStart(2, "0")}.${String(d).padStart(2, "0")}`}
             when={[dow, e.time].filter(Boolean).join(" ")}
           />
         </div>
       </div>
+      {/* 내가 올린 사진: 폴라로이드처럼 테이프로 붙이고, 메모가 옆으로 흐른다. 누르면 크게 */}
+      {(e.thumb ?? e.photo) && <Polaroid e={e} ctx={ctx} />}
       {/* 줄 위에 적은 것: 별점 · 티켓값 · 메모 */}
       <dl className="nb-lines mt-6 text-[15px]">
         {e.rating !== undefined && (
@@ -768,6 +788,56 @@ function EntryPage({ e, ctx }: { e: DiaryEntry; ctx: PageCtx }) {
         </div>
       </dl>
     </article>
+  );
+}
+
+// 기록 장의 폴라로이드: 작은 썸네일을 붙여 두고, 누르면 큰 사진을 받아 크게 본다
+function Polaroid({ e, ctx }: { e: DiaryEntry; ctx: PageCtx }) {
+  const [big, setBig] = useState<string | null>(null);
+  const [opening, setOpening] = useState(false);
+  const src = (e.thumb ?? e.photo)!;
+  const view = async () => {
+    setOpening(true);
+    setBig((await loadEntryPhoto(ctx.uid, e).catch(() => undefined)) ?? src);
+    setOpening(false);
+  };
+  const frame = (
+    <span className="relative block rotate-[2.5deg] bg-[#f4efe6] p-1.5 pb-6 shadow-[0_8px_16px_rgba(0,0,0,0.5)]">
+      <span aria-hidden className="nb-tape absolute -top-2.5 left-1/2 z-10 h-5 w-12 -translate-x-1/2 -rotate-3" />
+      {/* eslint-disable-next-line @next/next/no-img-element -- 직접 올린 사진(data URL) 썸네일 */}
+      <img src={src} alt="" className="block aspect-[4/5] w-full bg-[#2a251d] object-cover" />
+      <span aria-hidden className="absolute inset-x-0 bottom-1 text-center text-[11px] font-semibold text-[#17130d]/70">
+        {e.date.slice(5).replace("-", ".")}
+      </span>
+    </span>
+  );
+  return (
+    <>
+      {ctx.ghost ? (
+        <span className="float-right ml-4 mt-6 block w-[38%] max-w-[150px]">{frame}</span>
+      ) : (
+        <button
+          type="button"
+          onClick={view}
+          aria-label={`${e.title} 사진 크게 보기`}
+          aria-busy={opening}
+          className="float-right ml-4 mt-6 block w-[38%] max-w-[150px] rounded-sm transition-transform hover:-translate-y-0.5"
+        >
+          {frame}
+        </button>
+      )}
+      {big && (
+        <Sheet label="사진 크게 보기" onClose={() => setBig(null)} center>
+          <div className="rounded-2xl bg-background p-3">
+            {/* eslint-disable-next-line @next/next/no-img-element -- 직접 올린 사진(data URL) */}
+            <img src={big} alt={`${e.title} 관람 사진`} className="max-h-[75dvh] w-full rounded-lg object-contain" />
+            <button type="button" onClick={() => setBig(null)} className="mt-2 h-11 w-full rounded-xl border border-foreground/15 font-semibold hover:bg-foreground/[0.06]">
+              닫기
+            </button>
+          </div>
+        </Sheet>
+      )}
+    </>
   );
 }
 
@@ -819,7 +889,8 @@ function BackPage({ ctx }: { ctx: PageCtx }) {
   const { ym, monthEntries, entries } = ctx;
   const s = summarize(monthEntries, ym);
   const works = useMemo(() => perWork(monthEntries), [monthEntries]);
-  const total = useMemo(() => new Map(perWork(entries).map((w) => [w.key, w.count])), [entries]);
+  const allWorks = useMemo(() => new Map(perWork(entries).map((w) => [w.key, w])), [entries]); // 지금까지 본 모든 기록으로 (캐스트 조합·도장판)
+  const [openKey, setOpenKey] = useState<string | null>(null);
   const year = ym.slice(0, 4);
   return (
     <div>
@@ -856,9 +927,18 @@ function BackPage({ ctx }: { ctx: PageCtx }) {
           <h3 className="mt-6 font-bold">이달 작품별</h3>
           <ul className="mt-2 flex flex-col">
             {works.map((w) => {
-              const all = total.get(w.key) ?? w.count;
+              const whole = allWorks.get(w.key) ?? w;
+              const all = whole.count;
+              const opened = openKey === w.key && !ctx.ghost;
               return (
-                <li key={w.key} className="flex items-center gap-3 border-b border-foreground/10 py-2">
+                <li key={w.key} className="border-b border-foreground/10">
+                  <button
+                    type="button"
+                    tabIndex={ctx.ghost ? -1 : undefined}
+                    onClick={() => setOpenKey(opened ? null : w.key)}
+                    aria-expanded={opened}
+                    className="flex w-full items-center gap-3 py-2 text-left hover:bg-foreground/[0.03]"
+                  >
                   <span className="h-12 w-8 shrink-0 overflow-hidden rounded">
                     <Poster e={w.entries[0]} size="sm" />
                   </span>
@@ -874,6 +954,10 @@ function BackPage({ ctx }: { ctx: PageCtx }) {
                       <span key={k} className="h-3 w-3 rounded-full bg-[#e0b75a]" />
                     ))}
                   </span>
+                  <ChevronDown aria-hidden className={`h-4 w-4 shrink-0 text-muted transition-transform ${opened ? "rotate-180" : ""}`} />
+                  <span className="sr-only">{opened ? "접기" : "캐스트 조합·회전문 도장판 보기"}</span>
+                  </button>
+                  {opened && <WorkCast w={whole} />}
                 </li>
               );
             })}

@@ -1,7 +1,7 @@
 // 한 달 다이어리 테스트 — `npm test`
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { cleanCover, cleanStickers, notebookDefaultDate, notebookEntries, notebookShelf, STICKERS_MAX, TITLE_MAX } from "./notebook.ts";
+import { cleanCover, cleanStickers, monthBest, notebookDefaultDate, notebookEntries, notebookShelf, STICKERS_MAX, TITLE_MAX } from "./notebook.ts";
 
 test("책장: 이번 달은 비어 있어도 있고, 기록·예매가 있는 달을 최근부터", () => {
   const shelf = notebookShelf([{ date: "2026-10-03" }, { date: "2026-10-20" }, { date: "2025-12-31" }], [{ date: "2027-01-05" }], "2026-12-02");
@@ -56,4 +56,12 @@ test("다이어리 제목: 빈칸 정리·20자까지, 모르는 모양·색은 
   assert.deepEqual(cleanCover({ title: "가".repeat(30), titleStyle: "neon", titleColor: "#ff0000" }), { title: "가".repeat(TITLE_MAX), style: "plain" });
   assert.deepEqual(cleanCover({ title: "   " }), { style: "plain" });
   assert.deepEqual(cleanCover(null), { style: "plain" });
+});
+
+test("이달의 한 편: 별점이 가장 높은 기록, 같으면 나중에 본 것, 별점이 없으면 없다", () => {
+  const e = (id: string, date: string, rating?: number, at = 1) => ({ id, date, rating, at });
+  assert.equal(monthBest([e("a", "2026-11-02", 8), e("b", "2026-11-20", 10), e("c", "2026-11-25", 9)]), "b");
+  assert.equal(monthBest([e("a", "2026-11-02", 10), e("b", "2026-11-20", 10)]), "b");
+  assert.equal(monthBest([e("a", "2026-11-20", 10, 1), e("b", "2026-11-20", 10, 5)]), "b");
+  assert.equal(monthBest([e("a", "2026-11-02"), e("b", "2026-11-03")]), undefined);
 });
