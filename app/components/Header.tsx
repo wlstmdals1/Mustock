@@ -1,9 +1,9 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { BookOpen, ChevronDown, Headset, Megaphone, Search, ShieldCheck, X } from "lucide-react";
+import { BookOpen, Headset, Megaphone, Search, ShieldCheck, X } from "lucide-react";
 import { Logo } from "./Logo";
 import { AlertBell } from "./AlertBell";
 import { useAuth } from "@/app/lib/auth-context";
@@ -22,15 +22,14 @@ const NAV = [
   { href: "/portfolio", label: "내 계좌" },
   { href: "/news", label: "작품 소식" },
   { href: "/wreaths", label: "화환 순위" }, // 수익률 랭킹이 있던 자리 — 더보기 밖으로
+  { href: "/events", label: "이벤트" }, // 출석·이벤트 — 더보기에서 꺼냈다 (출석 전이면 빨간 점)
 ];
-// 넓은 머리글에서는 '더보기' 아래로, 좁은 머리글(작품 화면의 옆으로 넘기는 메뉴 줄)에서는 그대로 이어서
-// 두 구역이 같이 쓰는 화면
+// 두 구역이 같이 쓰는 화면 (다이어리·뮤즈닷컴 머리글의 글자 메뉴. 증권은 검색창 왼쪽 아이콘)
 const SHARED_MORE = [
   { href: "/notices", label: "공지사항" },
   { href: "/guide", label: "이용 안내" },
   { href: "/support", label: "고객센터" },
 ];
-const MORE = [{ href: "/events", label: "이벤트" }, ...SHARED_MORE];
 const isOn = isNavOn;
 
 // 로그인했는데 오늘 아직 출석 안 했으면 '이벤트'에 빨간 점 (머리글 메뉴·폰 하단 탭 바)
@@ -54,7 +53,8 @@ export function Header() {
   // 뮤즈닷컴 화면: 서비스 링크는 맨 위 구역 탭에 있으니 머리글에는 같이 쓰는 화면(공지·이용 안내·고객센터)을 바로 (더보기 없이)
   // 다이어리는 한 달에 한 권이라 다이어리 메뉴가 없다 (달력·작품별·결산은 다이어리 안과 책장에) — 뮤즈닷컴 화면처럼 같이 쓰는 화면만
   const nav = section === "market" ? NAV : SHARED_MORE;
-  const more = section === "market" ? MORE : [];
+  // 증권: 공지사항·이용 안내·고객센터를 머리글 폭과 상관없이 검색창 왼쪽 아이콘으로 (다이어리·뮤즈닷컴은 넓은 머리글에서 글자 메뉴)
+  const icons = section === "market";
   // 좁은 헤더에서 펼친 검색창 (다른 화면으로 가면 닫는다)
   const [searching, setSearching] = useState(false);
   const [searchedAt, setSearchedAt] = useState(pathname);
@@ -78,14 +78,14 @@ export function Header() {
             오른쪽 끝을 흐리게 해서 메뉴가 더 있다는 걸 보여 준다. 폰에서는 하단 탭 바(BottomNav)가 대신한다.
             탭 바가 없는 작품 화면에서도 띄우지 않는다 (제목 위를 메뉴 10개가 차지했다 — 나갈 때는 ‹ 뒤로·로고) */}
         <nav className={`intro-hide order-last -mx-4 h-10 w-[calc(100%+2rem)] hidden md:flex translate-y-[0.05em] items-center gap-5 overflow-x-auto whitespace-nowrap px-4 text-sm [mask-image:linear-gradient(to_right,#000_calc(100%-2.5rem),transparent)] [scrollbar-width:none] @3xl:order-none @3xl:mx-0 @3xl:h-auto @3xl:w-auto @3xl:gap-6 @3xl:overflow-visible @3xl:px-0 @3xl:text-[15px] @3xl:[mask-image:none]`}>
-          {[...nav, ...more].map((n) => {
+          {nav.map((n) => {
             const active = isOn(pathname, n.href);
             return (
               <Link
                 key={n.href}
                 href={n.href}
                 aria-current={active ? "page" : undefined}
-                className={`flex h-full shrink-0 items-center ${more.includes(n) ? "@3xl:hidden" : ""} ${active ? "font-bold text-foreground" : "text-muted hover:text-foreground"}`}
+                className={`flex h-full shrink-0 items-center ${active ? "font-bold text-foreground" : "text-muted hover:text-foreground"}`}
               >
                 <span className="relative">
                   {n.label}
@@ -96,10 +96,44 @@ export function Header() {
               </Link>
             );
           })}
-          <MoreMenu items={more} pathname={pathname} checkinDue={checkinDue} unread={unread} />
         </nav>
 
         <div className="ml-auto flex items-center gap-1.5 @3xl:gap-2">
+          {/* 공지사항 · 이용 안내 · 고객센터 아이콘: 검색창 왼쪽에 (증권은 늘, 다이어리·뮤즈닷컴은 좁은 머리글에서만) */}
+          {/* 공지사항: 마지막으로 본 뒤 새 공지가 올라오면 빨간 점 */}
+          <Link
+            href="/notices"
+            title={unread ? "공지사항 · 새 공지가 있어요" : "공지사항"}
+            aria-label={unread ? "공지사항, 새 공지 있음" : "공지사항"}
+            className={`intro-hide hit-44 flex h-8 w-8 items-center justify-center rounded-full border border-foreground/10 hover:bg-accent/10 hover:text-foreground ${icons ? "" : "@3xl:hidden"} ${
+              pathname.startsWith("/notices") ? "bg-accent/10 text-foreground" : "text-muted"
+            }`}
+          >
+            <Megaphone className="h-4 w-4" />
+            {unread && (
+              <span aria-hidden className="absolute right-0 top-0 h-2.5 w-2.5 rounded-full bg-red-500 ring-2 ring-background" />
+            )}
+          </Link>
+          <Link
+            href="/guide"
+            title="이용 안내"
+            aria-label="이용 안내"
+            className={`intro-hide hidden h-8 w-8 items-center justify-center rounded-full border border-foreground/10 hover:bg-accent/10 hover:text-foreground @md:flex ${icons ? "" : "@3xl:hidden"} ${
+              pathname.startsWith("/guide") ? "bg-accent/10 text-foreground" : "text-muted"
+            }`}
+          >
+            <BookOpen className="h-4 w-4" />
+          </Link>
+          <Link
+            href="/support"
+            title="고객센터"
+            aria-label="고객센터"
+            className={`intro-hide hidden h-8 w-8 items-center justify-center rounded-full border border-foreground/10 hover:bg-accent/10 hover:text-foreground @md:flex ${icons ? "" : "@3xl:hidden"} ${
+              pathname.startsWith("/support") ? "bg-accent/10 text-foreground" : "text-muted"
+            }`}
+          >
+            <Headset className="h-4 w-4" />
+          </Link>
           {!diary && (
             <div className="intro-hide hidden @6xl:block">
               <HeaderSearch />
@@ -115,39 +149,7 @@ export function Header() {
           >
             {searching ? <X className="h-4 w-4" /> : <Search className="h-4 w-4" />}
           </button>}
-          {/* 공지사항: 마지막으로 본 뒤 새 공지가 올라오면 빨간 점 */}
-          <Link
-            href="/notices"
-            title={unread ? "공지사항 · 새 공지가 있어요" : "공지사항"}
-            aria-label={unread ? "공지사항, 새 공지 있음" : "공지사항"}
-            className={`intro-hide hit-44 flex h-8 w-8 items-center justify-center rounded-full border border-foreground/10 hover:bg-accent/10 hover:text-foreground @3xl:hidden ${
-              pathname.startsWith("/notices") ? "bg-accent/10 text-foreground" : "text-muted"
-            }`}
-          >
-            <Megaphone className="h-4 w-4" />
-            {unread && (
-              <span aria-hidden className="absolute right-0 top-0 h-2.5 w-2.5 rounded-full bg-red-500 ring-2 ring-background" />
-            )}
-          </Link>
           {!diary && ready && user && <AlertBell />}
-          <Link
-            href="/guide"
-            title="이용 안내"
-            aria-label="이용 안내"
-            className="intro-hide hidden h-8 w-8 items-center justify-center rounded-full border border-foreground/10 text-muted hover:bg-accent/10 hover:text-foreground @md:flex @3xl:hidden"
-          >
-            <BookOpen className="h-4 w-4" />
-          </Link>
-          <Link
-            href="/support"
-            title="고객센터"
-            aria-label="고객센터"
-            className={`intro-hide hidden h-8 w-8 items-center justify-center rounded-full border border-foreground/10 hover:bg-accent/10 hover:text-foreground @md:flex @3xl:hidden ${
-              pathname.startsWith("/support") ? "bg-accent/10 text-foreground" : "text-muted"
-            }`}
-          >
-            <Headset className="h-4 w-4" />
-          </Link>
           {user?.admin && (
             <Link
               href="/admin"
@@ -191,78 +193,6 @@ export function Header() {
         )}
       </div>
     </header>
-  );
-}
-
-// 넓은 머리글의 '더보기': 증권은 이벤트·공지·이용 안내·고객센터, 다이어리는 공지·이용 안내·고객센터. 바깥을 누르거나 Esc·다른 화면으로 가면 닫힌다
-function MoreMenu({
-  items,
-  pathname,
-  checkinDue,
-  unread,
-}: {
-  items: { href: string; label: string }[];
-  pathname: string;
-  checkinDue: boolean;
-  unread: boolean;
-}) {
-  const [open, setOpen] = useState(false);
-  const [openedAt, setOpenedAt] = useState(pathname);
-  const box = useRef<HTMLDivElement>(null);
-  if (openedAt !== pathname) {
-    setOpenedAt(pathname);
-    setOpen(false);
-  }
-  useEffect(() => {
-    if (!open) return;
-    const away = (e: PointerEvent) => {
-      if (!box.current?.contains(e.target as Node)) setOpen(false);
-    };
-    const esc = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setOpen(false);
-    };
-    document.addEventListener("pointerdown", away);
-    document.addEventListener("keydown", esc);
-    return () => {
-      document.removeEventListener("pointerdown", away);
-      document.removeEventListener("keydown", esc);
-    };
-  }, [open]);
-  const active = items.some((m) => isOn(pathname, m.href));
-  const dotOf = (href: string) => (href === "/events" && checkinDue ? "출석 전" : href === "/notices" && unread ? "새 공지" : null);
-  if (!items.length) return null; // 뮤즈닷컴 화면은 메뉴를 다 펼쳐 둔다
-  return (
-    <div ref={box} className="relative hidden h-full @3xl:flex">
-      <button
-        type="button"
-        onClick={() => setOpen((v) => !v)}
-        aria-expanded={open}
-        aria-controls="more-menu"
-        className={`flex h-full items-center ${active ? "font-bold text-foreground" : "text-muted hover:text-foreground"}`}
-      >
-        <span className="relative">
-          더보기
-          {((checkinDue && items.some((m) => m.href === "/events")) || unread) && <span aria-hidden className="absolute -right-2 top-0 h-1.5 w-1.5 rounded-full bg-red-500" />}
-        </span>
-        <ChevronDown className={`ml-2 h-4 w-4 transition-transform ${open ? "rotate-180" : ""}`} aria-hidden />
-      </button>
-      {open && (
-        <ul id="more-menu" className="absolute left-0 top-full z-30 mt-2 w-44 rounded-xl border border-foreground/10 bg-background p-1 text-sm shadow-xl">
-          {items.map((m) => (
-            <li key={m.href}>
-              <Link
-                href={m.href}
-                aria-current={isOn(pathname, m.href) ? "page" : undefined}
-                className={`flex items-center justify-between rounded-lg px-3 py-2 hover:bg-foreground/[0.06] ${isOn(pathname, m.href) ? "font-semibold" : ""}`}
-              >
-                {m.label}
-                {dotOf(m.href) && <span className="text-xs text-up">{dotOf(m.href)}</span>}
-              </Link>
-            </li>
-          ))}
-        </ul>
-      )}
-    </div>
   );
 }
 
