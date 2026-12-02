@@ -48,7 +48,7 @@ export function PortalHome() {
           name="뮤즈증권"
           tagline="좋아하는 작품의 흥행을 응원하는 모의투자"
           Icon={TrendingUp}
-          tint="#f04452"
+          tint="#ededed"
           features={["가상 1,000만 원으로 무료로 시작", "흥행할수록 오르는 가치 · 응원 화환", "화환 순위 · 포스터 카드 수집"]}
           peek={<MarketPeek />}
         />

@@ -29,6 +29,7 @@ function leftText(ms: number): string {
 }
 
 // 이벤트: 출석 체크 · 흥행 예측. 보상은 투자금으로 들어오고, 수익률 계산에서는 원금으로 본다
+// 색: 빨강은 이 사이트에서 '올랐다'라서 여기서는 쓰지 않는다 — 강조·고른 답은 금빛(warn), 성공·적중은 초록(good), 주 버튼은 흰색
 export function EventsView() {
   const pathname = usePathname();
   const { user, ready } = useAuth();
@@ -37,7 +38,7 @@ export function EventsView() {
   return (
     <>
       <div className="flex items-center gap-3">
-        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-red-500/15 text-red-500">
+        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-warn/15 text-warn">
           <Gift className="h-5 w-5" />
         </span>
         <div>
@@ -85,7 +86,7 @@ function CheckinCard({ signedIn, loginHref }: { signedIn: boolean; loginHref: st
     <section className="mt-6 rounded-2xl border border-foreground/10 p-5">
       <div className="flex items-center justify-between gap-3">
         <h2 className="flex items-center gap-2 text-lg font-bold">
-          <CalendarCheck className="h-5 w-5 text-red-500" />
+          <CalendarCheck className="h-5 w-5 text-warn" />
           출석 체크
         </h2>
         <span className="text-xs text-muted">
@@ -101,11 +102,11 @@ function CheckinCard({ signedIn, loginHref }: { signedIn: boolean; loginHref: st
             <li
               key={i}
               className={`flex aspect-square flex-col items-center justify-center rounded-xl text-xs font-semibold ${
-                on ? "bg-red-500 text-white" : "bg-foreground/[0.05] text-muted"
+                on ? "bg-warn text-background" : "bg-foreground/[0.05] text-muted"
               }`}
             >
               {on ? <Check className="h-4 w-4" /> : <span>{i + 1}일</span>}
-              {last && <span className={`mt-0.5 text-xs ${on ? "text-white/90" : "text-red-500"}`}>+{compactWon(STREAK_BONUS)}</span>}
+              {last && <span className={`mt-0.5 text-xs ${on ? "text-background/80" : "text-warn"}`}>+{compactWon(STREAK_BONUS)}</span>}
             </li>
           );
         })}
@@ -117,7 +118,7 @@ function CheckinCard({ signedIn, loginHref }: { signedIn: boolean; loginHref: st
             type="button"
             onClick={onCheckIn}
             disabled={done}
-            className="rounded-xl bg-red-500 px-5 py-2.5 font-semibold text-white hover:opacity-90 disabled:bg-foreground/10 disabled:text-muted"
+            className="rounded-xl bg-foreground px-5 py-2.5 font-semibold text-background hover:opacity-90 disabled:bg-foreground/10 disabled:text-muted"
           >
             {done ? "오늘 출석 완료 · 내일 또 만나요" : `출석하고 ${compactWon(CHECKIN_REWARD)}원 받기`}
           </button>
@@ -133,7 +134,7 @@ function CheckinCard({ signedIn, loginHref }: { signedIn: boolean; loginHref: st
         )}
       </div>
       {msg && (
-        <p role="status" className={`mt-3 rounded-lg px-3 py-2 text-sm ${msg.ok ? "bg-red-500/10 text-up" : "bg-foreground/[0.05] text-muted"}`}>
+        <p role="status" className={`mt-3 rounded-lg px-3 py-2 text-sm ${msg.ok ? "bg-good/10 text-good" : "bg-foreground/[0.05] text-muted"}`}>
           {msg.text}
         </p>
       )}
@@ -218,7 +219,7 @@ function Predictions({ signedIn, uid, loginHref }: { signedIn: boolean; uid?: st
           <ul className="mt-2 divide-y divide-foreground/5 rounded-2xl border border-foreground/10 text-sm">
             {settled.slice(0, 14).map((p) => (
               <li key={p.qid} className="flex items-center gap-3 px-4 py-2.5">
-                <span className={`shrink-0 rounded px-1.5 py-0.5 text-xs font-semibold ${p.result === "win" ? "bg-red-500/10 text-up" : "bg-foreground/10 text-muted"}`}>
+                <span className={`shrink-0 rounded px-1.5 py-0.5 text-xs font-semibold ${p.result === "win" ? "bg-good/10 text-good" : "bg-foreground/10 text-muted"}`}>
                   {p.result === "win" ? "적중" : "빗나감"}
                 </span>
                 <span className="min-w-0 flex-1 truncate">
@@ -285,7 +286,7 @@ function QuestionCard({
             {what} 1위는?
           </h3>
         </div>
-        <span className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-semibold ${closed ? "bg-foreground/10 text-muted" : "bg-red-500/10 text-up"}`}>
+        <span className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-semibold ${closed ? "bg-foreground/10 text-muted" : "bg-warn/10 text-warn"}`}>
           {late ? "집계 지연" : closed ? "결과 대기" : leftText(q.deadline - now)}
         </span>
       </div>
@@ -305,7 +306,7 @@ function QuestionCard({
                 disabled={closed || !signedIn}
                 onClick={() => choose(c.title, c.reward)}
                 className={`relative flex w-full items-center gap-2.5 overflow-hidden rounded-xl border px-2.5 py-2 text-left text-sm transition-colors disabled:cursor-default pointer-coarse:min-h-11 ${
-                  picked ? "border-red-500/60 bg-red-500/[0.06]" : "border-foreground/10 enabled:hover:bg-foreground/[0.03]"
+                  picked ? "border-warn/60 bg-warn/[0.06]" : "border-foreground/10 enabled:hover:bg-foreground/[0.03]"
                 }`}
               >
                 {/* 회원 선택 비율 */}
@@ -323,8 +324,8 @@ function QuestionCard({
                   {/* 아무도 안 고른 후보에 '회원 0%'를 줄줄이 달지 않는다 */}
                   {share > 0 && <span className="text-xs text-muted">회원 {share}%</span>}
                 </span>
-                <span className="relative shrink-0 text-xs font-semibold tabular-nums text-up">+{compactWon(c.reward)}</span>
-                {picked && <Check className="relative h-4 w-4 shrink-0 text-red-500" />}
+                <span className="relative shrink-0 text-xs font-semibold tabular-nums text-warn">+{compactWon(c.reward)}</span>
+                {picked && <Check className="relative h-4 w-4 shrink-0 text-warn" />}
               </button>
             </li>
           );

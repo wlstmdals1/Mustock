@@ -1,7 +1,7 @@
 // 한 달 다이어리 테스트 — `npm test`
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { bookEntries, cleanBook, describeBook, hasRule, cleanCover, cleanStickers, monthBest, notebookDefaultDate, notebookEntries, notebookShelf, STICKERS_MAX, TITLE_MAX } from "./notebook.ts";
+import { BOOK_COLORS, contrast, inkOn, bookEntries, cleanBook, describeBook, hasRule, cleanCover, cleanStickers, monthBest, notebookDefaultDate, notebookEntries, notebookShelf, STICKERS_MAX, TITLE_MAX } from "./notebook.ts";
 
 test("책장: 이번 달은 비어 있어도 있고, 기록·예매가 있는 달을 최근부터", () => {
   const shelf = notebookShelf([{ date: "2026-10-03" }, { date: "2026-10-20" }, { date: "2025-12-31" }], [{ date: "2027-01-05" }], "2026-12-02");
@@ -90,4 +90,11 @@ test("내가 만든 다이어리: 조건은 모두 만족하는 기록만, 직�
   assert.deepEqual(bookEntries(all, empty), []); // 조건이 없으면 모든 기록이 아니라 아무것도
   assert.equal(describeBook(ranged), "2026.06.01 ~ 2026.07.05");
   assert.equal(describeBook(rule, "레미제라블"), "레미제라블 · 카 이"); // 배우 이름은 적은 그대로 보여 준다 (찾을 때만 빈칸을 무시)
+});
+
+test("책 위 글자색: 고를 수 있는 모든 책 색에서 대비 4.5:1 이상 (청록·다홍은 짙은 글자)", () => {
+  for (const { value } of BOOK_COLORS) assert.ok(contrast(inkOn(value), value) >= 4.5, value);
+  assert.equal(inkOn("#5f9e94"), "#17130d");
+  assert.equal(inkOn("#c9604f"), "#17130d");
+  assert.equal(inkOn("#1f1610"), "#f4efe6");
 });

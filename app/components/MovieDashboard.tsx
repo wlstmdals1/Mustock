@@ -438,12 +438,12 @@ function StartStrip() {
   const { user, ready } = useAuth();
   if (!ready || user) return null;
   return (
-    <div className="mb-6 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-2xl bg-foreground/[0.04] px-4 py-3">
+    <div className="mb-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-2xl bg-foreground/[0.04] px-4 py-2">
       <p className="text-sm">
         <span className="font-semibold">가상 투자금 1,000만 원으로 시작해 보세요.</span>{" "}
         <span className="text-muted">진짜 돈은 들지 않아요.</span>
       </p>
-      <Link href="/login?next=/" className="shrink-0 rounded-full bg-accent px-4 py-2 text-sm font-semibold text-background hover:opacity-90 pointer-coarse:py-3">
+      <Link href="/login?next=/" className="hit-44 shrink-0 rounded-full bg-accent px-4 py-1.5 text-sm font-semibold text-background hover:opacity-90">
         시작하기
       </Link>
     </div>

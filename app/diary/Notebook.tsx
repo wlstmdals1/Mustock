@@ -441,7 +441,7 @@ export function Notebook() {
           type="button"
           onClick={() => open({})}
           disabled={locked || deco}
-          className="hidden h-11 shrink-0 items-center gap-1.5 rounded-xl bg-accent px-4 font-semibold text-background hover:opacity-90 disabled:opacity-40 md:flex"
+          className="hidden h-11 shrink-0 items-center gap-1.5 rounded-xl border border-[#e0b75a]/50 px-4 font-semibold text-[#e0b75a] hover:bg-[#e0b75a]/10 disabled:opacity-40 md:flex"
         >
           <Plus className="h-4 w-4" aria-hidden />
           기록하기

@@ -74,6 +74,8 @@ function Slider({ head, children }: { head: React.ReactNode; children: React.Rea
   }, [update]);
   // 한 번에 카드 한 장(176px + 간격 8px)씩
   const move = (dir: 1 | -1) => ref.current?.scrollBy({ left: dir * 184, behavior: "smooth" });
+  // 넘길 카드가 남은 쪽 끝만 흐리게
+  const mask = `linear-gradient(to right, ${edge.prev ? "transparent 0, #000 20px" : "#000 0"}, ${edge.next ? "#000 calc(100% - 40px), transparent 100%" : "#000 100%"})`;
   const arrow = "flex h-9 w-9 items-center justify-center rounded-full border border-foreground/15 hover:bg-foreground/[0.08] disabled:opacity-30 disabled:hover:bg-transparent pointer-coarse:h-11 pointer-coarse:w-11";
   return (
     <>
@@ -90,7 +92,7 @@ function Slider({ head, children }: { head: React.ReactNode; children: React.Rea
           </div>
         )}
       </div>
-      <ol ref={ref} onScroll={update} className="flex snap-x gap-2 overflow-x-auto pb-1 [scrollbar-width:none]">
+      <ol ref={ref} onScroll={update} className="flex snap-x gap-2 overflow-x-auto pb-1 [scrollbar-width:none]" style={{ maskImage: mask, WebkitMaskImage: mask }}>
         {children}
       </ol>
     </>

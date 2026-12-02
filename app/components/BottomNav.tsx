@@ -1,12 +1,12 @@
 "use client";
 
-import { Fragment, useEffect, useState, useSyncExternalStore } from "react";
+import { Fragment, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { BookOpen, ChartNoAxesColumn, Gift, Headset, Home, Megaphone, MoreHorizontal, Newspaper, NotebookPen, Plus, TrendingUp, Wallet, X, Flower2 } from "lucide-react";
 import { Sheet } from "./Sheet";
 import { useCheckinDue } from "./Header";
-import { DIARY_NEW_EVENT, isNavOn, sectionOf } from "@/app/lib/section";
+import { DIARY_NEW_EVENT, isNavOn, useSection } from "@/app/lib/section";
 
 // '둘러보기'(/explore)는 메뉴·링크에서 숨겼다 — 화면은 남아 위 검색창 결과로만 쓴다
 const TABS = [
@@ -44,27 +44,11 @@ const DIARY_TABS = [
 // 폰 하단 탭 바: 엄지가 닿는 곳에 자주 가는 곳(증권 4곳·뮤즈닷컴 3곳·다이어리 4곳) + 더보기 (머리글의 가로 메뉴는 폰에서 숨긴다).
 // 다이어리 구역에서는 다이어리 탭으로 바뀐다 (가운데 '기록'은 기록하기 시트를 연다).
 // 작품 상세는 하단에 주문 바가 있어서 그리지 않는다
-// 이용 안내·고객센터처럼 두 서비스가 같이 쓰는 화면에서는 직전에 쓰던 서비스의 하단 탭을 그대로 (탭이 갑자기 바뀌지 않게)
-const LAST_KEY = "mustock.lastSection";
-const readLast = () => {
-  try {
-    return sessionStorage.getItem(LAST_KEY);
-  } catch {
-    return null;
-  }
-};
-const noSubscribe = () => () => {};
+// 이용 안내·고객센터처럼 두 서비스가 같이 쓰는 화면에서는 직전에 쓰던 서비스의 하단 탭을 그대로 (useSection)
 
 export function BottomNav() {
   const pathname = usePathname();
-  const here = sectionOf(pathname);
-  const last = useSyncExternalStore(noSubscribe, readLast, () => null);
-  useEffect(() => {
-    if (here === "home") return;
-    try {
-      sessionStorage.setItem(LAST_KEY, here);
-    } catch {}
-  }, [here]);
+  const section = useSection(pathname);
   const checkinDue = useCheckinDue();
   const [more, setMore] = useState(false);
   const [openedAt, setOpenedAt] = useState(pathname);
@@ -74,11 +58,10 @@ export function BottomNav() {
   }
   if (pathname.startsWith("/listing/")) return null;
 
-  const section = here === "home" && pathname !== "/" && (last === "market" || last === "diary") ? last : here;
   const diary = section === "diary";
   const inDiary = pathname === "/diary" || pathname.startsWith("/diary/");
   const recordIcon = (
-    <span className="flex h-7 w-7 items-center justify-center rounded-full bg-accent text-background">
+    <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#e0b75a] text-[#17130d]">
       <Plus className="h-4 w-4" strokeWidth={2.5} aria-hidden />
     </span>
   );

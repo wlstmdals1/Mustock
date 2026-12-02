@@ -15,7 +15,7 @@ Next.js 16(이 저장소의 Next 는 바뀐 점이 많아요. 코드를 고치�
 
 | 구역 | 주소 | 비고 |
 | --- | --- | --- |
-| 뮤즈닷컴 | `/` (두 서비스로 들어가는 첫 화면) | 두 서비스가 같이 쓰는 화면도 여기: `/account` `/login` `/notices` `/support` `/guide` `/terms` `/privacy` `/admin` |
+| 뮤즈닷컴 | `/` (두 서비스로 들어가는 첫 화면) | 두 서비스가 같이 쓰는 화면도 여기: `/account` `/login` `/notices` `/support` `/guide` `/terms` `/privacy` `/admin` (화면의 구역 탭·머리글·아래 탭은 직전에 쓰던 서비스를 따른다 — section.ts useSection) |
 | 뮤즈증권 | `/stock` (증권 첫 화면), `/listing/…` (차트·주문, 기본 정보·투자 지표·뉴스·공시·응원 화환 탭) `/portfolio` `/news` `/wreaths` (화환 순위) `/events`, `/explore` (머리글 검색 결과로만) | 오른쪽 사이드 탭은 이 구역에만 있어요 |
 | 뮤즈다이어리 | `/diary` (한 달 다이어리·책장, `app/diary/Notebook.tsx`), `/diary/recap`, `/diary-guide` (안내 글). 옛 `/diary/calendar`·`works`·`book` 은 `/diary` 로 영구 이동(next.config.ts) | 화면들이 `app/diary/DiaryShell.tsx` 를 같이 써요 (로그인 확인·기록 불러오기). 다이어리는 기록 칸(`EntrySheet inline`)을 장 안에 펼치고, 연말 결산 화면은 시트로 |
 

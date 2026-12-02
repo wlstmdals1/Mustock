@@ -77,6 +77,18 @@ export const BOOK_COLORS = [
   { value: "#d4949a", label: "장미" },
 ] as const;
 
+// 책 위 글자색: 짙은 잉크(#17130d)와 밝은 종이색(#f4efe6) 중 책 색과 대비(WCAG)가 큰 쪽 (#rrggbb 만)
+const luminance = (hex: string) => {
+  const n = parseInt(hex.slice(1), 16);
+  const ch = (v: number) => (v / 255 <= 0.03928 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4);
+  return 0.2126 * ch(n >> 16) + 0.7152 * ch((n >> 8) & 255) + 0.0722 * ch(n & 255);
+};
+export const contrast = (a: string, b: string) => {
+  const [x, y] = [luminance(a), luminance(b)].sort((p, q) => q - p);
+  return (x + 0.05) / (y + 0.05);
+};
+export const inkOn = (hex: string) => (contrast("#17130d", hex) >= contrast("#f4efe6", hex) ? "#17130d" : "#f4efe6");
+
 export interface NotebookCover {
   book?: string; // 책 색 (BOOK_COLORS 중 하나). 없으면 제목 색, 그것도 없으면 달마다 정해진 색
   title?: string; // 없으면 "2026년 12월 다이어리"

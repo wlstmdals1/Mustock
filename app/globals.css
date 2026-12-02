@@ -80,12 +80,6 @@ body {
   100% { transform: rotate(-2deg); }
 }
 
-@keyframes pulse-red {
-  0% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.35); }
-  70% { box-shadow: 0 0 0 10px rgba(239, 68, 68, 0); }
-  100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); }
-}
-
 @keyframes shake {
   0%, 100% { transform: translateX(0); }
   20%, 60% { transform: translateX(-8px); }
@@ -103,10 +97,6 @@ body {
 .animate-tilt {
   display: inline-block;
   animation: tilt 4s ease-in-out infinite;
-}
-
-.animate-pulse-red {
-  animation: pulse-red 2.2s ease-out infinite;
 }
 
 /* 손가락으로 쓰는 기기: 작은 버튼(32~36px)의 누름 영역만 44px 로 넓힌다. 버튼 모양과 배치는 그대로 (마우스 기기는 변화 없음) */
@@ -307,7 +297,6 @@ body {
   .animate-shake,
   .animate-float,
   .animate-tilt,
-  .animate-pulse-red,
   .animate-flash,
   .animate-ticket-in,
   .ticket-stamp,

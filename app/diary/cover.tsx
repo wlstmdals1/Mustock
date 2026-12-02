@@ -3,7 +3,8 @@
 import { useState, type CSSProperties } from "react";
 import { DIARY_COLORS } from "@/app/lib/diary-stats";
 import { BOOK_COLORS, TITLE_MAX, TITLE_STYLES, type NotebookCover, type TitleStyle } from "@/app/lib/notebook";
-import { bookColor, inkOn } from "./bookshelf";
+import { bookColor } from "./bookshelf";
+import { inkOn } from "@/app/lib/notebook";
 
 // 다이어리 제목 꾸미기 (한 달 다이어리 머리 · 책장 표지). 값은 users/{uid}/diaryNotebooks/{YYYY-MM} 의 title·titleStyle·titleColor (diary.ts useNotebooks)
 export const TITLE_STYLE_NAME: Record<TitleStyle, string> = { plain: "기본", serif: "명조", hand: "손글씨", tape: "테이프", stamp: "도장" };

@@ -14,7 +14,7 @@ import { CATEGORY_COLOR } from "@/app/lib/data";
 import { pct } from "@/app/lib/format";
 import { useKstToday } from "@/app/lib/today";
 import { signClass } from "./ChangeBadge";
-import { isNavOn, SECTIONS, sectionOf } from "@/app/lib/section";
+import { isNavOn, SECTIONS, useSection } from "@/app/lib/section";
 
 // '작품 둘러보기'(/explore)는 메뉴·링크에서 숨겼다 — 화면은 남아 검색창 결과로만 쓴다
 const NAV = [
@@ -47,7 +47,7 @@ export function Header() {
   const unread = useUnreadNotices() && Boolean(user);
   const checkinDue = useCheckinDue();
   // 구역마다 메뉴·로고 이름이 다르다. 작품 검색·알림은 증권 기능이라 뮤즈닷컴 첫 화면·다이어리에서는 숨긴다
-  const section = sectionOf(pathname);
+  const section = useSection(pathname);
   const diary = section !== "market"; // 증권 기능을 숨기는 구역 (뮤즈닷컴 첫 화면 · 다이어리)
   const home = SECTIONS.find((s) => s.key === section)!;
   // 뮤즈닷컴 화면: 서비스 링크는 맨 위 구역 탭에 있으니 머리글에는 같이 쓰는 화면(공지·이용 안내·고객센터)을 바로 (더보기 없이)
@@ -180,7 +180,7 @@ export function Header() {
           {ready && !user && !onLogin && (
             <Link
               href={`/login?next=${encodeURIComponent(pathname)}`}
-              className="hit-44 shrink-0 rounded-full bg-accent px-3 py-2 text-sm font-semibold text-background hover:opacity-90 @3xl:px-4"
+              className="hit-44 shrink-0 rounded-full border border-foreground/20 px-3 py-2 text-sm font-semibold hover:bg-foreground/[0.06] @3xl:px-4"
             >
               로그인
             </Link>

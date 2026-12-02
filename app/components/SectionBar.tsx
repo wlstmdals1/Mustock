@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Home, NotebookPen, TrendingUp } from "lucide-react";
-import { SECTIONS, sectionOf } from "@/app/lib/section";
+import { SECTIONS, useSection } from "@/app/lib/section";
 
 const ICON = { home: Home, market: TrendingUp, diary: NotebookPen };
 
@@ -11,7 +11,7 @@ const ICON = { home: Home, market: TrendingUp, diary: NotebookPen };
 // 머리글 위에 얇게 두고 스크롤하면 같이 올라간다 (붙어 다니는 건 머리글만).
 // 좌우 여백은 머리글과 같게(px-4, 넓으면 px-8) 해서 첫 알약이 로고와 같은 줄에서 시작한다
 export function SectionBar() {
-  const section = sectionOf(usePathname());
+  const section = useSection(usePathname());
   return (
     <nav aria-label="서비스" className="intro-hide @container border-b border-foreground/10">
       <ul className="mx-auto flex h-11 w-full max-w-[1600px] items-center gap-1 px-4 text-[13px] @3xl:px-8">

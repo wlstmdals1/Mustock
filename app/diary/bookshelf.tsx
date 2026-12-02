@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { Plus } from "lucide-react";
-import { BOOK_COLORS, type NotebookCover } from "@/app/lib/notebook";
+import { BOOK_COLORS, inkOn, type NotebookCover } from "@/app/lib/notebook";
 import { TitleArt } from "./cover";
 
 // 다이어리 책장: 나무 선반에 책등이 꽂혀 있다. 선반은 '내가 만든 다이어리' 한 칸과 해마다 한 칸(달마다 한 권).
@@ -19,17 +19,13 @@ export const bookTitle = (cover: NotebookCover, ym: string) => cover.title ?? `$
 export function bookColor(cover: NotebookCover, ym: string): string {
   return cover.book ?? cover.color ?? MONTH_COLORS[(Number(ym.slice(5, 7)) - 1) % MONTH_COLORS.length] ?? MONTH_COLORS[0];
 }
-// 책 위 글자색: 밝은 책이면 짙게, 어두운 책이면 밝게 (#rrggbb 만)
-export function inkOn(hex: string): string {
-  const n = parseInt(hex.slice(1), 16);
-  const lum = (0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) / 255;
-  return lum > 0.6 ? "#17130d" : "#f4efe6";
-}
 
 // 책등 이름표 글자 크기: 짧은 'M월'은 크게, 길수록 작게 (띠지가 있으면 이름표가 짧아 한 단계 더 작게, 가장 작아도 11px)
-function titleSize(text: string, short: boolean, banded: boolean): string {
+function titleSize(text: string, short: boolean, banded: boolean, hand: boolean): string {
   if (short) return banded ? "text-[15px]" : "text-[17px]";
   const n = text.length + (banded ? 3 : 0);
+  // 손글씨는 같은 크기에서 글자가 작게 그려지고 세로쓰기라 더 안 읽혀서 5px 크게 (12px 손글씨 책등은 읽을 수 없었고 15px 도 작아 보였다)
+  if (hand) return n <= 6 ? "text-[18px]" : n <= 9 ? "text-[17px]" : "text-[16px]";
   return n <= 6 ? "text-[13px]" : n <= 9 ? "text-[12px]" : "text-[11px]";
 }
 // 책 높이는 책마다 조금씩 다르게 (늘 같은 책은 같은 높이), 두께는 티켓 수만큼
@@ -127,7 +123,7 @@ function Spine({ book: b, hidden, onClick }: { book: ShelfBook; hidden: boolean;
           cover={b.cover}
           text={b.spine.replace(/ /g, " ")}
           onPaper
-          className={`max-h-full overflow-hidden leading-tight [text-orientation:upright] [writing-mode:vertical-rl] !px-0.5 !py-1.5 whitespace-nowrap ${titleSize(b.spine, b.short, Boolean(b.band))}`}
+          className={`max-h-full overflow-hidden leading-tight [text-orientation:upright] [writing-mode:vertical-rl] !px-0.5 !py-1.5 whitespace-nowrap ${titleSize(b.spine, b.short, Boolean(b.band), b.cover.style === "hand")}`}
         />
       </span>
       {/* 예매 띠지: 이름표 아래에 따로 자리를 내 책을 한 바퀴 두른 종이 띠 (이름표가 그만큼 짧아져 제목을 가리지 않는다) */}
