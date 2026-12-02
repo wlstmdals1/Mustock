@@ -6,7 +6,7 @@ import { X } from "lucide-react";
 import { useMarket, type Order } from "@/app/lib/market";
 import { useAuth } from "@/app/lib/auth-context";
 import { groupDigits, signed, won } from "@/app/lib/format";
-import type { Side } from "@/app/lib/orders";
+import { shortFee, type Side } from "@/app/lib/orders";
 import { maxBuy, walk, type Book, type Level } from "@/app/lib/book";
 import { TERMS } from "@/app/lib/terms";
 import { Term } from "./Term";
@@ -73,6 +73,9 @@ export function TradePanel({
   const sellMax = user ? sellable(id) : 0;
   const slideMax = Math.max(buyMax, sellMax);
   const total = buyFill.total;
+  // 단타비용: 마지막으로 산 지 1시간 안에 회수하면 회수 금액의 0.5% (orders.ts). '지금'은 마지막 체결 시각으로 (그리는 중에 시계를 읽지 않게)
+  const sellFee = shortFee(holding, sellFill.total, live.trades[live.trades.length - 1]?.at ?? live.since ?? 0);
+  const sellPl = holding ? (sellFill.avg - holding.avg) * qty - sellFee : 0;
   // 버튼마다 지금 못 누르는 까닭 (로그인 전에는 누르면 로그인으로 가서 없다)
   const why = (s: Side): string | null =>
     !user
@@ -122,16 +125,12 @@ export function TradePanel({
       return;
     }
     const o = r.order;
-    // 완료 글씨는 폰 주문 창에서만 (그 창을 닫는 버튼과 함께). 넓은 화면 주문 열은 잔고·슬라이더가 바로 바뀌어 글씨를 띄우지 않는다
-    if (!embedded)
-      setMsg({
-        ok: true,
-        text: o.status === "filled" ? `${o.qty}주 ${st.verb} 완료 · 1주 ${won(o.fillPrice!)}` : `주문 접수 · ${st.verb}되면 알려 드려요`,
-      });
-    if (o.status === "filled" && o.side === "sell") setTorn(o);
-    // 다음 주문을 위해 수량만 되돌린다 (방금 띄운 결과 메시지는 유지)
+    // 다음 주문을 위해 수량만 되돌린다. 완료 글씨는 띄우지 않는다 — 넓은 화면 주문 열은 잔고·슬라이더가 바로 바뀌고,
+    // 폰 주문 창(onClose)은 바로 닫는다. 회수는 표가 뜯기는 연출(이 창 안에 그린다)을 다 본 뒤에 닫는다
     setQty(1);
     setAmountText("");
+    if (o.status === "filled" && o.side === "sell") setTorn(o);
+    else onClose?.();
   }
 
   return (
@@ -270,7 +269,7 @@ export function TradePanel({
           {showBook && <BookLadder book={book} qty={qty} />}
         </div>
 
-        {/* 요약 (수수료는 모의투자라 0원 — 폰 주문 창에서만 알린다) */}
+        {/* 요약 (수수료는 단타비용만 — 산 지 1시간 안에 회수할 때) */}
         <dl className={`flex flex-col gap-1.5 text-sm ${embedded ? "roomy:gap-2 roomy:text-base" : "border-t border-foreground/10 pt-3"}`}>
           <Row label="예상 금액">
             <span className="font-bold">{won(total)}</span>
@@ -281,14 +280,17 @@ export function TradePanel({
               1주 {won(buyFill.avg)} <span className="text-xs text-up">(+{(((buyFill.avg - price) / price) * 100).toFixed(2)}%)</span>
             </Row>
           )}
-          {holding && qty > 0 && (
-            <Row label={`회수하면 ${TERMS.pl.label}`}>
-              <span className={signClass((sellFill.avg - holding.avg) * qty)}>
-                {signed((sellFill.avg - holding.avg) * qty)}원
-              </span>
+          {holding && qty > 0 && sellFee > 0 && (
+            <Row label={<Term k="shortFee" align="left" />}>
+              <span className="text-danger">−{won(sellFee)}</span>
             </Row>
           )}
-          {!embedded && <Row label="수수료">0원 · 모의투자</Row>}
+          {holding && qty > 0 && (
+            <Row label={`회수하면 ${TERMS.pl.label}`}>
+              <span className={signClass(sellPl)}>{signed(sellPl)}원</span>
+            </Row>
+          )}
+          {!embedded && !sellFee && <Row label="수수료">0원 · 1시간 안에 회수할 때만 단타비용</Row>}
         </dl>
 
         {/* 탭 안(창 높이가 모자라 스크롤될 때)에서는 주문 버튼이 늘 아래에 보이게 붙여 둔다 */}
@@ -332,11 +334,15 @@ export function TradePanel({
             {msg.text}
           </p>
         )}
-        {torn && <TearOverlay order={torn} listing={listing} onClose={() => setTorn(null)} />}
-        {onClose && msg?.ok && (
-          <button type="button" onClick={onClose} className="rounded-xl bg-foreground/[0.06] py-3 font-semibold">
-            닫기
-          </button>
+        {torn && (
+          <TearOverlay
+            order={torn}
+            listing={listing}
+            onClose={() => {
+              setTorn(null);
+              onClose?.();
+            }}
+          />
         )}
 
         {simple && onMore && (
@@ -401,15 +407,20 @@ export function TradePanel({
             )}
             <dl className="mt-4 flex flex-col gap-2 text-sm">
               {side === "buy" && <Row label="예상 투자금">{won(total)}</Row>}
+              {side === "sell" && sellFee > 0 && (
+                <Row label={`${TERMS.shortFee.label} (산 지 1시간 안)`}>
+                  <span className="text-danger">−{won(sellFee)}</span>
+                </Row>
+              )}
               {side === "sell" && holding && (
                 <Row label={TERMS.pl.label}>
-                  <span className={signClass((sellFill.avg - holding.avg) * qty)}>{signed((sellFill.avg - holding.avg) * qty)}원</span>
+                  <span className={signClass(sellPl)}>{signed(sellPl)}원</span>
                 </Row>
               )}
               {(side === "buy" ? buyFill : sellFill).used > 1 && (
                 <Row label={`평균 1주 · 호가 ${(side === "buy" ? buyFill : sellFill).used}칸`}>{won((side === "buy" ? buyFill : sellFill).avg)}</Row>
               )}
-              <Row label={`${st.verb} 후 투자 가능 금액`}>{won(side === "buy" ? cash - buyFill.total : cash + sellFill.total)}</Row>
+              <Row label={`${st.verb} 후 투자 가능 금액`}>{won(side === "buy" ? cash - buyFill.total : cash + sellFill.total - sellFee)}</Row>
             </dl>
             <p className="mt-2 text-xs text-muted">가치와 호가가 계속 움직여서 실제 거래 가격은 조금 다를 수 있어요.</p>
             <div className="mt-5 grid grid-cols-2 gap-2">

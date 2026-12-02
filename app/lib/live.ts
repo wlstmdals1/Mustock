@@ -13,6 +13,7 @@ import { sharedCache } from "./shared-cache";
 import { PHASE_PRODUCTION_BUILD } from "next/constants";
 import { loadManual, MANUAL_TAG } from "./manual-server";
 import { loadTrades } from "./trades-server";
+import { tradeDisclosures } from "./trade-news";
 
 // 순위 → 초기가 (상위일수록 높게), 하한 20,000
 function priceFromRank(rank: number): number {
@@ -230,7 +231,12 @@ async function getLiveListings(): Promise<{ listings: Listing[]; complete: boole
     seen.add(l.id);
     seqs.set(group, seq);
     const flow = flows.get(l.id);
-    if (flow) l.orderFlow = flow;
+    if (flow) {
+      l.orderFlow = flow;
+      // 회원 거래 소식(큰손 매수·매도, 거래 급증)을 공시에 붙인다 — 가치에는 영향 없음 (trade-news.ts)
+      const news = tradeDisclosures(flow, l.basePrice, Date.now());
+      if (news.length) l.disclosures = [...(l.disclosures ?? []), ...news];
+    }
     out.push(l);
   }
   await attachNewsImpacts(out);

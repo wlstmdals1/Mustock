@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useParams, useSelectedLayoutSegment } from "next/navigation";
 import { Activity, CalendarClock, Check, ChevronLeft, Heart, NotebookPen, Share2, TriangleAlert } from "lucide-react";
 import { useMarket, type Live } from "@/app/lib/market";
+import { limitBand } from "@/app/lib/sim";
 import { ACTIVE_TRADING, closingIn, daysToListing, listingTitle, runProgress, statusText, type Listing } from "@/app/lib/data";
 import { countWatched, kindOf } from "@/app/lib/diary";
 import { useAuth } from "@/app/lib/auth-context";
@@ -200,6 +201,7 @@ function ListingHeader({ listing, live, segment }: { listing: Listing; live: Liv
   );
   const diff = live.price - live.prevClose;
   const rate = live.prevClose ? (diff / live.prevClose) * 100 : 0;
+  const band = limitBand(live.prevClose); // 상한가·하한가 (어제 마감 대비 ±30%)
 
   return (
     <div className="flex flex-col gap-2">
@@ -310,6 +312,8 @@ function ListingHeader({ listing, live, segment }: { listing: Listing; live: Liv
                       {rate.toFixed(2)}%)
                     </span>
                   </span>
+                  {live.price >= band.hi && <span className="rounded-full bg-red-600/15 px-2 py-0.5 text-xs font-bold text-up">상한가</span>}
+                  {live.price <= band.lo && <span className="rounded-full bg-blue-600/15 px-2 py-0.5 text-xs font-bold text-down">하한가</span>}
                 </>
               )}
             </div>

@@ -27,6 +27,13 @@ const QTY_MOVE = 900; // 크게 움직인 틱일수록 거래가 많다 (흔들�
 export const DRIFT_PER_BIAS = 0.03 / 0.0018;
 const QTY_SCALE = 0.25; // 틱당 체결 수량 규모
 
+// 상한가·하한가: 어제 마감 대비 ±30%에서 멈춘다 (안전장치 — 평소 하루 폭은 ±3~10%). 호가도 이 안에서만 놓인다 (market.tsx bookFor)
+export const LIMIT_PCT = 0.3;
+export function limitBand(prevClose: number): { lo: number; hi: number } {
+  return { lo: Math.ceil(prevClose * (1 - LIMIT_PCT)), hi: Math.floor(prevClose * (1 + LIMIT_PCT)) };
+}
+const capped = (p: number, b: { lo?: number; hi?: number }) => (b.hi !== undefined && p > b.hi ? b.hi : b.lo !== undefined && p < b.lo ? b.lo : p);
+
 export function seedOf(id: string): number {
   return [...id].reduce((a, c) => (a * 31 + c.charCodeAt(0)) | 0, 7);
 }
@@ -83,6 +90,8 @@ export function anchorAt(l: Listing, inputs: SimInputs, t: number): number {
 export interface SimState {
   n: number; // 마지막으로 계산한 틱 번호
   x: number; // 그 틱의 흔들림
+  lo?: number; // 하한가·상한가 (어제 마감 대비 ±30%, simulateToday 가 정한다)
+  hi?: number;
 }
 
 // 오늘 0시부터 지금까지 다시 계산한 시세 (prevClose 는 공시 효과를 반영한 어제 마감가)
@@ -104,7 +113,8 @@ export function simulateToday(l: Listing, prevClose: number, inputs: SimInputs, 
   // 지난 틱의 기준 가치는 분마다 한 번 계산 (가격 자체는 지금 틱에서 정확히 계산한다)
   let anchorMinute = -1;
   let anchor = 0;
-  let price = Math.round(anchorAt(l, inputs, day0));
+  const band = limitBand(prevClose);
+  let price = capped(Math.round(anchorAt(l, inputs, day0)), band);
   for (let n = n0; n <= n1; n++) {
     const t = n * TICK_MS;
     const minute = Math.floor(t / MINUTE) * MINUTE;
@@ -116,7 +126,7 @@ export function simulateToday(l: Listing, prevClose: number, inputs: SimInputs, 
     const s = step(l, seed, n, x);
     x = s.x;
     const prev = price;
-    price = Math.round(anchor * Math.exp(x));
+    price = capped(Math.round(anchor * Math.exp(x)), band);
     const turnover = price * s.qty;
     volume += turnover;
     volumeQty += s.qty;
@@ -135,7 +145,7 @@ export function simulateToday(l: Listing, prevClose: number, inputs: SimInputs, 
   }
   return {
     live: { price, prevClose, history: history.length ? history : [price], volume, volumeQty, heat, trades, since: day0, minutes },
-    state: { n: n1, x },
+    state: { n: n1, x, ...band },
   };
 }
 
@@ -145,10 +155,10 @@ export function advance(l: Listing, state: SimState, n: number, inputs: SimInput
   state.n = n;
   state.x = s.x;
   const at = n * TICK_MS;
-  return { price: Math.round(anchorAt(l, inputs, at) * Math.exp(s.x)), qty: s.qty, at };
+  return { price: capped(Math.round(anchorAt(l, inputs, at) * Math.exp(s.x)), state), qty: s.qty, at };
 }
 
 // 지금 틱의 가격을 다시 계산 (회원 체결·공시가 막 들어왔을 때 다음 틱을 기다리지 않고)
 export function priceNow(l: Listing, state: SimState, inputs: SimInputs, now: number): number {
-  return Math.round(anchorAt(l, inputs, now) * Math.exp(state.x));
+  return capped(Math.round(anchorAt(l, inputs, now) * Math.exp(state.x)), state);
 }

@@ -4,7 +4,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { LISTINGS } from "./data.ts";
-import { advance, simulateToday, TICK_MS } from "./sim.ts";
+import { advance, limitBand, priceNow, simulateToday, TICK_MS } from "./sim.ts";
 
 const inputs = { notices: [], flows: () => [] };
 const l = LISTINGS.find((x) => x.status !== "개봉 예정") ?? LISTINGS[0];
@@ -24,4 +24,18 @@ test("일찍 연 화면이 틱마다 이어 간 가격 = 늦게 연 화면이 �
   const late = simulateToday(l, 10_000, inputs, (early.state.n + 30) * TICK_MS);
   assert.equal(price, late.live.price);
   assert.deepEqual(state, late.state);
+});
+
+test("상한가·하한가: 어제 마감 대비 ±30% 밖으로 나가지 않는다", () => {
+  assert.deepEqual(limitBand(10_000), { lo: 7_000, hi: 13_000 });
+  // 기준 가치가 어제 마감보다 훨씬 높으면 상한가에서 멈춘다 (이어 가는 틱·지금 다시 계산도 같다)
+  const up = simulateToday(l, Math.round(l.basePrice / 3), inputs, NOW);
+  const { hi } = limitBand(Math.round(l.basePrice / 3));
+  assert.equal(up.live.price, hi);
+  assert.ok(Math.max(...(up.live.minutes ?? []).map((m) => m.high)) <= hi);
+  assert.equal(advance(l, { ...up.state }, up.state.n + 1, inputs).price, hi);
+  assert.equal(priceNow(l, up.state, inputs, NOW), hi);
+  // 훨씬 낮으면 하한가에서 멈춘다
+  const down = simulateToday(l, l.basePrice * 3, inputs, NOW);
+  assert.equal(down.live.price, limitBand(l.basePrice * 3).lo);
 });

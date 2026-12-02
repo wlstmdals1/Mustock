@@ -21,6 +21,7 @@ export interface Holding {
   qty: number;
   avg: number;
   since?: number; // 처음 산 시각 (그 뒤에 나온 흥행 공시만 배당을 받는다). 없으면 예전부터 갖고 있던 것
+  boughtAt?: number; // 마지막으로 산 시각 (이 뒤 SHORT_MS 안에 회수하면 단타비용). 없으면 이 기능 전부터 갖고 있던 것
   // 상장 폐지 정산용: 목록에 있을 때 마지막으로 본 가치·제목, 목록에서 사라진 시각
   last?: number;
   title?: string;
@@ -41,6 +42,7 @@ export interface Order {
   createdAt: number;
   filledAt?: number;
   fillPrice?: number;
+  fee?: number; // 단타비용 (산 지 1시간 안에 회수했을 때, 원)
   delisted?: boolean; // 상장 폐지로 마지막 가치에 정산한 회수
   ipo?: boolean; // 공모주 배정 (공모가로 투자)
   missingSince?: number; // 대기 주문의 작품이 목록에서 사라진 시각 (DELIST_GRACE_MS 뒤 취소)
@@ -142,6 +144,13 @@ export type OrderOutcome =
 export const LIMIT_BAND = 0.3; // 지정가는 현재 가치의 ±30% 안에서
 const KEEP_CLOSED = 100; // 끝난 주문은 최근 100건만 보관
 
+// 단타비용: 마지막으로 산 지 1시간 안에 회수하면 회수 금액의 0.5% — 몇 초 사이 사고팔아 흔들림만 노리는 거래를 줄인다
+export const SHORT_MS = 60 * 60 * 1000;
+export const SHORT_FEE = 0.005;
+export function shortFee(h: Holding | undefined, amount: number, now: number): number {
+  return h?.boughtAt !== undefined && now - h.boughtAt < SHORT_MS ? Math.round(amount * SHORT_FEE) : 0;
+}
+
 // 호가 단위: 가격대별로 지정가를 맞추는 간격 (국내 주식 호가 단위를 단순화)
 export function priceStep(price: number): number {
   if (price < 2000) return 1;
@@ -189,15 +198,17 @@ function settle(l: Ledger, o: Order, price: number, now: number): Ledger {
   if (o.side === "buy") {
     const qty = (cur?.qty ?? 0) + o.qty;
     const avg = Math.round(((cur?.qty ?? 0) * (cur?.avg ?? 0) + o.qty * price) / qty);
-    holdings[o.listingId] = { ...cur, qty, avg, last: price, missingSince: undefined, since: cur?.since ?? now };
+    holdings[o.listingId] = { ...cur, qty, avg, last: price, missingSince: undefined, since: cur?.since ?? now, boughtAt: now };
     cash -= o.type === "limit" ? (price - (o.limit ?? price)) * o.qty : price * o.qty;
-  } else {
+  }
+  const fee = o.side === "sell" ? shortFee(cur, price * o.qty, now) : 0;
+  if (o.side === "sell") {
     const remain = (cur?.qty ?? 0) - o.qty;
     if (remain > 0) holdings[o.listingId] = { ...cur!, qty: remain, last: price };
     else delete holdings[o.listingId];
-    cash += price * o.qty;
+    cash += price * o.qty - fee;
   }
-  const filled: Order = { ...o, status: "filled", filledAt: now, fillPrice: price };
+  const filled: Order = { ...o, status: "filled", filledAt: now, fillPrice: price, ...(fee > 0 && { fee }) };
   const orders = l.orders.some((x) => x.id === o.id)
     ? l.orders.map((x) => (x.id === o.id ? filled : x))
     : [filled, ...l.orders];

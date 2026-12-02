@@ -22,6 +22,8 @@ const KIND_SHOCK: Record<string, number> = {
   listed: 0,
   prelist: 0,
   kept: 0,
+  whale: 0, // 회원 거래 소식 (trade-news.ts) — 거래 자체가 이미 회원 거래 효과로 가치를 움직인다
+  surge: 0,
 };
 // 관리자 공시: 호재 +3%, 악재 -3%
 const ADMIN_SHOCK = 0.03;

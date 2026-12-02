@@ -19,6 +19,7 @@ import { FLOW_FADE_HOURS, kstDayStart, withNews } from "./impact";
 import {
   advance,
   HEAT_ALPHA,
+  limitBand,
   MAX_HISTORY,
   MAX_TRADES,
   priceNow,
@@ -697,10 +698,13 @@ export function MarketProvider({ children }: { children: ReactNode }) {
 
   // 지금 호가: 지금 가치·틱으로 놓인 호가에서 이 틱에 내가 먹은 물량을 뺀다 (시세가 바뀌면 화면이 다시 그려지며 새로 읽는다)
   const bookFor = useCallback((id: string): Book | undefined => {
-    const price = livesRef.current[id]?.price;
-    if (!price) return undefined;
+    const live = livesRef.current[id];
+    if (!live?.price) return undefined;
     const tick = simRef.current[id]?.n ?? 0;
-    const b = bookOf(id, price, tick);
+    // 상한가 위·하한가 아래에는 호가가 놓이지 않는다 (첫 칸 = 지금 가치는 늘 남긴다)
+    const { lo, hi } = limitBand(live.prevClose);
+    const all = bookOf(id, live.price, tick);
+    const b = { asks: all.asks.filter((l, i) => i === 0 || l.price <= hi), bids: all.bids.filter((l, i) => i === 0 || l.price >= lo) };
     const u = bookUseRef.current[id];
     return u && u.tick === tick ? { asks: consume(b.asks, u.buy), bids: consume(b.bids, u.sell) } : b;
   }, []);
