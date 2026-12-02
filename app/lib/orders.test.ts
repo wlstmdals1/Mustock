@@ -137,17 +137,17 @@ test("흥행 예측 채점: 맞히면 상금, 한 번 채점한 문제는 다시
   assert.equal(settlePredictions(l, () => ({ winner: "B", answer: "B" })).ledger.cash, 0);
 });
 
-test("단타비용: 마지막으로 산 지 1시간 안에 회수하면 회수 금액의 0.5%, 지나면 없다", () => {
+test("단타비용: 마지막으로 산 지 1시간 안에 회수하면 회수 금액의 0.1%, 지나면 없다", () => {
   const t0 = Date.UTC(2026, 11, 2, 3, 0, 0);
   let l = ok(placeOrder(fresh(), { listingId: "a", side: "buy", type: "market", qty: 10 }, 10_000, t0)).ledger;
   assert.equal(l.holdings.a.boughtAt, t0);
   const quick = ok(placeOrder(l, { listingId: "a", side: "sell", type: "market", qty: 4 }, 10_000, t0 + 10 * 60_000));
-  assert.equal(quick.order.fee, 200); // 40,000원의 0.5%
-  assert.equal(quick.ledger.cash, 900_000 + 40_000 - 200);
+  assert.equal(quick.order.fee, 40); // 40,000원의 0.1%
+  assert.equal(quick.ledger.cash, 900_000 + 40_000 - 40);
   const later = ok(placeOrder(l, { listingId: "a", side: "sell", type: "market", qty: 4 }, 10_000, t0 + SHORT_MS));
   assert.equal(later.order.fee, undefined);
   assert.equal(later.ledger.cash, 940_000);
   // 다시 사면 그때부터 1시간
   l = ok(placeOrder(later.ledger, { listingId: "a", side: "buy", type: "market", qty: 1 }, 10_000, t0 + 2 * SHORT_MS)).ledger;
-  assert.equal(ok(placeOrder(l, { listingId: "a", side: "sell", type: "market", qty: 1 }, 10_000, t0 + 2 * SHORT_MS + 1)).order.fee, 50);
+  assert.equal(ok(placeOrder(l, { listingId: "a", side: "sell", type: "market", qty: 1 }, 10_000, t0 + 2 * SHORT_MS + 1)).order.fee, 10); // 10,000원의 0.1%
 });

@@ -109,7 +109,7 @@ export function TradePanel({
   const sellMax = user ? sellable(id) : 0;
   const slideMax = Math.max(buyMax, sellMax);
   const total = buyFill.total;
-  // 단타비용: 마지막으로 산 지 1시간 안에 회수하면 회수 금액의 0.5% (orders.ts). '지금'은 마지막 체결 시각으로 (그리는 중에 시계를 읽지 않게)
+  // 단타비용: 마지막으로 산 지 1시간 안에 회수하면 회수 금액의 0.1% (orders.ts). '지금'은 마지막 체결 시각으로 (그리는 중에 시계를 읽지 않게)
   const nowish = live.trades[live.trades.length - 1]?.at ?? live.since ?? 0;
   const sellFee = shortFee(holding, sellFill.total, nowish);
   // 산 지 1시간이 안 됐으면 회수하기 버튼에 '단타비용' 딱지 (누르기 전에 알 수 있게)
@@ -217,7 +217,7 @@ export function TradePanel({
             <p className="mt-1 text-xs leading-relaxed text-muted">
               {guide === 0
                 ? "숫자를 넣거나 −·+, 슬라이더, 10%~최대 버튼으로 정해요. '호가'를 누르면 칸마다 쌓인 물량을 볼 수 있어요."
-                : "투자하기는 사고 회수하기는 팔아요. 누르면 확인 창이 떠요. 지금 가치로 바로 거래되고, 한 번에 많이 사면 호가를 따라 조금 비싸져요. 산 지 1시간 안에 회수하면 단타비용 0.5%가 빠져요."}
+                : "투자하기는 사고 회수하기는 팔아요. 누르면 확인 창이 떠요. 지금 가치로 바로 거래되고, 한 번에 많이 사면 호가를 따라 조금 비싸져요. 산 지 1시간 안에 회수하면 단타비용 0.1%가 빠져요."}
             </p>
             <div className="mt-2 flex justify-end gap-1">
               {guide === 0 && (
@@ -411,12 +411,12 @@ export function TradePanel({
                     onClick={() => review(s)}
                     disabled={Boolean(reason)}
                     aria-describedby={reason ? `why-${s}-${id}` : undefined}
-                    title={s === "sell" && shortWindow ? "산 지 1시간이 안 돼서 지금 회수하면 회수 금액의 0.5%가 단타비용으로 빠져요" : undefined}
+                    title={s === "sell" && shortWindow ? "산 지 1시간이 안 돼서 지금 회수하면 회수 금액의 0.1%가 단타비용으로 빠져요" : undefined}
                     className={`relative rounded-xl font-bold text-white transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40 ${embedded ? "py-3 roomy:py-4 roomy:text-lg" : "py-3.5"} ${SIDE_STYLE[s].bg}`}
                   >
                     {s === "sell" && shortWindow && (
                       <span className="absolute -top-2 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-amber-400 px-1.5 py-px text-[11px] font-bold text-black">
-                        단타비용<span className="sr-only"> 0.5% (산 지 1시간 안)</span>
+                        단타비용<span className="sr-only"> 0.1% (산 지 1시간 안)</span>
                       </span>
                     )}
                     {s === "buy" ? "투자하기" : "회수하기"}

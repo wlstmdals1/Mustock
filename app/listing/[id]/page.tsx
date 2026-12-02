@@ -84,7 +84,7 @@ function GuestNote({ id }: { id: string }) {
       <ul className="mt-2 flex list-disc flex-col gap-1 pl-5 text-sm text-muted marker:text-foreground/30">
         <li>로그인하면 가상 투자금 1,000만 원으로 바로 시작해요.</li>
         <li>작품이 흥행할수록 가치가 오르고, 번 돈으로 응원 화환을 보낼 수 있어요.</li>
-        <li>산 지 1시간 안에 회수하면 단타비용 0.5%가 붙어요.</li>
+        <li>산 지 1시간 안에 회수하면 단타비용 0.1%가 붙어요.</li>
       </ul>
       <Link href={`/login?next=${encodeURIComponent(`/listing/${id}`)}`} className="mt-3 flex h-11 items-center justify-center rounded-xl bg-foreground/[0.06] text-sm font-semibold hover:bg-foreground/[0.1]">
         로그인하고 시작하기

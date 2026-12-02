@@ -144,9 +144,10 @@ export type OrderOutcome =
 export const LIMIT_BAND = 0.3; // 지정가는 현재 가치의 ±30% 안에서
 const KEEP_CLOSED = 100; // 끝난 주문은 최근 100건만 보관
 
-// 단타비용: 마지막으로 산 지 1시간 안에 회수하면 회수 금액의 0.5% — 몇 초 사이 사고팔아 흔들림만 노리는 거래를 줄인다
+// 단타비용: 마지막으로 산 지 1시간 안에 회수하면 회수 금액의 0.1% — 몇 초 사이 사고팔아 흔들림만 노리는 거래를 줄인다
+// (처음 0.5% 에서 12월 2일 0.1% 로 낮췄다 — 이미 끝난 주문의 단타비용은 그때 값 그대로 남는다)
 export const SHORT_MS = 60 * 60 * 1000;
-export const SHORT_FEE = 0.005;
+export const SHORT_FEE = 0.001;
 export function shortFee(h: Holding | undefined, amount: number, now: number): number {
   return h?.boughtAt !== undefined && now - h.boughtAt < SHORT_MS ? Math.round(amount * SHORT_FEE) : 0;
 }
