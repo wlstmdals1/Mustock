@@ -64,6 +64,17 @@ export default function GuidePage() {
           뮤즈다이어리 사용법
         </a>
       </nav>
+      {/* 처음 안내(넘기는 카드 4장)를 다시 연다 — Tutorial.tsx 가 주소의 ?tour=1 을 본다. Link 가 아닌 a: 새로 불러와야 열 때 주소가 이미 바뀌어 있다 */}
+      <p className="mt-3 text-sm text-muted">
+        처음 안내 다시 보기:{" "}
+        <a href="/stock?tour=1" className="font-semibold text-foreground underline underline-offset-4">
+          뮤즈증권
+        </a>{" "}
+        ·{" "}
+        <a href="/diary?tour=1" className="font-semibold text-foreground underline underline-offset-4">
+          뮤즈다이어리
+        </a>
+      </p>
 
       <h2 id="game" className="mt-8 scroll-mt-24 text-xl font-bold tracking-tight">
         <Service name="뮤즈증권" />

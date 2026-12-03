@@ -100,6 +100,17 @@ export function TradePanel({
   const price = live.price;
   const holding = holdings[id];
   const guide = beginner && !guideSeen ? guideStep : -1; // 첫 주문 안내 단계 (0: 수량, 1: 버튼, -1: 없음)
+  // 안내가 가리키는 칸이 주문 칸 스크롤 밖이면 노란 테두리까지 보이게 (이미 보이면 그대로).
+  // 주문 칸(스크롤되는 가장 가까운 상자) 안에서만 움직인다 — scrollIntoView 는 페이지 전체까지 굴려 화면을 열자마자 아래로 튀었다
+  const showGuided = (el: HTMLElement | null) => {
+    let box = el?.parentElement;
+    while (box && !(/auto|scroll/.test(getComputedStyle(box).overflowY) && box.scrollHeight > box.clientHeight)) box = box.parentElement;
+    if (!el || !box || box === document.body || box === document.documentElement) return;
+    const r = el.getBoundingClientRect();
+    const b = box.getBoundingClientRect();
+    if (r.bottom + 8 > b.bottom) box.scrollTop += r.bottom + 8 - b.bottom;
+    else if (r.top - 8 < b.top) box.scrollTop -= b.top - r.top + 8;
+  };
   const st = SIDE_STYLE[side]; // 확인 창·결과 문구는 누른 쪽으로
   // 호가: 투자는 팔려는 쪽(asks)을, 회수는 사려는 쪽(bids)을 가까운 칸부터 먹는다 (book.ts) — 작은 주문은 지금 가치 그대로, 큰 주문은 평균 가격이 불리
   const book = bookFor(id) ?? { asks: [{ price, qty: 0 }], bids: [{ price, qty: 0 }] };
@@ -268,6 +279,7 @@ export function TradePanel({
           </div>
           {/* 입력칸: 수량(또는 금액) 줄 + 테두리 안 아래에 투자 가능·최대·회수 가능 */}
           <div
+            ref={guide === 0 ? showGuided : undefined}
             className={`rounded-xl border border-foreground/15 has-[input:focus]:outline-2 has-[input:focus]:outline-offset-2 has-[input:focus]:outline-accent ${guide === 0 ? "ring-2 ring-amber-400" : ""}`}
           >
           {unit === "qty" ? (
@@ -392,16 +404,22 @@ export function TradePanel({
           {!embedded && !sellFee && <Row label="수수료">0원 · 1시간 안에 회수할 때만 단타비용</Row>}
         </dl>
 
-        {/* 탭 안(창 높이가 모자라 스크롤될 때)에서는 주문 버튼이 늘 아래에 보이게 붙여 둔다 */}
+        {/* 탭 안(창 높이가 모자라 스크롤될 때)에서는 주문 버튼이 늘 아래에 보이게 붙여 둔다.
+            첫 주문 안내 중에는 붙이지 않는다 — 붙어 있으면 안내가 가리키는 수량 칸을 덮고, 버튼 둘레 노란 테두리 아래가 주문 칸 끝에 잘렸다 */}
         <div
           className={
-            embedded
+            embedded && guide >= 0
+              ? "flex flex-col pb-2"
+              : embedded
               ? "sticky bottom-0 z-[1] -mx-4 flex flex-col bg-background px-4 pb-1 roomy:-mx-5 roomy:px-5 before:pointer-events-none before:absolute before:inset-x-0 before:-top-6 before:h-6 before:bg-gradient-to-t before:from-background before:to-transparent"
               : "contents"
           }
         >
           {/* 투자하기 | 회수하기 나란히 (폰 아래 주문 막대와 같은 순서·색). 못 누르면 까닭을 버튼 아래에 */}
-          <div className={`grid grid-cols-2 gap-2 rounded-xl ${guide === 1 ? "ring-2 ring-amber-400 ring-offset-2 ring-offset-background" : ""}`}>
+          <div
+            ref={guide === 1 ? showGuided : undefined}
+            className={`grid grid-cols-2 gap-2 rounded-xl ${guide === 1 ? "ring-2 ring-amber-400 ring-offset-2 ring-offset-background" : ""}`}
+          >
             {(["buy", "sell"] as Side[]).map((s) => {
               const reason = why(s);
               return (

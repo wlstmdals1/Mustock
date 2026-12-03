@@ -21,6 +21,7 @@ import { Sparkline } from "./Sparkline";
 import { ChangeBadge } from "./ChangeBadge";
 import { useWreathRanking, WreathIcon, WreathRanking } from "./Wreath";
 import { BotHot } from "./BotFlow";
+import { StockTutorial } from "./StockTutorial";
 
 // 홈 순위표는 앞부분만 (전체는 작품 둘러보기에서 필터와 함께)
 const HOME_ROWS = 10;
@@ -147,6 +148,7 @@ export default function MovieDashboard() {
     // 폭은 본문 기준 (사이드 탭을 펼쳐 좁아지면 지수 카드는 2줄, 표는 가로 스크롤)
     <div className="mx-auto w-full max-w-[1600px] px-4 py-6 sm:px-8">
       <StartStrip />
+      <StockTutorial />
       {/* 실시간 작품 순위가 첫 화면의 주인공: 맨 위에. 본문이 넓으면(1290px~) 오른쪽 칸에 지수·응원 화환·봇 몰린 작품 (빈 오른쪽 자리를 채운다),
           좁으면 순위표 아래로 */}
       <div className="@page-split:grid @page-split:grid-cols-[minmax(0,1fr)_340px] @page-split:items-start @page-split:gap-6">

@@ -52,6 +52,7 @@ import { WorkCast } from "./work-cast";
 import { Sheet } from "@/app/components/Sheet";
 import { MoveRow, SearchBox, SeasonChallenges } from "./shelf-parts";
 import { ImportSheet } from "./ImportSheet";
+import { DiaryTutorial } from "./tutorial";
 
 // 뮤즈다이어리 = 한 달짜리 다이어리. 달마다 한 권 (그 달 기록·예매로 정해져 따로 저장하지 않는다 — app/lib/notebook.ts)
 //   첫 장: 그 달 달력 → 기록마다 한 장(티켓을 스크랩하고 메모를 적은 장) → 빈 장(새 기록을 여기에 바로 쓴다) → 뒷장(이달 작품별·이달 결산)
@@ -382,6 +383,8 @@ export function Notebook() {
         />
         {importing && <ImportSheet entries={entries} today={today} onClose={() => setImporting(false)} />}
         {sheet}
+        {/* 처음 안내: 기록이 하나도 없으면 책장에서 한 번 */}
+        <DiaryTutorial />
       </>
     );
   }
