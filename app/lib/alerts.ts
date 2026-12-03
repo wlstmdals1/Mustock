@@ -3,13 +3,13 @@
 // 알림함 (머리글 🔔): 이미 있는 기록을 모아서 보여 준다 — 따로 저장하는 건 "어디까지 봤는지"(이 브라우저)뿐
 //   - 관심 작품(하트)의 자동 공시·운영자 공시
 //   - 내 계좌: 가격 지정·조건 주문 체결, 공모주 배정, 흥행 배당, 상장 폐지 정산
-//   - 고객센터: 내 글에 달린 운영자 답변
+//   - 고객센터: 내 글에 달린 운영자 답변, (관리자) 새로 올라온 고객 글
 //   - 이벤트: 새 업적, 흥행 예측 결과
 
 import { useCallback, useMemo, useState, useSyncExternalStore } from "react";
 import { useAuth } from "./auth-context";
 import { useMarket } from "./market";
-import { KIND_LABEL, useMyTickets } from "./support";
+import { KIND_LABEL, useMyTickets, useOpenTickets } from "./support";
 import { useWatchlist } from "./lists";
 import { won } from "./format";
 
@@ -37,6 +37,7 @@ export function useAlertItems(): AlertItem[] {
   const [watch] = useWatchlist();
   const { user } = useAuth();
   const tickets = useMyTickets(user?.id);
+  const openTickets = useOpenTickets(!!user?.admin);
   const [openedAt] = useState(() => Date.now());
 
   return useMemo(() => {
@@ -117,12 +118,16 @@ export function useAlertItems(): AlertItem[] {
       if (!t.reply || !t.repliedAt) continue;
       items.push({ id: `s:${t.id}:${t.repliedAt}`, at: t.repliedAt, kind: "고객센터", title: `${KIND_LABEL[t.kind]}에 답변이 달렸어요`, body: t.title, href: "/support", tone: "neutral" });
     }
+    for (const t of openTickets ?? []) {
+      if (t.uid === user?.id) continue; // 관리자가 직접 쓴 글은 빼고
+      items.push({ id: `q:${t.id}`, at: t.at, kind: "고객센터", title: `고객센터에 새 ${KIND_LABEL[t.kind]}가 올라왔어요`, body: `${t.author} · ${t.title}`, href: "/admin?tab=support", tone: "neutral" });
+    }
 
     return items
       .filter((i) => i.at >= since && i.at <= openedAt + 86400000)
       .sort((a, b) => b.at - a.at)
       .slice(0, MAX);
-  }, [listings, orders, dividends, notices, predictions, watch, tickets, openedAt]);
+  }, [listings, orders, dividends, notices, predictions, watch, tickets, openTickets, user?.id, openedAt]);
 }
 
 // ── 어디까지 봤는지 (이 브라우저) ──

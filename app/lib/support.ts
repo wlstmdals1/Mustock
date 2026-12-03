@@ -25,7 +25,7 @@ import {
   type QueryDocumentSnapshot,
 } from "firebase/firestore";
 import type { Category } from "./data";
-import { firebaseConfigured, firestore } from "./firebase";
+import { firebaseAuth, firebaseConfigured, firestore } from "./firebase";
 
 const SUPPORT = "support";
 const LIMITS = "supportLimits";
@@ -95,8 +95,9 @@ export async function createTicket(
 ): Promise<void> {
   const db = firestore();
   const batch = writeBatch(db);
+  const ref = doc(collection(db, SUPPORT));
   batch.set(doc(db, LIMITS, uid), { last: serverTimestamp() });
-  batch.set(doc(collection(db, SUPPORT)), {
+  batch.set(ref, {
     uid,
     author: author.slice(0, 40),
     kind: t.kind,
@@ -109,6 +110,33 @@ export async function createTicket(
     createdAt: serverTimestamp(),
   });
   await batch.commit();
+  // 관리자 메일 알림 (app/api/support/notify) — 실패해도 글은 이미 저장됐으니 기다리지 않는다
+  firebaseAuth()
+    .currentUser?.getIdToken()
+    .then((token) =>
+      fetch("/api/support/notify", {
+        method: "POST",
+        keepalive: true,
+        headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+        body: JSON.stringify({ id: ref.id }),
+      })
+    )
+    .catch(() => {});
+}
+
+// 관리자: 아직 접수 상태인 글 (실시간 — 머리글 🔔 "새 문의가 올라왔어요"). 관리자가 아니면 듣지 않는다
+export function useOpenTickets(admin: boolean): Ticket[] | null {
+  const [list, setList] = useState<Ticket[] | null>(null);
+  useEffect(() => {
+    if (!admin || !firebaseConfigured) return;
+    const q = query(collection(firestore(), SUPPORT), where("status", "==", "open"), limit(50));
+    return onSnapshot(
+      q,
+      (s) => setList(s.docs.map(toTicket)),
+      () => setList([])
+    );
+  }, [admin]);
+  return admin ? list : null;
 }
 
 // 내가 쓴 글 (실시간 — 답변이 달리면 바로 보인다). 정렬 색인이 필요 없게 브라우저에서 최신순으로

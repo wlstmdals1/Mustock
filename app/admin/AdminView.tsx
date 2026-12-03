@@ -50,7 +50,10 @@ export function AdminView() {
 }
 
 function AdminHome({ adminEmail }: { adminEmail: string }) {
-  const [tab, setTab] = useState<"members" | "posts" | "notices" | "listings" | "support" | "diary">("members");
+  // ?tab=support — 🔔 새 문의 알림·관리자 메일 링크에서 오면 고객센터 탭부터 (이 화면은 로그인 확인 뒤 브라우저에서만 그려진다)
+  const [tab, setTab] = useState<"members" | "posts" | "notices" | "listings" | "support" | "diary">(() =>
+    new URLSearchParams(window.location.search).get("tab") === "support" ? "support" : "members"
+  );
   const [findQuery, setFindQuery] = useState(""); // 고객센터 상장 건의 → 상장 관리에서 바로 찾기
   return (
     <div className="flex flex-col gap-5">

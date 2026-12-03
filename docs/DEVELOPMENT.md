@@ -45,6 +45,7 @@ npm run build   # 배포와 같은 빌드
 | --- | --- | --- |
 | `NEXT_PUBLIC_FIREBASE_API_KEY` · `_AUTH_DOMAIN` · `_PROJECT_ID` · `_APP_ID` | 로그인, 계좌·응원 화환·관람 일지 저장 (Firebase 콘솔 → 프로젝트 설정 → 웹 앱). 서버의 로그인 토큰 확인(`app/lib/admin-server.ts`)도 PROJECT_ID 를 써요 | 로그인·저장 없음 |
 | `NEXT_PUBLIC_ADMIN_EMAILS` | 관리자 메뉴를 보일 Google 계정 (쉼표로 여러 개) | 관리자 메뉴 없음 |
+| `SUPPORT_MAIL_URL` | 고객 글이 고객센터에 올라오면 관리자 Gmail 로 알림 — 관리자 Google 계정에 배포한 Apps Script 웹 앱 주소 (설치 방법은 `scripts/support-mail.gs` 맨 위). 관리자 화면 🔔 알림은 이 값 없이도 떠요 | 메일 알림 없음 |
 | `KOBIS_API_KEY` | 영화 박스오피스, 다이어리 영화 출연진 | 영화 없음 |
 | `KOPIS_API_KEY` | 뮤지컬·연극 예매 순위, 다이어리 공연 출연진 | 공연 없음 |
 | `TMDB_API_KEY` | 개봉 예정 영화·포스터 (다이어리 영화 포스터 포함) | 개봉 예정 영화 일부·영화 포스터 없음 |
